@@ -9348,4 +9348,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptFailed => 'Could not make the receipt. Try again.';
+
+  @override
+  String get clientErrorsTitle => 'App errors';
+
+  @override
+  String get clientErrorsHint =>
+      'Errors the app met on people\'s devices, newest first';
+
+  @override
+  String get clientErrorsIntro =>
+      'When the app hits an error on someone\'s device, a short record lands here: what went wrong, on which page and for which account. Tap one for the details.';
+
+  @override
+  String get clientErrorsNone => 'No errors recorded.';
+
+  @override
+  String get clientErrorsClear => 'Clear these';
+
+  @override
+  String get clientErrorsClearTitle => 'Clear the errors?';
+
+  @override
+  String clientErrorsClearBody(int count) {
+    return 'The $count errors on this page are deleted.';
+  }
 }

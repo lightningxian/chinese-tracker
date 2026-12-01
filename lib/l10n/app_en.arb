@@ -3402,5 +3402,13 @@
   "receiptStatus": "Status",
   "receiptPaid": "Paid in full",
   "receiptFooter": "This receipt was made by the Easy Study app from the centre's payment record.",
-  "receiptFailed": "Could not make the receipt. Try again."
+  "receiptFailed": "Could not make the receipt. Try again.",
+  "clientErrorsTitle": "App errors",
+  "clientErrorsHint": "Errors the app met on people's devices, newest first",
+  "clientErrorsIntro": "When the app hits an error on someone's device, a short record lands here: what went wrong, on which page and for which account. Tap one for the details.",
+  "clientErrorsNone": "No errors recorded.",
+  "clientErrorsClear": "Clear these",
+  "clientErrorsClearTitle": "Clear the errors?",
+  "clientErrorsClearBody": "The {count} errors on this page are deleted.",
+  "@clientErrorsClearBody": {"placeholders": {"count": {"type": "int"}}}
 }

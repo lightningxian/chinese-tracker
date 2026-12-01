@@ -2517,6 +2517,20 @@ Any time:
 
 ## 6. Build reports (newest first, written by the BUILD chat)
 
+### 2026-12-01 — Classmate names, app errors, two data fixes, PC emulator, release v0.1.56
+
+- Classmates by Chinese name: `bookSessionTx` (and the app-side bookings)
+  store `studentNameChinese`; `AttendanceRecord` reads it; the student class
+  page shows the peer label from it (old records fall back to the first
+  Latin word).
+- `ErrorReporter` + `client_errors` (rules: own record, bounded keys and
+  sizes, admin read/delete) + Centre settings → App errors.
+- PLAN notes closed: `stampAssignments` updates with a BulkWriter and skips
+  missing assignments (no ghosts); `reindexSheet` reads and writes in one
+  transaction.
+- PC emulator: TEMP instead of JAVA_TOOL_OPTIONS; rules tests 95 + 1 skipped.
+- Needs the owner's deploy: all functions + Firestore rules.
+
 ### 2026-12-01 — Voucher/invoice delete together, softer light mode, release v0.1.53
 
 - `discardInvoice` takes paid invoices and deletes the linked unused voucher;
@@ -3602,7 +3616,7 @@ when its printed number starts a line followed by its text.
   - Clip "at most twice" is counted on the device (kept across reloads, not
     across devices).
   - HSKK basic marks per part (30/30/40) are a draft; the paper prints none.
-  - On the PC the emulators need `JAVA_TOOL_OPTIONS` (CLAUDE.md PC note).
+  - On the PC the emulators need a short socket folder, given through TEMP since 2026-12-01 (CLAUDE.md PC note).
 
 ```
 ### <date> — Build <N> <name> — <first commit>..<last commit>, release <tag>

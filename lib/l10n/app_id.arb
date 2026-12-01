@@ -2568,5 +2568,12 @@
   "receiptStatus": "Status",
   "receiptPaid": "Lunas",
   "receiptFooter": "Kuitansi ini dibuat oleh aplikasi Easy Study dari catatan pembayaran centre.",
-  "receiptFailed": "Kuitansi tidak dapat dibuat. Coba lagi."
+  "receiptFailed": "Kuitansi tidak dapat dibuat. Coba lagi.",
+  "clientErrorsTitle": "Error aplikasi",
+  "clientErrorsHint": "Error yang dialami aplikasi di perangkat pengguna, terbaru dulu",
+  "clientErrorsIntro": "Saat aplikasi mengalami error di perangkat seseorang, catatan singkat masuk ke sini: apa yang salah, di halaman mana, dan akun siapa. Ketuk untuk detail.",
+  "clientErrorsNone": "Tidak ada error tercatat.",
+  "clientErrorsClear": "Hapus ini",
+  "clientErrorsClearTitle": "Hapus error?",
+  "clientErrorsClearBody": "{count} error di halaman ini dihapus."
 }

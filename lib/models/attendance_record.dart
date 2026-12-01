@@ -13,6 +13,7 @@ class AttendanceRecord {
     required this.attended,
     required this.joinedBy,
     this.studentName,
+    this.studentNameChinese,
     this.notes,
     this.joinedAt,
     this.classTermId,
@@ -46,6 +47,10 @@ class AttendanceRecord {
   final bool attended;
   final String joinedBy;
   final String? studentName;
+
+  /// Owner 2026-12-01: classmates are shown by Chinese name (decision
+  /// 2026-11-16); the booking functions store it next to the Latin name.
+  final String? studentNameChinese;
   final String? notes;
   final DateTime? joinedAt;
 
@@ -99,6 +104,7 @@ class AttendanceRecord {
       attended: data['attended'] as bool? ?? false,
       joinedBy: data['joinedBy'] as String? ?? 'teacher',
       studentName: data['studentName'] as String?,
+      studentNameChinese: data['studentNameChinese'] as String?,
       notes: data['notes'] as String?,
       joinedAt: (data['joinedAt'] as Timestamp?)?.toDate(),
       classTermId: data['classTermId'] as String?,
@@ -122,6 +128,8 @@ class AttendanceRecord {
         'joinedBy': joinedBy,
         if (studentName != null && studentName!.isNotEmpty)
           'studentName': studentName,
+        if (studentNameChinese != null && studentNameChinese!.isNotEmpty)
+          'studentNameChinese': studentNameChinese,
         if (notes != null && notes!.isNotEmpty) 'notes': notes,
         if (classTermId != null && classTermId!.isNotEmpty)
           'classTermId': classTermId,

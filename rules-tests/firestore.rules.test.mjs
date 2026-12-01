@@ -20,6 +20,7 @@ import {
   updateDoc,
   where,
   Timestamp,
+  serverTimestamp,
 } from "firebase/firestore";
 
 const PROJECT_ID = "demo-chinese-tracker";
@@ -939,5 +940,38 @@ describe("paper drafts (2026-11-24)", () => {
     await assertFails(getDoc(doc(as("teacher1"), "paper_drafts", "d1")));
     await assertFails(setDoc(doc(as("teacher1"), "paper_drafts", "d2"), { fileName: "x" }));
     await assertFails(getDoc(doc(as("student1"), "paper_drafts", "d1")));
+  });
+});
+
+// Owner 2026-12-01: errors the app met on a device; vouchers deleted only
+// through functions; the voucher-code counter is functions-only.
+describe("app errors, voucher delete, voucher counter (2026-12-01)", () => {
+  const err = (uid, extra = {}) => ({
+    uid, email: "x@test", message: "boom", type: "StateError", stack: "at a",
+    where: "zone", page: "/student", platform: "web", createdAt: serverTimestamp(), ...extra,
+  });
+
+  it("a signed-in user adds an error about themselves; only admins read and clear", async () => {
+    await assertSucceeds(setDoc(doc(as("student1"), "client_errors", "e1"), err("student1")));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e2"), err("student2")));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e3"), err("student1", { extra: 1 })));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e4"), err("student1", { message: "x".repeat(501) })));
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), "client_errors", "e5"), err("nobody")));
+    await assertFails(getDoc(doc(as("student1"), "client_errors", "e1")));
+    await assertFails(getDoc(doc(as("teacher1"), "client_errors", "e1")));
+    await assertSucceeds(getDoc(doc(as("admin1"), "client_errors", "e1")));
+    await assertFails(updateDoc(doc(as("admin1"), "client_errors", "e1"), { message: "y" }));
+    await assertSucceeds(deleteDoc(doc(as("admin1"), "client_errors", "e1")));
+  });
+
+  it("staff cannot delete a voucher directly; nobody touches the counter", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "student_class_terms", "t1"), { studentId: "student1", packageSize: 8, sessionsRemaining: 8 });
+      await setDoc(doc(ctx.firestore(), "voucher_counters", "2026_12"), { last: 3 });
+    });
+    await assertFails(deleteDoc(doc(as("admin1"), "student_class_terms", "t1")));
+    await assertFails(deleteDoc(doc(as("teacher1"), "student_class_terms", "t1")));
+    await assertFails(getDoc(doc(as("admin1"), "voucher_counters", "2026_12")));
+    await assertFails(setDoc(doc(as("admin1"), "voucher_counters", "2026_12"), { last: 0 }));
   });
 });

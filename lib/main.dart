@@ -17,6 +17,7 @@ import 'core/constants/build_flags.dart';
 import 'core/constants/test_accounts.dart';
 import 'core/utils/launch_params.dart';
 import 'core/utils/emulator_guard.dart';
+import 'services/error_reporter.dart';
 import 'firebase_options.dart';
 
 /// `flutter run --dart-define=USE_EMULATORS=true` points the app at the local
@@ -71,6 +72,9 @@ Future<void> main() async {
 
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
+      // Owner 2026-12-01: keep a record the admin can read (App errors).
+      ErrorReporter.report(details.exception, details.stack,
+          where: details.context?.toString() ?? details.library ?? '');
       // Emulator bundles are release builds; print there too so a broken
       // screen shows its reason in the browser console (never on live).
       if (kDebugMode || BuildFlags.useEmulators) {
@@ -80,6 +84,7 @@ Future<void> main() async {
     };
 
     PlatformDispatcher.instance.onError = (error, stack) {
+      ErrorReporter.report(error, stack, where: 'async');
       if (kDebugMode) {
         debugPrint('Uncaught async error: $error\n$stack');
       }
@@ -125,6 +130,7 @@ Future<void> main() async {
     }
     runApp(const ChineseTrackerApp());
   }, (error, stack) {
+    ErrorReporter.report(error, stack, where: 'zone');
     if (kDebugMode) {
       debugPrint('Zone error: $error\n$stack');
     }

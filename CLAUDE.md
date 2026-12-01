@@ -22,7 +22,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - Keep the Grades and Evaluations tabs (outside the thesis).
 - Thesis test codes are random strings typed by the admin, with HSK level and release year as separate fields. No access to the old `easy-study-hsk` project: no import of old results.
 - Voucher packages: Chinese name, validity (e.g. 2 months), 8 or 16 sessions, the student's class day. Prices live in the admin **Price list** (`settings/pricing.items`, flyer defaults).
-- **Payments ↔ vouchers (2026-10-27):** every voucher links to an invoice (`sourceInvoiceId`). Admin records cash/transfer payments (`markInvoicePaid` callable); teachers may still add a term on a student page, which creates a pending invoice for the admin; old vouchers without a payment are shown on the admin dashboard as "Vouchers without payment". **Payment photo (2026-11-26):** Mark as paid needs a photo of the receipt or transfer (Storage `payment_proofs/{invoiceId}/`, admin only, `proofPath` on the invoice); a voucher linked to the invoice by `sourceInvoiceId` is reused, never a second one. **Delete together (2026-12-01):** deleting a paid invoice (`discardInvoice`) or a voucher (`deleteVoucher`, teachers only unpaid ones) removes both; the invoice stays on Discarded with the reason (`voucherDeleted`, no restore); refused once a session of the voucher is used or booked; clients cannot delete `student_class_terms` directly. **Voucher codes (2026-12-01):** from the monthly counter `voucher_counters/{yyyy_MM}` (functions only; `reserveVoucherCode` for the New voucher form), never reused. Paid invoices have **Receipt (PDF)** (`PaymentReceiptPdf`). Pages with many live lists use `LiveValues` (open all at once, keep them), not nested StreamBuilders.
+- **Payments ↔ vouchers (2026-10-27):** every voucher links to an invoice (`sourceInvoiceId`). Admin records cash/transfer payments (`markInvoicePaid` callable); teachers may still add a term on a student page, which creates a pending invoice for the admin; old vouchers without a payment are shown on the admin dashboard as "Vouchers without payment". **Payment photo (2026-11-26):** Mark as paid needs a photo of the receipt or transfer (Storage `payment_proofs/{invoiceId}/`, admin only, `proofPath` on the invoice); a voucher linked to the invoice by `sourceInvoiceId` is reused, never a second one. **Delete together (2026-12-01):** deleting a paid invoice (`discardInvoice`) or a voucher (`deleteVoucher`, teachers only unpaid ones) removes both; the invoice stays on Discarded with the reason (`voucherDeleted`, no restore); refused once a session of the voucher is used or booked; clients cannot delete `student_class_terms` directly. **Voucher codes (2026-12-01):** from the monthly counter `voucher_counters/{yyyy_MM}` (functions only; `reserveVoucherCode` for the New voucher form), never reused. Paid invoices have **Receipt (PDF)** (`PaymentReceiptPdf`). Pages with many live lists use `LiveValues` (open all at once, keep them), not nested StreamBuilders. **App errors (2026-12-01):** `ErrorReporter` writes `client_errors` (signed-in users, about themselves, bounded; admins read and clear on Centre settings → App errors). Classmates show by Chinese name: attendance records carry `studentNameChinese`.
 - Order of work: quick security fixes (done) → emulator (done) → design system → thesis phases in order, rebuilding each screen in the new design as its phase touches it, with ViewModels.
 - **Exercises = packages from the question bank (2026-11-09):** an exercise lists bank worksheets (`bankSheets`) and single questions (`bankQuestionIds`); students see only exercises assigned to them; packages are played through the `startExercise` / `checkExerciseAnswer` / `finishExercise` functions so answer keys never reach the client. Levels stay (they assign several exercises at once). **Teachers build packages too (2026-11-13):** a teacher creates, edits, publishes and deletes their own packages (`teacherId` = their uid) and assigns them; admins manage every exercise. The old-format editor stays admin-only. **Build 2B (2026-11-20):** a teacher types, pastes, edits and deletes their own bank questions and worksheets (`createdBy` = their uid); scanning, samples and test codes stay admin-only. See `.claude/rules/exercise-authoring-web-only.md`.
 - **UI language (2026-11-12):** every screen reads `context.l10n` (`lib/l10n/app_en.arb` template + `app_id.arb`, ~1,380 keys). Model enums keep their English `label` (sorting, CSV fixtures, logs); the UI shows them through the `localized(l)` extensions in `lib/l10n/labels_*.dart`. `LocaleController` also sets `Intl.defaultLocale`, so `DateFormat` follows the switch. Still English on purpose: the legacy exercise editor, quiz and level screens (unused), service error messages, PDF/CSV exports built in `lib/services`, OCR progress details.
@@ -64,7 +64,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 ## Conventions
 - **Commit author:** `GIT_AUTHOR_NAME="Wilsin Kuonadi" GIT_AUTHOR_EMAIL=wilsinkarimunwkk@gmail.com`
   (and matching `GIT_COMMITTER_*`) per commit. Don't change global git config.
-- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.55).
+- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.56).
 - **Change log:** after any code, rules, functions or config change, add an entry at the **top** of `docs/CHANGELOG.md` (What changed / Why / For review).
 - **Session log:** when a session ships something, add a dated entry at the top of `docs/SESSION_LOG.md`. Update `docs/THESIS_FEATURE_AUDIT.md` status when a spec item is finished.
 - **Scoped invariants:** `.claude/rules/*.md` (auth and link codes, exercise authoring admin/web-only, worksheet import web-only). Read the matching file before editing those areas.
@@ -102,7 +102,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 90 pass, 1 skipped (Firestore + Storage)
+npm --prefix rules-tests run test:emulator      # 95 pass, 1 skipped (Firestore + Storage, 2026-12-01)
 
 # Full emulator suite (auth 9099, firestore 8080, functions 5001, storage 9199,
 # pubsub 8085 for the hourly job, UI 4000).
@@ -149,8 +149,13 @@ Shell: Git Bash for the `.sh` scripts. Flutter 3.44.9 lives in
   8.3 short path instead: `C:\Users\WILSIN~1\FLUTTE~1.9-S\flutter\bin\flutter.bat test`.
 - Python: use `py -I scripts/seed_emulator.py` (`python3` is only the Microsoft Store stub).
 - Java: JDK 23 at `C:\Program Files\Java\jdk-23` (the Mac uses 21). The emulators crash
-  ("Unable to establish loopback connection") unless the JDK gets a short socket folder:
-  `export JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\\Users\\Public\\jtmp"` (folder exists).
+  ("Unable to establish loopback connection") unless the JDK gets a short socket folder. Give it
+  through TEMP, **not** JAVA_TOOL_OPTIONS (2026-12-01: the "Picked up JAVA_TOOL_OPTIONS" line Java
+  prints broke the Storage rules runtime, so every allowed upload was refused on this PC):
+  `unset JAVA_TOOL_OPTIONS; export TEMP='C:\Users\Public\jtmp' TMP='C:\Users\Public\jtmp'` (folder
+  exists). With that, `npm --prefix rules-tests run test:emulator` passes in full (95 + 1 skipped).
+  The in-app browser pane, when hidden, can leave some live lists without data on the emulator;
+  the same queries answer at once from Node, so check such screens with the pane shown.
 - Node 22 at `C:\Program Files\nodejs`, firebase-tools in `%APPDATA%\npm`; Git Bash may need
   `export PATH="/c/Program Files/nodejs:/c/Users/Wilsin Karimun/AppData/Roaming/npm:$PATH"`.
 - `scripts/run_emulator_web.sh` calls `flutter`; in Git Bash define it first:

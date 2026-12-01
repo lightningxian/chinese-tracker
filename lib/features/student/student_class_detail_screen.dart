@@ -199,15 +199,17 @@ class StudentClassDetailScreen extends StatelessWidget {
                       else
                         ...roster.map((record) {
                           final isMe = record.studentId == student.uid;
-                          // Classmates see the peer label (PLAN.md §3). The
-                          // record keeps only the Latin name, so another
-                          // student shows as its first word.
+                          // Classmates see the peer label (PLAN.md §3): the
+                          // Chinese name (owner 2026-12-01: now stored on the
+                          // record); an old record without it shows the
+                          // first Latin word.
                           final stored = record.studentName ?? '';
-                          final name = stored.isEmpty
+                          final chinese = record.studentNameChinese ?? '';
+                          final name = stored.isEmpty && chinese.isEmpty
                               ? l.commonStudent
                               : isMe
-                                  ? stored
-                                  : AppUser.peerLabelOf(null, stored);
+                                  ? AppUser.staffLabelOf(chinese, stored)
+                                  : AppUser.peerLabelOf(chinese, stored);
 
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),

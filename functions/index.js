@@ -3999,14 +3999,17 @@ async function rosterInputs(uid, user, exSnap, attSnap, termSnap, assignSnap, le
 
 /** Writes `done` / `bestScore` on the assignments whose stamp changed. */
 async function stampAssignments(stamps) {
-  for (let i = 0; i < stamps.length; i += 400) {
-    const batch = db.batch();
-    for (const st of stamps.slice(i, i + 400)) {
-      batch.set(db.collection(EXERCISE_ASSIGNMENTS).doc(st.id),
-          {done: st.done, bestScore: st.bestScore}, {merge: true});
-    }
-    await batch.commit();
+  if (!stamps.length) return;
+  // 2026-12-01 (PLAN note): update only assignments that still exist. A merge
+  // brought back an assignment deleted during the refresh as a two-field
+  // ghost; an update of a missing one is skipped instead.
+  const writer = db.bulkWriter();
+  writer.onWriteError((err) => err.code !== 5 && err.failedAttempts < 3); // 5 = NOT_FOUND
+  for (const st of stamps) {
+    writer.update(db.collection(EXERCISE_ASSIGNMENTS).doc(st.id),
+        {done: st.done, bestScore: st.bestScore}).catch(() => {});
   }
+  await writer.close();
 }
 
 /** A refresh never fails the write that triggered it. */
@@ -4237,10 +4240,11 @@ const listIndex = require("./list_index");
 const BANK_SHEETS = "bank_sheets";
 
 /** The questions of one worksheet (code field, or the code as a tag). */
-async function sheetItems(key) {
+async function sheetItems(key, tx) {
+  const read = (q) => (tx ? tx.get(q) : q.get());
   const [byCode, byTag] = await Promise.all([
-    db.collection(QUESTION_BANK).where("sheetCode", "==", key).get(),
-    db.collection(QUESTION_BANK).where("tags", "array-contains", key).get(),
+    read(db.collection(QUESTION_BANK).where("sheetCode", "==", key)),
+    read(db.collection(QUESTION_BANK).where("tags", "array-contains", key)),
   ]);
   const byId = new Map();
   for (const d of [...byCode.docs, ...byTag.docs]) {
@@ -4260,16 +4264,21 @@ function sheetDocData(summary) {
 async function reindexSheet(key, item) {
   const id = listIndex.sheetDocId(key, item && item.id);
   const ref = db.collection(BANK_SHEETS).doc(id);
-  const items = key ? await sheetItems(key) : (item ? [item] : []);
-  const summary = listIndex.sheetSummaryOf(key, items);
-  const before = await ref.get();
-  if (!summary) {
-    if (before.exists) await ref.delete();
-    return {id, category: null, changedCategory: before.exists};
-  }
-  await ref.set(sheetDocData(summary));
-  const old = before.exists ? (before.data() || {}).category : null;
-  return {id, category: summary.category, changedCategory: old !== summary.category};
+  // 2026-12-01 (PLAN note): read the sheet's questions and write its summary
+  // in one transaction, so questions saved one after another cannot leave an
+  // old count (the last write's transaction re-reads and wins).
+  return db.runTransaction(async (tx) => {
+    const items = key ? await sheetItems(key, tx) : (item ? [item] : []);
+    const before = await tx.get(ref);
+    const summary = listIndex.sheetSummaryOf(key, items);
+    if (!summary) {
+      if (before.exists) tx.delete(ref);
+      return {id, category: null, changedCategory: before.exists};
+    }
+    tx.set(ref, sheetDocData(summary));
+    const old = before.exists ? (before.data() || {}).category : null;
+    return {id, category: summary.category, changedCategory: old !== summary.category};
+  });
 }
 
 /** The type of exercise of a package: its first worksheet's (or question's). */
@@ -5047,6 +5056,8 @@ async function bookSessionTx(studentId, sessionId, nowMs, via) {
       attended: false, booked: true, joinedBy: "student", bookedVia: via,
       ...(nowMs >= tday.atMs(session.sessionDate, session.startMinutes) ? {lateJoin: true} : {}),
       studentName: latinName(user), classTermId: freshTerm.id, sessionCredited: false,
+      // Owner 2026-12-01: classmates see the Chinese name.
+      studentNameChinese: String(user.nameChinese || "").trim(),
       joinedAt: FieldValue.serverTimestamp(),
     });
     tx.update(sessionRef, {bookedCount: FieldValue.increment(1)});

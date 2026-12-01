@@ -1909,6 +1909,7 @@ class FirestoreService {
     required String studentId,
     required String studentName,
     required String joinedBy,
+    String? studentNameChinese,
   }) async {
     if (session.isConcluded) {
       throw const ClassConcludeException('This class has already concluded.');
@@ -1941,6 +1942,7 @@ class FirestoreService {
       attended: true,
       joinedBy: joinedBy,
       studentName: studentName.trim(),
+      studentNameChinese: studentNameChinese?.trim(),
       sessionCredited: false,
     );
 
@@ -1958,11 +1960,13 @@ class FirestoreService {
     required ClassSession session,
     required String studentId,
     required String studentName,
+    String? studentNameChinese,
   }) async {
     await _enrollInSession(
       session: session,
       studentId: studentId,
       studentName: studentName,
+      studentNameChinese: studentNameChinese,
       joinedBy: 'teacher',
     );
   }
@@ -1996,6 +2000,7 @@ class FirestoreService {
     required ClassSession session,
     required String studentId,
     required String studentName,
+    String? studentNameChinese,
   }) async {
     if (session.isConcluded) {
       throw const ClassConcludeException('This class has already concluded.');
@@ -2014,6 +2019,7 @@ class FirestoreService {
       session: session,
       studentId: studentId,
       studentName: studentName,
+      studentNameChinese: studentNameChinese,
       joinedBy: 'student',
     );
   }

@@ -111,6 +111,7 @@ abstract final class ShellRouteUtils {
     if (location.endsWith('/settings')) return l.routeTitleSettings;
     if (location.endsWith('/price-list')) return l.routeTitlePriceList;
     if (location.endsWith('/audit-logs')) return l.routeTitleAuditLogs;
+    if (location.endsWith('/app-errors')) return l.clientErrorsTitle;
     if (location.endsWith('/materials')) return l.routeTitleMaterials;
     return l.routeTitleAdmin;
   }

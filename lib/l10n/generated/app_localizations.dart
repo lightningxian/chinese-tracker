@@ -15329,6 +15329,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not make the receipt. Try again.'**
   String get receiptFailed;
+
+  /// No description provided for @clientErrorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App errors'**
+  String get clientErrorsTitle;
+
+  /// No description provided for @clientErrorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors the app met on people\'s devices, newest first'**
+  String get clientErrorsHint;
+
+  /// No description provided for @clientErrorsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When the app hits an error on someone\'s device, a short record lands here: what went wrong, on which page and for which account. Tap one for the details.'**
+  String get clientErrorsIntro;
+
+  /// No description provided for @clientErrorsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No errors recorded.'**
+  String get clientErrorsNone;
+
+  /// No description provided for @clientErrorsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear these'**
+  String get clientErrorsClear;
+
+  /// No description provided for @clientErrorsClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the errors?'**
+  String get clientErrorsClearTitle;
+
+  /// No description provided for @clientErrorsClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The {count} errors on this page are deleted.'**
+  String clientErrorsClearBody(int count);
 }
 
 class _AppLocalizationsDelegate

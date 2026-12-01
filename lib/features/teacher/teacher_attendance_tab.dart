@@ -376,6 +376,7 @@ class TeacherClassCardState extends State<TeacherClassCard> {
             session: session,
             studentId: student.uid,
             studentName: student.name,
+            studentNameChinese: student.displayNameChinese,
           );
       if (mounted) {
         Navigator.pop(context);

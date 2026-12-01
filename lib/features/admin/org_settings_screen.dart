@@ -123,6 +123,16 @@ class OrgSettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
+              // Owner 2026-12-01: errors the app met on people's devices.
+              AppCard(
+                onTap: () => context.push('/admin/app-errors'),
+                child: _NavRow(
+                  icon: Icons.bug_report_outlined,
+                  title: l.clientErrorsTitle,
+                  subtitle: l.clientErrorsHint,
+                ),
+              ),
+              const SizedBox(height: 10),
               // Build 4: rebuild every student's progress summary (once
               // after the deploy; the functions keep them after that).
               const _RebuildSummariesCard(),

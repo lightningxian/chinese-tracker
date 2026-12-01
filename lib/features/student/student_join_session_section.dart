@@ -212,6 +212,7 @@ class _OpenSessionJoinCard extends StatelessWidget {
         session: session,
         studentId: student.uid,
         studentName: student.name,
+        studentNameChinese: student.displayNameChinese,
       );
       onJoined();
       if (context.mounted) {

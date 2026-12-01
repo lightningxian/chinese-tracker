@@ -28,6 +28,7 @@ import '../../features/admin/admin_edit_user_screen.dart';
 import '../../features/admin/admin_voucher_form_screen.dart';
 import '../../features/admin/admin_shell.dart';
 import '../../features/admin/audit_logs_screen.dart';
+import '../../features/admin/client_errors_screen.dart';
 import '../../features/admin/admin_price_list_screen.dart';
 import '../../features/admin/org_settings_screen.dart';
 import '../../features/calendar/class_calendar_screen.dart';
@@ -429,6 +430,10 @@ class AppRouter {
                 GoRoute(
                   path: 'audit-logs',
                   builder: (_, __) => const AuditLogsScreen(embedded: true),
+                ),
+                GoRoute(
+                  path: 'app-errors',
+                  builder: (_, __) => const ClientErrorsScreen(embedded: true),
                 ),
                 // Supervised tests (Build 1).
                 GoRoute(

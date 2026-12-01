@@ -6,6 +6,46 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-01 — Claude (BUILD chat): classmate names, app errors, two data fixes, reliable PC emulator
+
+**What changed**
+- **Classmates by Chinese name** (owner decision 2026-11-16, left open since
+  Build 2B): the booking step `bookSessionTx` (booking, class-day booking,
+  waiting list) and the app-side bookings now store `studentNameChinese` on
+  the attendance record; `AttendanceRecord` reads it; the student's class
+  page shows classmates by it. Records made before show the first Latin
+  word until they are booked again.
+- **App errors:** `lib/services/error_reporter.dart` sends a short record of
+  any error the app meets on a signed-in person's device to `client_errors`
+  (message, type, stack, page, account, platform; at most 20 per visit, each
+  error once). Rules: a signed-in user may add one about themselves with
+  bounded fields; only admins read and clear. Admin screen Centre settings →
+  **App errors** (`/admin/app-errors`, newest 50, Clear these). Emulator
+  bundles also print Flutter errors to the console.
+- **Two data fixes (PLAN notes):** `stampAssignments` now updates assignments
+  with a BulkWriter and skips missing ones, so an assignment deleted during a
+  progress refresh no longer comes back as a ghost; `reindexSheet` reads the
+  sheet's questions and writes its summary in one transaction, so questions
+  saved one after another cannot leave an old count.
+- **PC emulator:** the socket folder is given through TEMP instead of
+  JAVA_TOOL_OPTIONS, whose "Picked up" line broke the Storage rules runtime
+  (every allowed upload was refused on this PC). CLAUDE.md PC note updated.
+
+**Why**
+- Owner 2026-12-01: "okay we do all" (the suggested list).
+
+**For review**
+- Functions (`bookSessionTx` users, progress refresh, bank index) and
+  Firestore rules (`client_errors`) need the owner's deploy.
+- Rules tests on this PC for the first time in full: 95 pass, 1 skipped
+  (new: app errors, voucher delete, voucher counter).
+- Emulator: stamping an existing assignment updates it, a missing one is not
+  recreated. `node functions/test_list_index.js`, `test_progress.js`,
+  `test_payments.js` pass; `flutter test` passes; analyze 16 infos.
+- Trial preparation waits for a date from the owner.
+
+---
+
 ## 2026-12-01 — Claude (BUILD chat): unique voucher codes, faster teacher Dashboard, payment receipt PDF
 
 **What changed**

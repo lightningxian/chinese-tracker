@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 /// Owner 2026-12-01: the payment receipt PDF builds with Chinese text.
-/// Set RECEIPT_OUT=<file.pdf> to keep a copy to look at.
+/// Set `RECEIPT_OUT=file.pdf` to keep a copy to look at.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

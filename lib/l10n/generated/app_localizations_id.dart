@@ -9296,4 +9296,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get receiptFailed => 'Kuitansi tidak dapat dibuat. Coba lagi.';
+
+  @override
+  String get clientErrorsTitle => 'Error aplikasi';
+
+  @override
+  String get clientErrorsHint =>
+      'Error yang dialami aplikasi di perangkat pengguna, terbaru dulu';
+
+  @override
+  String get clientErrorsIntro =>
+      'Saat aplikasi mengalami error di perangkat seseorang, catatan singkat masuk ke sini: apa yang salah, di halaman mana, dan akun siapa. Ketuk untuk detail.';
+
+  @override
+  String get clientErrorsNone => 'Tidak ada error tercatat.';
+
+  @override
+  String get clientErrorsClear => 'Hapus ini';
+
+  @override
+  String get clientErrorsClearTitle => 'Hapus error?';
+
+  @override
+  String clientErrorsClearBody(int count) {
+    return '$count error di halaman ini dihapus.';
+  }
 }
