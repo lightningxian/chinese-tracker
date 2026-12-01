@@ -41,8 +41,9 @@ edge cases, and any manual/deploy steps still required).
   when used); "i want to put 易华 in there"; test passwords reset.
 
 **For review**
-- Functions `discardInvoice`, `deleteVoucher` (new) and Firestore rules need
-  the owner's deploy (command in the session); hosting deployed.
+- Functions `discardInvoice`, `deleteVoucher` (new) and Firestore rules
+  deployed by the owner from the PC terminal on 2026-12-01 ("Deploy
+  complete"); hosting deployed.
 - Emulator script, 20 checks: paid invoice deleted with its voucher, ledger
   entry gone, restore refused; used and booked vouchers refused both ways;
   teacher refused on a paid voucher, allowed on an unpaid one; plain discard

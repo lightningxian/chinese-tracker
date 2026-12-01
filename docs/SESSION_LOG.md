@@ -19,7 +19,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   restorable); deleting a voucher discards its invoice; refused once used.
 - Mark as paid shrinks the photo and shows a saving window.
 - Light palettes toned down; landing shows 易华; old test password removed.
-- Waiting on the owner: deploy functions + Firestore rules.
+- Owner deployed the functions + Firestore rules the same day.
 
 ### 2026-11-26 — Claude (BUILD chat, PC): NAS backup setup rewritten (v0.1.52)
 
