@@ -17,7 +17,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 - Monthly voucher counter (`reserveVoucherCode`), `LiveValues` for the
   teacher Dashboard, Receipt (PDF) on paid invoices.
-- Waiting on the owner: deploy the three functions.
+- Owner deployed the three functions the same day.
 
 ### 2026-12-01 — Claude (BUILD chat, PC): right size on phones and tablets (v0.1.54)
 

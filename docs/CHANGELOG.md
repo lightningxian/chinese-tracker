@@ -32,9 +32,8 @@ edge cases, and any manual/deploy steps still required).
 - Owner 2026-12-01: chose all three suggested improvements.
 
 **For review**
-- Functions: `reserveVoucherCode` (new), `markInvoicePaid` and
-  `midtransNotification` (counter) need the owner's deploy; until then the
-  New voucher form uses the fallback.
+- Functions `reserveVoucherCode` (new), `markInvoicePaid` and
+  `midtransNotification` (counter) deployed by the owner on 2026-12-01.
 - Emulator, 6 checks: a student is refused a code; codes after a deleted
   voucher are new; a paid invoice continues the count; two at once differ.
 - `test/live_values_test.dart` (all streams opened at once, values kept,
