@@ -9253,4 +9253,7 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get invoiceDeletePaidNote =>
       'Vouchernya ikut dihapus, dan tagihan tidak bisa dipulihkan lagi. Tidak bisa jika sesi voucher sudah dipakai atau dipesan.';
+
+  @override
+  String get appShellMore => 'Lainnya';
 }

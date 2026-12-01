@@ -41,7 +41,14 @@ class AppShellScaffold extends StatelessWidget {
     this.figmaMobileAppBar = false,
     this.onSignOut,
     this.onBack,
+    this.mobileBar,
   });
+
+  /// Owner 2026-12-01 ("the apps is in the correct resolutions"): on a phone
+  /// the bottom bar holds at most 5 items. With more pages, the bar shows
+  /// these destination indexes (default: the first 4) plus **More**, which
+  /// lists the rest.
+  final List<int>? mobileBar;
 
   final String title;
   final int selectedIndex;
@@ -136,8 +143,51 @@ class AppShellScaffold extends StatelessWidget {
                   ),
               ],
             ),
-      body: body,
-      bottomNavigationBar: NavigationBar(
+      // Owner 2026-12-01: the buttons of the computer's top bar (New voucher,
+      // Timetable, My schedule, …) show in a strip under the title on a
+      // phone; they used to be unreachable there.
+      body: topBarAction == null
+          ? body
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  color: AppColors.card,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: AppColors.border)),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: topBarAction,
+                    ),
+                  ),
+                ),
+                Expanded(child: body),
+              ],
+            ),
+      bottomNavigationBar: _mobileBottomBar(context),
+      // The strip above already holds the same button.
+      floatingActionButton: topBarAction == null && fabLabel != null && onFabPressed != null
+          ? FloatingActionButton.extended(
+              onPressed: onFabPressed,
+              backgroundColor: AppColors.navy,
+              icon: const Icon(Icons.add),
+              label: Text(fabLabel!),
+            )
+          : null,
+    );
+  }
+}
+
+extension on AppShellScaffold {
+  static const _maxBarItems = 5;
+
+  Widget _mobileBottomBar(BuildContext context) {
+    if (destinations.length <= _maxBarItems) {
+      return NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: onSelectedIndexChanged,
         destinations: [
@@ -148,15 +198,86 @@ class AppShellScaffold extends StatelessWidget {
               label: destination.label,
             ),
         ],
+      );
+    }
+    final bar = (mobileBar ?? List<int>.generate(_maxBarItems - 1, (i) => i))
+        .where((i) => i >= 0 && i < destinations.length)
+        .take(_maxBarItems - 1)
+        .toList();
+    final rest = [
+      for (var i = 0; i < destinations.length; i++)
+        if (!bar.contains(i)) i,
+    ];
+    final inBar = bar.indexOf(selectedIndex);
+    // A page from the More list shows its own name and icon on the More slot.
+    final moreSelected = inBar < 0 && rest.contains(selectedIndex);
+    final l = context.l10n;
+    return NavigationBar(
+      selectedIndex: inBar >= 0 ? inBar : bar.length,
+      onDestinationSelected: (i) {
+        if (i < bar.length) {
+          onSelectedIndexChanged(bar[i]);
+        } else {
+          _openMore(context, rest);
+        }
+      },
+      destinations: [
+        for (final i in bar)
+          NavigationDestination(
+            icon: Icon(destinations[i].icon),
+            selectedIcon: Icon(destinations[i].selectedIcon),
+            label: destinations[i].label,
+          ),
+        NavigationDestination(
+          icon: Icon(moreSelected ? destinations[selectedIndex].icon : Icons.more_horiz),
+          selectedIcon: Icon(moreSelected
+              ? destinations[selectedIndex].selectedIcon
+              : Icons.more_horiz),
+          label: moreSelected ? destinations[selectedIndex].label : l.appShellMore,
+        ),
+      ],
+    );
+  }
+
+  void _openMore(BuildContext context, List<int> rest) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
+            for (final i in rest)
+              ListTile(
+                leading: Icon(
+                  i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
+                  color: i == selectedIndex ? AppColors.navy : AppColors.textSecondary,
+                ),
+                title: Text(
+                  destinations[i].label,
+                  style: TextStyle(
+                    fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                selected: i == selectedIndex,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  onSelectedIndexChanged(i);
+                },
+              ),
+            if (onSignOut != null)
+              ListTile(
+                leading: Icon(Icons.logout, color: AppColors.error),
+                title: Text(context.l10n.commonSignOut, style: TextStyle(color: AppColors.error)),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  onSignOut!();
+                },
+              ),
+          ],
+        ),
       ),
-      floatingActionButton: fabLabel != null && onFabPressed != null
-          ? FloatingActionButton.extended(
-              onPressed: onFabPressed,
-              backgroundColor: AppColors.navy,
-              icon: const Icon(Icons.add),
-              label: Text(fabLabel!),
-            )
-          : null,
     );
   }
 }

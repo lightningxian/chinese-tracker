@@ -15245,6 +15245,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Its voucher is deleted too, and the invoice cannot be restored afterwards. Not possible once a session of the voucher was used or booked.'**
   String get invoiceDeletePaidNote;
+
+  /// No description provided for @appShellMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get appShellMore;
 }
 
 class _AppLocalizationsDelegate

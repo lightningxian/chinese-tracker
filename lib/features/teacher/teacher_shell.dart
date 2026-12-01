@@ -164,6 +164,7 @@ class _TeacherShellState extends State<TeacherShell> {
         final unread = notifications.where((n) => !n.read).length;
 
         return AppShellScaffold(
+          mobileBar: const [0, 1, 2, 3],
           title: title,
           selectedIndex: _index,
           onSelectedIndexChanged: _switchTab,

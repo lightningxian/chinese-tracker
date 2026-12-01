@@ -17,6 +17,7 @@ import '../../core/utils/file_download.dart' as file_download;
 import '../../core/widgets/paging_bars.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/page_header_bar.dart';
 import '../../core/widgets/app_data_table.dart';
 import '../../core/utils/money_format.dart';
 import '../../core/widgets/status_pill.dart';
@@ -234,30 +235,22 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.studentPaymentsInvoices,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                  ),
-                ),
-              ),
+          // Owner 2026-12-01: on a phone the title has its own line and the
+          // buttons wrap under it (they used to squeeze the title to one
+          // letter per line).
+          child: PageHeaderBar(
+            title: l.studentPaymentsInvoices,
+            actions: [
               OutlinedButton.icon(
                 onPressed: _exportCsv,
                 icon: const Icon(Icons.download_outlined, size: 18),
                 label: Text(l.pagingExportCsv),
               ),
-              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => context.push('/admin/price-list'),
                 icon: const Icon(Icons.sell_outlined, size: 18),
                 label: Text(l.adminInvoicesPriceList),
               ),
-              const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: () => _openCreateInvoice(context),
                 style: FilledButton.styleFrom(backgroundColor: AppColors.navy),

@@ -13,6 +13,13 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-01 — Claude (BUILD chat, PC): right size on phones and tablets (v0.1.54)
+
+- Phone bottom bar: 4 + More; top-bar buttons in a strip on phones; Payments
+  and News headers wrap; nested-page action bars wrap.
+- To confirm on live: admin Classes/Reports, teacher Dashboard load; student
+  Payments session count.
+
 ### 2026-12-01 — Claude (BUILD chat, PC): voucher + invoice delete together, softer light mode, 易华 (v0.1.53)
 
 - Paid invoices can be deleted with their voucher (kept on Discarded, not

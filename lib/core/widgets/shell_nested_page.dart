@@ -33,19 +33,22 @@ class ShellNestedPage extends StatelessWidget {
               Material(
                 color: AppColors.card,
                 child: Container(
-                  height: 56,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  constraints: const BoxConstraints(minHeight: 56),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   alignment: Alignment.centerRight,
                   decoration: BoxDecoration(
                     border: Border(bottom: BorderSide(color: AppColors.border)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  // Owner 2026-12-01: on a phone the buttons wrap onto a
+                  // second line instead of running off the screen.
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        actions[i],
-                      ],
+                      for (final a in actions)
+                        if (a is! SizedBox) a,
                     ],
                   ),
                 ),

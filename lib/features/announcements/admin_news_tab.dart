@@ -86,10 +86,15 @@ class _AdminNewsTabState extends State<AdminNewsTab> {
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                // Owner 2026-12-01: on a phone the button goes under the
+                // text instead of squeezing it into a thin column.
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -101,7 +106,6 @@ class _AdminNewsTabState extends State<AdminNewsTab> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
                     FilledButton.icon(
                       onPressed: () => _edit(),
                       icon: const Icon(Icons.campaign_outlined, size: 18),

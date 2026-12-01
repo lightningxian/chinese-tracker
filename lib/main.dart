@@ -71,8 +71,11 @@ Future<void> main() async {
 
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
-      if (kDebugMode) {
-        debugPrint('FlutterError: ${details.exceptionAsString()}');
+      // Emulator bundles are release builds; print there too so a broken
+      // screen shows its reason in the browser console (never on live).
+      if (kDebugMode || BuildFlags.useEmulators) {
+        debugPrint('FlutterError: ${details.exceptionAsString()}\n'
+            '${details.context ?? ''}\n${details.stack ?? ''}');
       }
     };
 

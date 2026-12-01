@@ -118,6 +118,7 @@ class _StudentShellState extends State<StudentShell> {
         final unread = notifications.where((n) => !n.read).length;
 
         return AppShellScaffold(
+          mobileBar: const [0, 1, 2, 3],
           title: destinations[_index].label,
           selectedIndex: _index,
           onSelectedIndexChanged: (i) => setState(() => _index = i),

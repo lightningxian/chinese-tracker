@@ -243,6 +243,7 @@ class _AdminShellState extends State<AdminShell> {
         );
 
         return AppShellScaffold(
+          mobileBar: const [0, 1, 4, 6],
           title: title,
           selectedIndex: _index,
           onSelectedIndexChanged: _switchTab,

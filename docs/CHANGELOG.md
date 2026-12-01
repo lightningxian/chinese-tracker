@@ -6,6 +6,44 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-01 — Claude (BUILD chat): right size on phones and tablets
+
+**What changed**
+- **Bottom bar on phones** (`AppShellScaffold.mobileBar`): at most 5 items;
+  roles with more pages show 4 plus **More** (a sheet with the rest and Sign
+  out); a page opened from More shows its name on that slot. Admin keeps
+  Dashboard, Users, Classes, Payments; teacher Dashboard, Students,
+  Exercises, Classes; student Home, My classes, Lessons, Progress. Parents
+  (4 pages) unchanged.
+- **Top-bar buttons reachable on phones:** the buttons that only lived in
+  the computer's top bar (admin **New voucher**, **Timetable** + New class;
+  teacher **Schedule** + New class; Scan worksheet) show in a strip under
+  the title on phones; the duplicate floating button is hidden there.
+- **Headers that squeezed their title:** Payments (new shared
+  `PageHeaderBar`: title on its own line and buttons wrapping below 720 px)
+  and News (text and button wrap). `ShellNestedPage` action bars wrap
+  instead of pushing buttons off the screen (Question bank ⋮ menu).
+- Emulator bundles print Flutter errors to the browser console (never on
+  live), to find broken screens.
+
+**Why**
+- Owner 2026-12-01: fix the Payments page on phones; "make sure that when it
+  open with different device, the apps is in the correct resolutions".
+
+**For review**
+- Checked on the emulator at 375 px (phone): every admin page, the
+  teacher's Dashboard, Students, Exercises, Classes and Grades, the
+  student's Home and Payments, and the parent's home; 768 px (tablet):
+  Payments; 1100 px (computer) unchanged.
+- Seen in the emulator at every size (not a size problem, not changed):
+  admin Classes and Reports, the teacher Dashboard keep loading, and the
+  student Payments card said 0 sessions while the voucher said 7. The data
+  was right; some live lists never delivered their first update in that
+  emulator run. To confirm on live.
+- `flutter test` 226 pass, analyze 16 infos. Hosting only.
+
+---
+
 ## 2026-12-01 — Claude (BUILD chat): delete a voucher and its invoice together, softer light mode, 易华
 
 **What changed**

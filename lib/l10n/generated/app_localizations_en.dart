@@ -9305,4 +9305,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get invoiceDeletePaidNote =>
       'Its voucher is deleted too, and the invoice cannot be restored afterwards. Not possible once a session of the voucher was used or booked.';
+
+  @override
+  String get appShellMore => 'More';
 }
