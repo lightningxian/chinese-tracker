@@ -524,43 +524,49 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       AppTableColumn<Invoice>(
         id: 'actions',
         label: '',
-        width: 56,
+        width: 96,
         alignment: Alignment.centerRight,
-        cell: (invoice) => invoice.isPaid
-            ? (invoice.proofPath == null
-                ? const SizedBox.shrink()
-                : IconButton(
-                    tooltip: l.invoiceProofView,
-                    icon: const Icon(Icons.receipt_outlined, size: 20),
-                    onPressed: () => _showProof(context, invoice),
-                  ))
-            : !invoice.isDiscarded
-            ? PopupMenuButton<String>(
-                tooltip: l.adminUsersColActions,
-                icon: const Icon(Icons.more_vert, size: 20),
-                onSelected: (action) {
-                  switch (action) {
-                    case 'paid':
-                      _recordPayment(context, invoice);
-                    case 'discard':
-                      _discardInvoice(context, invoice);
-                  }
-                },
-                itemBuilder: (_) => [
-                  if (invoice.isPending)
-                    PopupMenuItem(
-                      value: 'paid',
-                      child: Text(l.adminInvoicesMarkPaidMenu),
+        cell: (invoice) => invoice.isDiscarded
+            ? const SizedBox.shrink()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (invoice.isPaid && invoice.proofPath != null)
+                    IconButton(
+                      tooltip: l.invoiceProofView,
+                      icon: const Icon(Icons.receipt_outlined, size: 20),
+                      onPressed: () => _showProof(context, invoice),
                     ),
-                  // Owner 2026-11-24: remove with a reason (kept on the
-                  // Discarded list) instead of deleting.
-                  PopupMenuItem(
-                    value: 'discard',
-                    child: Text(l.invoiceDiscardMenu),
+                  PopupMenuButton<String>(
+                    tooltip: l.adminUsersColActions,
+                    icon: const Icon(Icons.more_vert, size: 20),
+                    onSelected: (action) {
+                      switch (action) {
+                        case 'paid':
+                          _recordPayment(context, invoice);
+                        case 'discard':
+                          _discardInvoice(context, invoice);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      if (invoice.isPending)
+                        PopupMenuItem(
+                          value: 'paid',
+                          child: Text(l.adminInvoicesMarkPaidMenu),
+                        ),
+                      // Owner 2026-11-24: remove with a reason (kept on the
+                      // Discarded list). Owner 2026-12-01: a paid one too,
+                      // its voucher with it.
+                      PopupMenuItem(
+                        value: 'discard',
+                        child: Text(invoice.isPaid
+                            ? l.invoiceDeletePaidMenu
+                            : l.invoiceDiscardMenu),
+                      ),
+                    ],
                   ),
                 ],
-              )
-            : const SizedBox.shrink(),
+              ),
       ),
     ];
   }
@@ -579,14 +585,36 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
     );
     if (result == null || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final payments = context.read<PaymentService>();
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    // Owner 2026-12-01: "a bit slow": show that it is working while the
+    // photo uploads and the payment is recorded.
+    unawaited(showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const SizedBox(
+                  width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+              const SizedBox(width: 16),
+              Expanded(child: Text(l.invoiceProofSaving)),
+            ],
+          ),
+        ),
+      ),
+    ));
     try {
-      await context.read<PaymentService>().markInvoicePaid(
+      await payments.markInvoicePaid(
             invoiceId: invoice.id,
             method: result.method,
             note: result.note,
             proofBytes: result.photo,
             proofName: result.photoName,
           );
+      rootNav.pop();
       _reload();
       messenger.showSnackBar(
         SnackBar(
@@ -600,8 +628,14 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         ),
       );
     } on PaymentException catch (e) {
+      rootNav.pop();
       messenger.showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: AppColors.error),
+      );
+    } catch (e) {
+      rootNav.pop();
+      messenger.showSnackBar(
+        SnackBar(content: Text('$e'), backgroundColor: AppColors.error),
       );
     }
   }
@@ -694,18 +728,24 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text(l.invoiceDiscardTitle),
+          title: Text(invoice.isPaid ? l.invoiceDeletePaidTitle : l.invoiceDiscardTitle),
           content: SizedBox(
             width: 460,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l.invoiceDiscardBody(
+                Text((invoice.isPaid ? l.invoiceDeletePaidBody : l.invoiceDiscardBody)(
                   invoice.invoiceNumber,
                   _studentLabel(invoice) ?? invoice.studentId,
                   formatRupiah(invoice.amount),
                 )),
+                const SizedBox(height: 10),
+                Text(
+                  invoice.isPaid ? l.invoiceDeletePaidNote : l.invoiceDiscardVoucherNote,
+                  style: TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12.5, height: 1.4),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: reason,
@@ -726,7 +766,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
               onPressed: reason.text.trim().isEmpty ? null : () => Navigator.pop(ctx, true),
-              child: Text(l.invoiceDiscardConfirm),
+              child: Text(invoice.isPaid ? l.termDelete : l.invoiceDiscardConfirm),
             ),
           ],
         ),
@@ -739,7 +779,10 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       _reload();
       messenger.showSnackBar(SnackBar(content: Text(l.invoiceDiscarded)));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.adminInvoicesDeleteFailed('$e'))));
+      messenger.showSnackBar(SnackBar(
+        content: Text(l.adminInvoicesDeleteFailed('$e'.replaceFirst('Exception: ', ''))),
+        backgroundColor: AppColors.error,
+      ));
     }
   }
 
@@ -751,7 +794,10 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       _reload();
       messenger.showSnackBar(SnackBar(content: Text(l.invoiceRestored)));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.adminInvoicesDeleteFailed('$e'))));
+      messenger.showSnackBar(SnackBar(
+        content: Text(l.adminInvoicesDeleteFailed('$e'.replaceFirst('Exception: ', ''))),
+        backgroundColor: AppColors.error,
+      ));
     }
   }
 
@@ -787,6 +833,15 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                         const SizedBox(height: 4),
                         Text(l.invoiceDiscardedWhy(inv.discardReason),
                             style: const TextStyle(height: 1.4)),
+                        if (inv.voucherDeleted) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            l.invoiceVoucherDeleted(inv.deletedVoucherCode.isEmpty
+                                ? '—'
+                                : inv.deletedVoucherCode),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.error),
+                          ),
+                        ],
                         const SizedBox(height: 2),
                         Text(
                           [
@@ -800,10 +855,11 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => _restoreInvoice(context, inv),
-                    child: Text(l.invoiceRestore),
-                  ),
+                  if (!inv.voucherDeleted)
+                    TextButton(
+                      onPressed: () => _restoreInvoice(context, inv),
+                      child: Text(l.invoiceRestore),
+                    ),
                 ],
               ),
             ),

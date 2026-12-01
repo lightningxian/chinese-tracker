@@ -593,7 +593,9 @@ service cloud.firestore {
         request.resource.data.get('startDate', '') is string &&
         request.resource.data.get('deadlineDate', '') is string;
       allow update: if isStaff();
-      allow delete: if isStaff();
+      // Owner 2026-12-01: only through the deleteVoucher / discardInvoice
+      // functions, which discard the linked invoice and refuse a used voucher.
+      allow delete: if false;
     }
 
     match /attendance/{recordId} {

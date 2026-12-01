@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Seeds Firebase Auth + Firestore profiles for test login buttons.
-# Password for all accounts: testpass123
+# Password for all accounts: set TEST_PASSWORD first (never written in the repo).
 
 set -euo pipefail
 
 API_KEY="AIzaSyAJySwXYdNO1GUdz_KsVdPd0ODvkf7wLbw"
-PASS="testpass123"
+PASS="${TEST_PASSWORD:?Set TEST_PASSWORD first}"
 PROJECT="chinese-tracker"
 
 sign_up() {

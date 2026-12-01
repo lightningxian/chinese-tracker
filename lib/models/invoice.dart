@@ -91,6 +91,8 @@ class Invoice {
     this.paidBy,
     this.note,
     this.proofPath,
+    this.voucherDeleted = false,
+    this.deletedVoucherCode = '',
     this.selfPurchase = false,
     this.nameChinese = '',
     this.createdByRole = '',
@@ -151,6 +153,11 @@ class Invoice {
   /// Owner 2026-11-26: Storage path of the payment photo (receipt or
   /// transfer screenshot) the admin added when marking the invoice paid.
   final String? proofPath;
+
+  /// Owner 2026-12-01: discarded together with its voucher (which was
+  /// deleted); such an invoice cannot be restored.
+  final bool voucherDeleted;
+  final String deletedVoucherCode;
 
   /// Build 5: bought in the app by the student or the linked parent.
   final bool selfPurchase;
@@ -226,6 +233,8 @@ class Invoice {
       paidBy: data['paidBy'] as String?,
       note: data['note'] as String?,
       proofPath: data['proofPath'] as String?,
+      voucherDeleted: data['voucherDeleted'] == true,
+      deletedVoucherCode: data['deletedVoucherCode'] as String? ?? '',
       selfPurchase: data['selfPurchase'] == true,
       nameChinese: data['nameChinese'] as String? ?? '',
       createdByRole: data['createdByRole'] as String? ?? '',

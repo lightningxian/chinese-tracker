@@ -9222,4 +9222,35 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get invoiceProofDownloadFailed =>
       'Foto tidak dapat diunduh. Coba lagi.';
+
+  @override
+  String get invoiceDeletePaidMenu => 'Hapus (beserta vouchernya)';
+
+  @override
+  String get invoiceDiscardVoucherNote =>
+      'Jika tagihan ini punya voucher, vouchernya ikut dihapus. Tidak bisa jika sesi voucher itu sudah dipakai atau dipesan. Tagihan tetap tersimpan di daftar Dibuang sebagai catatan.';
+
+  @override
+  String invoiceVoucherDeleted(String code) {
+    return 'Voucher $code ikut dihapus; tagihan ini tidak bisa dipulihkan.';
+  }
+
+  @override
+  String get invoiceProofSaving => 'Mengunggah foto dan menyimpan pembayaran…';
+
+  @override
+  String get voucherDeleteInvoiceNote =>
+      'Tagihan asal voucher ini dipindah ke Tagihan dibuang dengan alasan ini. Tidak bisa jika sesi voucher sudah dipakai atau dipesan.';
+
+  @override
+  String get invoiceDeletePaidTitle => 'Hapus tagihan yang sudah dibayar ini?';
+
+  @override
+  String invoiceDeletePaidBody(String number, String student, String amount) {
+    return '$number untuk $student, $amount. Tagihan keluar dari daftar, murid tidak melihatnya lagi, dan tidak dihitung di total. Tagihan tetap tersimpan dengan alasan Anda di Tagihan dibuang sebagai catatan.';
+  }
+
+  @override
+  String get invoiceDeletePaidNote =>
+      'Vouchernya ikut dihapus, dan tagihan tidak bisa dipulihkan lagi. Tidak bisa jika sesi voucher sudah dipakai atau dipesan.';
 }

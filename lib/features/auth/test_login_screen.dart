@@ -93,7 +93,7 @@ class _TestLoginScreenState extends State<TestLoginScreen> {
       case 'wrong-password':
       case 'user-not-found':
         return 'Sign-in failed for ${account.label}. '
-            'Run scripts/seed_test_accounts.sh (password: testpass123).';
+            'Check the account and its password (TEST_PASSWORD).';
       case 'too-many-requests':
         return 'Too many attempts. Wait a moment and try again.';
       default:

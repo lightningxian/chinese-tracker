@@ -1810,11 +1810,18 @@ class FirestoreService {
     });
   }
 
-  Future<void> deleteClassTerm(String termId) async {
-    await _db
-        .collection(AppConstants.studentClassTermsCollection)
-        .doc(termId)
-        .delete();
+  /// Owner 2026-12-01: deletes a voucher through `deleteVoucher`, which also
+  /// puts the invoice it came from on the Discarded list with [reason].
+  /// Refused once a session of it was used or booked.
+  Future<void> deleteClassTerm(String termId, {required String reason}) async {
+    try {
+      await FirebaseFunctions.instance.httpsCallable('deleteVoucher').call<dynamic>({
+        'termId': termId,
+        'reason': reason.trim(),
+      });
+    } on FirebaseFunctionsException catch (e) {
+      throw Exception(e.message ?? 'Could not delete the voucher.');
+    }
   }
 
   /// Concludes a class through the `closeSession` function (Build 7): one
@@ -2158,12 +2165,18 @@ class FirestoreService {
   }
 
   /// Owner 2026-11-24: discard an invoice with a reason, or restore it.
-  Future<void> discardInvoice(String invoiceId, {String reason = '', bool restore = false}) =>
-      FirebaseFunctions.instance.httpsCallable('discardInvoice').call<dynamic>({
+  /// Owner 2026-12-01: the invoice's voucher (if unused) is deleted with it.
+  Future<void> discardInvoice(String invoiceId, {String reason = '', bool restore = false}) async {
+    try {
+      await FirebaseFunctions.instance.httpsCallable('discardInvoice').call<dynamic>({
         'invoiceId': invoiceId,
         if (reason.trim().isNotEmpty) 'reason': reason.trim(),
         if (restore) 'restore': true,
       });
+    } on FirebaseFunctionsException catch (e) {
+      throw Exception(e.message ?? 'Could not change the invoice.');
+    }
+  }
 
   /// Invoices owned by a teacher (their students).
   Stream<List<Invoice>> watchTeacherInvoices(String teacherId) {

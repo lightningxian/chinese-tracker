@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-01 — Claude (BUILD chat, PC): voucher + invoice delete together, softer light mode, 易华 (v0.1.53)
+
+- Paid invoices can be deleted with their voucher (kept on Discarded, not
+  restorable); deleting a voucher discards its invoice; refused once used.
+- Mark as paid shrinks the photo and shows a saving window.
+- Light palettes toned down; landing shows 易华; old test password removed.
+- Waiting on the owner: deploy functions + Firestore rules.
+
 ### 2026-11-26 — Claude (BUILD chat, PC): NAS backup setup rewritten (v0.1.52)
 
 - Cloud Shell script + Cloud Scheduler export (no function) + read-only NAS
@@ -1112,7 +1120,7 @@ MIDTRANS_CLIENT_KEY=Mid-client-kQ_Bo0DQepeH8IhU
 - Webhook: `https://us-central1-chinese-tracker.cloudfunctions.net/midtransNotification`  
 - Demo teacher content is per-teacher (`AppConstants.contentOwnerFor`) — do **not** require `CONTENT_OWNER_ID` for normal local runs  
 
-Test login (if still seeded): `admin@test.chinesetracker` / `testpass123`
+Test login (if still seeded): `admin@test.chinesetracker` (password reset 2026-12-01, not in the repo)
 
 ### Local run
 

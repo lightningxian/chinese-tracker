@@ -2517,6 +2517,14 @@ Any time:
 
 ## 6. Build reports (newest first, written by the BUILD chat)
 
+### 2026-12-01 — Voucher/invoice delete together, softer light mode, release v0.1.53
+
+- `discardInvoice` takes paid invoices and deletes the linked unused voucher;
+  new `deleteVoucher` discards the source invoice; rules block client deletes
+  of vouchers. Needs the owner's functions + rules deploy.
+- Photo shrink before upload; saving window; light palettes darker; 易华 on
+  the landing hero; old test password removed from the repo.
+
 ### 2026-11-26 — Payment photo and double voucher fix, release v0.1.50
 
 - `markInvoicePaid` / webhook now find a voucher linked by
@@ -3587,7 +3595,7 @@ when its printed number starts a line followed by its text.
     user is persisted. Fixed with `lib/core/utils/emulator_guard*.dart`
     (signs out locally, reloads once, else refuses to start). Suggest the
     owner changes the live test accounts' password so it differs from the
-    emulator's `testpass123`.
+    emulator's old password (done 2026-12-01).
   - Wrong-token limit is per student uid (8 per 10 minutes), not per address.
   - A reload with a token in the URL fails once the teacher gives a new
     token; the student uses **Lanjutkan tes** on the Tests page instead.

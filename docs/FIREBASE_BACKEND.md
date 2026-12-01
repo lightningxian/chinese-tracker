@@ -103,9 +103,9 @@ python3 scripts/seed_report_demo_data.py   # optional demo data
 
 | Account | Email | Password |
 |---------|-------|----------|
-| Admin | `admin@test.chinesetracker` | `testpass123` |
-| Guru | `teacher@test.chinesetracker` | `testpass123` |
-| Murid 1–3 | `student1@test.chinesetracker` … | `testpass123` |
+| Admin | `admin@test.chinesetracker` | owner's password manager |
+| Guru | `teacher@test.chinesetracker` | owner's password manager |
+| Murid 1–3 | `student1@test.chinesetracker` … | owner's password manager |
 
 Sign in at `/dev-login`.
 

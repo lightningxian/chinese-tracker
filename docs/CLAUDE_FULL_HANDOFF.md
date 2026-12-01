@@ -143,7 +143,7 @@ once, on the Mac, in this order.
 
 ### Test login (if still seeded)
 
-`admin@test.chinesetracker` / `testpass123`
+`admin@test.chinesetracker` (password: in the owner's password manager since 2026-12-01, never in the repo)
 
 ---
 

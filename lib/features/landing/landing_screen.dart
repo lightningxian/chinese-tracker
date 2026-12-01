@@ -571,7 +571,7 @@ class _Headline extends StatelessWidget {
   }
 }
 
-/// Big brush 易 (cropped from the logo calligraphy), pencil mascot, bubble.
+/// Big 易华 (owner 2026-12-01; was 易 alone), pencil mascot, bubble.
 class _HeroArt extends StatelessWidget {
   const _HeroArt({required this.height});
 
@@ -587,17 +587,20 @@ class _HeroArt extends StatelessWidget {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          // Big 易 ("easy", the first character of 易华). Drawn as text in the
-          // app's CJK font: the logo's cursive 易 looks like a fragment on its own.
+          // Big 易华, the centre's name (owner 2026-12-01). Drawn as text in
+          // the app's CJK font; shrinks to fit left of the pencil.
           Positioned(
             left: 0,
-            right: height * 0.18,
+            right: height * 0.30,
             child: Center(
-              child: Text(
-                '易',
-                style: LandingBrand.han(
-                        size: hanHeight * 0.92, color: LandingBrand.green)
-                    .copyWith(fontWeight: FontWeight.w900, height: 1),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '易华',
+                  style: LandingBrand.han(
+                          size: hanHeight * 0.62, color: LandingBrand.green)
+                      .copyWith(fontWeight: FontWeight.w900, height: 1),
+                ),
               ),
             ),
           ),

@@ -98,7 +98,10 @@ and the files on the UGREEN NAS, every night, is set up with
 `docs/NAS_BACKUP_SETUP.md` (rewritten 2026-11-26: one Cloud Shell script plus
 one Docker project on the NAS).
 
-## C. Reset the live test passwords (security, open since 2026-11-17)
+## C. Reset the live test passwords — done 2026-12-01
+
+> Done: the owner reset the five passwords on 2026-12-01 and the BUILD chat
+> removed the old one from the 8 files the same day.
 
 **Why.** The GitHub repository is public, and the password of the five live
 test accounts (`admin@`, `teacher@`, `student1@`, `student2@`,

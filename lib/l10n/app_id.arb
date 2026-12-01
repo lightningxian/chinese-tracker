@@ -2546,5 +2546,13 @@
   "invoiceProofTitle": "Foto pembayaran · {number}",
   "invoiceProofLoadFailed": "Foto tidak dapat dibuka.",
   "invoiceProofDownload": "Unduh",
-  "invoiceProofDownloadFailed": "Foto tidak dapat diunduh. Coba lagi."
+  "invoiceProofDownloadFailed": "Foto tidak dapat diunduh. Coba lagi.",
+  "invoiceDeletePaidMenu": "Hapus (beserta vouchernya)",
+  "invoiceDiscardVoucherNote": "Jika tagihan ini punya voucher, vouchernya ikut dihapus. Tidak bisa jika sesi voucher itu sudah dipakai atau dipesan. Tagihan tetap tersimpan di daftar Dibuang sebagai catatan.",
+  "invoiceVoucherDeleted": "Voucher {code} ikut dihapus; tagihan ini tidak bisa dipulihkan.",
+  "invoiceProofSaving": "Mengunggah foto dan menyimpan pembayaran…",
+  "voucherDeleteInvoiceNote": "Tagihan asal voucher ini dipindah ke Tagihan dibuang dengan alasan ini. Tidak bisa jika sesi voucher sudah dipakai atau dipesan.",
+  "invoiceDeletePaidTitle": "Hapus tagihan yang sudah dibayar ini?",
+  "invoiceDeletePaidBody": "{number} untuk {student}, {amount}. Tagihan keluar dari daftar, murid tidak melihatnya lagi, dan tidak dihitung di total. Tagihan tetap tersimpan dengan alasan Anda di Tagihan dibuang sebagai catatan.",
+  "invoiceDeletePaidNote": "Vouchernya ikut dihapus, dan tagihan tidak bisa dipulihkan lagi. Tidak bisa jika sesi voucher sudah dipakai atau dipesan."
 }

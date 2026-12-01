@@ -3378,5 +3378,15 @@
   "@invoiceProofTitle": {"placeholders": {"number": {"type": "String"}}},
   "invoiceProofLoadFailed": "Could not open the photo.",
   "invoiceProofDownload": "Download",
-  "invoiceProofDownloadFailed": "Could not download the photo. Try again."
+  "invoiceProofDownloadFailed": "Could not download the photo. Try again.",
+  "invoiceDeletePaidMenu": "Delete (with its voucher)",
+  "invoiceDiscardVoucherNote": "If this invoice has a voucher, the voucher is deleted too. That is not possible once a session of the voucher was used or booked. The invoice stays on the Discarded list as a record.",
+  "invoiceVoucherDeleted": "Voucher {code} was deleted with it; it cannot be restored.",
+  "@invoiceVoucherDeleted": {"placeholders": {"code": {"type": "String"}}},
+  "invoiceProofSaving": "Uploading the photo and saving the payment…",
+  "voucherDeleteInvoiceNote": "The invoice this voucher came from moves to Discarded invoices with this reason. Not possible once a session of the voucher was used or booked.",
+  "invoiceDeletePaidTitle": "Delete this paid invoice?",
+  "invoiceDeletePaidBody": "{number} for {student}, {amount}. It leaves the list, the student no longer sees it, and it no longer counts in the totals. It is kept with your reason under Discarded invoices as a record.",
+  "@invoiceDeletePaidBody": {"placeholders": {"number": {"type": "String"}, "student": {"type": "String"}, "amount": {"type": "String"}}},
+  "invoiceDeletePaidNote": "Its voucher is deleted too, and the invoice cannot be restored afterwards. Not possible once a session of the voucher was used or booked."
 }

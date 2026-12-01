@@ -6,6 +6,54 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-01 — Claude (BUILD chat): delete a voucher and its invoice together, softer light mode, 易华
+
+**What changed**
+- **Voucher ↔ invoice delete (owner):** deleting a paid invoice (Payments →
+  ⋮ → **Delete (with its voucher)**) or a voucher (Vouchers page, student
+  page) removes both: the voucher and its `voucher_history/{invoiceId}_purchase`
+  entry are deleted, the invoice goes to Discarded invoices with the reason
+  (`voucherDeleted`, `deletedVoucherCode`, `statusBeforeDiscard`) and can no
+  longer be restored. Refused while a session of the voucher is used or
+  booked (`payments.voucherRemovalRefusal`). Discarding a pending invoice also
+  deletes its unused voucher.
+  - `discardInvoice` now accepts paid invoices; new callable `deleteVoucher`
+    (admins; teachers only for an unpaid voucher). Shared transaction step
+    `removeVoucherWithInvoice`.
+  - Firestore rules: `student_class_terms` delete is `false` for clients
+    (only through the two functions).
+- **Mark as paid feels faster:** the photo is made smaller in the browser
+  (longest side 1600 px, JPEG 0.82, `lib/core/utils/photo_shrink*.dart`)
+  and a "Uploading the photo and saving the payment…" window shows until it
+  is done.
+- **Light mode softer** (both palettes): background, cards, borders and inputs
+  a step darker, secondary text a step darker; dark mode unchanged.
+- **Landing page:** the big character is now 易华 (was 易), fitted left of
+  the pencil.
+- **Old live test password removed** from the 8 files (owner reset it
+  2026-12-01); `TestAccounts.password` has no live default, the seed scripts
+  read `TEST_PASSWORD`.
+
+**Why**
+- Owner 2026-12-01: light mode too bright; "the status is paid, but somehow
+  a bit slow, also i want to be able to delete it"; "voucher when deleted also
+  delete payments, so both of them is connected" (chose: keep a record, block
+  when used); "i want to put 易华 in there"; test passwords reset.
+
+**For review**
+- Functions `discardInvoice`, `deleteVoucher` (new) and Firestore rules need
+  the owner's deploy (command in the session); hosting deployed.
+- Emulator script, 20 checks: paid invoice deleted with its voucher, ledger
+  entry gone, restore refused; used and booked vouchers refused both ways;
+  teacher refused on a paid voucher, allowed on an unpaid one; plain discard
+  and restore unchanged. Checked in the browser: menu item, window, Discarded
+  list (red line, no Restore). Photo shrinking is first tried on live
+  (uploads fail on this PC's emulator).
+- `node functions/test_payments.js` (new refusal cases), `flutter test` 226
+  pass, analyze 16 infos.
+
+---
+
 ## 2026-11-26 — Claude (BUILD chat): nightly backup copy on the NAS (setup rewritten)
 
 **What changed**
@@ -23,7 +71,8 @@ edge cases, and any manual/deploy steps still required).
   keeps 7 days, writes `LAST_RUN.txt`. Replaces `nas_backup_sync.sh` and the
   UGOS Task Scheduler step.
 - `.gitattributes`: `scripts/nas/*` and `scripts/*.sh` keep Unix line endings;
-  the container also strips `` in case.
+  the container also strips `
+` in case.
 - Privacy policy (EN + ID): data is stored with Google Firebase "with a backup
   copy on the centre's own storage device". Retention stays 7 days.
 

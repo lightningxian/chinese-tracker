@@ -395,31 +395,15 @@ class ClassTermPackagesList extends StatelessWidget {
 
   Future<void> _deleteTerm(BuildContext context, StudentClassTerm term) async {
     final l = context.l10n;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.termDeleteTitle),
-        content: Text(
-          l.termDeleteBody(term.packageSize, term.sessionsRemaining),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text(l.termDelete),
-          ),
-        ],
-      ),
+    final reason = await showVoucherDeleteDialog(
+      context,
+      title: l.termDeleteTitle,
+      body: l.termDeleteBody(term.packageSize, term.sessionsRemaining),
     );
-
-    if (confirm != true || !context.mounted) return;
+    if (reason == null || !context.mounted) return;
 
     try {
-      await context.read<FirestoreService>().deleteClassTerm(term.id);
+      await context.read<FirestoreService>().deleteClassTerm(term.id, reason: reason);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l.termDeleted)),
@@ -429,7 +413,7 @@ class ClassTermPackagesList extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: AppColors.error,
           ),
         );
@@ -1127,4 +1111,63 @@ class StudentClassTermSection extends StatelessWidget {
       }
     }
   }
+}
+
+/// Owner 2026-12-01: asks before deleting a voucher, with the reason the
+/// invoice it came from is discarded with. Returns the reason, or null.
+Future<String?> showVoucherDeleteDialog(
+  BuildContext context, {
+  required String title,
+  required String body,
+}) {
+  final l = context.l10n;
+  final reason = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocal) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(body),
+              const SizedBox(height: 10),
+              Text(
+                l.voucherDeleteInvoiceNote,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reason,
+                autofocus: true,
+                maxLength: 300,
+                maxLines: 2,
+                onChanged: (_) => setLocal(() {}),
+                decoration: InputDecoration(
+                  labelText: l.invoiceDiscardReason,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l.commonCancel),
+          ),
+          FilledButton(
+            onPressed: reason.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(ctx, reason.text.trim()),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: Text(l.termDelete),
+          ),
+        ],
+      ),
+    ),
+  );
 }

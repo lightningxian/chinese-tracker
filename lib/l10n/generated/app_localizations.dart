@@ -15197,6 +15197,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not download the photo. Try again.'**
   String get invoiceProofDownloadFailed;
+
+  /// No description provided for @invoiceDeletePaidMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete (with its voucher)'**
+  String get invoiceDeletePaidMenu;
+
+  /// No description provided for @invoiceDiscardVoucherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If this invoice has a voucher, the voucher is deleted too. That is not possible once a session of the voucher was used or booked. The invoice stays on the Discarded list as a record.'**
+  String get invoiceDiscardVoucherNote;
+
+  /// No description provided for @invoiceVoucherDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher {code} was deleted with it; it cannot be restored.'**
+  String invoiceVoucherDeleted(String code);
+
+  /// No description provided for @invoiceProofSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading the photo and saving the payment…'**
+  String get invoiceProofSaving;
+
+  /// No description provided for @voucherDeleteInvoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice this voucher came from moves to Discarded invoices with this reason. Not possible once a session of the voucher was used or booked.'**
+  String get voucherDeleteInvoiceNote;
+
+  /// No description provided for @invoiceDeletePaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this paid invoice?'**
+  String get invoiceDeletePaidTitle;
+
+  /// No description provided for @invoiceDeletePaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} for {student}, {amount}. It leaves the list, the student no longer sees it, and it no longer counts in the totals. It is kept with your reason under Discarded invoices as a record.'**
+  String invoiceDeletePaidBody(String number, String student, String amount);
+
+  /// No description provided for @invoiceDeletePaidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Its voucher is deleted too, and the invoice cannot be restored afterwards. Not possible once a session of the voucher was used or booked.'**
+  String get invoiceDeletePaidNote;
 }
 
 class _AppLocalizationsDelegate

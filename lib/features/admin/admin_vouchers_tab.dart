@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/class_term_widgets.dart' show showVoucherDeleteDialog;
 import '../../core/widgets/app_card.dart';
 import '../../core/utils/csv_export.dart';
 import '../../core/widgets/paging_bars.dart';
@@ -386,33 +387,15 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
   ) async {
     final l = context.l10n;
     final code = term.voucherCode ?? l.adminVouchersThisVoucher;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.adminVouchersDeleteTitle),
-        content: Text(l.adminVouchersDeleteBody(code, studentName)),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: AppColors.border),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text(l.termDelete),
-          ),
-        ],
-      ),
+    final reason = await showVoucherDeleteDialog(
+      context,
+      title: l.adminVouchersDeleteTitle,
+      body: l.adminVouchersDeleteBody(code, studentName),
     );
-
-    if (confirm != true || !context.mounted) return;
+    if (reason == null || !context.mounted) return;
 
     try {
-      await context.read<FirestoreService>().deleteClassTerm(term.id);
+      await context.read<FirestoreService>().deleteClassTerm(term.id, reason: reason);
       _pages.refresh();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -423,7 +406,7 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: AppColors.error,
           ),
         );

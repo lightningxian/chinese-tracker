@@ -129,15 +129,31 @@ function buyerRole(caller, callerUid, studentId) {
  */
 function discardRefusal(invoice, restore, reason) {
   const status = (invoice || {}).status || "pending";
-  if (restore) return status === "discarded" ? "" : "not-discarded";
-  if (status === "paid") return "paid";
+  if (restore) {
+    if (status !== "discarded") return "not-discarded";
+    // Owner 2026-12-01: its voucher was deleted with it; restoring would show
+    // a paid invoice with no voucher behind it.
+    return (invoice || {}).voucherDeleted === true ? "voucher-gone" : "";
+  }
+  // Owner 2026-12-01: a paid invoice may be removed too (its voucher goes
+  // with it); it stays on the Discarded list as a record.
   if (status === "discarded") return "already";
   if (!String(reason || "").trim()) return "reason";
   return "";
 }
 
+/**
+ * Owner 2026-12-01: a voucher is deleted (with its invoice) only while no
+ * session of it was used or booked, so attendance history stays true.
+ */
+function voucherRemovalRefusal(term) {
+  const t = term || {};
+  return Number(t.sessionsUsed) > 0 || Number(t.sessionsBooked) > 0 ? "used" : "";
+}
+
 module.exports = {
   discardRefusal,
+  voucherRemovalRefusal,
   TERMS_VERSION,
   signatureFor,
   signatureOk,

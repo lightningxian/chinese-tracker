@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+
+import '../core/utils/photo_shrink.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Result of a createInvoice call.
@@ -106,17 +108,21 @@ class PaymentService {
     required Uint8List proofBytes,
     required String proofName,
   }) async {
-    if (proofBytes.length >= 20 * 1024 * 1024) {
+    // Owner 2026-12-01: a phone photo (5-10 MB) is made smaller in the browser
+    // first (longest side 1600 px, JPEG), so the upload is quick.
+    final photo = await shrinkPhoto(proofBytes);
+    final shrunk = !identical(photo, proofBytes);
+    if (photo.length >= 20 * 1024 * 1024) {
       throw const PaymentException(
           'The photo is larger than 20 MB. Take a smaller photo or a screenshot.');
     }
-    final ext = _imageExt(proofName);
+    final ext = shrunk ? 'jpg' : _imageExt(proofName);
     final path = 'payment_proofs/$invoiceId/'
         '${DateTime.now().millisecondsSinceEpoch}.$ext';
     final ref = FirebaseStorage.instance.ref(path);
     try {
       await ref.putData(
-        proofBytes,
+        photo,
         SettableMetadata(contentType: ext == 'png' ? 'image/png'
             : ext == 'webp' ? 'image/webp' : 'image/jpeg'),
       );

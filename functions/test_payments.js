@@ -76,11 +76,17 @@ assert.equal(p.buyerRole({role: "teacher"}, "t1", "s2"), "staff");
 assert.equal(p.creditDecision({status: "discarded", amount: 100}, "paid", 100), "credit",
     "a discarded invoice paid anyway is credited");
 assert.equal(p.creditDecision({status: "discarded", amount: 100}, "expired", 100), "ignore-final");
-assert.equal(p.discardRefusal({status: "paid"}, false, "x"), "paid");
+assert.equal(p.discardRefusal({status: "paid"}, false, "x"), "", "owner 2026-12-01: paid may be removed");
+assert.equal(p.discardRefusal({status: "paid"}, false, ""), "reason");
+assert.equal(p.discardRefusal({status: "discarded", voucherDeleted: true}, true, ""), "voucher-gone");
+assert.equal(p.voucherRemovalRefusal({sessionsUsed: 0, sessionsBooked: 0}), "");
+assert.equal(p.voucherRemovalRefusal({}), "");
+assert.equal(p.voucherRemovalRefusal({sessionsUsed: 1}), "used");
+assert.equal(p.voucherRemovalRefusal({sessionsBooked: 2}), "used");
 assert.equal(p.discardRefusal({status: "pending"}, false, " "), "reason");
 assert.equal(p.discardRefusal({status: "discarded"}, false, "x"), "already");
 assert.equal(p.discardRefusal({status: "expired"}, false, "duplicate"), "");
 assert.equal(p.discardRefusal({status: "pending"}, true, ""), "not-discarded");
 assert.equal(p.discardRefusal({status: "discarded"}, true, ""), "");
 
-console.log("test_payments: all passed (MT-01, MT-02, MT-03, MT-04, discarded invoices)");
+console.log("test_payments: all passed (MT-01, MT-02, MT-03, MT-04, discarded invoices, voucher removal)");

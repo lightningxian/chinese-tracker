@@ -9273,4 +9273,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get invoiceProofDownloadFailed =>
       'Could not download the photo. Try again.';
+
+  @override
+  String get invoiceDeletePaidMenu => 'Delete (with its voucher)';
+
+  @override
+  String get invoiceDiscardVoucherNote =>
+      'If this invoice has a voucher, the voucher is deleted too. That is not possible once a session of the voucher was used or booked. The invoice stays on the Discarded list as a record.';
+
+  @override
+  String invoiceVoucherDeleted(String code) {
+    return 'Voucher $code was deleted with it; it cannot be restored.';
+  }
+
+  @override
+  String get invoiceProofSaving =>
+      'Uploading the photo and saving the payment…';
+
+  @override
+  String get voucherDeleteInvoiceNote =>
+      'The invoice this voucher came from moves to Discarded invoices with this reason. Not possible once a session of the voucher was used or booked.';
+
+  @override
+  String get invoiceDeletePaidTitle => 'Delete this paid invoice?';
+
+  @override
+  String invoiceDeletePaidBody(String number, String student, String amount) {
+    return '$number for $student, $amount. It leaves the list, the student no longer sees it, and it no longer counts in the totals. It is kept with your reason under Discarded invoices as a record.';
+  }
+
+  @override
+  String get invoiceDeletePaidNote =>
+      'Its voucher is deleted too, and the invoice cannot be restored afterwards. Not possible once a session of the voucher was used or booked.';
 }

@@ -1034,6 +1034,51 @@ function paidAuditDetail(credited, ref) {
  * puts it back as it was. A paid invoice cannot be discarded.
  * data: {invoiceId, reason?, restore?}
  */
+const DISCARD_MESSAGES = {
+  "already": "This invoice is already discarded.",
+  "reason": "Give a reason.",
+  "not-discarded": "This invoice is not discarded.",
+  "voucher-gone": "Its voucher was deleted with it, so it cannot be restored.",
+  "used": "This voucher already has sessions used or booked, so it cannot be deleted.",
+};
+
+/**
+ * Owner 2026-12-01: a voucher and its invoice go together. Inside the
+ * caller's transaction (all reads done): deletes the voucher [termSnap] and
+ * its purchase ledger entry, and puts the invoice (if any, and not already
+ * discarded) on the Discarded list with the reason. Refused while a session
+ * of the voucher is used or booked.
+ */
+function removeVoucherWithInvoice(tx, {termSnap, invoiceSnap, reason, uid, profile}) {
+  const term = termSnap && termSnap.exists ? (termSnap.data() || {}) : null;
+  if (term) {
+    const refusal = payments.voucherRemovalRefusal(term);
+    if (refusal) {
+      throw new HttpsError("failed-precondition", DISCARD_MESSAGES[refusal], {reason: refusal});
+    }
+  }
+  const inv = invoiceSnap && invoiceSnap.exists ? (invoiceSnap.data() || {}) : null;
+  const now = FieldValue.serverTimestamp();
+  if (inv && inv.status !== "discarded") {
+    tx.update(invoiceSnap.ref, {
+      status: "discarded", statusBeforeDiscard: inv.status || "pending",
+      discardReason: reason, discardedBy: uid, discardedByName: latinName(profile),
+      discardedAt: now, updatedAt: now,
+      ...(term ? {
+        voucherDeleted: true, deletedTermId: termSnap.id,
+        deletedVoucherCode: term.voucherCode || "",
+      } : {}),
+    });
+  }
+  if (term) {
+    tx.delete(termSnap.ref);
+    if (invoiceSnap) {
+      tx.delete(db.collection(VOUCHER_HISTORY).doc(`${invoiceSnap.id}_purchase`));
+    }
+  }
+  return {term, inv};
+}
+
 exports.discardInvoice = onCall(async (request) => {
   const {uid, profile} = await requireAdmin(request);
   const data = request.data || {};
@@ -1048,28 +1093,71 @@ exports.discardInvoice = onCall(async (request) => {
     const inv = snap.data() || {};
     const refusal = payments.discardRefusal(inv, restore, reason);
     if (refusal) {
-      throw new HttpsError("failed-precondition", {
-        "paid": "A paid invoice cannot be discarded.",
-        "already": "This invoice is already discarded.",
-        "reason": "Give a reason.",
-        "not-discarded": "This invoice is not discarded.",
-      }[refusal], {reason: refusal});
+      throw new HttpsError("failed-precondition", DISCARD_MESSAGES[refusal], {reason: refusal});
     }
     const now = FieldValue.serverTimestamp();
     if (restore) {
       tx.update(ref, {status: inv.statusBeforeDiscard || "pending", restoredAt: now,
         restoredBy: uid, updatedAt: now});
-    } else {
-      tx.update(ref, {status: "discarded", statusBeforeDiscard: inv.status || "pending",
-        discardReason: reason, discardedBy: uid, discardedByName: latinName(profile),
-        discardedAt: now, updatedAt: now});
+      return {inv, term: null};
     }
-    return inv;
+    // Owner 2026-12-01: the invoice's voucher (if any, same student) goes too.
+    let termSnap = await linkedTermSnap(tx, inv, invoiceId);
+    if (termSnap && termSnap.exists &&
+        (termSnap.data() || {}).studentId !== inv.studentId) termSnap = null;
+    const {term} = removeVoucherWithInvoice(tx, {termSnap, invoiceSnap: snap, reason, uid, profile});
+    return {inv, term};
   });
+  const inv = out.inv;
   await writeAudit({action: restore ? "invoice.restore" : "invoice.discard", actorId: uid,
     actorName: latinName(profile), targetType: "invoice", targetId: invoiceId,
-    detail: `${out.invoiceNumber || invoiceId} · ${out.amount || 0}` + (reason ? ` · ${reason}` : "")});
-  return {status: restore ? (out.statusBeforeDiscard || "pending") : "discarded"};
+    detail: `${inv.invoiceNumber || invoiceId} · ${inv.amount || 0}` + (reason ? ` · ${reason}` : "") +
+      (out.term ? ` · voucher ${out.term.voucherCode || "—"} deleted` : "")});
+  return {
+    status: restore ? (inv.statusBeforeDiscard || "pending") : "discarded",
+    voucherDeleted: !!out.term,
+  };
+});
+
+/**
+ * Owner 2026-12-01: deleting a voucher also discards the invoice it came from
+ * (kept on the Discarded list with the reason). Refused while a session of
+ * the voucher is used or booked. Teachers (student page) may delete a voucher
+ * whose invoice is not paid; a paid one is the admin's.
+ */
+exports.deleteVoucher = onCall(async (request) => {
+  const {uid, profile} = await requireStaff(request);
+  const data = request.data || {};
+  const termId = String(data.termId || "").trim();
+  const reason = String(data.reason || "").trim().slice(0, 300);
+  if (!termId) throw new HttpsError("invalid-argument", "termId is required.");
+  if (!reason) throw new HttpsError("failed-precondition", DISCARD_MESSAGES.reason, {reason: "reason"});
+  const termRef = db.collection(CLASS_TERMS).doc(termId);
+  const out = await db.runTransaction(async (tx) => {
+    const termSnap = await tx.get(termRef);
+    if (!termSnap.exists) throw new HttpsError("not-found", "Voucher not found.");
+    const term = termSnap.data() || {};
+    let invoiceSnap = null;
+    const sourceId = String(term.sourceInvoiceId || "").trim();
+    if (sourceId) {
+      invoiceSnap = await tx.get(db.collection(INVOICES).doc(sourceId));
+    } else {
+      const q = await tx.get(db.collection(INVOICES).where("classTermId", "==", termId).limit(1));
+      invoiceSnap = q.empty ? null : q.docs[0];
+    }
+    if (invoiceSnap && (!invoiceSnap.exists ||
+        (invoiceSnap.data() || {}).studentId !== term.studentId)) invoiceSnap = null;
+    const paid = invoiceSnap && (invoiceSnap.data() || {}).status === "paid";
+    if (profile.role !== "admin" && (paid || term.paidAt)) {
+      throw new HttpsError("permission-denied", "Only an admin can delete a paid voucher.");
+    }
+    return removeVoucherWithInvoice(tx, {termSnap, invoiceSnap, reason, uid, profile});
+  });
+  await writeAudit({action: "voucher.delete", actorId: uid, actorName: latinName(profile),
+    targetType: "voucher", targetId: termId,
+    detail: `${(out.term || {}).voucherCode || "—"} · ${reason}` +
+      (out.inv ? ` · invoice ${out.inv.invoiceNumber || ""} discarded` : "")});
+  return {ok: true, invoiceDiscarded: !!out.inv && out.inv.status !== "discarded"};
 });
 
 exports.markInvoicePaid = onCall(async (request) => {

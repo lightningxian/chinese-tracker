@@ -8,7 +8,9 @@ abstract final class TestAccounts {
   /// password, so a sign-in saved in the emulator bundle never works on live.
   static const password = String.fromEnvironment(
     'TEST_PASSWORD',
-    defaultValue: _useEmulators ? 'emulator-only-7' : 'testpass123',
+    // Live: no default since 2026-12-01 (the old one was public in the
+    // repo and was reset); pass --dart-define=TEST_PASSWORD=... if needed.
+    defaultValue: _useEmulators ? 'emulator-only-7' : '',
   );
 
   static const adminEmail = String.fromEnvironment(

@@ -4,12 +4,13 @@
 Prerequisites:
   ./scripts/seed_test_accounts.sh
 
-Password for all accounts: testpass123
+Password for all accounts: set TEST_PASSWORD first (never written in the repo).
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -17,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 API_KEY = "AIzaSyAJySwXYdNO1GUdz_KsVdPd0ODvkf7wLbw"
 PROJECT = "chinese-tracker"
-PASSWORD = "testpass123"
+PASSWORD = os.environ.get("TEST_PASSWORD") or sys.exit("Set TEST_PASSWORD first.")
 ADMIN_EMAIL = "admin@test.chinesetracker"
 TEACHER_EMAIL = "teacher@test.chinesetracker"
 STUDENT_EMAILS = [
@@ -474,7 +475,7 @@ def main() -> int:
     print("  Guru  — teacher@test.chinesetracker")
     print("  Murid — student1@test.chinesetracker")
     print("  Admin — admin@test.chinesetracker")
-    print("Password: testpass123")
+    print("Password: the one in TEST_PASSWORD")
     print(f"Register with link code: {link_code}")
     print("")
     print("No CONTENT_OWNER_ID needed — content is owned by the demo teacher uid:")

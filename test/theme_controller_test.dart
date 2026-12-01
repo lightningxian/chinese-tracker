@@ -28,7 +28,7 @@ void main() {
     expect(prefs.getString(ThemeController.prefsKey), 'dark');
 
     await controller.setMode(ThemeMode.light);
-    expect(AppColors.card, Colors.white);
+    expect(AppColors.card, AppPalette.kertasLight.card);
     controller.dispose();
   });
 
