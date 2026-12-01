@@ -35,8 +35,8 @@ edge cases, and any manual/deploy steps still required).
 - Owner 2026-12-01: "okay we do all" (the suggested list).
 
 **For review**
-- Functions (`bookSessionTx` users, progress refresh, bank index) and
-  Firestore rules (`client_errors`) need the owner's deploy.
+- All functions and the Firestore rules (`client_errors`) deployed by the
+  owner on 2026-12-01 ("Deploy complete").
 - Rules tests on this PC for the first time in full: 95 pass, 1 skipped
   (new: app errors, voucher delete, voucher counter).
 - Emulator: stamping an existing assignment updates it, a missing one is not

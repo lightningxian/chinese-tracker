@@ -2529,7 +2529,7 @@ Any time:
   missing assignments (no ghosts); `reindexSheet` reads and writes in one
   transaction.
 - PC emulator: TEMP instead of JAVA_TOOL_OPTIONS; rules tests 95 + 1 skipped.
-- Needs the owner's deploy: all functions + Firestore rules.
+- Owner deployed all functions + Firestore rules the same day.
 
 ### 2026-12-01 — Voucher/invoice delete together, softer light mode, release v0.1.53
 

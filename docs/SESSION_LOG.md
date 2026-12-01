@@ -17,7 +17,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 - Classmates by Chinese name; App errors screen; no ghost assignments; bank
   index in a transaction; rules tests pass in full on the PC (TEMP fix).
-- Waiting on the owner: deploy all functions + Firestore rules; a trial date.
+- Owner deployed all functions + Firestore rules the same day. Waiting on: a trial date.
 
 ### 2026-12-01 — Claude (BUILD chat, PC): unique voucher codes, faster teacher Dashboard, receipt PDF (v0.1.55)
 
