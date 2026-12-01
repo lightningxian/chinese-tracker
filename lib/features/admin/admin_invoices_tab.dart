@@ -18,6 +18,7 @@ import '../../core/widgets/paging_bars.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/page_header_bar.dart';
+import '../payments/payment_receipt.dart';
 import '../../core/widgets/app_data_table.dart';
 import '../../core/utils/money_format.dart';
 import '../../core/widgets/status_pill.dart';
@@ -539,6 +540,8 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                           _recordPayment(context, invoice);
                         case 'discard':
                           _discardInvoice(context, invoice);
+                        case 'receipt':
+                          downloadPaymentReceipt(context, invoice);
                       }
                     },
                     itemBuilder: (_) => [
@@ -546,6 +549,11 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                         PopupMenuItem(
                           value: 'paid',
                           child: Text(l.adminInvoicesMarkPaidMenu),
+                        ),
+                      if (invoice.isPaid)
+                        PopupMenuItem(
+                          value: 'receipt',
+                          child: Text(l.receiptDownload),
                         ),
                       // Owner 2026-11-24: remove with a reason (kept on the
                       // Discarded list). Owner 2026-12-01: a paid one too,
@@ -879,7 +887,11 @@ class InvoiceCard extends StatelessWidget {
     this.onPay,
     this.onRecordPayment,
     this.studentLabel,
+    this.onReceipt,
   });
+
+  /// Owner 2026-12-01: download the payment receipt (paid invoices).
+  final VoidCallback? onReceipt;
 
   final Invoice invoice;
 
@@ -954,6 +966,17 @@ class InvoiceCard extends StatelessWidget {
             Text(
               l.adminInvoicesPayAtCentre,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+            ),
+          ],
+          if (onReceipt != null && invoice.isPaid) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onReceipt,
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: Text(l.receiptDownload),
+              ),
             ),
           ],
           if (onRecordPayment != null && invoice.isPending) ...[

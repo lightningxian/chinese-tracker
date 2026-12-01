@@ -6,6 +6,47 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-01 — Claude (BUILD chat): unique voucher codes, faster teacher Dashboard, payment receipt PDF
+
+**What changed**
+- **Unique voucher codes:** `nextVoucherCode` keeps a monthly counter
+  `voucher_counters/{yyyy_MM}` (functions only; no client rule) that only
+  goes up, and also looks at the highest code in use (vouchers from before
+  the counter). A deleted voucher's code is never given again; two at once
+  never share. New callable `reserveVoucherCode` (staff) gives the New
+  voucher form its code; if it cannot be reached the form reads the month's
+  highest code (one document) instead of downloading every voucher as before.
+- **Faster teacher Dashboard:** new `LiveValues` widget
+  (`lib/core/widgets/live_values.dart`) opens all nine lists at once and keeps
+  them; the nested StreamBuilders opened them one after another (each waited
+  for the students) and reopened the inner lists whenever an outer one
+  changed. A list that fails shows as empty instead of waiting forever.
+- **Payment receipt PDF:** paid invoices get **Receipt (PDF)** on the
+  student's and parent's Payments and in the admin's ⋮ menu: one A4 page in
+  the reader's language (centre name, number, date paid, student, item,
+  sessions, method, amount, "Paid in full"), built on the device
+  (`PaymentReceiptPdf`, Noto Sans SC as the other reports), saved with
+  `Printing.sharePdf`.
+
+**Why**
+- Owner 2026-12-01: chose all three suggested improvements.
+
+**For review**
+- Functions: `reserveVoucherCode` (new), `markInvoicePaid` and
+  `midtransNotification` (counter) need the owner's deploy; until then the
+  New voucher form uses the fallback.
+- Emulator, 6 checks: a student is refused a code; codes after a deleted
+  voucher are new; a paid invoice continues the count; two at once differ.
+- `test/live_values_test.dart` (all streams opened at once, values kept,
+  errors as empty, no reopen on redraw, listeners closed) and
+  `test/payment_receipt_pdf_test.dart` (PDF with Chinese text builds);
+  `flutter test` 228 pass, analyze 16 infos. The receipt's look was not
+  viewed on this PC (no PDF renderer); check one on live.
+- The teacher Dashboard's student list does not load on this PC's emulator
+  (before and after the change); it loads on live (owner).
+
+---
+
 ## 2026-12-01 — Claude (BUILD chat): right size on phones and tablets
 
 **What changed**

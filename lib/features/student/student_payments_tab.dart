@@ -11,6 +11,7 @@ import '../../models/student_class_term.dart';
 import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
 import '../admin/admin_invoices_tab.dart' show InvoiceCard;
+import '../payments/payment_receipt.dart';
 import '../payments/voucher_widgets.dart';
 
 /// Student view of their session quota + invoices, with a "Pay now" action.
@@ -85,6 +86,7 @@ class StudentPaymentsTab extends StatelessWidget {
                     InvoiceCard(
                       invoice: invoice,
                       onPay: () => _pay(context, invoice),
+                      onReceipt: () => downloadPaymentReceipt(context, invoice),
                     ),
                     const SizedBox(height: 10),
                   ],

@@ -1751,21 +1751,39 @@ class FirestoreService {
   Future<void> deleteInvoice(String invoiceId) =>
       _db.collection(AppConstants.invoicesCollection).doc(invoiceId).delete();
 
+  /// Owner 2026-12-01: the code comes from the server's monthly counter
+  /// (`reserveVoucherCode`), so a deleted voucher's code is never given again
+  /// and two staff saving at once cannot share one. If the function cannot
+  /// be reached, the highest code of the month is read (one document, not the
+  /// whole collection as before) and the next one is used.
   Future<String> _generateVoucherCode() async {
+    try {
+      final r = await FirebaseFunctions.instance
+          .httpsCallable('reserveVoucherCode')
+          .call<dynamic>();
+      final code = (r.data as Map?)?['code'] as String?;
+      if (code != null && code.isNotEmpty) return code;
+    } catch (_) {
+      // Falls back below.
+    }
     final now = DateTime.now();
     final prefix = '${now.year}_${now.month.toString().padLeft(2, '0')}_';
-    final snap =
-        await _db.collection(AppConstants.studentClassTermsCollection).get();
-
-    var maxSeq = 0;
-    for (final doc in snap.docs) {
-      final code = doc.data()['voucherCode'] as String? ?? '';
-      if (!code.startsWith(prefix)) continue;
-      final seq = int.tryParse(code.substring(prefix.length)) ?? 0;
-      if (seq > maxSeq) maxSeq = seq;
-    }
-
-    return '$prefix${(maxSeq + 1).toString().padLeft(3, '0')}';
+    final snap = await _db
+        .collection(AppConstants.studentClassTermsCollection)
+        .where('voucherCode', isGreaterThanOrEqualTo: prefix)
+        .where('voucherCode', isLessThan: '$prefix\uf8ff')
+        .orderBy('voucherCode', descending: true)
+        .limit(1)
+        .get();
+    final last = snap.docs.isEmpty
+        ? ''
+        : snap.docs.first.data()['voucherCode'] as String? ?? '';
+    final seq = (int.tryParse(last.length > prefix.length
+                ? last.substring(prefix.length)
+                : '') ??
+            0) +
+        1;
+    return '$prefix${seq.toString().padLeft(3, '0')}';
   }
 
   Future<StudentClassTerm?> getClassTerm(String termId) async {

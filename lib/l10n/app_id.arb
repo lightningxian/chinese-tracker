@@ -2555,5 +2555,18 @@
   "invoiceDeletePaidTitle": "Hapus tagihan yang sudah dibayar ini?",
   "invoiceDeletePaidBody": "{number} untuk {student}, {amount}. Tagihan keluar dari daftar, murid tidak melihatnya lagi, dan tidak dihitung di total. Tagihan tetap tersimpan dengan alasan Anda di Tagihan dibuang sebagai catatan.",
   "invoiceDeletePaidNote": "Vouchernya ikut dihapus, dan tagihan tidak bisa dipulihkan lagi. Tidak bisa jika sesi voucher sudah dipakai atau dipesan.",
-  "appShellMore": "Lainnya"
+  "appShellMore": "Lainnya",
+  "receiptDownload": "Kuitansi (PDF)",
+  "receiptTitle": "Kuitansi pembayaran",
+  "receiptNumber": "No.",
+  "receiptDatePaid": "Tanggal bayar",
+  "receiptStudent": "Murid",
+  "receiptItem": "Untuk",
+  "receiptSessions": "Sesi kelas",
+  "receiptMethod": "Cara bayar",
+  "receiptAmount": "Jumlah dibayar",
+  "receiptStatus": "Status",
+  "receiptPaid": "Lunas",
+  "receiptFooter": "Kuitansi ini dibuat oleh aplikasi Easy Study dari catatan pembayaran centre.",
+  "receiptFailed": "Kuitansi tidak dapat dibuat. Coba lagi."
 }

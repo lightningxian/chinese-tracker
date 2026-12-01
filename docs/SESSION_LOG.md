@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-01 — Claude (BUILD chat, PC): unique voucher codes, faster teacher Dashboard, receipt PDF (v0.1.55)
+
+- Monthly voucher counter (`reserveVoucherCode`), `LiveValues` for the
+  teacher Dashboard, Receipt (PDF) on paid invoices.
+- Waiting on the owner: deploy the three functions.
+
 ### 2026-12-01 — Claude (BUILD chat, PC): right size on phones and tablets (v0.1.54)
 
 - Phone bottom bar: 4 + More; top-bar buttons in a strip on phones; Payments

@@ -980,20 +980,45 @@ async function linkedTermSnap(tx, invoice, invoiceId) {
   return q.empty ? null : q.docs[0];
 }
 
+/** Owner 2026-12-01: one counter per month, so a code is never given twice. */
+const VOUCHER_COUNTERS = "voucher_counters";
+
 /**
- * The next voucher code for this month in Jakarta (`yyyy_MM_NNN`), read
- * inside the transaction so two payments in a row do not share a code.
+ * The next voucher code for this month in Jakarta (`yyyy_MM_NNN`), inside
+ * the transaction. Owner 2026-12-01: a monthly counter that only goes up
+ * (`voucher_counters/{yyyy_MM}`, functions only), so a deleted voucher's code
+ * is not given to the next one; it also looks at the highest code already
+ * used, for vouchers made before the counter existed. Reads first, then
+ * writes the counter: call it after the transaction's other reads.
  */
 async function nextVoucherCode(tx) {
-  const prefix = payments.jakartaDate(Date.now()).slice(0, 7).replace("-", "_") + "_";
+  const month = payments.jakartaDate(Date.now()).slice(0, 7).replace("-", "_");
+  const prefix = month + "_";
+  const counterRef = db.collection(VOUCHER_COUNTERS).doc(month);
+  const counter = await tx.get(counterRef);
   const q = await tx.get(db.collection(CLASS_TERMS)
       .where("voucherCode", ">=", prefix)
       .where("voucherCode", "<", prefix + "\uf8ff")
       .orderBy("voucherCode", "desc").limit(1));
-  const last = q.empty ? "" : String((q.docs[0].data() || {}).voucherCode || "");
-  const seq = (parseInt(last.slice(prefix.length), 10) || 0) + 1;
+  const highest = q.empty ? "" : String((q.docs[0].data() || {}).voucherCode || "");
+  const used = Math.max(
+      counter.exists ? Number((counter.data() || {}).last) || 0 : 0,
+      parseInt(highest.slice(prefix.length), 10) || 0,
+  );
+  const seq = used + 1;
+  tx.set(counterRef, {last: seq, updatedAt: FieldValue.serverTimestamp()});
   return prefix + String(seq).padStart(3, "0");
 }
+
+/**
+ * Owner 2026-12-01: the New voucher form asks here for its code (staff), so
+ * hand-made vouchers share the same counter as the ones made on payment.
+ */
+exports.reserveVoucherCode = onCall(async (request) => {
+  await requireStaff(request);
+  const code = await db.runTransaction((tx) => nextVoucherCode(tx));
+  return {code};
+});
 
 /** Whether an invoice would open a new voucher when paid (no linked one). */
 function opensVoucher(invoice, termSnap) {

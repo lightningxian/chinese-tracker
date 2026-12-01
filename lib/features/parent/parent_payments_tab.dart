@@ -6,6 +6,7 @@ import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../models/invoice.dart';
+import '../payments/payment_receipt.dart';
 import '../../models/org_settings.dart';
 import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
@@ -56,6 +57,7 @@ class ParentPaymentsTab extends StatelessWidget {
                     InvoiceCard(
                       invoice: invoice,
                       onPay: paymentsOn ? () => _pay(context, invoice) : null,
+                      onReceipt: () => downloadPaymentReceipt(context, invoice),
                     ),
                     const SizedBox(height: 10),
                   ],

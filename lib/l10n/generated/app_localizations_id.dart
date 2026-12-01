@@ -9256,4 +9256,44 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get appShellMore => 'Lainnya';
+
+  @override
+  String get receiptDownload => 'Kuitansi (PDF)';
+
+  @override
+  String get receiptTitle => 'Kuitansi pembayaran';
+
+  @override
+  String get receiptNumber => 'No.';
+
+  @override
+  String get receiptDatePaid => 'Tanggal bayar';
+
+  @override
+  String get receiptStudent => 'Murid';
+
+  @override
+  String get receiptItem => 'Untuk';
+
+  @override
+  String get receiptSessions => 'Sesi kelas';
+
+  @override
+  String get receiptMethod => 'Cara bayar';
+
+  @override
+  String get receiptAmount => 'Jumlah dibayar';
+
+  @override
+  String get receiptStatus => 'Status';
+
+  @override
+  String get receiptPaid => 'Lunas';
+
+  @override
+  String get receiptFooter =>
+      'Kuitansi ini dibuat oleh aplikasi Easy Study dari catatan pembayaran centre.';
+
+  @override
+  String get receiptFailed => 'Kuitansi tidak dapat dibuat. Coba lagi.';
 }

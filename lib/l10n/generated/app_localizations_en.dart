@@ -9308,4 +9308,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appShellMore => 'More';
+
+  @override
+  String get receiptDownload => 'Receipt (PDF)';
+
+  @override
+  String get receiptTitle => 'Payment receipt';
+
+  @override
+  String get receiptNumber => 'No.';
+
+  @override
+  String get receiptDatePaid => 'Date paid';
+
+  @override
+  String get receiptStudent => 'Student';
+
+  @override
+  String get receiptItem => 'For';
+
+  @override
+  String get receiptSessions => 'Class sessions';
+
+  @override
+  String get receiptMethod => 'Paid by';
+
+  @override
+  String get receiptAmount => 'Amount paid';
+
+  @override
+  String get receiptStatus => 'Status';
+
+  @override
+  String get receiptPaid => 'Paid in full';
+
+  @override
+  String get receiptFooter =>
+      'This receipt was made by the Easy Study app from the centre\'s payment record.';
+
+  @override
+  String get receiptFailed => 'Could not make the receipt. Try again.';
 }

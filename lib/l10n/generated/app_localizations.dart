@@ -15251,6 +15251,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get appShellMore;
+
+  /// No description provided for @receiptDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt (PDF)'**
+  String get receiptDownload;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt'**
+  String get receiptTitle;
+
+  /// No description provided for @receiptNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No.'**
+  String get receiptNumber;
+
+  /// No description provided for @receiptDatePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Date paid'**
+  String get receiptDatePaid;
+
+  /// No description provided for @receiptStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get receiptStudent;
+
+  /// No description provided for @receiptItem.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get receiptItem;
+
+  /// No description provided for @receiptSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Class sessions'**
+  String get receiptSessions;
+
+  /// No description provided for @receiptMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get receiptMethod;
+
+  /// No description provided for @receiptAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get receiptAmount;
+
+  /// No description provided for @receiptStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get receiptStatus;
+
+  /// No description provided for @receiptPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in full'**
+  String get receiptPaid;
+
+  /// No description provided for @receiptFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'This receipt was made by the Easy Study app from the centre\'s payment record.'**
+  String get receiptFooter;
+
+  /// No description provided for @receiptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make the receipt. Try again.'**
+  String get receiptFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -3389,5 +3389,18 @@
   "invoiceDeletePaidBody": "{number} for {student}, {amount}. It leaves the list, the student no longer sees it, and it no longer counts in the totals. It is kept with your reason under Discarded invoices as a record.",
   "@invoiceDeletePaidBody": {"placeholders": {"number": {"type": "String"}, "student": {"type": "String"}, "amount": {"type": "String"}}},
   "invoiceDeletePaidNote": "Its voucher is deleted too, and the invoice cannot be restored afterwards. Not possible once a session of the voucher was used or booked.",
-  "appShellMore": "More"
+  "appShellMore": "More",
+  "receiptDownload": "Receipt (PDF)",
+  "receiptTitle": "Payment receipt",
+  "receiptNumber": "No.",
+  "receiptDatePaid": "Date paid",
+  "receiptStudent": "Student",
+  "receiptItem": "For",
+  "receiptSessions": "Class sessions",
+  "receiptMethod": "Paid by",
+  "receiptAmount": "Amount paid",
+  "receiptStatus": "Status",
+  "receiptPaid": "Paid in full",
+  "receiptFooter": "This receipt was made by the Easy Study app from the centre's payment record.",
+  "receiptFailed": "Could not make the receipt. Try again."
 }
