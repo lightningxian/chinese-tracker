@@ -30,7 +30,9 @@ const QUESTION_BANK = "question_bank";
 const EXERCISE_ASSIGNMENTS = "exercise_assignments";
 const STUDENT_PROGRESS = "student_progress";
 const PUSH_TOKENS = "push_tokens";
-const APP_URL = "https://chinese-tracker.web.app";
+// Owner 2026-12-02: the centre's own address (easy-study.id). The old
+// chinese-tracker.web.app address keeps working.
+const APP_URL = "https://easy-study.id";
 
 // Midtrans Server Key lives ONLY here (never in the Flutter app or git).
 // Set with: firebase functions:secrets:set MIDTRANS_SERVER_KEY

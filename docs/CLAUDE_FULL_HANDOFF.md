@@ -42,7 +42,7 @@ flutter pub get
 | What | Value |
 |------|--------|
 | Product name | **Easy Study** / 易华文教中心 |
-| Live site | https://chinese-tracker.web.app |
+| Live site | https://easy-study.id (custom domain, 2026-12-02; DNS at Hostinger: A `@` 199.36.158.100, TXT `hosting-site=chinese-tracker`, CNAME `www`). The old https://chinese-tracker.web.app still works. |
 | Firebase project | `chinese-tracker` |
 | Region (functions) | `us-central1` |
 | Stack | Flutter web (primary) · Firestore · Cloud Functions v2 · Hosting · Storage · Midtrans sandbox |
@@ -102,8 +102,8 @@ once, on the Mac, in this order.
    reCAPTCHA Enterprise provider. First create the key: **Google Cloud
    console** (project `chinese-tracker`) → **Security → reCAPTCHA** →
    **Create key** → platform **Website**, **score-based** (no checkbox
-   challenge), domains `chinese-tracker.web.app` and
-   `chinese-tracker.firebaseapp.com` only (never `localhost` on a
+   challenge), domains `easy-study.id`, `www.easy-study.id`,
+   `chinese-tracker.web.app` and `chinese-tracker.firebaseapp.com` only (never `localhost` on a
    production key; local runs use the debug provider) → copy the **key
    ID** (public). Then Firebase console → **Build → App Check** → **Apps** tab →
    **Web** app → **Register** → **reCAPTCHA Enterprise** → paste the key →

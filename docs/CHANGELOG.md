@@ -6,6 +6,30 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-02 — Claude (BUILD chat): own address easy-study.id
+
+**What changed**
+- The site now also answers at **https://easy-study.id** (owner's domain at
+  Hostinger, connected in Firebase Hosting; the old
+  https://chinese-tracker.web.app keeps working).
+- `functions/index.js` `APP_URL` (the link in push notices) is the new
+  address; `storage.cors.json` allows `easy-study.id` and
+  `www.easy-study.id`; docs, install guide, App Store notes and the trial
+  student guide use the new address.
+
+**Why**
+- Owner 2026-12-02: the centre's own address.
+
+**For review**
+- Owner: deploy the functions, apply the CORS file in Cloud Shell
+  (OWNER_PROCEDURES "Storage bucket CORS"), add `www.easy-study.id` as a
+  redirect in Hosting, update the Midtrans finish URL.
+- Browsers keep sign-ins, saved accounts, theme and language per address:
+  people sign in once more on the new address, and turn notifications on
+  again there.
+
+---
+
 ## 2026-12-01 — Claude (BUILD chat): classmate names, app errors, two data fixes, reliable PC emulator
 
 **What changed**

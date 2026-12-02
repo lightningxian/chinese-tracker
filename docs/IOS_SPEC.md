@@ -22,7 +22,7 @@ anyone who prefers it and needs nothing.
 - Apple's rule 5.1.1(v): **Delete my account** on the student and parent
   profile tabs and on the waiting screen (`deleteMyAccount`; the password is
   asked again; records the centre needs stay).
-- A public **privacy policy** at https://chinese-tracker.web.app/privacy
+- A public **privacy policy** at https://easy-study.id/privacy
   (English and Indonesian, linked from the landing page footer).
 - `scripts/build_ios.sh` builds the archive on the Mac with the same settings
   as the web and Android builds.
@@ -63,7 +63,7 @@ Not in the first iOS version, on purpose:
    - Screenshots of an iPhone 6.9" (1320 × 2868) and 6.5" (1284 × 2778).
      Claude can make them from the emulator.
    - Description, keywords, support URL (the landing page), privacy policy
-     URL `https://chinese-tracker.web.app/privacy`.
+     URL `https://easy-study.id/privacy`.
    - Age rating: 4+.
    - *App Privacy* questions: name, email address, user content (answers,
      notes), purchase history; all *linked to the user*, *not used for

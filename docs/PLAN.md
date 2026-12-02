@@ -2517,6 +2517,16 @@ Any time:
 
 ## 6. Build reports (newest first, written by the BUILD chat)
 
+### 2026-12-02 — Own address easy-study.id
+
+- Owner bought easy-study.id (Hostinger) and connected it in Firebase
+  Hosting (certificate issued). The app answers there; the old address
+  keeps working.
+- `APP_URL` (links in push notices) → https://easy-study.id; Storage CORS
+  and the docs list the new address.
+- Needs the owner: deploy functions, apply CORS in Cloud Shell, add
+  `www.easy-study.id` as a redirect, Midtrans finish URL.
+
 ### 2026-12-01 — Classmate names, app errors, two data fixes, PC emulator, release v0.1.56
 
 - Classmates by Chinese name: `bookSessionTx` (and the app-side bookings)

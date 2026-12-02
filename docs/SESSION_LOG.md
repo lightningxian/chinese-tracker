@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-02 — Claude (BUILD chat, PC): own address easy-study.id
+
+- easy-study.id connected (owner, Hostinger + Firebase); app links, CORS
+  and docs switched. Waiting on the owner: functions deploy, CORS, www
+  redirect, Midtrans finish URL.
+
 ### 2026-12-01 — Claude (BUILD chat, PC): classmate names, app errors, data fixes, PC emulator (v0.1.56)
 
 - Classmates by Chinese name; App errors screen; no ghost assignments; bank

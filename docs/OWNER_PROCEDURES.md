@@ -18,7 +18,7 @@ Midtrans to production keys before this passes.
 2. **Payment Notification URL** must be exactly:
    `https://us-central1-chinese-tracker.cloudfunctions.net/midtransNotification`
    (the `…run.app` address printed by `firebase deploy` works too; either one).
-3. Optional: **Finish Redirect URL** = `https://chinese-tracker.web.app/student/payments`
+3. Optional: **Finish Redirect URL** = `https://easy-study.id/student/payments`
    so the student lands back in the app after paying.
 4. In a terminal, start watching the function logs and leave it open:
 
@@ -30,7 +30,7 @@ firebase functions:log --only createInvoice,midtransNotification --project chine
 
 **The test**
 
-5. Sign in as **admin** on https://chinese-tracker.web.app → **Payments** →
+5. Sign in as **admin** on https://easy-study.id → **Payments** →
    **Invoices** → **Create invoice**: student = `student1@test.chinesetracker`,
    item = **8 class sessions**, a due date next week → **Create**.
    The invoice shows **Pending**.
@@ -113,7 +113,7 @@ web app itself does not contain the password; the repository does.)
 
 **1. Give each account a new password (about 10 minutes, in the app).**
 For each of the five accounts:
-1. Open https://chinese-tracker.web.app and sign in with the account and
+1. Open https://easy-study.id and sign in with the account and
    its current password.
 2. Open the **Profile** tab and press **Change password**.
 3. Type the current password, then the new one twice (at least 8
@@ -182,7 +182,7 @@ terminal cannot see), run it by its full path. This worked on 2026-11-26:
 Swap `storage` for whatever needs deploying (e.g.
 `"storage,functions:markInvoicePaid"`).
 
-## Storage bucket CORS (one-time, 2026-11-24)
+## Storage bucket CORS (one-time, 2026-11-24; again 2026-12-02 for easy-study.id)
 
 The web app downloads some files from Storage itself (reopening a scan
 draft's PDF, **Write from the recording**). A browser only allows that when
@@ -194,7 +194,7 @@ Set it once in Google Cloud **Cloud Shell** (console.cloud.google.com,
 project chinese-tracker, the `>_` button at the top right):
 
 ```
-echo '[{"origin":["https://chinese-tracker.web.app","https://chinese-tracker.firebaseapp.com","http://localhost:5181"],"method":["GET","HEAD"],"responseHeader":["Content-Type","Content-Length","Content-Range","Range"],"maxAgeSeconds":3600}]' > cors.json
+echo '[{"origin":["https://easy-study.id","https://www.easy-study.id","https://chinese-tracker.web.app","https://chinese-tracker.firebaseapp.com","http://localhost:5181"],"method":["GET","HEAD"],"responseHeader":["Content-Type","Content-Length","Content-Range","Range"],"maxAgeSeconds":3600}]' > cors.json
 gcloud storage buckets update gs://chinese-tracker.firebasestorage.app --cors-file=cors.json
 ```
 
