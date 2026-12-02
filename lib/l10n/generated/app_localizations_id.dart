@@ -9368,4 +9368,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get paperPicturesOnPage => 'Gambar di';
+
+  @override
+  String get paperQuestionMenuButton => 'Tambah · hapus';
+
+  @override
+  String get paperAddQuestionHere => 'Tambah soal di halaman ini';
 }

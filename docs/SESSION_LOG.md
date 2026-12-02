@@ -13,6 +13,11 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-02 — Claude (BUILD chat, PC): scanned questions on their pictures' page, Add · delete button (v0.1.58)
+
+- HSK 2 6-10 now on page 3 (were listed on page 2); labelled question menu
+  and an Add a question on this page button.
+
 ### 2026-12-02 — Claude (BUILD chat, PC): paper scanner for every HSK level, add/remove questions (v0.1.57)
 
 - Scanner follows the format of HSK 1, 2, 4, 5, 6 (pictures per question,

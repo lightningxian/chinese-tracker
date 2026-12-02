@@ -96,6 +96,27 @@ void main() {
     expect(s2.pictures, [b]);
   });
 
+  test('a question shows on the page of its pictures', () {
+    final m = vm();
+    final s = m.draft.slots[4];
+    s.pictures = const [PixelBox(0, 0, 40, 40)];
+    s.picturePage = 2;
+    m.showPage(2);
+    expect(m.visible, [same(s)]);
+  });
+
+  test('add on a page with no questions goes after the pages before', () {
+    final m = vm();
+    m.showPage(2);
+    expect(m.visible, isEmpty);
+    final added = m.addSlotOnPage(2);
+    expect(added.number, 6);
+    expect(added.page, 2);
+    expect(m.visible, [same(added)]);
+    final next = m.addSlotOnPage(2);
+    expect(next.number, 7);
+  });
+
   testWidgets('the question menu adds and deletes a question', (tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
@@ -131,6 +152,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(numbers(m), [1, 2, 3, 4, 5]);
     expect(m.draft.slots[1].prompt, 'q2');
+
+    expect(find.text('Add · delete'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Add a question on this page'), 300,
+        scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Add a question on this page'));
+    await tester.pumpAndSettle();
+    expect(numbers(m), [1, 2, 3, 4, 5, 6]);
   });
 }
 

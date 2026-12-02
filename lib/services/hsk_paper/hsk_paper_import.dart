@@ -52,6 +52,10 @@ abstract final class HskPaperImport {
       }
       void give(HskSlot slot, int page, List<PixelBox> boxes) {
         slot.picturePage = page;
+        // Owner report 2026-12-02 (HSK 2, 6-10): a number the engine did not
+        // read was put on the page before; the question is where its
+        // pictures are.
+        slot.page = page;
         slot.pictures = boxes;
         // A listening question needs no text: its pictures are it.
         if (slot.skill == 'listening' && boxes.length == slot.wantPictures) {

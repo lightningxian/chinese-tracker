@@ -2517,6 +2517,12 @@ Any time:
 
 ## 6. Build reports (newest first, written by the BUILD chat)
 
+### 2026-12-02 — Questions on their pictures' page, Add · delete button, release v0.1.58 (hosting only)
+
+- Owner screenshot (H226193Z page 2 listed 10 questions): a question with
+  its own pictures now takes their page. The menu is labelled
+  **Add · delete**; **Add a question on this page** under each list.
+
 ### 2026-12-02 — Paper scanner for HSK 1, 2, 4, 5, 6 and add/remove questions, release v0.1.57 (hosting only)
 
 - Owner report (xlsx + H126193Z, H226193Z, H426202Z, H526202Z, H626202Z).

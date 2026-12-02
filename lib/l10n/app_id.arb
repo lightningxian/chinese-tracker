@@ -2589,5 +2589,7 @@
   "paperNoPicture": "Tanpa gambar",
   "paperAddPicture": "Tambah gambar",
   "paperRemovePictures": "Hapus gambar",
-  "paperPicturesOnPage": "Gambar di"
+  "paperPicturesOnPage": "Gambar di",
+  "paperQuestionMenuButton": "Tambah · hapus",
+  "paperAddQuestionHere": "Tambah soal di halaman ini"
 }

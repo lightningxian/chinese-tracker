@@ -6075,7 +6075,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String paperPictures(int count, int page) {
-    return '$count pictures (page $page)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures',
+      one: '1 picture',
+    );
+    return '$_temp0 (page $page)';
   }
 
   @override
@@ -9420,4 +9426,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paperPicturesOnPage => 'Pictures on';
+
+  @override
+  String get paperQuestionMenuButton => 'Add · delete';
+
+  @override
+  String get paperAddQuestionHere => 'Add a question on this page';
 }

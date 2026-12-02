@@ -6,6 +6,29 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-02 — Claude (BUILD chat): scanned questions on the page of their pictures; easier add/delete
+
+**What changed**
+- `hsk_paper_import.dart`: a question that gets its own pictures is put on
+  the page of those pictures (HSK 2 6-10 had been put on page 2 because the
+  engine did not read their numbers on page 3; HSK 1 9-10 move to page 4).
+- Proofread screen: a question with pictures shows on its pictures' page;
+  the question menu is a labelled **Add · delete** button (was "…"); an
+  **Add a question on this page** button under each page's list (works on a
+  page with no questions too, `addSlotOnPage`). "1 picture" (plural fixed).
+- Tests: `test/hsk_paper_proofread_vm_test.dart` +2 and the button in the
+  widget test.
+
+**Why**
+- Owner 2026-12-02 (screenshot of H226193Z): page 2 has 5 numbers but the
+  list showed 10; could not find how to add or remove a question.
+
+**For review**
+- Whole-paper harness: only HSK 2 6-10 and HSK 1 9-10 changed page; the
+  rest unchanged.
+
+---
+
 ## 2026-12-02 — Claude (BUILD chat): paper scanner for HSK 1, 2, 4, 5, 6; add and remove questions
 
 **What changed**

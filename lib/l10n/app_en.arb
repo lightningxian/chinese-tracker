@@ -2043,7 +2043,7 @@
   "paperFlagOptions": "a choice is missing",
   "paperFlagIncomplete": "incomplete",
   "paperLooksRight": "Looks right",
-  "paperPictures": "{count} pictures (page {page})",
+  "paperPictures": "{count, plural, =1{1 picture} other{{count} pictures}} (page {page})",
   "@paperPictures": {"placeholders": {"count": {"type": "int"}, "page": {"type": "int"}}},
   "paperEditBoxes": "Picture boxes",
   "paperEditBoxesTitle": "Picture boxes · page {page}",
@@ -3426,5 +3426,7 @@
   "paperNoPicture": "No picture",
   "paperAddPicture": "Add a picture",
   "paperRemovePictures": "Remove the pictures",
-  "paperPicturesOnPage": "Pictures on"
+  "paperPicturesOnPage": "Pictures on",
+  "paperQuestionMenuButton": "Add · delete",
+  "paperAddQuestionHere": "Add a question on this page"
 }

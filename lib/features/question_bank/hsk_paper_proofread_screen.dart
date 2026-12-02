@@ -112,7 +112,8 @@ class HskPaperProofreadViewModel extends ChangeNotifier {
           if (onlyFlagged
               ? s.flagged || edited.contains(s.number)
               : s.page == selectedPage ||
-                  (s.form == HskForm.picture && s.picturePage == selectedPage))
+                  ((s.form == HskForm.picture || s.pictures.isNotEmpty) &&
+                      s.picturePage == selectedPage))
             s,
       ];
 
@@ -286,6 +287,37 @@ class HskPaperProofreadViewModel extends ChangeNotifier {
       }
       draft.slots.insert(draft.slots.indexOf(after) + 1, slot);
     }, alsoEdited: slot);
+    return slot;
+  }
+
+  /// Owner 2026-12-02: a new question on [pageNumber], after the last one
+  /// shown there (or the last one of the pages before; question 1 when
+  /// there is none).
+  HskSlot addSlotOnPage(int pageNumber) {
+    final shown = visible;
+    HskSlot? after = shown.isNotEmpty ? shown.last : null;
+    if (after == null) {
+      for (final s in draft.slots) {
+        if (s.page >= 1 && s.page <= pageNumber) after = s;
+      }
+    }
+    if (after == null) {
+      final slot = HskSlot(number: 1, skill: 'reading', section: '', page: pageNumber);
+      _renumbering(() {
+        if (draft.slots.any((s) => s.number == 1)) {
+          for (final s in draft.slots) {
+            s.number++;
+          }
+        }
+        draft.slots.insert(0, slot);
+      }, alsoEdited: slot);
+      return slot;
+    }
+    final slot = addSlotAfter(after);
+    slot
+      ..page = pageNumber
+      ..picturePage = pageNumber;
+    notifyListeners();
     return slot;
   }
 
@@ -610,6 +642,15 @@ class _ProofreadView extends StatelessWidget {
             ),
           ),
         ],
+        if (!vm.onlyFlagged)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => vm.addSlotOnPage(vm.selectedPage),
+              icon: const Icon(Icons.add),
+              label: Text(l.paperAddQuestionHere),
+            ),
+          ),
       ],
     );
     final pageView = _PageView(page: vm.page, wide: wide);
@@ -1281,9 +1322,26 @@ class _SlotEditorState extends State<_SlotEditor> {
                   child: Text(l.paperLooksRight),
                 ),
               // Owner 2026-12-02: add, remove and renumber questions.
+              // A label, not only "…": the owner did not find it (2026-12-02).
               PopupMenuButton<String>(
                 tooltip: l.paperQuestionMenu,
-                icon: const Icon(Icons.more_horiz, size: 20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.edit_note, size: 18, color: AppColors.navy),
+                      const SizedBox(width: 4),
+                      Text(l.paperQuestionMenuButton,
+                          style: TextStyle(color: AppColors.navy, fontSize: 13)),
+                      Icon(Icons.arrow_drop_down, size: 18, color: AppColors.navy),
+                    ],
+                  ),
+                ),
                 onSelected: (v) {
                   final vm = context.read<HskPaperProofreadViewModel>();
                   switch (v) {

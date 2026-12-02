@@ -9840,7 +9840,7 @@ abstract class AppLocalizations {
   /// No description provided for @paperPictures.
   ///
   /// In en, this message translates to:
-  /// **'{count} pictures (page {page})'**
+  /// **'{count, plural, =1{1 picture} other{{count} pictures}} (page {page})'**
   String paperPictures(int count, int page);
 
   /// No description provided for @paperEditBoxes.
@@ -15455,6 +15455,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pictures on'**
   String get paperPicturesOnPage;
+
+  /// No description provided for @paperQuestionMenuButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add · delete'**
+  String get paperQuestionMenuButton;
+
+  /// No description provided for @paperAddQuestionHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a question on this page'**
+  String get paperAddQuestionHere;
 }
 
 class _AppLocalizationsDelegate
