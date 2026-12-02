@@ -9321,4 +9321,51 @@ class AppLocalizationsId extends AppLocalizations {
   String clientErrorsClearBody(int count) {
     return '$count error di halaman ini dihapus.';
   }
+
+  @override
+  String get paperQuestionMenu => 'Tindakan soal';
+
+  @override
+  String get paperAddQuestionAfter => 'Tambah soal sesudah soal ini';
+
+  @override
+  String get paperDeleteQuestion => 'Hapus soal ini';
+
+  @override
+  String get paperChangeNumber => 'Ubah nomor';
+
+  @override
+  String paperDeleteQuestionTitle(int number) {
+    return 'Hapus soal $number?';
+  }
+
+  @override
+  String get paperDeleteQuestionBody =>
+      'Teks, pilihan, gambar, dan jawabannya dihapus dari hasil pindai ini.';
+
+  @override
+  String get paperRenumberAfter => 'Kurangi satu nomor soal-soal sesudahnya';
+
+  @override
+  String get paperNumberLabel => 'Nomor soal';
+
+  @override
+  String paperNumberTaken(int number) {
+    return 'Nomor $number sudah dipakai.';
+  }
+
+  @override
+  String get paperQuestionPicture => 'Gambar';
+
+  @override
+  String get paperNoPicture => 'Tanpa gambar';
+
+  @override
+  String get paperAddPicture => 'Tambah gambar';
+
+  @override
+  String get paperRemovePictures => 'Hapus gambar';
+
+  @override
+  String get paperPicturesOnPage => 'Gambar di';
 }

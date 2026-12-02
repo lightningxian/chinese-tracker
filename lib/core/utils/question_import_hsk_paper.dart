@@ -2,30 +2,76 @@ part of 'question_import_utils.dart';
 
 /// One numbered question as found in the page texts.
 class _HskRawItem {
-  _HskRawItem(this.number, this.page, {this.unsure = false});
+  _HskRawItem(this.number, this.page, {this.unsure = false, this.group})
+      : lastPage = page;
 
   final int number;
   final int page;
   final bool unsure;
 
+  /// The `80-81.` group whose passage it shares (owner 2026-12-02: the
+  /// passage goes on every question of the group).
+  final _HskGroup? group;
+
+  /// Page of the last line added (a line after its choices on the same
+  /// page continues the last choice).
+  int lastPage;
+
   /// Text lines of the question (passage, sentence, ★ line), spaces kept.
   final List<String> lines = [];
 
+  /// HSK 1-2: the pinyin line printed above each of [lines] ('' = none).
+  final List<String> linePinyin = [];
+
   /// Lines carrying its own lettered choices.
   final List<String> optionLines = [];
+  final List<String> optionPinyin = [];
 
   /// Pinyin printed above a character gap.
   String pinyin = '';
+
+  void addLine(String line, String pinyin, int page) {
+    lines.add(line);
+    linePinyin.add(pinyin);
+    lastPage = page;
+  }
+
+  void addOption(String line, String pinyin, int page) {
+    optionLines.add(line);
+    optionPinyin.add(pinyin);
+    lastPage = page;
+  }
+}
+
+/// A `80-81.` / `71-75.` group inside a block: one passage for several
+/// questions (HSK 4-6), sometimes with choices shared by the group (HSK 6
+/// 71-80: sentences A-E for the gaps (71)…(75)).
+class _HskGroup {
+  _HskGroup(this.start, this.end);
+
+  final int start;
+  final int end;
+  final List<String> passage = [];
+  final List<String> passagePinyin = [];
+  final List<String> optionLines = [];
+  final List<String> optionPinyin = [];
 }
 
 /// A `第 a-b 题` block of the paper.
 class _HskRange {
-  _HskRange(this.start, this.end, this.section, this.page, {this.kind});
+  _HskRange(this.start, this.end, this.section, this.page,
+      {this.kind, this.instruction = ''});
 
   final int start;
   final int end;
   final String section;
   final int page;
+
+  /// The instruction printed after the heading (`看图，用词造句。`).
+  final String instruction;
+
+  /// Last page of the block (the page before the next block starts).
+  int lastPage = 0;
 
   /// Standard Course: the form every question of the block has, read from
   /// the block's instruction (`连词成句` → word order); null = decide per
@@ -34,8 +80,40 @@ class _HskRange {
 
   /// Lettered choices shared by the block (sentences A–F, word bank).
   final List<String> sharedOptionLines = [];
+  final List<String> sharedPinyin = [];
   final List<_HskRawItem> items = [];
+  final List<_HskGroup> groups = [];
+
+  /// Lines before the first question that are not choices (HSK 6 101: the
+  /// numbered rules of the summary).
+  final List<String> intro = [];
+
+  /// Text pages left over before the heading (HSK 6 101: the article to
+  /// summarise is printed before its instruction page).
+  final List<String> leadText = [];
   int expected = 0;
+
+  void addShared(String line, String pinyin) {
+    sharedOptionLines.add(line);
+    sharedPinyin.add(pinyin);
+  }
+}
+
+/// What the level's paper format fixes for a question (owner report
+/// 2026-12-02): its form, and its pictures (0 none, n per question in the
+/// order printed, -1 the block's shared pictures A-F).
+class _HskTemplate {
+  const _HskTemplate(this.form,
+      {this.pictures = 0, this.examples = 0, this.wordSpaces = false});
+
+  final String form;
+  final int pictures;
+
+  /// Pictures of the block's example, printed before the questions'.
+  final int examples;
+
+  /// HSK 6 61-70: each choice is a set of words; keep the spaces.
+  final bool wordSpaces;
 }
 
 /// Builds the parts and questions of a whole HSK paper from the text of its
@@ -48,15 +126,16 @@ class _HskPaperParser {
   _HskPaperParser(List<String> pages, {this.fileName = ''})
       : standardCourse = _isStandardCourse(pages),
         pages = [
-          // The reader marks a wide gap between two columns with a tab;
-          // an HSK paper reads as before (a tab is a space), a Standard
-          // Course workbook splits two questions printed on one line.
+          // The reader marks a wide gap between two columns with a tab; a
+          // Standard Course workbook splits two questions printed on one
+          // line. An HSK paper keeps its tabs (pinyin above each choice)
+          // and reads two-column pages column by column.
           for (final p in pages)
             _isStandardCourse(pages)
                 ? p
                     .replaceAll(RegExp(r'\t(?=\s*\d{1,2}\s*[\.．、])'), '\n')
                     .replaceAll('\t', ' ')
-                : p.replaceAll('\t', ' '),
+                : _unfoldColumns(p),
         ],
         rawPages = pages;
 
@@ -110,6 +189,196 @@ class _HskPaperParser {
   static final _levelWord = RegExp(r'HSK\s*[（(]\s*([一二三四五六])\s*级');
   static final _cjk = RegExp(r'[一-鿿]');
 
+  // HSK paper (owner report 2026-12-02): a heading may carry its
+  // instruction (`第 11-25题: 请选出正确答案。`), three-digit numbers and a
+  // single number (`第 101 题： 缩写。`).
+  static final _rangeHead = RegExp(
+      r'^[\s|,，.、]*第\s*(\d{1,3})\s*(?:[-–—~～]\s*(\d{1,3})\s*)?题\s*[:：]?\s*(.*)$');
+  // `80-81.`, `46-48.`: a passage shared by a group of questions.
+  static final _groupHead =
+      RegExp(r'^(\d{1,3})\s*[-–—~～]\s*(\d{1,3})\s*[.．。,，]?[\s，,。.、|]*$');
+  // A printed number: `12.`, `33.你`, `100. 页`; a bracketed `(72)` is a
+  // gap in a passage, never a question on an HSK paper.
+  static final _numberedHsk = RegExp(
+      r'^\s*([0-9OoSsIl|Zz]{1,3})(?:\s*([\.．、，,:：])|\s+(?=\S))\s*(.*)$');
+  static final _numStart = RegExp(r'^\s*(\d{1,3})\s*[.．、]');
+  static final _letterStart = RegExp(r'^\s*(?:\d{1,3}\s*[.．、]\s*)?([A-F])(?:\s|$)');
+  // Answer boxes printed beside a question.
+  static final _boxes = RegExp(r'[□■☐▢◻]');
+  static final _speaker = RegExp(r'^(女|男|问|[AB])\s*[:：]');
+  static final _latinWord = RegExp(r'[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]{2,}');
+  static final _latinChar =
+      RegExp(r'[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙ]');
+  static final _noiseMark = RegExp(r'[A-Za-z0-9|$#%@&*=+<>\[\]\\/?]');
+
+  /// A two-column page (HSK 5-6 listening: `1. A … <tab> 7. A …`, then
+  /// `B … <tab> B …`) is read as its left column, then its right one; two
+  /// questions on one row (`96. 镜子 <tab> 97. 寄`) become two lines.
+  static String _unfoldColumns(String page) {
+    final lines = page.split('\n');
+    final splits = <(String, String)?>[];
+    var columns = 0;
+    var letterRows = 0;
+    for (final line in lines) {
+      (String, String)? split;
+      // Stray marks between the columns (`， <tab> 32. A …`) are dropped.
+      final parts = [
+        for (final p in line.split('\t'))
+          if (RegExp(r'[0-9A-Za-z一-鿿]').hasMatch(p)) p,
+      ];
+      for (var i = 1; i < parts.length && split == null; i++) {
+        final left = parts.sublist(0, i).join('\t').trim();
+        final right = parts.sublist(i).join('\t').trim();
+        if (right.isEmpty) continue;
+        final ln = _numStart.firstMatch(left);
+        final rn = _numStart.firstMatch(right);
+        if (rn != null) {
+          final r = int.parse(rn.group(1)!);
+          final l = ln == null ? null : int.parse(ln.group(1)!);
+          if (l == null && left.isNotEmpty) continue;
+          if (l == null || r > l) {
+            split = (left, right);
+            if (l != null && r >= l + 2) columns++;
+          }
+          continue;
+        }
+        final ll = _letterStart.firstMatch(left)?.group(1);
+        final rl = _letterStart.firstMatch(right)?.group(1);
+        if (rl != null && (ll == rl || left.isEmpty)) {
+          split = (left, right);
+          letterRows++;
+        }
+      }
+      splits.add(split);
+    }
+    // A page with one row of numbers (`13. A … <tab> 15. A …`) is two
+    // columns too when its choice rows are split the same way.
+    if (columns >= 2 || (columns == 1 && letterRows >= 2)) {
+      return [
+        for (var i = 0; i < lines.length; i++)
+          if (splits[i] == null) lines[i] else if (splits[i]!.$1.isNotEmpty) splits[i]!.$1,
+        for (final s in splits)
+          if (s != null) s.$2,
+      ].join('\n');
+    }
+    return [
+      for (var i = 0; i < lines.length; i++)
+        if (splits[i] case final s?
+            when _numStart.hasMatch(s.$1) && _numStart.hasMatch(s.$2)) ...[
+          s.$1,
+          s.$2,
+        ] else
+          lines[i],
+    ].join('\n');
+  }
+
+  /// HSK 1-2: a pinyin line (Latin with words, hardly any character) above
+  /// the Chinese line it reads.
+  static bool _isPinyinLine(String line) {
+    if (!_latinWord.hasMatch(line)) return false;
+    final latin = _latinChar.allMatches(line).length;
+    final cjk = _cjk.allMatches(line).length;
+    return latin >= 3 && latin >= cjk * 4;
+  }
+
+  /// The words of a pinyin line, without the marks the engine adds.
+  static String _cleanPinyin(String text) => [
+        for (final t in text.split(RegExp(r'\s+')))
+          if (_latinChar.hasMatch(t)) t.replaceAll(RegExp(r'[一-鿿＿_]'), ''),
+      ].where((t) => t.isNotEmpty).join(' ');
+
+  /// The pinyin of a line split into [count] pieces: by the tabs between
+  /// the choices, else word by word; null when they do not match.
+  static List<String>? _pinyinParts(String pinyin, int count) {
+    if (pinyin.isEmpty || count < 1) return null;
+    final byTab = [
+      for (final p in pinyin.split('\t'))
+        if (_cleanPinyin(p) case final c when c.isNotEmpty) c,
+    ];
+    if (byTab.length == count) return byTab;
+    final words = _cleanPinyin(pinyin).split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.length == count) return words;
+    return null;
+  }
+
+  /// HSK 1 31-35: `你们什么时候认识的？ □ B 高小姐。`: the question, and
+  /// the choice printed in the right column (null when there is none).
+  static (String, String?) _splitRight(String text) {
+    final tokens = text.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    for (var i = tokens.length - 2; i >= 1; i--) {
+      if (_letterToken.firstMatch(tokens[i]) == null) continue;
+      final after = tokens.sublist(i + 1);
+      if (!after.any(_cjk.hasMatch)) return (text, null);
+      if (after.any((t) => _letterToken.hasMatch(t))) return (text, null);
+      final left = [...tokens.sublist(0, i)];
+      while (left.isNotEmpty &&
+          (_letterToken.hasMatch(left.last) ||
+              RegExp(r'^[，,。.＿_0O\[\]|]+$').hasMatch(left.last))) {
+        left.removeLast();
+      }
+      if (!left.any(_cjk.hasMatch)) return (text, null);
+      return (left.join(' '), tokens.sublist(i).join(' '));
+    }
+    return (text, null);
+  }
+
+  /// What the engine reads for an answer box after a question: a lone
+  /// `0`, `O`, `[`.
+  static String _stripAnswerBox(String text) => text
+      .replaceAll(_boxes, ' ')
+      .replaceFirst(RegExp(r'\s+[0O\[\]|]\s*$'), '')
+      .trim();
+
+  /// The format of each level the reader knows (HSK 3 keeps the rules
+  /// measured on its papers).
+  static _HskTemplate? _templateFor(int? level, int n) {
+    const tf = HskForm.trueFalse;
+    const choice = HskForm.choice;
+    const pic = HskForm.picture;
+    switch (level) {
+      case 1:
+        if (n <= 5) return const _HskTemplate(tf, pictures: 1, examples: 2);
+        if (n <= 10) return const _HskTemplate(pic, pictures: 3, examples: 3);
+        if (n <= 15) return const _HskTemplate(pic, pictures: -1);
+        if (n <= 20) return const _HskTemplate(choice);
+        if (n <= 25) return const _HskTemplate(tf, pictures: 1, examples: 2);
+        if (n <= 30) return const _HskTemplate(pic, pictures: -1);
+        if (n <= 35) return const _HskTemplate(HskForm.matching);
+        if (n <= 40) return const _HskTemplate(HskForm.wordBank);
+      case 2:
+        if (n <= 10) return const _HskTemplate(tf, pictures: 1, examples: 2);
+        if (n <= 20) return const _HskTemplate(pic, pictures: -1);
+        if (n <= 35) return const _HskTemplate(choice);
+        if (n <= 40) return const _HskTemplate(pic, pictures: -1);
+        if (n <= 45) return const _HskTemplate(HskForm.wordBank);
+        if (n <= 50) return const _HskTemplate(tf);
+        if (n <= 60) return const _HskTemplate(HskForm.matching);
+      case 4:
+        if (n <= 10) return const _HskTemplate(tf);
+        if (n <= 45) return const _HskTemplate(choice);
+        if (n <= 55) return const _HskTemplate(HskForm.wordBank);
+        if (n <= 65) return const _HskTemplate(HskForm.reorder);
+        if (n <= 85) return const _HskTemplate(choice);
+        if (n <= 95) return const _HskTemplate(HskForm.reorder);
+        if (n <= 100) {
+          return const _HskTemplate(HskForm.sentenceWithWord,
+              pictures: 1, examples: 1);
+        }
+      case 5:
+        if (n <= 90) return const _HskTemplate(choice);
+        if (n <= 98) return const _HskTemplate(HskForm.reorder);
+        if (n == 99) return const _HskTemplate(HskForm.open);
+        if (n == 100) return const _HskTemplate(HskForm.open, pictures: 1);
+      case 6:
+        if (n <= 60) return const _HskTemplate(choice);
+        if (n <= 70) return const _HskTemplate(choice, wordSpaces: true);
+        if (n <= 80) return const _HskTemplate(HskForm.matching);
+        if (n <= 100) return const _HskTemplate(choice);
+        if (n == 101) return const _HskTemplate(HskForm.open);
+    }
+    return null;
+  }
+
   static const _chineseDigits = {
     '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6,
   };
@@ -124,16 +393,54 @@ class _HskPaperParser {
     var inExample = false;
     var pendingPinyin = '';
 
+    final hsk = !standardCourse;
+    var gapPinyin = '';
+    // HSK 1-2 print pinyin above the characters (owner 2026-12-02).
+    final lowLevel = hsk && level != null && level <= 2;
+    _HskGroup? group;
+    // Text lines after a question's last choice on a new page: the start
+    // of what comes next (HSK 6 101: the article before its instruction).
+    final orphan = <String>[];
+
     // Standard Course: the review part numbers from 1 again; its numbers
     // follow on after the last one (`四、复习 第1-2题` → 55, 56).
     var maxEnd = 0;
     var offset = 0;
     for (var p = 0; p < pages.length; p++) {
       final pageNo = p + 1;
-      for (final raw in pages[p].split('\n')) {
-        final line = raw.trim();
+      pendingPinyin = '';
+      for (final rawLine in pages[p].split('\n')) {
+        final tabbed = rawLine.trim();
+        final line = tabbed.replaceAll('\t', ' ');
         if (line.isEmpty) continue;
         final joined = QuestionImportUtils.joinCjkSpaces(line);
+        if (hsk) {
+          final head = _rangeHead.firstMatch(joined);
+          if (head != null) {
+            final a = int.parse(head.group(1)!);
+            final b = int.parse(head.group(2) ?? head.group(1)!);
+            final again = current != null && current.start == a && current.end == b;
+            if (b >= a && !again) {
+              final section = [
+                if (skillHeading.isNotEmpty) skillHeading,
+                if (partHeading.isNotEmpty) partHeading,
+                a == b ? '第$a题' : '第$a-$b题',
+              ].join(' · ');
+              current = _HskRange(a, b, section, pageNo,
+                  instruction: QuestionImportUtils.joinCjkSpaces(head.group(3)!.trim()))
+                ..expected = a;
+              current.leadText.addAll(orphan);
+              ranges.add(current);
+              item = null;
+              group = null;
+              inExample = false;
+              pendingPinyin = '';
+              gapPinyin = '';
+            }
+            orphan.clear();
+            continue;
+          }
+        }
         if (standardCourse) {
           final lead = _rangeLead.firstMatch(joined);
           if (lead != null) {
@@ -174,6 +481,178 @@ class _HskPaperParser {
         final part = _partHeading.firstMatch(joined);
         if (part != null && !_range.hasMatch(joined)) {
           partHeading = '第${part.group(1)}部分';
+          continue;
+        }
+        if (hsk) {
+          final cur = current;
+          if (cur == null) continue; // cover and instruction pages
+          final g = _groupHead.firstMatch(line);
+          if (g != null) {
+            final a = int.parse(g.group(1)!);
+            final b = int.parse(g.group(2)!);
+            if (b > a && a >= cur.start && b <= cur.end) {
+              group = _HskGroup(a, b);
+              cur.groups.add(group);
+              item = null;
+              inExample = false;
+              pendingPinyin = '';
+              orphan.clear();
+              continue;
+            }
+          }
+          if (_between.hasMatch(joined)) {
+            item = null;
+            continue;
+          }
+          if (lowLevel && _isPinyinLine(line)) {
+            pendingPinyin = tabbed;
+            continue;
+          }
+          final py = pendingPinyin;
+          pendingPinyin = '';
+          if (_example.hasMatch(joined)) {
+            inExample = true;
+            // HSK 1 31-35: the example row also prints choice A.
+            if (lowLevel) {
+              final rest = _stripAnswerBox(line.replaceFirst(RegExp(r'^\s*例\s*如\s*[:：]?'), ''));
+              final (_, right) = _splitRight(rest);
+              if (right != null) {
+                final parts = py.split('\t');
+                final rightPy = parts.length >= 2 ? _cleanPinyin(parts.last) : '';
+                if (group != null) {
+                  group.optionLines.add(right);
+                  group.optionPinyin.add(rightPy);
+                } else {
+                  cur.addShared(right, rightPy);
+                }
+              }
+            }
+            continue;
+          }
+          var text = line.replaceAll(_boxes, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+          // `A为天文学…`: a letter glued to its choice.
+          text = text.replaceFirstMapped(
+              RegExp(r'^([A-F])(?=[一-鿿“"])'), (m) => '${m.group(1)} ');
+          final numbered = _numberedHsk.firstMatch(text);
+          final printed = numbered == null ? null : _readNumber(numbered.group(1)!);
+          if (printed != null) {
+            // A number followed only by a space (`10 分钟就到了`) is a
+            // question only where the next one is due.
+            final spaced = numbered!.group(2) == null;
+            final fits = printed >= cur.expected && printed <= cur.expected + 2;
+            final assigned = spaced && !fits ? null : _assign(cur, printed);
+            if (assigned != null) {
+              inExample = false;
+              orphan.clear();
+              if (group != null && assigned.$1 > group.end) group = null;
+              final it = _HskRawItem(assigned.$1, pageNo,
+                  unsure: assigned.$2,
+                  group: group != null && assigned.$1 >= group.start ? group : null);
+              item = it;
+              cur.items.add(it);
+              if (gapPinyin.isNotEmpty) {
+                it.pinyin = gapPinyin;
+                gapPinyin = '';
+              }
+              var rest = numbered.group(3)!.trim();
+              final restMarks = _markers(rest);
+              final restIsOptions =
+                  restMarks.length >= 2 || (restMarks.isNotEmpty && restMarks.first.$1 == 0);
+              if (!restIsOptions) rest = _stripAnswerBox(rest);
+              var restPy = py;
+              if (lowLevel && !restIsOptions) {
+                final (left, right) = _splitRight(rest);
+                if (right != null) {
+                  final parts = [
+                    for (final part in py.split('\t'))
+                      if (_cleanPinyin(part).isNotEmpty) part,
+                  ];
+                  final rightPy = parts.length >= 2 ? _cleanPinyin(parts.last) : '';
+                  restPy = parts.length >= 2 ? parts.first : py;
+                  if (group != null) {
+                    group.optionLines.add(right);
+                    group.optionPinyin.add(rightPy);
+                  } else {
+                    cur.addShared(right, rightPy);
+                  }
+                  rest = left;
+                }
+              }
+              if (rest.isNotEmpty) {
+                if (restIsOptions) {
+                  it.addOption(rest, restPy, pageNo);
+                } else {
+                  it.addLine(rest, restPy, pageNo);
+                }
+              }
+              continue;
+            }
+          }
+          // HSK 3 writing: the pinyin above a character gap ends an
+          // example and belongs to the next numbered line.
+          if (!lowLevel && !text.contains(' ') && _pinyinOnly.hasMatch(text)) {
+            inExample = false;
+            gapPinyin = text;
+            continue;
+          }
+          if (inExample) continue;
+          final markers = _markers(text);
+          final cjkCount = _cjk.allMatches(text).length;
+          if (markers.isEmpty &&
+              (cjkCount == 0 || RegExp(r'[-~=_]{3,}').hasMatch(text))) {
+            continue;
+          }
+          // Stray marks of a picture page (`3 中`, `司 ? |`).
+          if (markers.isEmpty && cjkCount <= 1 && _noiseMark.hasMatch(text)) continue;
+          final isOptions =
+              markers.length >= 2 || (markers.isNotEmpty && markers.first.$1 == 0);
+          final star = text.startsWith('★') || _starNoise.hasMatch(text);
+          final grp = group;
+          // HSK 4 80-81: the ★ questions of a group carry no number.
+          if (grp != null &&
+              star &&
+              !isOptions &&
+              (item == null || item.optionLines.isNotEmpty) &&
+              cur.expected <= grp.end) {
+            final assigned = _assign(cur, cur.expected)!;
+            final it = _HskRawItem(assigned.$1, pageNo, unsure: assigned.$2, group: grp);
+            item = it;
+            cur.items.add(it);
+            it.addLine(text, py, pageNo);
+            continue;
+          }
+          final it = item;
+          if (it == null) {
+            if (isOptions) {
+              if (grp != null) {
+                grp.optionLines.add(text);
+                grp.optionPinyin.add(py);
+              } else {
+                cur.addShared(text, py);
+              }
+            } else if (grp != null) {
+              grp.passage.add(text);
+              grp.passagePinyin.add(py);
+            } else {
+              cur.intro.add(text);
+            }
+            continue;
+          }
+          if (it.optionLines.isNotEmpty && !isOptions) {
+            // A choice printed on two lines (HSK 6 51-60), or what starts
+            // the next part of the paper on a new page.
+            if (pageNo == it.lastPage) {
+              it.optionLines[it.optionLines.length - 1] += ' $text';
+            } else {
+              orphan.add(text);
+            }
+            continue;
+          }
+          if (isOptions) {
+            it.addOption(text, py, pageNo);
+          } else {
+            it.addLine(text, py, pageNo);
+          }
           continue;
         }
         final range = _range.firstMatch(joined);
@@ -378,22 +857,34 @@ class _HskPaperParser {
 
   /// Lettered choices of some lines, by letter: `A 天 气 很 好 B …` →
   /// {A: 天气很好, B: …}. A letter the engine misread is absent.
-  static Map<String, String> _options(List<String> lines) {
+  ///
+  /// [pinyins] (HSK 1-2) is the pinyin line above each line: one piece per
+  /// choice goes above it (`bàba\n爸爸`). [keepSpaces] keeps the spaces
+  /// between the words of a choice (HSK 6 61-70: `包装 贸易 偏差`).
+  static Map<String, String> _options(List<String> lines,
+      {List<String>? pinyins, bool keepSpaces = false}) {
     final out = <String, String>{};
-    for (final line in lines) {
+    for (var li = 0; li < lines.length; li++) {
+      final line = lines[li];
       final tokens = line.split(RegExp(r'\s+'));
       // A word bank on one line (`A 喝 B 看 CC 买 D 去 王 吃 下 走`):
       // where the next letter is due, a token the engine often reads for
       // that letter counts as the letter.
       final banked = _markers(line).length >= 2;
       String? letter;
+      final lineLetters = <String>[];
       final buffer = <String>[];
       void flush() {
         final l = letter;
         if (l != null && buffer.isNotEmpty) {
-          out[l] = QuestionImportUtils.joinCjkSpaces(buffer.join(' '))
-              .replaceAll(RegExp(r'^["“”]+|[\s.·]+$'), '')
-              .trim();
+          final words = keepSpaces
+              ? [
+                  for (final w in buffer)
+                    if (RegExp(r'[一-鿿A-Za-z0-9]').hasMatch(w)) w,
+                ].join(' ')
+              : QuestionImportUtils.joinCjkSpaces(buffer.join(' '));
+          out[l] = words.replaceAll(RegExp(r'^["“”]+|[\s.·]+$'), '').trim();
+          if (!lineLetters.contains(l)) lineLetters.add(l);
         }
         buffer.clear();
       }
@@ -405,7 +896,12 @@ class _HskPaperParser {
             : String.fromCharCode(letter.codeUnitAt(0) + 1);
         if (m != null) {
           flush();
-          letter = m.group(1);
+          var l = m.group(1)!;
+          // `A 能 B 回 … E 有 E 太`: a letter read twice is the next one.
+          if (banked && next != null && (l == letter || lineLetters.contains(l))) {
+            l = next;
+          }
+          letter = l;
         } else if (banked &&
             next != null &&
             buffer.isNotEmpty &&
@@ -417,8 +913,164 @@ class _HskPaperParser {
         }
       }
       flush();
+      final py = pinyins == null || li >= pinyins.length ? '' : pinyins[li];
+      final parts = _pinyinParts(py, lineLetters.length);
+      if (parts != null) {
+        for (var k = 0; k < parts.length; k++) {
+          out[lineLetters[k]] = '${parts[k]}\n${out[lineLetters[k]]}';
+        }
+      }
     }
     return out;
+  }
+
+  /// The text of some lines: each printed line joined on its own (the
+  /// engine's spaces between characters go). HSK 1-2: each line under its
+  /// pinyin. A dialogue line (`女：`), a ★ line and, with [lastApart], the
+  /// last line start a new line; the other lines of a passage run on.
+  static String _compose(List<String> lines, List<String> pinyins,
+      {bool lastApart = false}) {
+    final out = StringBuffer();
+    var prevPinyin = false;
+    for (var i = 0; i < lines.length; i++) {
+      final l = QuestionImportUtils.joinCjkSpaces(
+              lines[i].replaceFirst(_starNoise, '★ '))
+          .trim();
+      final py = i < pinyins.length ? _cleanPinyin(pinyins[i]) : '';
+      if (i > 0 &&
+          (py.isNotEmpty ||
+              prevPinyin ||
+              _speaker.hasMatch(l) ||
+              l.startsWith('★') ||
+              (lastApart && i == lines.length - 1))) {
+        out.write('\n');
+      }
+      if (py.isNotEmpty) out.write('$py\n');
+      out.write(l);
+      prevPinyin = py.isNotEmpty;
+    }
+    return _cleanTail(_normalizeGaps(out.toString())
+        .replaceFirst(RegExp(r'^[\s，,、.．:：]+'), '')
+        .trim());
+  }
+
+  /// Free writing: one line per printed line; a line of words with no
+  /// sentence mark keeps its spaces (HSK 5 99: `看望 至今 亲切`).
+  static String _composeOpen(List<String> lines) => [
+        for (final l in lines)
+          RegExp(r'[，。？！：；,.?!:;]').hasMatch(l)
+              ? QuestionImportUtils.joinCjkSpaces(l).trim()
+              : l.trim().replaceAll(RegExp(r'\s+'), ' '),
+      ].where((l) => l.isNotEmpty).join('\n');
+
+  /// A question shaped by its level's format ([_templateFor]).
+  void _fillTemplate(HskSlot slot, _HskRawItem? raw, _HskRange range, _HskTemplate tpl) {
+    slot.fromTemplate = true;
+    final grp = raw?.group ??
+        range.groups.where((g) => slot.number >= g.start && slot.number <= g.end).firstOrNull;
+    final groupShared = grp == null
+        ? const <String, String>{}
+        : _options(grp.optionLines, pinyins: grp.optionPinyin);
+    final shared = groupShared.length >= 2
+        ? groupShared
+        : _options(range.sharedOptionLines, pinyins: range.sharedPinyin);
+    slot.form = tpl.form;
+    slot.wantPictures = tpl.pictures;
+    slot.examplePictures = tpl.examples;
+    if (tpl.pictures != 0) {
+      slot.picturePage = range.page;
+      slot.picturePageEnd = range.lastPage;
+    }
+    final own = raw == null
+        ? const <String, String>{}
+        : _options(raw.optionLines,
+            pinyins: raw.optionPinyin, keepSpaces: tpl.wordSpaces);
+    var prompt = raw == null
+        ? ''
+        : _compose(raw.lines, raw.linePinyin, lastApart: own.length >= 2);
+    switch (tpl.form) {
+      case HskForm.trueFalse:
+        final i = prompt.indexOf('★');
+        if (i >= 0) {
+          final before = prompt.substring(0, i).trim();
+          final statement = prompt
+              .substring(i + 1)
+              .trim()
+              .replaceFirst(RegExp(r'^[A-Za-z]{1,3}\s+'), '');
+          prompt = before.isEmpty ? '★ $statement' : '$before\n★ $statement';
+        }
+      case HskForm.picture:
+        if (slot.skill == 'listening') prompt = '';
+      case HskForm.choice:
+        if (own.isNotEmpty) {
+          final (list, incomplete) = _optionList(own);
+          // A comma at the end is a mark from the next column (HSK 5 34).
+          slot.options = [
+            for (final o in list) o.replaceFirst(RegExp(r'\s*[，,]$'), ''),
+          ];
+          slot.optionsIncomplete = incomplete;
+        }
+      case HskForm.matching:
+      case HskForm.wordBank:
+        var (list, incomplete) = _optionList(shared);
+        final needed = grp != null && groupShared.length >= 2
+            ? grp.end - grp.start + 1
+            : range.end - range.start + 1;
+        if (list.length < needed) {
+          list = [...list, for (var i = list.length; i < needed; i++) ''];
+          incomplete = true;
+        }
+        slot.options = list;
+        slot.optionsIncomplete = incomplete;
+        if (grp != null && groupShared.length >= 2 && raw == null) {
+          slot.missing = false;
+        }
+      case HskForm.reorder:
+        if (own.isNotEmpty) {
+          // HSK 4 56-65: the sentences A, B, C to put in order.
+          slot.segments = [
+            for (final e in (own.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+              if (e.value
+                      .replaceAll(RegExp(r'[＿_]+'), '')
+                      .replaceAll(RegExp(r'[\s，,。.、]+$'), '')
+                      .trim()
+                  case final s when s.isNotEmpty)
+                s,
+          ];
+        } else if (raw != null) {
+          slot.segments = [
+            for (final t in raw.lines.join(' ').split(RegExp(r'\s+')))
+              if (t.replaceAll(RegExp(r'["“”‘’「」。，,.·\-]'), '').isNotEmpty)
+                t.replaceAll(RegExp(r'["“”‘’「」]'), ''),
+          ];
+        }
+        prompt = '';
+      case HskForm.sentenceWithWord:
+        // The word is printed on the number's line; a later line is a
+        // stray mark read off the picture (HSK 4 97: 寄 + 世).
+        final first = raw?.lines.firstWhere((l) => _cjk.hasMatch(l),
+                orElse: () => prompt) ??
+            prompt;
+        slot.keyword = first.replaceAll(RegExp(r'[^一-鿿]'), '');
+        prompt = range.instruction.isNotEmpty ? range.instruction : '看图，用词造句。';
+      case HskForm.open:
+        if (raw != null) {
+          prompt = _composeOpen(raw.lines);
+        } else {
+          final article = _compose(range.leadText, const []);
+          prompt = [
+            if (range.instruction.isNotEmpty) range.instruction,
+            for (final l in range.intro) QuestionImportUtils.joinCjkSpaces(l).trim(),
+            if (article.isNotEmpty) '\n$article',
+          ].join('\n').trim();
+          if (prompt.isNotEmpty) slot.missing = false;
+        }
+    }
+    if (grp != null && grp.passage.isNotEmpty) {
+      final passage = _compose(grp.passage, grp.passagePinyin);
+      prompt = '$passage\n\n${prompt.isEmpty ? '第${slot.number}题' : prompt}';
+    }
+    slot.prompt = prompt;
   }
 
   /// Letters A… up to the last one found; a gap is an empty choice.
@@ -486,6 +1138,11 @@ class _HskPaperParser {
       }
     }
 
+    // A block's pictures run to the page before the next block starts.
+    for (var i = 0; i < ranges.length; i++) {
+      final next = i + 1 < ranges.length ? ranges[i + 1].page : pages.length + 1;
+      ranges[i].lastPage = next - 1 < ranges[i].page ? ranges[i].page : next - 1;
+    }
     final rangeOf = <int, _HskRange>{};
     for (final r in ranges) {
       for (var n = r.start; n <= r.end; n++) {
@@ -512,12 +1169,17 @@ class _HskPaperParser {
         missing: raw == null,
         unsure: raw?.unsure ?? false,
       );
-      _fill(slot, raw, range);
+      final tpl = standardCourse ? null : _templateFor(level, n);
+      if (tpl != null && range != null) {
+        _fillTemplate(slot, raw, range, tpl);
+      } else {
+        _fill(slot, raw, range);
+      }
       slot.paperLevel = level;
       slots.add(slot);
     }
     // A missing slot takes the form most of its block has.
-    for (final slot in slots.where((s) => s.missing)) {
+    for (final slot in slots.where((s) => s.missing && !s.fromTemplate)) {
       final range = rangeOf[slot.number];
       if (range == null) continue;
       final forms = <String, int>{};

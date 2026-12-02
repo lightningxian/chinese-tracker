@@ -28,6 +28,88 @@ abstract final class HskPaperImport {
   }
 
   static void assignPictures(HskPaperDraft draft, List<PaperPage> pages) {
+    // Owner report 2026-12-02: the level's format says how many pictures
+    // each question has (HSK 1 1-5: one, 6-10: three). The pictures of a
+    // block are taken in printed order from its pages; the example comes
+    // first, so the questions get the last ones.
+    final perBlock = <String, List<HskSlot>>{};
+    for (final s in draft.slots) {
+      if (s.wantPictures > 0) (perBlock['${s.section}#${s.picturePage}'] ??= []).add(s);
+    }
+    for (final block in perBlock.values) {
+      final first = block.first;
+      final per = first.wantPictures;
+      final end = first.picturePageEnd < first.picturePage
+          ? first.picturePage
+          : first.picturePageEnd;
+      final pageNos = [
+        for (var p = first.picturePage; p <= end && p <= pages.length; p++)
+          if (p >= 1) p,
+      ];
+      for (final slot in block) {
+        slot.pictures = [];
+        slot.picturesUnsure = false;
+      }
+      void give(HskSlot slot, int page, List<PixelBox> boxes) {
+        slot.picturePage = page;
+        slot.pictures = boxes;
+        // A listening question needs no text: its pictures are it.
+        if (slot.skill == 'listening' && boxes.length == slot.wantPictures) {
+          slot.missing = false;
+          slot.unsure = false;
+        }
+      }
+
+      // Page by page from the last: a later page holds the last questions'
+      // pictures; only the first page has the example's, printed first.
+      var left = block.length;
+      var doubtful = false;
+      for (var i = pageNos.length - 1; i >= 0 && left > 0; i--) {
+        final page = pageNos[i];
+        final boxes = pages[page - 1].pictureBoxes;
+        if (i > 0) {
+          final count = boxes.length ~/ per;
+          if (boxes.length % per != 0) doubtful = true;
+          final n = count < left ? count : left;
+          final from = boxes.length - n * per;
+          for (var q = 0; q < n; q++) {
+            give(block[left - n + q], page,
+                boxes.sublist(from + q * per, from + (q + 1) * per));
+          }
+          left -= n;
+          continue;
+        }
+        final need = left * per;
+        final examples = first.examplePictures;
+        if (boxes.length == need + examples) {
+          for (var q = 0; q < left; q++) {
+            final at = examples + q * per;
+            give(block[q], page, boxes.sublist(at, at + per));
+          }
+        } else if (boxes.length > need + examples) {
+          final from = boxes.length - need;
+          for (var q = 0; q < left; q++) {
+            give(block[q], page, boxes.sublist(from + q * per, from + (q + 1) * per));
+          }
+        } else {
+          // One was not found (a flat picture) or two were read as one:
+          // the example's are skipped and the rest given in order.
+          doubtful = true;
+          final skip = examples < boxes.length ? examples : 0;
+          for (var q = 0; q < left; q++) {
+            final at = skip + q * per;
+            if (at + per > boxes.length) break;
+            give(block[q], page, boxes.sublist(at, at + per));
+          }
+        }
+        left = 0;
+      }
+      if (doubtful || left > 0) {
+        for (final slot in block) {
+          slot.picturesUnsure = true;
+        }
+      }
+    }
     // A block with picture questions on a page that has pictures: every
     // listening slot of it without choices is a picture question too (the
     // engine can read stray marks on a picture page as a sentence).
@@ -43,6 +125,7 @@ abstract final class HskPaperImport {
     for (final slot in draft.slots) {
       final page = pictureBlocks[slot.section];
       if (page != null &&
+          !slot.fromTemplate &&
           slot.form != HskForm.picture &&
           slot.skill == 'listening' &&
           slot.options.where((o) => o.trim().isNotEmpty).length < 2) {
@@ -52,7 +135,7 @@ abstract final class HskPaperImport {
       }
     }
     for (final slot in draft.slots) {
-      if (slot.form != HskForm.picture) continue;
+      if (slot.form != HskForm.picture || slot.wantPictures > 0) continue;
       final page = slot.picturePage >= 1 && slot.picturePage <= pages.length
           ? pages[slot.picturePage - 1]
           : null;

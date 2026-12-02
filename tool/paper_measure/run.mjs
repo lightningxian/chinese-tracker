@@ -63,7 +63,8 @@ while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, 'utf8').includes('
   await new Promise((r) => setTimeout(r, 200));
 }
 const devPort = fs.readFileSync(portFile, 'utf8').split('\n')[0].trim();
-const pageUrl = `http://127.0.0.1:${port}/measure.html?engine=${engine}&pdf=/paper.pdf`;
+const pageUrl = `http://127.0.0.1:${port}/measure.html?engine=${engine}&pdf=/paper.pdf` +
+  (process.env.PAPER_PNGS ? '&pngs=1' : '');
 const target = await (await fetch(`http://127.0.0.1:${devPort}/json/new?${encodeURIComponent(pageUrl)}`,
   {method: 'PUT'})).json();
 

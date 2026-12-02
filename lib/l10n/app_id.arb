@@ -2575,5 +2575,19 @@
   "clientErrorsNone": "Tidak ada error tercatat.",
   "clientErrorsClear": "Hapus ini",
   "clientErrorsClearTitle": "Hapus error?",
-  "clientErrorsClearBody": "{count} error di halaman ini dihapus."
+  "clientErrorsClearBody": "{count} error di halaman ini dihapus.",
+  "paperQuestionMenu": "Tindakan soal",
+  "paperAddQuestionAfter": "Tambah soal sesudah soal ini",
+  "paperDeleteQuestion": "Hapus soal ini",
+  "paperChangeNumber": "Ubah nomor",
+  "paperDeleteQuestionTitle": "Hapus soal {number}?",
+  "paperDeleteQuestionBody": "Teks, pilihan, gambar, dan jawabannya dihapus dari hasil pindai ini.",
+  "paperRenumberAfter": "Kurangi satu nomor soal-soal sesudahnya",
+  "paperNumberLabel": "Nomor soal",
+  "paperNumberTaken": "Nomor {number} sudah dipakai.",
+  "paperQuestionPicture": "Gambar",
+  "paperNoPicture": "Tanpa gambar",
+  "paperAddPicture": "Tambah gambar",
+  "paperRemovePictures": "Hapus gambar",
+  "paperPicturesOnPage": "Gambar di"
 }

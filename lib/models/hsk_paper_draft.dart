@@ -66,7 +66,9 @@ class HskSlot {
         accepted = accepted ?? [],
         pictures = pictures ?? [];
 
-  final int number;
+  /// Owner 2026-12-02: questions can be added, removed and renumbered
+  /// while proofreading.
+  int number;
 
   /// `listening`, `reading` or `writing`.
   String skill;
@@ -85,9 +87,23 @@ class HskSlot {
   String keyword;
   List<String> accepted;
 
-  /// Picture choices (A, B, C…) on [picturePage], in pixels of that page.
+  /// Picture choices (A, B, C…) on [picturePage], in pixels of that page;
+  /// for a question that is not a picture choice (a true/false picture, a
+  /// picture to write about), its own picture.
   List<PixelBox> pictures;
   int picturePage;
+
+  /// While reading (not saved): the pictures its level's format gives it
+  /// (n per question, -1 the block's shared pictures), the last page of
+  /// its block, and whether the format decided its form.
+  int wantPictures = 0;
+  int examplePictures = 0;
+
+  /// While reading: the block's pictures did not add up (one was not
+  /// found, or two were read as one); check them.
+  bool picturesUnsure = false;
+  int picturePageEnd = 0;
+  bool fromTemplate = false;
 
   /// The reader found no line for this number: type it.
   bool missing;
@@ -208,6 +224,8 @@ class HskSlot {
       optionsIncomplete ||
       (!checked && doubt != null) ||
       (form == HskForm.picture && pictures.length < 2) ||
+      (wantPictures > 0 && pictures.length < wantPictures) ||
+      picturesUnsure ||
       (form == HskForm.reorder && segments.length < 2) ||
       (form == HskForm.pinyinChar && keyword.trim().isEmpty) ||
       (form == HskForm.open && prompt.trim().isEmpty) ||
@@ -301,6 +319,10 @@ class HskPaperDraft {
 
     final sections = <AiSection>[];
     for (final slot in slots) {
+      final boxes = [
+        for (final b in slot.pictures)
+          if (box(slot.picturePage, b) case final x?) x,
+      ];
       final question = AiQuestion(
         number: slot.number,
         type: slot.form,
@@ -317,10 +339,9 @@ class HskPaperDraft {
           for (final a in slot.accepted)
             if (a.trim().isNotEmpty) a.trim(),
         ],
-        optionImageBoxes: [
-          for (final b in slot.pictures)
-            if (box(slot.picturePage, b) case final x?) x,
-        ],
+        optionImageBoxes: slot.form == HskForm.picture ? boxes : const [],
+        // Owner 2026-12-02: the picture of a true/false or writing question.
+        imageBox: slot.form != HskForm.picture && boxes.isNotEmpty ? boxes.first : null,
       );
       final last = sections.isEmpty ? null : sections.last;
       if (last != null &&

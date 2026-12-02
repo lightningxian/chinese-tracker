@@ -13,6 +13,13 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-02 — Claude (BUILD chat, PC): paper scanner for every HSK level, add/remove questions (v0.1.57)
+
+- Scanner follows the format of HSK 1, 2, 4, 5, 6 (pictures per question,
+  pinyin above, groups, two columns); HSK 3 unchanged (79/80).
+- Proofread screen: add, delete and renumber questions; a picture on any
+  question.
+
 ### 2026-12-02 — Claude (BUILD chat, PC): own address easy-study.id
 
 - easy-study.id connected (owner, Hostinger + Firebase); app links, CORS

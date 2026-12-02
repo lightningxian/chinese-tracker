@@ -100,9 +100,17 @@ abstract final class PaperImageOps {
     int dark = 200,
     int minSide = 120,
     int gap = 30,
-    double maxAspect = 4,
+    double maxAspect = 6,
     int minTall = 100,
   }) {
+    final ink = Uint8List(width * height);
+    for (var i = 0; i < ink.length; i++) {
+      if (gray[i] < dark) ink[i] = 1;
+    }
+    // Owner report 2026-12-02: HSK 1-2 print their pictures in a table,
+    // whose lines joined every picture into one shape. Long thin lines go
+    // first (a photo is dark above and below its long dark rows).
+    final removed = removeRules(ink, width, height);
     final gw = (width + cell - 1) ~/ cell;
     final gh = (height + cell - 1) ~/ cell;
     final grid = Uint8List(gw * gh);
@@ -110,8 +118,32 @@ abstract final class PaperImageOps {
       final row = y * width;
       final grow = (y ~/ cell) * gw;
       for (var x = 0; x < width; x++) {
-        if (gray[row + x] < dark) grid[grow + x ~/ cell] = 1;
+        if (ink[row + x] == 1) grid[grow + x ~/ cell] = 1;
       }
+    }
+    // Where a table line was: two pictures on either side stay apart.
+    final barrier = Uint8List(gw * gh);
+    for (var y = 0; y < height; y++) {
+      final row = y * width;
+      final grow = (y ~/ cell) * gw;
+      for (var x = 0; x < width; x++) {
+        if (removed[row + x] == 1) barrier[grow + x ~/ cell] = 1;
+      }
+    }
+    bool walled(PixelBox a, PixelBox b) {
+      final x0 = (a.x0 > b.x0 ? a.x0 : b.x0) ~/ cell;
+      final x1 = (a.x1 < b.x1 ? a.x1 : b.x1) ~/ cell;
+      final y0 = (a.y0 > b.y0 ? a.y0 : b.y0) ~/ cell;
+      final y1 = (a.y1 < b.y1 ? a.y1 : b.y1) ~/ cell;
+      // The gap between them (one of the two ranges is reversed).
+      final gx0 = x0 < x1 ? x0 : x1, gx1 = x0 < x1 ? x1 : x0;
+      final gy0 = y0 < y1 ? y0 : y1, gy1 = y0 < y1 ? y1 : y0;
+      for (var gy = gy0; gy <= gy1 && gy < gh; gy++) {
+        for (var gx = gx0; gx <= gx1 && gx < gw; gx++) {
+          if (barrier[gy * gw + gx] == 1) return true;
+        }
+      }
+      return false;
     }
     final seen = Uint8List(gw * gh);
     final shapes = <PixelBox>[];
@@ -145,8 +177,14 @@ abstract final class PaperImageOps {
       shapes.add(PixelBox(
           x0 * cell, y0 * cell, (x1 + 1) * cell, (y1 + 1) * cell));
     }
-    // Specks (single dots of the scan) never start a merge.
-    var boxes = shapes.where((b) => b.width >= 12 || b.height >= 12).toList();
+    // Specks (single dots of the scan) and thin strips (what is left of a
+    // table line) never start a merge.
+    var boxes = shapes
+        .where((b) =>
+            (b.width >= 12 || b.height >= 12) &&
+            !(b.height <= 8 && b.width >= 30) &&
+            !(b.width <= 8 && b.height >= 30))
+        .toList();
     bool large(PixelBox b) => b.width >= 40 && b.height >= 40;
     var merged = true;
     while (merged) {
@@ -157,7 +195,7 @@ abstract final class PaperImageOps {
           final a = boxes[i], b = boxes[j];
           if (!large(a) && !large(b)) continue;
           final (dx, dy) = a.gapTo(b);
-          if (dx <= gap && dy <= gap) {
+          if (dx <= gap && dy <= gap && !walled(a, b)) {
             boxes[i] = a.union(b);
             boxes.removeAt(j);
             merged = true;
@@ -168,8 +206,9 @@ abstract final class PaperImageOps {
     }
     boxes = boxes
         .where((b) =>
-            b.width >= minSide &&
-            b.height >= minSide / 2 &&
+            // A tall narrow picture (two people standing) counts too.
+            (b.width >= minSide || b.height >= minSide) &&
+            (b.width < b.height ? b.width : b.height) >= minSide / 2 &&
             b.area >= minSide * minSide &&
             b.width / b.height <= maxAspect &&
             b.height / b.width <= maxAspect &&
@@ -186,6 +225,93 @@ abstract final class PaperImageOps {
                 s.y1 <= b.y1))
         .toList();
     return readingOrder(boxes);
+  }
+
+  /// Clears table lines from an ink mask (1 = ink): a run of ink at least
+  /// [minRun] pixels long whose pixels [away] pixels across are mostly
+  /// clear is a piece of a line; the pieces near one row (or column) must
+  /// add up to [minLine] pixels (a table line, even scanned a little
+  /// askew), so the edge of a drawing stays. Rows, then columns. Returns
+  /// the pixels cleared.
+  static Uint8List removeRules(Uint8List ink, int width, int height,
+      {int minRun = 160, int minLine = 520, int away = 8, int edge = 3, int band = 6}) {
+    bool clearAt(int x, int y) =>
+        x < 0 || y < 0 || x >= width || y >= height || ink[y * width + x] == 0;
+    // Marked first, cleared after, so both passes see the page as printed.
+    final kill = Uint8List(width * height);
+    void pass(bool rows) {
+      final along = rows ? width : height;
+      final across = rows ? height : width;
+      bool inkAt(int a, int c) => rows ? ink[c * width + a] == 1 : ink[a * width + c] == 1;
+      bool clear(int a, int c) => rows ? clearAt(a, c) : clearAt(c, a);
+      final pieces = <(int, int, int)>[];
+      final byRow = <int, List<(int, int)>>{};
+      for (var c = 0; c < across; c++) {
+        var a = 0;
+        while (a < along) {
+          if (!inkAt(a, c)) {
+            a++;
+            continue;
+          }
+          final start = a;
+          while (a < along && inkAt(a, c)) {
+            a++;
+          }
+          if (a - start < minRun) continue;
+          var thin = 0, samples = 0;
+          for (var s = start; s < a; s += 6) {
+            samples++;
+            if (clear(s, c - away) && clear(s, c + away)) thin++;
+          }
+          if (thin * 10 < samples * 6) continue;
+          pieces.add((c, start, a));
+          (byRow[c] ??= []).add((start, a));
+        }
+      }
+      // How far the pieces near a row reach along it (a thick line is
+      // counted once, not once per pixel row).
+      final covered = Uint8List(along);
+      for (final (c, start, end) in pieces) {
+        var total = 0;
+        final marked = <(int, int)>[];
+        for (var d = -band; d <= band; d++) {
+          for (final (a0, a1) in byRow[c + d] ?? const <(int, int)>[]) {
+            marked.add((a0, a1));
+            for (var a = a0; a < a1; a++) {
+              if (covered[a] == 0) {
+                covered[a] = 1;
+                total++;
+              }
+            }
+          }
+        }
+        for (final (a0, a1) in marked) {
+          covered.fillRange(a0, a1, 0);
+        }
+        if (total < minLine) continue;
+        for (var s = start; s < end; s++) {
+          // The line's soft (grey) edges go too, where nothing is printed
+          // [away] pixels across.
+          if (!clear(s, c - away) || !clear(s, c + away)) continue;
+          for (var d = -edge; d <= edge; d++) {
+            final cc = c + d;
+            if (cc < 0 || cc >= across) continue;
+            if (rows) {
+              kill[cc * width + s] = 1;
+            } else {
+              kill[s * width + cc] = 1;
+            }
+          }
+        }
+      }
+    }
+
+    pass(true);
+    pass(false);
+    for (var i = 0; i < ink.length; i++) {
+      if (kill[i] == 1) ink[i] = 0;
+    }
+    return kill;
   }
 
   /// Rows top to bottom (boxes whose centres are within half a box height

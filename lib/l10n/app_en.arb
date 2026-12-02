@@ -3410,5 +3410,21 @@
   "clientErrorsClear": "Clear these",
   "clientErrorsClearTitle": "Clear the errors?",
   "clientErrorsClearBody": "The {count} errors on this page are deleted.",
-  "@clientErrorsClearBody": {"placeholders": {"count": {"type": "int"}}}
+  "@clientErrorsClearBody": {"placeholders": {"count": {"type": "int"}}},
+  "paperQuestionMenu": "Question actions",
+  "paperAddQuestionAfter": "Add a question after this one",
+  "paperDeleteQuestion": "Delete this question",
+  "paperChangeNumber": "Change the number",
+  "paperDeleteQuestionTitle": "Delete question {number}?",
+  "@paperDeleteQuestionTitle": {"placeholders": {"number": {"type": "int"}}},
+  "paperDeleteQuestionBody": "Its text, choices, pictures and answer are removed from this scan.",
+  "paperRenumberAfter": "Number the questions after it one lower",
+  "paperNumberLabel": "Question number",
+  "paperNumberTaken": "Number {number} is already used.",
+  "@paperNumberTaken": {"placeholders": {"number": {"type": "int"}}},
+  "paperQuestionPicture": "Picture",
+  "paperNoPicture": "No picture",
+  "paperAddPicture": "Add a picture",
+  "paperRemovePictures": "Remove the pictures",
+  "paperPicturesOnPage": "Pictures on"
 }

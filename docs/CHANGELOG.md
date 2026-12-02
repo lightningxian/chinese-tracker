@@ -6,6 +6,51 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-02 — Claude (BUILD chat): paper scanner for HSK 1, 2, 4, 5, 6; add and remove questions
+
+**What changed**
+- `lib/core/utils/question_import_hsk_paper.dart`: the reader now knows the
+  format of each level (HSK 1, 2, 4, 5, 6; HSK 3 keeps its rules): which
+  numbers are true/false, picture, choice, matching, word bank, word order,
+  "use the word" and essay, and how many pictures each question has. New:
+  two-column pages read left column first (also a page with one row of
+  numbers), group headings `80-81.` with the passage on every question,
+  the pinyin line above each line on HSK 1-2 (choices are saved as
+  "pinyin + characters"), choices printed to the right of the sentence,
+  answer boxes stripped, the "use the word" keyword from its own line.
+- `paper_image_ops.dart`: picture finding ignores table lines (by covered
+  length, also tilted ones), never joins pieces across a removed line, and
+  keeps tall narrow pictures. `hsk_paper_import.dart`: each question gets
+  its own pictures from its block (the example's are skipped); when the
+  count does not add up the whole block is flagged.
+- `hsk_paper_draft.dart`: a true/false or writing question may carry its
+  own picture (`imageBox` on save); a slot number can change.
+- Proofread screen (`hsk_paper_proofread_screen.dart`): a menu on every
+  question (**Add a question after this one**, **Change the number**,
+  **Delete this question**, optionally numbering the rest one lower); a
+  **Picture** row on every question (add, redraw, remove, pick the page);
+  picture questions keep a prompt field. 14 new l10n keys.
+- Tests: `test/hsk_paper_proofread_vm_test.dart` (add, delete, renumber,
+  own pictures, the menu in a widget test); `test/hsk_paper_layout_test.dart`
+  (whole papers from `PAPER_FULL`, skipped in CI); the synthetic reader test
+  is now an HSK 3 paper. `tool/paper_measure` can save page pictures
+  (`PAPER_PNGS=1`).
+
+**Why**
+- Owner report 2026-12-02 (xlsx + five papers): HSK 2 opened but all
+  wrong; HSK 1, 4, 5, 6 lost many questions; questions could not be added
+  or removed. Owner answers: pinyin is the line above; a shared passage
+  goes on every question.
+
+**For review**
+- Measured on the owner's papers (missing questions before → after):
+  HSK 1 11 → 5 (21-25: picture words, typed by hand), HSK 2 10 → 1
+  (question 5: a flat picture not found), HSK 4 26 → 0, HSK 5 34 → 0,
+  HSK 6 63 → 0. HSK 3 practice paper still 79 of 80 right as read.
+- Still to proofread: flat pictures (thin line drawings), characters the
+  engine loses on widely spaced lines (HSK 2 51-56), pinyin punctuation.
+- The papers and their texts stay in git-ignored `local_papers/`.
+
 ## 2026-12-02 — Claude (BUILD chat): own address easy-study.id
 
 **What changed**

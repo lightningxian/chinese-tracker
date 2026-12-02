@@ -15371,6 +15371,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The {count} errors on this page are deleted.'**
   String clientErrorsClearBody(int count);
+
+  /// No description provided for @paperQuestionMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Question actions'**
+  String get paperQuestionMenu;
+
+  /// No description provided for @paperAddQuestionAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a question after this one'**
+  String get paperAddQuestionAfter;
+
+  /// No description provided for @paperDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this question'**
+  String get paperDeleteQuestion;
+
+  /// No description provided for @paperChangeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the number'**
+  String get paperChangeNumber;
+
+  /// No description provided for @paperDeleteQuestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete question {number}?'**
+  String paperDeleteQuestionTitle(int number);
+
+  /// No description provided for @paperDeleteQuestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its text, choices, pictures and answer are removed from this scan.'**
+  String get paperDeleteQuestionBody;
+
+  /// No description provided for @paperRenumberAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Number the questions after it one lower'**
+  String get paperRenumberAfter;
+
+  /// No description provided for @paperNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question number'**
+  String get paperNumberLabel;
+
+  /// No description provided for @paperNumberTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Number {number} is already used.'**
+  String paperNumberTaken(int number);
+
+  /// No description provided for @paperQuestionPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get paperQuestionPicture;
+
+  /// No description provided for @paperNoPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture'**
+  String get paperNoPicture;
+
+  /// No description provided for @paperAddPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a picture'**
+  String get paperAddPicture;
+
+  /// No description provided for @paperRemovePictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the pictures'**
+  String get paperRemovePictures;
+
+  /// No description provided for @paperPicturesOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures on'**
+  String get paperPicturesOnPage;
 }
 
 class _AppLocalizationsDelegate

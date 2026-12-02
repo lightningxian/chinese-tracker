@@ -137,7 +137,11 @@ async function run() {
       text = out.join('\n');
     }
     const ms = Math.round(performance.now() - t0);
-    window.results.push({page: p, ms, text});
+    const entry = {page: p, ms, text};
+    // PAPER_PNGS=1 (run.mjs): the cleaned page too, for the picture boxes
+    // and the whole draft in test/hsk_paper_layout_test.dart.
+    if (params.get('pngs')) entry.png = c.toDataURL('image/png');
+    window.results.push(entry);
     log(`page ${p}: ${ms} ms`);
   }
   await worker.terminate();

@@ -2517,6 +2517,21 @@ Any time:
 
 ## 6. Build reports (newest first, written by the BUILD chat)
 
+### 2026-12-02 — Paper scanner for HSK 1, 2, 4, 5, 6 and add/remove questions, release v0.1.57 (hosting only)
+
+- Owner report (xlsx + H126193Z, H226193Z, H426202Z, H526202Z, H626202Z).
+  The reader now uses a format per level (`_templateFor`): form and
+  pictures per number; two columns, groups `80-81.`, pinyin line above
+  (HSK 1-2), right-hand choices. Picture finding drops table lines.
+- Missing questions before → after: HSK 1 11 → 5, HSK 2 10 → 1, HSK 4
+  26 → 0, HSK 5 34 → 0, HSK 6 63 → 0; HSK 3 still 79/80 as read.
+- Proofread screen: question menu (add after, change number, delete),
+  Picture row on every question.
+- Left for the admin's eye: HSK 1 21-25 picture words, flat pictures
+  (HSK 2 5, HSK 4 100), characters lost on widely spaced lines.
+- Harness: `PAPER_FULL=… PAPER_OUT=… flutter test test/hsk_paper_layout_test.dart`
+  with outputs of `tool/paper_measure/run.mjs` and `PAPER_PNGS=1`.
+
 ### 2026-12-02 — Own address easy-study.id
 
 - Owner bought easy-study.id (Hostinger) and connected it in Firebase

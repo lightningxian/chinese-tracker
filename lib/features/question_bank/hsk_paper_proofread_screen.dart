@@ -197,6 +197,118 @@ class HskPaperProofreadViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _sig(List<PixelBox> b) =>
+      b.map((x) => '${x.x0},${x.y0},${x.width},${x.height}').join(';');
+
+  /// Owner 2026-12-02: the pictures of one question. Picture questions that
+  /// share the same set (an older scan: every picture of the page) change
+  /// together; a question with its own pictures changes alone.
+  void setSlotPictures(HskSlot slot, int pageNumber, List<PixelBox> boxes) {
+    final before = _sig(slot.pictures);
+    final shared = slot.form == HskForm.picture &&
+        slot.pictures.isNotEmpty &&
+        draft.slots.any((s) =>
+            !identical(s, slot) &&
+            s.form == HskForm.picture &&
+            s.picturePage == slot.picturePage &&
+            _sig(s.pictures) == before);
+    if (shared && slot.picturePage == pageNumber) {
+      setPictures(pageNumber, boxes);
+      return;
+    }
+    // The page preview: what was drawn there, without this question's old
+    // pictures, with its new ones.
+    if (slot.picturePage >= 1 && slot.picturePage <= pages.length) {
+      final old = {for (final b in slot.pictures) _sig([b])};
+      final oldPage = pages[slot.picturePage - 1];
+      drawnBoxes[oldPage.number] = [
+        for (final b in boxesFor(oldPage))
+          if (!old.contains(_sig([b]))) b,
+      ];
+    }
+    if (pageNumber >= 1 && pageNumber <= pages.length) {
+      final page = pages[pageNumber - 1];
+      final have = {for (final b in boxesFor(page)) _sig([b])};
+      drawnBoxes[pageNumber] = PaperImageOps.readingOrder([
+        ...boxesFor(page),
+        for (final b in boxes)
+          if (!have.contains(_sig([b]))) b,
+      ]);
+    }
+    slot.picturePage = pageNumber;
+    slot.pictures = [...boxes];
+    slot.picturesUnsure = false;
+    changed(slot);
+  }
+
+  /// Runs [change] on the slots and keeps the edited marks on the same
+  /// questions when their numbers move.
+  void _renumbering(void Function() change, {HskSlot? alsoEdited}) {
+    final marked = [
+      for (final s in draft.slots)
+        if (edited.contains(s.number)) s,
+    ];
+    change();
+    edited
+      ..clear()
+      ..addAll([
+        for (final s in marked)
+          if (draft.slots.any((x) => identical(x, s))) s.number,
+        if (alsoEdited != null) alsoEdited.number,
+      ]);
+    draft.slots.sort((a, b) => a.number.compareTo(b.number));
+    draft.markOddForms();
+    notifyListeners();
+  }
+
+  /// Owner 2026-12-02: a question the reader missed, after [after]; the
+  /// numbers from the new one on move up by one when they are taken.
+  HskSlot addSlotAfter(HskSlot after) {
+    final number = after.number + 1;
+    final slot = HskSlot(
+      number: number,
+      skill: after.skill,
+      section: after.section,
+      form: after.form,
+      page: after.page,
+      picturePage: after.picturePage,
+      options: after.form == HskForm.matching || after.form == HskForm.wordBank
+          ? [...sharedOptions(after)]
+          : after.form == HskForm.choice
+              ? ['', '', '', '']
+              : null,
+    )..paperLevel = after.paperLevel;
+    _renumbering(() {
+      if (draft.slots.any((s) => s.number == number)) {
+        for (final s in draft.slots) {
+          if (s.number >= number) s.number++;
+        }
+      }
+      draft.slots.insert(draft.slots.indexOf(after) + 1, slot);
+    }, alsoEdited: slot);
+    return slot;
+  }
+
+  /// Owner 2026-12-02: a question the reader made up (or read twice).
+  void removeSlot(HskSlot slot, {bool renumber = false}) {
+    _renumbering(() {
+      draft.slots.removeWhere((s) => identical(s, slot));
+      if (renumber) {
+        for (final s in draft.slots) {
+          if (s.number > slot.number) s.number--;
+        }
+      }
+    });
+  }
+
+  /// False when [number] belongs to another question.
+  bool setNumber(HskSlot slot, int number) {
+    if (number < 1) return false;
+    if (draft.slots.any((s) => !identical(s, slot) && s.number == number)) return false;
+    _renumbering(() => slot.number = number, alsoEdited: slot);
+    return true;
+  }
+
   Future<List<QuestionBankItem>> buildItems({
     required AppUser? user,
     required String ownerId,
@@ -493,11 +605,8 @@ class _ProofreadView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: _SlotEditor(
-              key: ValueKey('slot-${s.number}'),
+              key: ObjectKey(s),
               slot: s,
-              page: vm.pages.length >= s.picturePage && s.picturePage >= 1
-                  ? vm.pages[s.picturePage - 1]
-                  : null,
             ),
           ),
         ],
@@ -934,10 +1043,9 @@ class _BoxedPage extends StatelessWidget {
 
 /// One question slot, every field editable in place.
 class _SlotEditor extends StatefulWidget {
-  const _SlotEditor({super.key, required this.slot, required this.page});
+  const _SlotEditor({super.key, required this.slot});
 
   final HskSlot slot;
-  final PaperPage? page;
 
   @override
   State<_SlotEditor> createState() => _SlotEditorState();
@@ -992,17 +1100,113 @@ class _SlotEditorState extends State<_SlotEditor> {
         _ => l.paperFormChoice,
       };
 
+  /// The page this question's pictures are cut from: its picture page, else
+  /// the page it was read from.
+  int get _picturePage {
+    final s = widget.slot;
+    final pages = context.read<HskPaperProofreadViewModel>().pages.length;
+    if (s.picturePage >= 1 && s.picturePage <= pages) return s.picturePage;
+    if (s.page >= 1 && s.page <= pages) return s.page;
+    return pages >= 1 ? 1 : 0;
+  }
+
   Future<void> _editBoxes() async {
-    final page = widget.page;
-    if (page == null) return;
     final vm = context.read<HskPaperProofreadViewModel>();
+    final number = _picturePage;
+    if (number < 1) return;
+    final page = vm.pages[number - 1];
+    final s = widget.slot;
     final boxes = await showDialog<List<PixelBox>>(
       context: context,
       builder: (_) => _BoxEditorDialog(
           page: page,
-          initial: widget.slot.pictures.isNotEmpty ? widget.slot.pictures : vm.boxesFor(page)),
+          // An older picture question with none: start from the page's.
+          initial: s.pictures.isNotEmpty || s.form != HskForm.picture || s.wantPictures > 0
+              ? s.pictures
+              : vm.boxesFor(page)),
     );
-    if (boxes != null) vm.setPictures(page.number, boxes);
+    if (boxes != null && mounted) setState(() => vm.setSlotPictures(s, number, boxes));
+  }
+
+  Future<void> _deleteQuestion() async {
+    final l = context.l10n;
+    final vm = context.read<HskPaperProofreadViewModel>();
+    var renumber = false;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setInner) => AlertDialog(
+          title: Text(l.paperDeleteQuestionTitle(widget.slot.number)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.paperDeleteQuestionBody),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: renumber,
+                onChanged: (v) => setInner(() => renumber = v == true),
+                title: Text(l.paperRenumberAfter),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.commonCancel)),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l.paperDeleteQuestion),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (go == true) vm.removeSlot(widget.slot, renumber: renumber);
+  }
+
+  Future<void> _changeNumber() async {
+    final l = context.l10n;
+    final vm = context.read<HskPaperProofreadViewModel>();
+    final field = TextEditingController(text: '${widget.slot.number}');
+    String? error;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setInner) {
+          void apply() {
+            final n = int.tryParse(field.text.trim());
+            if (n != null && vm.setNumber(widget.slot, n)) {
+              Navigator.pop(ctx);
+            } else {
+              setInner(() => error = l.paperNumberTaken(n ?? 0));
+            }
+          }
+
+          return AlertDialog(
+            title: Text(l.paperChangeNumber),
+            content: TextField(
+              controller: field,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: l.paperNumberLabel,
+                errorText: error,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => apply(),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.commonCancel)),
+              FilledButton(onPressed: apply, child: Text(l.commonOk)),
+            ],
+          );
+        },
+      ),
+    );
+    // The field is left to the garbage collector: the dialog may still be
+    // closing when this returns.
   }
 
   @override
@@ -1076,27 +1280,83 @@ class _SlotEditorState extends State<_SlotEditor> {
                   },
                   child: Text(l.paperLooksRight),
                 ),
+              // Owner 2026-12-02: add, remove and renumber questions.
+              PopupMenuButton<String>(
+                tooltip: l.paperQuestionMenu,
+                icon: const Icon(Icons.more_horiz, size: 20),
+                onSelected: (v) {
+                  final vm = context.read<HskPaperProofreadViewModel>();
+                  switch (v) {
+                    case 'add':
+                      vm.addSlotAfter(s);
+                    case 'number':
+                      _changeNumber();
+                    case 'delete':
+                      _deleteQuestion();
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'add',
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.add),
+                      title: Text(l.paperAddQuestionAfter),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'number',
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.pin_outlined),
+                      title: Text(l.paperChangeNumber),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(Icons.delete_outline, color: AppColors.error),
+                      title: Text(l.paperDeleteQuestion,
+                          style: TextStyle(color: AppColors.error)),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           if (s.section.isNotEmpty)
             Text(s.section,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
+          // Owner 2026-12-02: every question may have pictures (a picture
+          // choice its A, B, C…; a true/false or writing question its own).
+          _PicturesRow(
+            slot: s,
+            page: _picturePage,
+            onEdit: _editBoxes,
+            onPage: (p) => setState(() => context
+                .read<HskPaperProofreadViewModel>()
+                .setSlotPictures(s, p, const [])),
+            onRemove: () => setState(() => context
+                .read<HskPaperProofreadViewModel>()
+                .setSlotPictures(s, _picturePage, const [])),
+          ),
+          const SizedBox(height: 8),
           if (s.form == HskForm.picture) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(l.paperPictures(s.pictures.length,
-                      s.picturePage < 1 ? 0 : s.picturePage)),
-                ),
-                OutlinedButton.icon(
-                  onPressed: widget.page == null ? null : _editBoxes,
-                  icon: const Icon(Icons.crop_free, size: 18),
-                  label: Text(l.paperEditBoxes),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
+            if (s.skill != 'listening' || s.prompt.trim().isNotEmpty) ...[
+              TextField(
+                controller: _prompt,
+                minLines: 1,
+                maxLines: 4,
+                decoration: deco(l.paperPrompt),
+                onChanged: (v) {
+                  s.prompt = v;
+                  _changed();
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
             _LetterAnswer(slot: s, count: s.pictures.length),
           ] else ...[
             if (s.form != HskForm.reorder)
@@ -1238,6 +1498,82 @@ class _SlotEditorState extends State<_SlotEditor> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Owner 2026-12-02: the pictures of one question: how many, the page they
+/// are cut from, and buttons to draw, redraw or remove them.
+class _PicturesRow extends StatelessWidget {
+  const _PicturesRow({
+    required this.slot,
+    required this.page,
+    required this.onEdit,
+    required this.onPage,
+    required this.onRemove,
+  });
+
+  final HskSlot slot;
+  final int page;
+  final VoidCallback onEdit;
+  final ValueChanged<int> onPage;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final pages = context.read<HskPaperProofreadViewModel>().pages.length;
+    final none = slot.pictures.isEmpty;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Icon(Icons.image_outlined, size: 18, color: AppColors.textSecondary),
+        Text(
+          none
+              ? (slot.form == HskForm.picture ? l.paperPictures(0, page) : l.paperNoPicture)
+              : l.paperPictures(slot.pictures.length, page),
+          style: TextStyle(
+            color: none && slot.form == HskForm.picture
+                ? AppColors.chipAmberFg
+                : AppColors.textSecondary,
+            fontSize: 13,
+          ),
+        ),
+        if (pages > 1)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.paperPicturesOnPage,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              const SizedBox(width: 6),
+              DropdownButton<int>(
+                value: page.clamp(1, pages),
+                isDense: true,
+                items: [
+                  for (var p = 1; p <= pages; p++)
+                    DropdownMenuItem(value: p, child: Text(l.paperPageShort(p))),
+                ],
+                onChanged: (p) {
+                  if (p != null && p != page) onPage(p);
+                },
+              ),
+            ],
+          ),
+        OutlinedButton.icon(
+          onPressed: page < 1 ? null : onEdit,
+          icon: Icon(none ? Icons.add_photo_alternate_outlined : Icons.crop_free, size: 18),
+          label: Text(none ? l.paperAddPicture : l.paperEditBoxes),
+        ),
+        if (!none)
+          TextButton.icon(
+            onPressed: onRemove,
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            icon: const Icon(Icons.hide_image_outlined, size: 18),
+            label: Text(l.paperRemovePictures),
+          ),
+      ],
     );
   }
 }

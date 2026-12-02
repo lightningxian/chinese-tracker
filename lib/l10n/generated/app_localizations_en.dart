@@ -9373,4 +9373,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String clientErrorsClearBody(int count) {
     return 'The $count errors on this page are deleted.';
   }
+
+  @override
+  String get paperQuestionMenu => 'Question actions';
+
+  @override
+  String get paperAddQuestionAfter => 'Add a question after this one';
+
+  @override
+  String get paperDeleteQuestion => 'Delete this question';
+
+  @override
+  String get paperChangeNumber => 'Change the number';
+
+  @override
+  String paperDeleteQuestionTitle(int number) {
+    return 'Delete question $number?';
+  }
+
+  @override
+  String get paperDeleteQuestionBody =>
+      'Its text, choices, pictures and answer are removed from this scan.';
+
+  @override
+  String get paperRenumberAfter => 'Number the questions after it one lower';
+
+  @override
+  String get paperNumberLabel => 'Question number';
+
+  @override
+  String paperNumberTaken(int number) {
+    return 'Number $number is already used.';
+  }
+
+  @override
+  String get paperQuestionPicture => 'Picture';
+
+  @override
+  String get paperNoPicture => 'No picture';
+
+  @override
+  String get paperAddPicture => 'Add a picture';
+
+  @override
+  String get paperRemovePictures => 'Remove the pictures';
+
+  @override
+  String get paperPicturesOnPage => 'Pictures on';
 }

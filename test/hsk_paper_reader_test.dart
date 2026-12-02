@@ -122,31 +122,33 @@ void main() {
   });
 
   group('structure builder', () {
-    // An HSK 1-style paper, written for the test, with the engine's habits:
-    // spaces between characters, a misread number (S for 5), a lost line.
+    // A paper written for the test, with the engine's habits: spaces
+    // between characters, a misread number (S for 5), a lost line. It is
+    // labelled HSK 3: HSK 1, 2, 4, 5 and 6 follow their real format
+    // (owner report 2026-12-02), HSK 3 keeps these general rules.
     final pages = [
-      '汉 语 水 平 考 试\nH 1 2 3 4 5 6 X\nHSK ( 一 级 )',
-      '一 、 听 力\n第 一 部 分\n第 1-5 题\n例如 : 示 例\n1. []\n2. []\n3.\n4.\n5.\nH123456X - 1',
+      '汉 语 水 平 考 试\nH 3 2 3 4 5 6 X\nHSK ( 三 级 )',
+      '一 、 听 力\n第 一 部 分\n第 1-5 题\n例如 : 示 例\n1. []\n2. []\n3.\n4.\n5.\nH323456X - 1',
       '第 二 部 分\n第 6-10 题\n6. ★ 他 今 天 很 忙 。 ( )\n7. ★ 我 们 明 天 去 。 ( )\n'
           '8. ★ 她 喜 欢 喝 茶 。 ( )\n9. ★ 他 是 医 生 。 ( )\n10. ★ 天 气 很 好 。 ( )',
       '第 三 部 分\n第 11-20 题\n11. A 苹 果 B 米 饭 C 面 条\n12. A 书 店 B 学 校 C 医 院\n'
           '13. A 一 点 B 两 点 C 三 点\n14. A 星 期 一 B 星 期 二 C 星 期 三\n'
           'S5. A 老 师 B 学 生 C 医 生\n16. A 红 色 B 白 色 C 黑 色\n'
           '18. A 猫 B 狗 C 鱼\n19. A 冷 B 热 C 好\n20. A 去 B 来 C 走',
-      '二 、 阅 读\n第 一 部 分\n第 21-25 题\nA 喝 B 看 C 买 D 去 E 吃\n例如 : 我 ( ) 书 。\n'
-          '21. 我 想 ( ) 水 。\n22. 他 在 ( ) 电 影 。\n23. 我 们 ( ) 学 校 。\n'
-          '24. 她 想 ( ) 东 西 。\n25. 我 喜 欢 ( ) 米 饭 。',
+      '二 、 阅 读\n第 二 部 分\n第 51-55 题\nA 喝 B 看 C 买 D 去 E 吃\n例如 : 我 ( ) 书 。\n'
+          '51. 我 想 ( ) 水 。\n52. 他 在 ( ) 电 影 。\n53. 我 们 ( ) 学 校 。\n'
+          '54. 她 想 ( ) 东 西 。\n55. 我 喜 欢 ( ) 米 饭 。',
       '下 面 是 书 写 部 分\n请 在 书 写 考 试 开 始 后 作 答',
     ];
 
     test('code and level from the paper; every format number gets a slot', () {
       final d = QuestionImportUtils.parseHskPaper(pages);
-      expect(d.code, 'H123456X');
-      expect(d.level, 1);
-      // HSK 1 format: listening 20, reading 20.
-      expect(d.slots.length, 40);
-      expect(d.countFor('listening'), 20);
-      expect(d.countFor('reading'), 20);
+      expect(d.code, 'H323456X');
+      expect(d.level, 3);
+      // HSK 3 format: listening 40, reading 30, writing 10.
+      expect(d.slots.length, 80);
+      expect(d.countFor('listening'), 40);
+      expect(d.countFor('reading'), 30);
     });
 
     test('forms by block: pictures, ★ statements, choices, word bank', () {
@@ -158,10 +160,10 @@ void main() {
       expect(n(6).prompt, startsWith('★ 他今天很忙。'));
       expect(n(11).form, HskForm.choice);
       expect(n(11).options, ['苹果', '米饭', '面条']);
-      expect(n(21).form, HskForm.wordBank);
-      expect(n(21).options, ['喝', '看', '买', '去', '吃']);
-      expect(n(21).prompt, '我想（ ）水。');
-      expect(n(21).section, '二、阅读 · 第一部分 · 第21-25题');
+      expect(n(51).form, HskForm.wordBank);
+      expect(n(51).options, ['喝', '看', '买', '去', '吃']);
+      expect(n(51).prompt, '我想（ ）水。');
+      expect(n(51).section, '二、阅读 · 第二部分 · 第51-55题');
     });
 
     test('a misread number takes its place by order; a lost line is a flagged slot', () {
@@ -177,12 +179,12 @@ void main() {
 
     test('a one-line word bank survives misread letters', () {
       final d = QuestionImportUtils.parseHskPaper([
-        'H 1 2 3 4 5 6 X\nHSK ( 一 级 )',
-        '二 、 阅 读\n第 一 部 分\n第 21-25 题\nA 喝 B 看 CC 买 D 去 王 吃\n'
-            '21. 我 想 ( ) 水 。\n22. 他 在 ( ) 电 影 。',
+        'H 3 2 3 4 5 6 X\nHSK ( 三 级 )',
+        '二 、 阅 读\n第 二 部 分\n第 51-55 题\nA 喝 B 看 CC 买 D 去 王 吃\n'
+            '51. 我 想 ( ) 水 。\n52. 他 在 ( ) 电 影 。',
       ]);
-      expect(d.slots[20].options, ['喝', '看', '买', '去', '吃']);
-      expect(d.slots[20].optionsIncomplete, isFalse);
+      expect(d.slots[50].options, ['喝', '看', '买', '去', '吃']);
+      expect(d.slots[50].optionsIncomplete, isFalse);
     });
 
     test('reader marks are cleaned; doubtful reading is flagged', () {
@@ -258,7 +260,7 @@ void main() {
       final ws = d.toAiWorksheet(HskPaperImport.pageSizes(pagesRead));
       expect(ws.questions.first.optionImageBoxes.first.xmin, 100);
       expect(ws.questions.first.optionImageBoxes.first.ymax, 214); // 300/1400
-      expect(ws.code, 'H123456X');
+      expect(ws.code, 'H323456X');
       expect(ws.category, 'hsk_simulation');
       // The lost line 17 has no choices: it is listed, never dropped silently.
       expect(HskPaperImport.unsavable(d, pagesRead), contains(17));
