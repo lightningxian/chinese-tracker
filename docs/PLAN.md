@@ -73,8 +73,24 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 
 ## 1. Where the project stands (2026-11-20)
 
-**Live:** https://chinese-tracker.web.app, hosting at release v0.1.46
-(Build 9 part 2, the heavy lists, from the PC 2026-11-26: the teacher Students tab, the
+**Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
+still answers), hosting at release v0.1.58
+(owner requests from the PC 2026-11-26 to 2026-12-02, v0.1.47 to v0.1.58: answer sheet PDF on a
+worksheet, Noto Sans fonts, Sepia and Kertas colours, a photo for every cash or transfer payment,
+one voucher per paid invoice, voucher and invoice deleted together, voucher codes from a monthly
+counter, receipt PDF, phone bottom bar with More, classmates by Chinese name, App errors screen,
+NAS backup scripts, the paper scanner for HSK 1 to 6; `deleteVoucher` and `reserveVoucherCode`,
+84 functions on live; checked from the Mac 2026-12-03 at 68a38eb: analyzer 16 infos, 236 Flutter
+tests with 3 skipped, every node suite, 95 rules tests with 1 skipped, 84 functions and 97
+indexes on live equal to the repo, the live bundle carries v0.1.58, the APK is served, no secret
+tracked. Rules read: `client_errors` (own record, bounded, admins read and clear),
+`student_class_terms` delete only through functions, Storage `answer_sheets/` and
+`payment_proofs/` admin only. Functions read: `markInvoicePaid` checks the photo path and that
+the file exists, `deleteVoucher` lets a teacher remove only an unpaid voucher, the counter runs in
+a transaction. The two notes from v0.1.46 are fixed in v0.1.56. One new note, does not block:
+`client_errors` bounds `message`, `stack` and `where` but not `email`, `type`, `page` and
+`platform`, so a signed-in account could write large records. v0.1.46
+Build 9 part 2, the heavy lists, from the PC 2026-11-26: the teacher Students tab, the
 dashboard drill-downs, exercise packages, the question bank, the History timeline, Grades, the
 transcript and Timetable follow-up read a page at a time; 5 new functions, 82 on live; 55 new
 indexes, 97 on live; rules: `bank_sheets` staff read, no client write; checked from the Mac the

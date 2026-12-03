@@ -13,6 +13,32 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-03 — Claude (PLAN chat, Mac): v0.1.47 to v0.1.58 reviewed, the book brought up to date
+
+- **Twelve releases reviewed at 68a38eb and approved:** analyzer 16 infos,
+  236 Flutter tests (3 skipped), every node suite, 95 rules tests (1
+  skipped); 84 functions and 97 indexes on live equal the repo; the bundle
+  on https://easy-study.id carries v0.1.58; no secret tracked. Read: the
+  `client_errors` rule, voucher delete only through functions, Storage
+  `answer_sheets/` and `payment_proofs/`, `markInvoicePaid`'s photo check,
+  `deleteVoucher`, the voucher counter. The two notes from v0.1.46 are
+  fixed. One new note that does not block (`docs/PLAN.md` §1): four fields
+  of `client_errors` have no size limit.
+- **Book follows the app again:** Bab IV, V and VI describe the payment
+  photo, one voucher per paid invoice, voucher codes, deleting a voucher
+  with its invoice, the receipt PDF, the Sepia and Kertas colours, Noto Sans,
+  the phone bottom bar, the scanner for HSK 1 to 6 and the answer sheet;
+  Tabel 5.13 lists 84 functions; Gambar 5.6 and 5.18 redrawn; the address
+  is https://easy-study.id; Segmen Program 6.5 and 6.6 match the code again
+  (6.6 had changed with the voucher code).
+- **Bab VI figures and the demo video retaken on v0.1.58** (new look): all
+  37 screenshots, the twelve in the book replaced; video 6 min 26 s,
+  1920 × 1080, plus a 540p copy under 30 MiB, both in git-ignored
+  `docs/thesis/local/video/`.
+- The Mac now has `functions/.secret.local` and `functions/.env.local`
+  with the emulator-only dummy values (git-ignored), so the functions
+  emulator does not read the real Midtrans key.
+
 ### 2026-12-02 — Claude (BUILD chat, PC): scanned questions on their pictures' page, Add · delete button (v0.1.58)
 
 - HSK 2 6-10 now on page 3 (were listed on page 2); labelled question menu

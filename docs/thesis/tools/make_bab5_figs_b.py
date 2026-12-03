@@ -452,6 +452,9 @@ def b11():
     p.append(state(640, 150, 160, 'expired', fill=k.GREY))
     p.append(state(640, 222, 160, 'failed', fill=k.GREY))
     p.append(state(30, 194, 160, 'discarded', fill=k.GREY))
+    # Owner 2026-12-01: a paid invoice and its unused voucher are removed together.
+    n2, _ = k.note(826, 56, 168, ['Tagihan paid dan', 'voucher yang', 'belum dipakai', 'dapat dihapus', 'bersama: tagihan', 'jadi discarded,', 'tanpa pemulihan.'])
+    p.append(n2)
     p.append('<line x1="16" y1="304" x2="984" y2="304" stroke="%s" stroke-width="1.4" stroke-dasharray="6 6"/>' % k.INK)
     p.append(k.t(16, 338, 'Voucher: field status pada student_class_terms', 'b'))
     p.append(k.arrow([(49, 398), (250, 398)]))

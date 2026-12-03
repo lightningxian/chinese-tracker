@@ -430,7 +430,7 @@ def activity_voucher():
     p.append(k.label(MO + 10, R[1] + 52, 'Tidak'))
     s, *_ = A(MO, R[2], ['Bayar tunai atau transfer', 'kepada admin'], 240); p.append(s)
     p.append(k.arrow([(MO + 120, R[2]), (AD - 78, R[2])]))
-    s, *_ = A(AD, R[2], ['markInvoicePaid:', 'catat pembayaran'], 156); p.append(s)
+    s, *_ = A(AD, R[2], ['markInvoicePaid', 'dengan foto bukti'], 156); p.append(s)
     p.append(k.arrow([(AD, R[2] + 28), (AD, R[3]), (SI - 153, R[3])]))
     p.append(k.arrow([(SI, R[2] + 28), (SI, R[3] - 28)]))
     s, *_ = A(SI, R[3], ['Buat term voucher dengan masa', 'berlaku; catat voucher_history'], 306); p.append(s)

@@ -268,7 +268,7 @@ non-fungsional.
   ruang, menunjuk guru pengganti dan guru pendamping, serta membuat sesi
   kelas secara otomatis untuk dua minggu ke depan.
 - Mengelola paket voucher dan daftar harga, mencatat pembayaran tunai atau
-  transfer, memantau pembayaran daring, dan melihat voucher yang hampir
+  transfer disertai foto buktinya, memantau pembayaran daring, dan melihat voucher yang hampir
   habis atau kedaluwarsa.
 - Mengatur aturan kenaikan tingkat dan menyetujui atau menolak rekomendasi
   kenaikan.

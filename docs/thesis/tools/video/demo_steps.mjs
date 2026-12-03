@@ -64,7 +64,8 @@ export const SCENES = [
 
     {click: [84, 485], caption: "Tagihan dibaca per halaman dalam rentang tanggal yang dipilih.", wait: 4000},
     {click: "7 hari terakhir", wait: 2800},
-    {click: "Bulan ini", wait: 2800},
+    // "Tahun ini", not "Bulan ini": early in a month the month alone has less than one page of invoices.
+    {click: "Tahun ini", wait: 2800},
     {scroll: 2400, wait: 1800},
     {click: "Halaman berikutnya", caption: "Halaman berikutnya baru dibaca dari server saat diminta.", wait: 4000, optional: true},
 
@@ -75,6 +76,7 @@ export const SCENES = [
     {click: {text: "Hitung ulang", nth: 2}, caption: "Angka dijumlahkan per bulan; ekspor PDF dan CSV mengikuti periode.", wait: 5000, optional: true},
 
     {go: "/admin/audit-logs", caption: "Jejak audit mencatat setiap tindakan penting dan dibaca per halaman.", wait: 4000},
+    {click: "Tahun ini", wait: 2800},
     {scroll: 3400, wait: 1500},
     {click: "Halaman berikutnya", wait: 3200, optional: true},
 

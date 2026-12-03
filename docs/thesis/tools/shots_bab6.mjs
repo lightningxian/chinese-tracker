@@ -112,7 +112,7 @@ const SHOTS = [
   // Period "3 bulan terakhir", then Hitung ulang on each month, last month first (a fresh seed
   // has no report yet; the red notice above the table moves the rows down by 26 px while one is missing).
   [19, `admin${D}`, "/", 7, null, "Laporan bulanan", [[471, 190], [332, 450], [332, 410], [332, 370]]],
-  [20, `admin${D}`, "/", 9, null, "Pengumuman", [1150, 104]],
+  [20, `admin${D}`, "/", 9, null, "Pengumuman", [940, 141]],      // Pengumuman baru (the header wraps since v0.1.54)
   [21, `teacher${D}`, "/", 0, null, "Dashboard guru"],
   [22, `teacher${D}`, "/", null, "/teacher/schedule", "Jadwal mengajar guru"],
   // Tutup sesi opens the attendance list (hadir, izin, alpa) of the running class; nothing is saved.
@@ -241,6 +241,8 @@ for (const [n, who, start, tab, deep, caption, click] of SHOTS) {
       await send("Input.dispatchMouseEvent", {type: "mousePressed", x, y, button: "left", clickCount: 1}, sessionId);
       await send("Input.dispatchMouseEvent", {type: "mouseReleased", x, y, button: "left", clickCount: 1}, sessionId);
     }
+    // The pointer leaves the last button, so its tooltip is not in the picture.
+    if (click) await send("Input.dispatchMouseEvent", {type: "mouseMoved", x: 1276, y: 400}, sessionId);
     await sleep(deep || click ? 7000 : 5000);
     const {data} = await send("Page.captureScreenshot", {format: "png"}, sessionId);
     fs.writeFileSync(path.join(OUT, file), Buffer.from(data, "base64"));

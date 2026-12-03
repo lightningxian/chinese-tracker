@@ -32,10 +32,10 @@ PC, guru di telepon, serta murid dan orang tua di Android, iPhone, atau web.
 Di dalam aplikasi, kode disusun dengan pola MVVM: View menampilkan halaman per
 peran, ViewModel mengelola keadaan halaman dengan ChangeNotifier dan Provider,
 dan Service menjadi satu-satunya lapisan yang berbicara dengan Firebase
-melalui FlutterFire [11] [19]. Dua pekerjaan berat berjalan di peramban admin
-tanpa layanan luar, yaitu pembacaan naskah soal HSK dari PDF (PaddleOCR
-melalui onnxruntime-web) dan penulisan transkrip rekaman (Whisper melalui
-transformers.js). Aplikasi tidak pernah menghubungi Midtrans secara langsung;
+melalui FlutterFire [11] [19]. Tiga pekerjaan berat berjalan di peramban admin
+tanpa layanan luar, yaitu pembacaan naskah soal HSK 1 sampai HSK 6 dari PDF
+(PaddleOCR melalui onnxruntime-web), pembacaan lembar kunci jawaban dari PDF,
+dan penulisan transkrip rekaman (Whisper melalui transformers.js). Aplikasi tidak pernah menghubungi Midtrans secara langsung;
 hanya Cloud Functions yang memegang server key dan menerima webhook [15].
 
 Layanan di sisi server dirinci pada Gambar 5.2.
@@ -46,8 +46,9 @@ Gambar 5.2
 Arsitektur Sistem dari Sisi Firebase
 
 Firebase Authentication menangani login, Cloud Firestore menyimpan data dan
-menjaganya dengan Security Rules, Cloud Storage menyimpan rekaman, gambar, dan
-naskah PDF, Firebase Cloud Messaging mengirim notifikasi, dan Firebase Hosting
+menjaganya dengan Security Rules, Cloud Storage menyimpan rekaman, gambar,
+naskah PDF, lembar kunci jawaban, dan foto bukti pembayaran, Firebase Cloud
+Messaging mengirim notifikasi, dan Firebase Hosting
 menyajikan versi web, berkas APK, serta berkas model pembaca naskah. Cloud
 Functions dipanggil langsung dari aplikasi (callable), berjalan ketika data
 berubah (trigger Firestore), berjalan terjadwal, atau menerima HTTP dari
@@ -259,11 +260,15 @@ Gambar 5.6
 Diagram Status Tagihan dan Voucher
 
 Tagihan dibuat dengan status pending dan menjadi paid setelah pembayaran
-Midtrans berhasil atau setelah admin mencatat pembayaran tunai atau transfer.
-Tagihan yang tidak dibayar menjadi expired atau failed, dan admin dapat
-menyisihkannya sebagai discarded lalu memulihkannya kembali. Tagihan yang
-lunas menghasilkan voucher berstatus active. Voucher menjadi depleted ketika
-sisa sesinya habis dan expired ketika tenggatnya terlewati.
+Midtrans berhasil atau setelah admin mencatat pembayaran tunai atau transfer
+disertai foto buktinya. Tagihan yang tidak dibayar menjadi expired atau
+failed, dan admin dapat menyisihkannya sebagai discarded lalu memulihkannya
+kembali. Tagihan yang lunas menghasilkan tepat satu voucher berstatus active
+dengan kode yang tidak pernah dipakai ulang. Voucher menjadi depleted ketika
+sisa sesinya habis dan expired ketika tenggatnya terlewati. Voucher yang
+belum pernah dipakai atau dipesan dapat dihapus bersama tagihannya: tagihan
+itu tetap tersimpan sebagai discarded beserta alasannya dan tidak dapat
+dipulihkan.
 
 ## 5.5 Tipe Soal dan Algoritma Penilaian
 
@@ -531,8 +536,9 @@ Gambar 5.9
 Use Case Diagram Admin: Voucher, Kenaikan Tingkat, dan Laporan
 
 Admin mengelola paket voucher dan daftar harga, mencatat pembayaran tunai atau
-transfer, memantau pembayaran Midtrans dan invoice, serta memeriksa voucher
-dan jejak audit. Admin juga mengatur aturan kenaikan tingkat, memutuskan
+transfer dengan foto buktinya, mencetak kuitansi tagihan yang lunas, memantau
+pembayaran Midtrans dan invoice, menghapus voucher yang belum dipakai beserta
+tagihannya, serta memeriksa voucher dan jejak audit. Admin juga mengatur aturan kenaikan tingkat, memutuskan
 rekomendasi kenaikan tingkat yang ditulis sistem, dan melihat laporan progress
 semua murid, laporan bulanan, serta rekap guru.
 
@@ -668,10 +674,14 @@ fungsi createInvoice membuat tagihan terbuka atau memakai ulang tagihan lama
 yang belum dibayar. Untuk pembayaran daring, fungsi meminta Snap token dengan
 server key yang hanya ada di Cloud Functions, pembeli membayar pada halaman
 Midtrans, dan notifikasi pembayaran diperiksa tanda tangannya sebelum invoice
-ditandai lunas. Untuk pembayaran tunai atau transfer, admin mencatatnya dengan
-markInvoicePaid. Kedua jalur berakhir pada langkah yang sama: term voucher
-dibuat dengan masa berlakunya dan dicatat pada voucher_history, lalu murid
-diberi tahu; fungsi expireVouchers menghanguskan sisa sesi setelah tenggat.
+ditandai lunas. Untuk pembayaran tunai atau transfer, admin mengunggah foto
+bukti pembayaran lalu mencatatnya dengan markInvoicePaid, yang menolak
+pencatatan bila foto itu belum tersimpan di Cloud Storage. Kedua jalur
+berakhir pada langkah yang sama: term voucher dibuat dengan masa berlakunya
+dan kode dari penghitung bulanan, lalu dicatat pada voucher_history, dan murid
+diberi tahu; voucher yang sudah terkait dengan tagihan itu dipakai ulang
+sehingga tidak pernah ada voucher kedua. Fungsi expireVouchers menghanguskan
+sisa sesi setelah tenggat.
 
 ## 5.9 Desain Basis Data
 
@@ -789,8 +799,9 @@ Koleksi Utama Cloud Firestore
 | waitlist | Daftar tunggu kelas penuh | sessionId, studentId, sessionDate, createdAt |
 | student_class_terms | Voucher (term) murid | studentId, packageSize, sessionsUsed, sessionsBooked, sessionsRemaining, sessionsForfeited, startDate, deadlineDate, status, sourceInvoiceId, voucherCode |
 | voucher_history | Buku besar pemakaian voucher | kind, studentId, termId, sessionId, sessionDate, status, sessions, date |
-| invoices | Tagihan dan pembayaran | studentId, kind, item, packageSize, amount, status, paymentMethod, midtransOrderId, paidAt, paidBy, classTermId, discardReason |
-| question_bank | Butir soal dan lembar kerja | type, skillCategory, category, level, question, section, sheetCode, sheetTitle, sectionAudioUrl, transcript, createdBy |
+| invoices | Tagihan dan pembayaran | studentId, kind, item, packageSize, amount, status, paymentMethod, midtransOrderId, paidAt, paidBy, proofPath, classTermId, discardReason, voucherDeleted |
+| voucher_counters | Penghitung kode voucher per bulan | last, updatedAt |
+| question_bank, bank_sheets | Butir soal dan lembar kerja; indeks satu baris per lembar kerja | type, skillCategory, category, level, question, section, sheetCode, sheetTitle, sectionAudioUrl, transcript, createdBy; title, count, category, hasRecording, searchPrefixes |
 | exercises | Paket latihan dan tes | title, level, bankSheets, bankQuestionIds, timeLimitMinutes, isPublished, teacherId |
 | exercise_assignments, exercise_attempts, exercise_results | Penugasan, percobaan berjalan, hasil akhir | exerciseId, studentId, dueDate; startedAt; score, correct, total, category, late, attemptNo, submittedAt |
 | marking_items | Antrean penilaian guru | resultId, studentId, questionId, answerText, maxPoints, mark, status |
@@ -802,6 +813,7 @@ Koleksi Utama Cloud Firestore
 | progress_summary, progress_notes | Ringkasan progress dan catatan guru | attendance, practice, tests, voucher, warnings, status; studentId, teacherId, note |
 | notifications, announcements | Pemberitahuan per pengguna dan pengumuman | kind, title, body, forRole, userId, read; title, body, audience, toDate, notify |
 | teacher_recaps, reports, audit_logs | Rekap guru per bulan, laporan bulanan, jejak audit | held, hours, lateCheckIns, students; newStudents, revenue, activeStudents; action, actorId, targetId |
+| client_errors | Galat aplikasi di perangkat pengguna, untuk diperiksa admin | uid, message, where, page, platform, createdAt |
 | settings, holidays, schedule_locks, paper_drafts | Pengaturan, hari libur, kunci transaksi jadwal, naskah soal yang belum selesai dibaca | items, minGapMinutes, teacherReadiness, minCodes; date, closed; – ; pages, slots |
 
 ## 5.10 Aturan Akses
@@ -823,8 +835,9 @@ Ringkasan Aturan Akses
 | users | Baca dan ubah profil sendiri (bukan level dan status) | Baca anak yang ditautkan | Baca | Baca dan tulis | Tulis |
 | schedules, schedule_locks | Baca jadwal | Baca | Baca | Baca (tulis lewat saveSchedule) | Tulis |
 | class_sessions, attendance | Baca sesi; baca absensi sendiri | Baca absensi anak | Baca | Baca | Tulis (bookSession, closeSession) |
-| student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid | Baca | Tulis |
-| invoices | Baca milik sendiri | Baca milik anak | Tidak | Baca dan buat | Tulis (createInvoice, markInvoicePaid, webhook) |
+| student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; hapus voucher yang belum lunas lewat deleteVoucher | Baca; hapus lewat deleteVoucher | Tulis |
+| invoices | Baca milik sendiri | Baca milik anak | Tidak | Baca dan buat | Tulis (createInvoice, markInvoicePaid, discardInvoice, webhook) |
+| client_errors | Tambah catatan tentang diri sendiri | Sama | Sama | Baca dan hapus | – |
 | question_bank, exercises | Baca paket yang ditugaskan, tanpa kunci | Tidak | Tulis milik sendiri | Tulis | Baca |
 | exercise_results, test_results, marking_items | Baca milik sendiri | Baca milik anak | Baca murid; nilai lewat markAnswer | Baca | Tulis |
 | test_codes, test_sessions, test_attempts | Tidak (lewat fungsi) | Tidak | Baca; buka sesi lewat fungsi | Tulis kode (hapus hanya kode yang belum dipakai) | Tulis |
@@ -835,26 +848,26 @@ Ringkasan Aturan Akses
 
 ## 5.11 Daftar Cloud Functions
 
-Seluruh logika sisi server berada pada 74 Cloud Functions Node.js 22 [7],
+Seluruh logika sisi server berada pada 84 Cloud Functions Node.js 22 [7],
 dengan logika murni (tanpa Firestore) dipisahkan ke berkas tersendiri agar
 dapat diuji dengan skrip Node: scheduling, teaching_day, payments,
-typing_matcher, supervised_test, marking, promotion, placement, progress, dan
-reports. Fungsi dikelompokkan menurut bidangnya pada Tabel 5.13.
+typing_matcher, supervised_test, marking, promotion, placement, progress,
+reports, user_search, dan list_index. Fungsi dikelompokkan menurut bidangnya pada Tabel 5.13.
 
 Tabel 5.13
 Daftar Cloud Functions menurut Bidang
 
 | Bidang | Fungsi (pemicu) |
 |---|---|
-| Akun dan tautan | resolveLinkCode, resolveChildCode, linkChild, deleteUserAccount, deleteMyAccount (callable); onUserCreated (trigger); cleanupExpiredLinkCodes (terjadwal) |
+| Akun dan tautan | resolveLinkCode, resolveChildCode, linkChild, deleteUserAccount, deleteMyAccount, rebuildUserSearch (callable); onUserCreated, onUserSearchIndex (trigger); cleanupExpiredLinkCodes (terjadwal) |
 | Pendaftaran dan penempatan | decideRegistration, registrationPlacement, placementMenu, startPlacement, submitPlacementPart, reportPlacementEvent, resolvePlacementResult, runPlacementCleanup (callable); cleanPlacementResults (terjadwal) |
 | Jadwal dan sesi | checkScheduleConflict, saveSchedule, deleteSchedule, setDayClosed, importHolidays, confirmSchedule, requestScheduleChange, resolveScheduleChange (callable); generateSessions (terjadwal) |
 | Pemesanan dan daftar tunggu | bookSession, cancelBooking, joinWaitlist, leaveWaitlist (callable); onSessionSeatsChanged (trigger) |
 | Hari mengajar | checkInSession, closeSession, substituteCandidates, assignSubstitute, cancelSession, reconcileVouchers, teacherRecap, runTeachingDayPass (callable); sessionReminders, checkTeacherCheckIn (terjadwal) |
-| Voucher dan pembayaran | createInvoice, discardInvoice, markInvoicePaid (callable); midtransNotification (HTTP); expireVouchers (terjadwal) |
-| Latihan | startExercise, checkExerciseAnswer, finishExercise (callable); onExerciseResultCreated, onExerciseResultWritten (trigger) |
+| Voucher dan pembayaran | createInvoice, discardInvoice, markInvoicePaid, deleteVoucher, reserveVoucherCode (callable); midtransNotification (HTTP); expireVouchers (terjadwal) |
+| Latihan dan bank soal | startExercise, checkExerciseAnswer, finishExercise, rebuildListIndexes (callable); onExerciseResultCreated, onExerciseResultWritten, onAssignmentWritten, onLessonProgressWritten, onQuestionBankIndexed, onExerciseListIndex (trigger) |
 | Tes simulasi dan penilaian guru | openTestSession, startTest, submitTestPart, reportTestEvent, closeTestSession, setTestResultValidity, getTestReview, markAnswer, resetTestAttempt (callable); closeForgottenTestSessions (terjadwal) |
-| Kenaikan tingkat dan leaderboard | decidePromotion, promoteStudent (callable); onTestResultWritten, onExerciseResultForPath, onLevelPathWritten (trigger) |
+| Kenaikan tingkat dan leaderboard | decidePromotion, promoteStudent, rebuildLeaderboards (callable); onTestResultWritten, onExerciseResultForPath, onLevelPathWritten (trigger) |
 | Progress | rebuildProgressSummaries (callable); onAttendanceWritten, onClassTermWritten, onProgressNoteWritten (trigger); dailyReminders (terjadwal) |
 | Pemberitahuan dan laporan | onNotificationCreated, onAnnouncementCreated (trigger); monthlyReport (terjadwal); rebuildMonthlyReport (callable) |
 
@@ -862,10 +875,15 @@ Daftar Cloud Functions menurut Bidang
 
 Antarmuka mengikuti arahan desain Pensil yang dipakai pada halaman
 depan (maskot pensil, warna hijau dan kuning merek Easy Study), dengan
-tampilan yang lebih tenang di dalam aplikasi (permukaan putih, sedikit
-hiasan) serta mode gelap. Setiap peran mempunyai halaman beranda dengan tab
-di bawah pada telepon dan menu samping di layar lebar; bahasa antarmuka
-(Indonesia atau Inggris) dipilih pada halaman login dan tab profil.
+tampilan yang lebih tenang di dalam aplikasi agar nyaman dibaca lama: palet
+Sepia (kertas hangat) untuk admin dan palet Kertas (abu kertas dengan hijau
+kebiruan lembut) untuk guru, murid, dan orang tua, masing-masing dengan mode
+gelap, tanpa permukaan putih murni. Teks Latin memakai huruf Noto Sans dan
+teks Mandarin memakai Noto Sans SC dengan ketebalan biasa. Setiap peran
+mempunyai halaman beranda dengan bilah bawah berisi paling banyak lima menu
+pada telepon (menu selebihnya di bawah tombol Lainnya) dan menu samping di
+layar lebar; bahasa antarmuka (Indonesia atau Inggris) dipilih pada halaman
+login dan tab profil.
 
 Daftar yang dapat menjadi panjang, seperti pengguna, tagihan, antrean
 penilaian, jejak audit, dan riwayat kelas, dibaca per halaman berisi 25 baris

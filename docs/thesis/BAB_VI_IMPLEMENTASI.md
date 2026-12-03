@@ -8,7 +8,7 @@ kebenaran sistem.
 ## 6.1 Implementasi Desain
 
 Aplikasi dibangun sesuai arsitektur pada Gambar 5.1 dan Gambar 5.2, dipasang di Firebase
-Hosting pada alamat https://chinese-tracker.web.app, dan dibagikan pula
+Hosting pada alamat https://easy-study.id, dan dibagikan pula
 sebagai berkas APK Android. Lingkungan implementasi dirangkum pada Tabel
 6.1. Tangkapan layar diambil dari Firebase Emulator Suite dengan data uji
 coba.
@@ -135,8 +135,8 @@ Gambar 6.10
 Leaderboard Kode Tes
 
 Halaman pembayaran murid pada Gambar 6.11 memuat voucher aktif, tagihan,
-dan tombol Beli; sesi dikreditkan begitu Midtrans mengabarkan lunas (Segmen
-Program 6.6).
+tombol Beli voucher, dan kuitansi PDF untuk tagihan yang lunas; sesi
+dikreditkan begitu Midtrans mengabarkan lunas (Segmen Program 6.6).
 
 [GAMBAR 6.11: voucher dan pembayaran murid]
 
@@ -197,7 +197,7 @@ Aturan Akses exercise_results, schedules, dan voucher_history
 
 Ketiga koleksi tidak dapat ditulis dari aplikasi, sehingga hanya fungsi
 saveSchedule, finishExercise, dan closeSession yang menulisnya. Aturan ini
-diuji dengan 86 pengujian pada emulator.
+diuji dengan 95 pengujian pada emulator.
 
 ### 6.2.2 Penjadwalan dan Penutupan Sesi
 
@@ -307,7 +307,7 @@ Fungsi finishExercise
 09:   // ... (jawaban terlambat dinilai 0)
 10:   const status = result.open > 0 ? "pending_marking" : "final";
 11:   // ... (tulis exercise_results; jawaban terbuka ke marking_items)
-12:   return {...result, late, status, resultId: resultRef.id};
+12:   return {...result, late, status, resultId: resultRef.id, attemptNo};
 13: });
 
 Hasil dengan jawaban terbuka berstatus pending_marking sampai dinilai guru.
@@ -342,14 +342,21 @@ Transaksi Pengkreditan Voucher dan creditDecision
 15:   const decision = payments.creditDecision(invoice, newStatus, grossAmount);
 16:   if (decision === "ignore-final" || decision === "no-change") return;
 17:   // ... (amount-mismatch: tidak dikreditkan, dicatat untuk admin)
-18:   const termSnap = newStatus === "paid" ? await linkedTermSnap(tx, invoice) : null;
-19:   tx.update(invoiceRef, {status: newStatus,
-20:     ...(newStatus === "paid" ? {paidAt: FieldValue.serverTimestamp()} : {})});
-21:   if (newStatus !== "paid") return;
-22:   credited = creditPaidInvoice(tx, invoiceRef, withPriceItem(invoice, pricing), termValidDays, termSnap);
-23: });
+18:   const termSnap = newStatus === "paid" ?
+19:     await linkedTermSnap(tx, invoice, invoiceRef.id) : null;
+20:   const code = newStatus === "paid" && opensVoucher(invoice, termSnap) ?
+21:     await nextVoucherCode(tx) : null;
+22:   tx.update(invoiceRef, {status: newStatus,
+23:     ...(newStatus === "paid" ? {paidAt: FieldValue.serverTimestamp()} : {})});
+24:   if (newStatus !== "paid") return;
+25:   credited = creditPaidInvoice(tx, invoiceRef, withPriceItem(invoice, pricing),
+26:     termValidDays, termSnap, code);
+27: });
 
 Status tagihan dan voucher ditulis dalam satu transaksi, sehingga tidak ada
 tagihan lunas tanpa voucher; notifikasi yang terkirim dua kali (MT-03)
-berhenti pada ignore-final. Lima peringatan laporan progress pada fungsi
+berhenti pada ignore-final. Voucher yang sudah terkait dengan tagihan dipakai
+ulang (linkedTermSnap), dan voucher baru memperoleh kodenya dari penghitung
+bulanan di dalam transaksi yang sama (nextVoucherCode), sehingga satu tagihan
+tidak pernah menghasilkan dua voucher atau dua kode yang sama. Lima peringatan laporan progress pada fungsi
 warningsOf di progress.js mengikuti Algoritma 5.8.
