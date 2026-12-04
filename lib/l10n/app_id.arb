@@ -96,7 +96,7 @@
   "identityWhatsappOptional": "Nomor WhatsApp (opsional)",
   "identityWhatsappRequired": "Nomor WhatsApp wajib diisi",
   "identityParentSection": "Orang tua / wali",
-  "identityParentSectionHint": "Kontak keluarga murid.",
+  "identityParentSectionHint": "Opsional. Kosongkan jika kamu mengurus akunmu sendiri.",
   "identityParentName": "Nama orang tua",
   "identityParentNameOptional": "Nama orang tua (opsional)",
   "identityParentNameRequired": "Nama orang tua wajib diisi",

@@ -164,7 +164,8 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
                 showParentFields: true,
                 parentNameController: _parentNameController,
                 parentPhoneController: _parentPhoneController,
-                requireChineseName: true,
+                // Owner 2026-12-04: a student may have no Chinese name yet.
+                requireChineseName: false,
               ),
             ],
           ),

@@ -6,6 +6,28 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): registration needs only a name and a phone
+
+**What changed**
+- Register (student), complete profile and the student's own profile tab:
+  the Chinese name is optional. Register, complete profile and the admin's
+  New user form: the parent name and parent phone are optional; the parent
+  section says "Optional. Leave empty if you handle your own account."
+- Still required: Indonesian name, WhatsApp number, email and password
+  (a parent account still needs the child code).
+
+**Why**
+- Owner 2026-12-04 (testing on an Android tablet): only the Indonesian name
+  and the phone number should be mandatory; older students register without
+  a parent.
+
+**For review**
+- Client only. The service and the rules already stored these fields as
+  optional. Names without a Chinese name already fall back: staff see the
+  Latin name, classmates its first word.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): exercises and tests look like a sheet of paper (v0.1.59)
 
 **What changed**

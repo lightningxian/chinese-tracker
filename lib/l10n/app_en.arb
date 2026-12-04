@@ -117,7 +117,7 @@
   "identityWhatsappOptional": "WhatsApp number (optional)",
   "identityWhatsappRequired": "WhatsApp number is required",
   "identityParentSection": "Parent / guardian",
-  "identityParentSectionHint": "Contact details for the student family.",
+  "identityParentSectionHint": "Optional. Leave empty if you handle your own account.",
   "identityParentName": "Parent name",
   "identityParentNameOptional": "Parent name (optional)",
   "identityParentNameRequired": "Parent name is required",

@@ -162,10 +162,11 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                         nameChineseController: _nameChineseController,
                         whatsappController: _whatsappController,
                         enabled: !_loading,
-                        requireChineseName: true,
+                        // Owner 2026-12-04: name and phone only.
+                        requireChineseName: false,
                         requireWhatsapp: true,
                         showParentFields: true,
-                        requireParentFields: true,
+                        requireParentFields: false,
                         parentNameController: _parentNameController,
                         parentPhoneController: _parentPhoneController,
                       ),

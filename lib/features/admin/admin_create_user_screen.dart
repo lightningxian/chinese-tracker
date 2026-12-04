@@ -214,7 +214,9 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
                           requireChineseName: _isStudent,
                           requireWhatsapp: true,
                           showParentFields: _isStudent,
-                          requireParentFields: _isStudent,
+                          // Owner 2026-12-04: older students have no
+                          // parent on record.
+                          requireParentFields: false,
                           parentNameController: _parentNameController,
                           parentPhoneController: _parentPhoneController,
                         ),

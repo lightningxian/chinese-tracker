@@ -307,7 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get identityParentSectionHint =>
-      'Contact details for the student family.';
+      'Optional. Leave empty if you handle your own account.';
 
   @override
   String get identityParentName => 'Parent name';

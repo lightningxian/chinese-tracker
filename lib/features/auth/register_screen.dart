@@ -211,10 +211,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   nameChineseController: _nameChineseController,
                   whatsappController: _whatsappController,
                   enabled: !_loading,
-                  requireChineseName: _isStudent,
+                  // Owner 2026-12-04: only the Indonesian name and the phone
+                  // are required; older students register without a parent.
+                  requireChineseName: false,
                   requireWhatsapp: true,
                   showParentFields: _isStudent,
-                  requireParentFields: _isStudent,
+                  requireParentFields: false,
                   parentNameController: _parentNameController,
                   parentPhoneController: _parentPhoneController,
                 ),

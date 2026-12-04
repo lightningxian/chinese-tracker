@@ -629,7 +629,7 @@ abstract class AppLocalizations {
   /// No description provided for @identityParentSectionHint.
   ///
   /// In en, this message translates to:
-  /// **'Contact details for the student family.'**
+  /// **'Optional. Leave empty if you handle your own account.'**
   String get identityParentSectionHint;
 
   /// No description provided for @identityParentName.

@@ -307,7 +307,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get identityParentSection => 'Orang tua / wali';
 
   @override
-  String get identityParentSectionHint => 'Kontak keluarga murid.';
+  String get identityParentSectionHint =>
+      'Opsional. Kosongkan jika kamu mengurus akunmu sendiri.';
 
   @override
   String get identityParentName => 'Nama orang tua';
