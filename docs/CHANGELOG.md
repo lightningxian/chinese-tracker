@@ -6,6 +6,25 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): front-page notices as a big Notification section (v0.1.63)
+
+**What changed**
+- The admin's notices on the public front page are now a **Notification**
+  section at the very top (above the hero): a bell and a large heading,
+  then one big card per notice with a type chip (Holiday / Important /
+  Info), the dates, a large title and the text. Phones put the icon in the
+  chip row so the text uses the full width. No notice today = no section.
+
+**Why**
+- Owner: "notification is to be put above in landing page, put in a
+  section called a Notification, make it bigger so the student can see it".
+
+**For review**
+- Front page only (`landing_screen.dart`, `_NoticeBand`, `_NoticeCard`);
+  no data or rules change. Checked on the emulator at 1280 px and 375 px.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): students see classes for today and tomorrow only (v0.1.62)
 
 **What changed**
