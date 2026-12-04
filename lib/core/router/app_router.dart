@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/auth/first_password_screen.dart';
 import '../../features/landing/landing_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
@@ -114,6 +115,7 @@ class AppRouter {
         // Owner 2026-11-24: the privacy policy is public (App Store).
         if (location == '/privacy') return null;
         final onWaiting = location == '/waiting';
+        final onChangePassword = location == '/change-password';
 
         if (!signedIn && !onPublic) return '/';
         if (signedIn && !hasProfile && !onComplete) {
@@ -124,6 +126,11 @@ class AppRouter {
 
         if (signedIn && hasProfile) {
           final user = auth.appUser!;
+          // Owner 2026-12-04: still on the default password → choose one
+          // before anything else (also before the waiting page).
+          if (auth.mustChangePassword) {
+            return onChangePassword ? null : '/change-password';
+          }
           // Build 3: a pending or rejected student sees only the waiting
           // page (the rules refuse everything else too).
           if (user.awaitsApproval) return onWaiting ? null : '/waiting';
@@ -144,7 +151,7 @@ class AppRouter {
               !location.startsWith(home);
           if (inOtherSection) return home;
 
-          if (onPublic || onComplete || onWaiting) {
+          if (onPublic || onComplete || onWaiting || onChangePassword) {
             return home;
           }
 
@@ -181,6 +188,10 @@ class AppRouter {
         GoRoute(
           path: '/waiting',
           builder: (_, __) => const WaitingApprovalScreen(),
+        ),
+        GoRoute(
+          path: '/change-password',
+          builder: (_, __) => const FirstPasswordScreen(),
         ),
         GoRoute(
           path: '/privacy',

@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-04 — Claude (BUILD chat, PC): starting password and forced change (v0.1.61)
+
+- New accounts (sign-up and admin New user) start with `123456789`; the
+  **Choose your password** page follows the first sign-in. Email box first;
+  parent sign-up = name + WhatsApp (+ child code).
+- Fixed: the admin New user form wrote the sign-in to LIVE Auth from an
+  emulator build. Stray live account to delete: `adminmade1@test.chinesetracker`.
+- Web and APK rebuilt and deployed.
+
 ### 2026-12-04 — Claude (BUILD chat, PC): first APK built on the PC
 
 - Owner copied the keystore and `key.properties` to the PC. The properties

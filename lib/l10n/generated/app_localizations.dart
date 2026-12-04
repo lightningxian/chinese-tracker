@@ -653,19 +653,19 @@ abstract class AppLocalizations {
   /// No description provided for @identityParentPhone.
   ///
   /// In en, this message translates to:
-  /// **'Parent telephone'**
+  /// **'Parent WhatsApp'**
   String get identityParentPhone;
 
   /// No description provided for @identityParentPhoneOptional.
   ///
   /// In en, this message translates to:
-  /// **'Parent telephone (optional)'**
+  /// **'Parent WhatsApp (optional)'**
   String get identityParentPhoneOptional;
 
   /// No description provided for @identityParentPhoneRequired.
   ///
   /// In en, this message translates to:
-  /// **'Parent telephone is required'**
+  /// **'Parent WhatsApp is required'**
   String get identityParentPhoneRequired;
 
   /// No description provided for @completeProfileTitle.
@@ -4055,7 +4055,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminUserFormIntro.
   ///
   /// In en, this message translates to:
-  /// **'The new user can sign in with the email and password you set. You stay signed in as admin.'**
+  /// **'The new user signs in with this email and the starting password, then chooses their own. You stay signed in as admin.'**
   String get adminUserFormIntro;
 
   /// No description provided for @adminUserFormRoleParentShort.
@@ -15803,6 +15803,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close preview'**
   String get landingAdminClosePreview;
+
+  /// No description provided for @firstPasswordRegisterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No password to type now: your first password is {password}. Right after signing up you choose your own.'**
+  String firstPasswordRegisterNote(String password);
+
+  /// No description provided for @firstPasswordAdminNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The account starts with the password {password}. Tell the person: at their first sign-in they choose their own.'**
+  String firstPasswordAdminNote(String password);
+
+  /// No description provided for @firstPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your password'**
+  String get firstPasswordTitle;
+
+  /// No description provided for @firstPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in with the starting password. Choose your own to keep your account safe.'**
+  String get firstPasswordSubtitle;
+
+  /// No description provided for @firstPasswordSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save my password'**
+  String get firstPasswordSave;
+
+  /// No description provided for @firstPasswordSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get firstPasswordSignOut;
+
+  /// No description provided for @firstPasswordNotDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password other than the starting one.'**
+  String get firstPasswordNotDefault;
+
+  /// No description provided for @firstPasswordAlreadyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has its own password. Sign out and sign in with it.'**
+  String get firstPasswordAlreadyChanged;
 }
 
 class _AppLocalizationsDelegate

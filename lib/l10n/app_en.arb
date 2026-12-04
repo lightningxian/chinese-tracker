@@ -121,9 +121,9 @@
   "identityParentName": "Parent name",
   "identityParentNameOptional": "Parent name (optional)",
   "identityParentNameRequired": "Parent name is required",
-  "identityParentPhone": "Parent telephone",
-  "identityParentPhoneOptional": "Parent telephone (optional)",
-  "identityParentPhoneRequired": "Parent telephone is required",
+  "identityParentPhone": "Parent WhatsApp",
+  "identityParentPhoneOptional": "Parent WhatsApp (optional)",
+  "identityParentPhoneRequired": "Parent WhatsApp is required",
 
   "completeProfileTitle": "Complete your profile",
   "completeProfileMissing": "We found your login, but your profile data is missing.",
@@ -868,7 +868,7 @@
   "adminUsersEdit": "Edit",
   "adminUserFormTitle": "Register new user",
   "adminUserFormHeading": "Create a Murid or Guru account",
-  "adminUserFormIntro": "The new user can sign in with the email and password you set. You stay signed in as admin.",
+  "adminUserFormIntro": "The new user signs in with this email and the starting password, then chooses their own. You stay signed in as admin.",
   "adminUserFormRoleParentShort": "Ortu",
   "adminUserFormSelectChild": "Select at least one child for this parent.",
   "adminUserFormCreated": "{role} account created for {name}",
@@ -3488,5 +3488,15 @@
   "@landingAdminSaveFailed": {"placeholders": {"error": {"type": "String"}}},
   "landingAdminPricesNote": "Prices on the front page come from the Price list.",
   "landingAdminOpenPriceList": "Open Price list",
-  "landingAdminClosePreview": "Close preview"
+  "landingAdminClosePreview": "Close preview",
+  "firstPasswordRegisterNote": "No password to type now: your first password is {password}. Right after signing up you choose your own.",
+  "@firstPasswordRegisterNote": {"placeholders": {"password": {"type": "String"}}},
+  "firstPasswordAdminNote": "The account starts with the password {password}. Tell the person: at their first sign-in they choose their own.",
+  "@firstPasswordAdminNote": {"placeholders": {"password": {"type": "String"}}},
+  "firstPasswordTitle": "Choose your password",
+  "firstPasswordSubtitle": "You signed in with the starting password. Choose your own to keep your account safe.",
+  "firstPasswordSave": "Save my password",
+  "firstPasswordSignOut": "Sign out",
+  "firstPasswordNotDefault": "Choose a password other than the starting one.",
+  "firstPasswordAlreadyChanged": "This account already has its own password. Sign out and sign in with it."
 }

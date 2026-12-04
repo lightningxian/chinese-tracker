@@ -320,13 +320,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get identityParentNameRequired => 'Nama orang tua wajib diisi';
 
   @override
-  String get identityParentPhone => 'Telepon orang tua';
+  String get identityParentPhone => 'WhatsApp orang tua';
 
   @override
-  String get identityParentPhoneOptional => 'Telepon orang tua (opsional)';
+  String get identityParentPhoneOptional => 'WhatsApp orang tua (opsional)';
 
   @override
-  String get identityParentPhoneRequired => 'Telepon orang tua wajib diisi';
+  String get identityParentPhoneRequired => 'WhatsApp orang tua wajib diisi';
 
   @override
   String get completeProfileTitle => 'Lengkapi profil Anda';
@@ -2470,7 +2470,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminUserFormIntro =>
-      'Pengguna baru dapat masuk dengan email dan kata sandi yang Anda tentukan. Anda tetap masuk sebagai admin.';
+      'Pengguna baru masuk dengan email ini dan kata sandi awal, lalu memilih kata sandinya sendiri. Anda tetap masuk sebagai admin.';
 
   @override
   String get adminUserFormRoleParentShort => 'Ortu';
@@ -9560,4 +9560,35 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get landingAdminClosePreview => 'Tutup pratinjau';
+
+  @override
+  String firstPasswordRegisterNote(String password) {
+    return 'Tidak perlu mengetik kata sandi sekarang: kata sandi pertamamu $password. Setelah mendaftar kamu langsung membuat kata sandi sendiri.';
+  }
+
+  @override
+  String firstPasswordAdminNote(String password) {
+    return 'Akun dimulai dengan kata sandi $password. Beri tahu orangnya: saat pertama masuk mereka membuat kata sandi sendiri.';
+  }
+
+  @override
+  String get firstPasswordTitle => 'Buat kata sandimu';
+
+  @override
+  String get firstPasswordSubtitle =>
+      'Kamu masuk dengan kata sandi awal. Buat kata sandi sendiri agar akunmu aman.';
+
+  @override
+  String get firstPasswordSave => 'Simpan kata sandi';
+
+  @override
+  String get firstPasswordSignOut => 'Keluar';
+
+  @override
+  String get firstPasswordNotDefault =>
+      'Pilih kata sandi selain kata sandi awal.';
+
+  @override
+  String get firstPasswordAlreadyChanged =>
+      'Akun ini sudah punya kata sandi sendiri. Keluar lalu masuk dengan kata sandi itu.';
 }

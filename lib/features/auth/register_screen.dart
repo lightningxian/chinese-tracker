@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/auth_scaffold.dart';
+import '../../core/widgets/default_password_note.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../core/widgets/placement_choice_fields.dart';
 import '../../core/widgets/registration_identity_fields.dart';
@@ -34,7 +35,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _parentNameController = TextEditingController();
   final _parentPhoneController = TextEditingController();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
   final _linkCodeController = TextEditingController();
   final _childCodeController = TextEditingController();
 
@@ -60,7 +60,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _parentNameController.dispose();
     _parentPhoneController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
     _linkCodeController.dispose();
     _childCodeController.dispose();
     super.dispose();
@@ -100,7 +99,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           nameChinese: _nameChineseController.text,
           whatsapp: _whatsappController.text,
           email: _emailController.text,
-          password: _passwordController.text,
           childCode: _childCodeController.text,
         );
       } else {
@@ -111,7 +109,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           parentName: _parentNameController.text,
           parentPhone: _parentPhoneController.text,
           email: _emailController.text,
-          password: _passwordController.text,
           termSize: _termSize,
           linkCode: _linkCodeController.text,
           choice: _choice,
@@ -206,21 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             key: _formKey,
             child: Column(
               children: [
-                RegistrationIdentityFields(
-                  nameIndonesianController: _nameIndonesianController,
-                  nameChineseController: _nameChineseController,
-                  whatsappController: _whatsappController,
-                  enabled: !_loading,
-                  // Owner 2026-12-04: only the Indonesian name and the phone
-                  // are required; older students register without a parent.
-                  requireChineseName: false,
-                  requireWhatsapp: true,
-                  showParentFields: _isStudent,
-                  requireParentFields: false,
-                  parentNameController: _parentNameController,
-                  parentPhoneController: _parentPhoneController,
-                ),
-                const SizedBox(height: 16),
+                // Owner 2026-12-04: the email first.
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -233,16 +216,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: l.commonPassword,
-                    prefixIcon: const Icon(Icons.lock_outline),
-                  ),
-                  validator: (v) => v == null || v.length < 6
-                      ? l.registerPasswordTooShort
-                      : null,
+                RegistrationIdentityFields(
+                  nameIndonesianController: _nameIndonesianController,
+                  nameChineseController: _nameChineseController,
+                  whatsappController: _whatsappController,
+                  enabled: !_loading,
+                  // Owner 2026-12-04: only the Indonesian name and the phone
+                  // are required; older students register without a parent.
+                  requireChineseName: false,
+                  requireWhatsapp: true,
+                  showParentFields: _isStudent,
+                  requireParentFields: false,
+                  showChineseName: _isStudent,
+                  parentNameController: _parentNameController,
+                  parentPhoneController: _parentPhoneController,
+                ),
+                const SizedBox(height: 16),
+                // Owner 2026-12-04: no password box; every new account
+                // starts with the default and chooses its own at once.
+                DefaultPasswordNote(
+                  text: l.firstPasswordRegisterNote(
+                      AppConstants.defaultPassword),
                 ),
                 if (_isParent) ...[
                   const SizedBox(height: 16),

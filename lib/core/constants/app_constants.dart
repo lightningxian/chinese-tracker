@@ -150,4 +150,9 @@ abstract final class AppConstants {
   static const termSizes = [8, 16];
 
   static const defaultTermSize = 8;
+
+  /// Owner 2026-12-04: every new account (Sign up and the admin's New user)
+  /// starts with this password; the app asks for a new one at the first
+  /// sign-in (`/change-password`).
+  static const defaultPassword = '123456789';
 }

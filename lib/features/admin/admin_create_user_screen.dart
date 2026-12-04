@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/widgets/default_password_note.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -32,7 +33,6 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
   final _parentNameController = TextEditingController();
   final _parentPhoneController = TextEditingController();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
 
   String _role = AppConstants.roleStudent;
   String _level = AppConstants.hskLevels.first;
@@ -49,7 +49,6 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
     _parentNameController.dispose();
     _parentPhoneController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
@@ -77,7 +76,6 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
             parentName: _parentNameController.text,
             parentPhone: _parentPhoneController.text,
             email: _emailController.text,
-            password: _passwordController.text,
             role: _role,
             level: _isStudent ? _level : null,
             termSize: _isStudent ? _termSize : null,
@@ -123,7 +121,7 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
 
   /// Owner 2026-11-24: what the editor held when it opened (or loaded).
   String? _startSig;
-  String _sig() => [_nameIndonesianController.text, _nameChineseController.text, _whatsappController.text, _parentNameController.text, _parentPhoneController.text, _emailController.text, _passwordController.text, _role, _level, '$_termSize', (_childIds.toList()..sort()).join(',')].join('|');
+  String _sig() => [_nameIndonesianController.text, _nameChineseController.text, _whatsappController.text, _parentNameController.text, _parentPhoneController.text, _emailController.text, _role, _level, '$_termSize', (_childIds.toList()..sort()).join(',')].join('|');
   bool get _dirty => _startSig != null && _sig() != _startSig;
 
   @override
@@ -206,21 +204,7 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
                     key: _formKey,
                     child: Column(
                       children: [
-                        RegistrationIdentityFields(
-                          nameIndonesianController: _nameIndonesianController,
-                          nameChineseController: _nameChineseController,
-                          whatsappController: _whatsappController,
-                          enabled: !_loading,
-                          requireChineseName: _isStudent,
-                          requireWhatsapp: true,
-                          showParentFields: _isStudent,
-                          // Owner 2026-12-04: older students have no
-                          // parent on record.
-                          requireParentFields: false,
-                          parentNameController: _parentNameController,
-                          parentPhoneController: _parentPhoneController,
-                        ),
-                        const SizedBox(height: 16),
+                        // Owner 2026-12-04: the email first.
                         TextFormField(
                           controller: _emailController,
                           enabled: !_loading,
@@ -236,21 +220,27 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
                                   : null,
                         ),
                         const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passwordController,
+                        RegistrationIdentityFields(
+                          nameIndonesianController: _nameIndonesianController,
+                          nameChineseController: _nameChineseController,
+                          whatsappController: _whatsappController,
                           enabled: !_loading,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: l.commonPassword,
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            helperText: l.registerPasswordTooShort,
-                          ),
-                          validator: (value) =>
-                              value == null || value.length < 6
-                                  ? l.registerPasswordTooShort
-                                  : null,
+                          // Owner 2026-12-04: optional here too.
+                          requireChineseName: false,
+                          requireWhatsapp: true,
+                          showParentFields: _isStudent,
+                          // Owner 2026-12-04: older students have no
+                          // parent on record.
+                          requireParentFields: false,
+                          parentNameController: _parentNameController,
+                          parentPhoneController: _parentPhoneController,
+                        ),
+                        const SizedBox(height: 16),
+                        // Owner 2026-12-04: no password box; the account
+                        // starts with the default and asks for a new one.
+                        DefaultPasswordNote(
+                          text: l.firstPasswordAdminNote(
+                              AppConstants.defaultPassword),
                         ),
                         if (_isParent) ...[
                           const SizedBox(height: 16),

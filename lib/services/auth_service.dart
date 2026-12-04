@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/constants/build_flags.dart';
 import '../core/utils/level_utils.dart';
 import '../models/app_user.dart';
 import '../models/placement.dart';
@@ -36,11 +38,44 @@ class AuthService extends ChangeNotifier {
   bool _profileLoading = false;
   bool get isProfileLoading => _profileLoading;
 
+  /// Owner 2026-12-04: signed in with [AppConstants.defaultPassword] (or just
+  /// registered with it) and no own password chosen yet. Kept per account on
+  /// this device so a reload does not skip the Change password page; signing
+  /// in with the default again on any device sets it again.
+  bool _mustChangePassword = false;
+  bool get mustChangePassword => _mustChangePassword;
+
+  static String _mustChangeKey(String uid) => 'mustChangePassword_$uid';
+
+  Future<void> _setMustChange(String uid, bool value) async {
+    _mustChangePassword = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value) {
+        await prefs.setBool(_mustChangeKey(uid), true);
+      } else {
+        await prefs.remove(_mustChangeKey(uid));
+      }
+    } catch (_) {
+      // Storage refused (private mode): the flag still holds this session.
+    }
+  }
+
+  Future<void> _loadMustChange(String uid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _mustChangePassword = prefs.getBool(_mustChangeKey(uid)) ?? false;
+    } catch (_) {
+      _mustChangePassword = false;
+    }
+  }
+
   Future<void> init() async {
     try {
       final user = firebaseUser;
       if (user != null) {
         await _loadProfile(user.uid);
+        await _loadMustChange(user.uid);
         if (_appUser?.active == false) {
           // Deactivated while signed in: drop the session on next launch.
           await _auth.signOut();
@@ -95,7 +130,6 @@ class AuthService extends ChangeNotifier {
   Future<AppUser> register({
     required String nameIndonesian,
     required String email,
-    required String password,
     required int termSize,
     required String linkCode,
     required RegistrationChoice choice,
@@ -111,9 +145,10 @@ class AuthService extends ChangeNotifier {
 
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
-      password: password,
+      password: AppConstants.defaultPassword,
     );
     final uid = credential.user!.uid;
+    await _setMustChange(uid, true);
     final indonesian = nameIndonesian.trim();
 
     final profile = AppUser(
@@ -152,7 +187,6 @@ class AuthService extends ChangeNotifier {
   Future<AppUser> registerParent({
     required String nameIndonesian,
     required String email,
-    required String password,
     required String childCode,
     String? nameChinese,
     String? whatsapp,
@@ -162,9 +196,10 @@ class AuthService extends ChangeNotifier {
 
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
-      password: password,
+      password: AppConstants.defaultPassword,
     );
     final uid = credential.user!.uid;
+    await _setMustChange(uid, true);
     final indonesian = nameIndonesian.trim();
 
     // Create the parent profile with NO linked children — rules forbid clients
@@ -195,10 +230,12 @@ class AuthService extends ChangeNotifier {
   }
 
   /// Creates a Firebase Auth account without signing out the current admin.
+  /// Owner 2026-12-04: the account starts with
+  /// [AppConstants.defaultPassword]; the person chooses their own at the
+  /// first sign-in.
   Future<AppUser> createUserByAdmin({
     required String nameIndonesian,
     required String email,
-    required String password,
     required String role,
     String? nameChinese,
     String? whatsapp,
@@ -226,9 +263,14 @@ class AuthService extends ChangeNotifier {
 
     try {
       final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
+      // 2026-12-04: the second app must use the emulator too, or an
+      // emulator build creates the sign-in on the LIVE project.
+      if (BuildFlags.useEmulators) {
+        await secondaryAuth.useAuthEmulator('localhost', 9099);
+      }
       final credential = await secondaryAuth.createUserWithEmailAndPassword(
         email: email.trim(),
-        password: password,
+        password: AppConstants.defaultPassword,
       );
       final uid = credential.user!.uid;
       await secondaryAuth.signOut();
@@ -305,6 +347,10 @@ class AuthService extends ChangeNotifier {
     await user.reauthenticateWithCredential(
         EmailAuthProvider.credential(email: email, password: currentPassword));
     await user.updatePassword(newPassword);
+    if (newPassword != AppConstants.defaultPassword) {
+      await _setMustChange(user.uid, false);
+      notifyListeners();
+    }
   }
 
   /// Owner 2026-11-24: confirms the password before deleting the account.
@@ -328,7 +374,9 @@ class AuthService extends ChangeNotifier {
         email: email.trim(),
         password: password,
       );
-      await _loadProfile(credential.user!.uid);
+      final uid = credential.user!.uid;
+      await _setMustChange(uid, password == AppConstants.defaultPassword);
+      await _loadProfile(uid);
     } finally {
       _profileLoading = false;
     }
@@ -422,6 +470,7 @@ class AuthService extends ChangeNotifier {
   Future<void> signOut() async {
     await _auth.signOut();
     _appUser = null;
+    _mustChangePassword = false;
     notifyListeners();
   }
 }

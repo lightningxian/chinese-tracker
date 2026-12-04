@@ -6,6 +6,53 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): starting password 123456789, forced change at first sign-in (v0.1.61)
+
+**What changed**
+- Sign up (student and parent) and the admin **New user** form have no
+  password box any more. Every new account starts with the password
+  `123456789` (`AppConstants.defaultPassword`); a note on both forms says so.
+- **Choose your password** page (`/change-password`,
+  `lib/features/auth/first_password_screen.dart`): shown right after sign-up
+  and whenever someone signs in with `123456789`. It cannot be skipped
+  (router redirect before the waiting page); the new password must be 8+
+  characters and not the starting one. Sign out is the only other way out.
+- `AuthService.mustChangePassword`: set at sign-up and on a sign-in with
+  the starting password, kept per account on the device
+  (SharedPreferences `mustChangePassword_<uid>`), cleared by a password
+  change.
+- Forms: the email box is first. Parent sign-up asks only email, name,
+  WhatsApp and the child code (no Chinese name). The student form's parent
+  part is "Parent name" + "Parent WhatsApp". The admin form's Chinese name
+  is optional for students too (missed on 2026-12-04 morning).
+- **Bug fix:** the admin New user form made the sign-in through a second
+  Firebase app that was never pointed at the emulator, so in an emulator
+  build the account landed on the LIVE Auth (the profile stayed in the
+  emulator). Emulator builds now call `useAuthEmulator` on it.
+- 8 new words (EN + ID), 4 changed.
+
+**Why**
+- Owner: "the default password after you register is 123456789, but after
+  first login, if it still the default one, please make a page where there
+  is change password"; "put the email entry in the upper one, parents
+  should just have the name and whats app".
+
+**For review**
+- Security: everyone knows the starting password, so an account is open to
+  anyone who knows its email until its owner signs in for the first time
+  (owner accepted this, 2026-12-04). The change page is forced on any
+  device that signs in with `123456789`, so a forgotten change is caught
+  at the next sign-in; the flag itself is only on the device.
+- No rules or functions change.
+- Live Auth may hold one stray account from the emulator test,
+  `adminmade1@test.chinesetracker` (no profile). Owner: delete it in the
+  Firebase console → Authentication.
+- Checked on the emulator: sign-up → change page → refused `123456789` →
+  saved → waiting page; admin-made account → sign-in with `123456789` →
+  change page. analyze 16 infos; flutter test 246 + 3 skipped.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): admin Landing page, notices on the front page (v0.1.60)
 
 **What changed**

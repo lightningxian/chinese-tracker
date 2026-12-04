@@ -319,13 +319,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get identityParentNameRequired => 'Parent name is required';
 
   @override
-  String get identityParentPhone => 'Parent telephone';
+  String get identityParentPhone => 'Parent WhatsApp';
 
   @override
-  String get identityParentPhoneOptional => 'Parent telephone (optional)';
+  String get identityParentPhoneOptional => 'Parent WhatsApp (optional)';
 
   @override
-  String get identityParentPhoneRequired => 'Parent telephone is required';
+  String get identityParentPhoneRequired => 'Parent WhatsApp is required';
 
   @override
   String get completeProfileTitle => 'Complete your profile';
@@ -2482,7 +2482,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUserFormIntro =>
-      'The new user can sign in with the email and password you set. You stay signed in as admin.';
+      'The new user signs in with this email and the starting password, then chooses their own. You stay signed in as admin.';
 
   @override
   String get adminUserFormRoleParentShort => 'Ortu';
@@ -9617,4 +9617,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get landingAdminClosePreview => 'Close preview';
+
+  @override
+  String firstPasswordRegisterNote(String password) {
+    return 'No password to type now: your first password is $password. Right after signing up you choose your own.';
+  }
+
+  @override
+  String firstPasswordAdminNote(String password) {
+    return 'The account starts with the password $password. Tell the person: at their first sign-in they choose their own.';
+  }
+
+  @override
+  String get firstPasswordTitle => 'Choose your password';
+
+  @override
+  String get firstPasswordSubtitle =>
+      'You signed in with the starting password. Choose your own to keep your account safe.';
+
+  @override
+  String get firstPasswordSave => 'Save my password';
+
+  @override
+  String get firstPasswordSignOut => 'Sign out';
+
+  @override
+  String get firstPasswordNotDefault =>
+      'Choose a password other than the starting one.';
+
+  @override
+  String get firstPasswordAlreadyChanged =>
+      'This account already has its own password. Sign out and sign in with it.';
 }

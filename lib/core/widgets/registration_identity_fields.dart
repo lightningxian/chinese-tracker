@@ -17,6 +17,7 @@ class RegistrationIdentityFields extends StatelessWidget {
     this.requireChineseName = false,
     this.requireWhatsapp = true,
     this.requireParentFields = false,
+    this.showChineseName = true,
   });
 
   final TextEditingController nameIndonesianController;
@@ -29,6 +30,9 @@ class RegistrationIdentityFields extends StatelessWidget {
   final bool requireChineseName;
   final bool requireWhatsapp;
   final bool requireParentFields;
+
+  /// Owner 2026-12-04: a parent signs up with only a name and WhatsApp.
+  final bool showChineseName;
 
   @override
   Widget build(BuildContext context) {
@@ -48,24 +52,26 @@ class RegistrationIdentityFields extends StatelessWidget {
               ? l.identityNameIndonesianRequired
               : null,
         ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: nameChineseController,
-          enabled: enabled,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: requireChineseName
-                ? l.identityNameChinese
-                : l.identityNameChineseOptional,
-            hintText: '中文名',
-            prefixIcon: const Icon(Icons.translate_outlined),
+        if (showChineseName) ...[
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: nameChineseController,
+            enabled: enabled,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: requireChineseName
+                  ? l.identityNameChinese
+                  : l.identityNameChineseOptional,
+              hintText: '中文名',
+              prefixIcon: const Icon(Icons.translate_outlined),
+            ),
+            validator: requireChineseName
+                ? (value) => value == null || value.trim().isEmpty
+                    ? l.identityNameChineseRequired
+                    : null
+                : null,
           ),
-          validator: requireChineseName
-              ? (value) => value == null || value.trim().isEmpty
-                  ? l.identityNameChineseRequired
-                  : null
-              : null,
-        ),
+        ],
         const SizedBox(height: 16),
         TextFormField(
           controller: whatsappController,
@@ -138,7 +144,7 @@ class RegistrationIdentityFields extends StatelessWidget {
                   ? l.identityParentPhone
                   : l.identityParentPhoneOptional,
               hintText: '08xxxxxxxxxx',
-              prefixIcon: const Icon(Icons.phone_outlined),
+              prefixIcon: const Icon(Icons.chat_outlined),
             ),
             validator: requireParentFields
                 ? (value) => value == null || value.trim().isEmpty
