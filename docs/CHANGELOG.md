@@ -14,6 +14,10 @@ edge cases, and any manual/deploy steps still required).
   the deploy stops with "try again" and the site keeps its APK. The APK is
   left out only on a 404, or when the whole answer arrived and is not a
   valid APK (today: the 2 KB index.html the SPA rewrite serves).
+- Follow-up (PLAN nit): no headers file (curl never connected) no longer
+  ends the script before its own message. Hosting sends the APK without a
+  Content-Length, so the whole-zip test is what catches a cut download.
+  The APK rebuilt on the Mac (117,957,903 bytes) is now kept by the step.
 
 **Why**
 - PLAN review of a237560: a cut download would otherwise take a GOOD APK off

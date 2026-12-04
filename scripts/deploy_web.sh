@@ -106,7 +106,11 @@ if [[ "$MODE" == "--web-only" ]]; then
   set -e
   read -r CODE GOT CT <<<"$RES"
   # Content-Length of the last answer (after redirects).
-  WANT=$(tr -d '\r' < "$HDRS" 2>/dev/null | awk 'tolower($1)=="content-length:"{n=$2} END{print n}')
+  # (No headers file when curl never connected: WANT stays empty.)
+  WANT=""
+  if [[ -f "$HDRS" ]]; then
+    WANT=$(tr -d '\r' < "$HDRS" | awk 'tolower($1)=="content-length:"{n=$2} END{print n}')
+  fi
   if [[ "$CODE" == 404 ]]; then
     rm -f "$LIVE_APK"
     echo "  (no APK on live; the site deploys without one)"
