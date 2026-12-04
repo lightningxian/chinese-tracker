@@ -13,6 +13,18 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-04 — Claude (BUILD chat, PC): first APK built on the PC
+
+- Owner copied the keystore and `key.properties` to the PC. The properties
+  file had arrived saved as a note named after its first line, with
+  spaces at three line ends; moved to `android/key.properties`, `storeFile`
+  set to the PC path, line ends trimmed (nothing printed).
+- `flutter build apk --release` (112.8 MB); signer = the release
+  certificate (CN=Easy Study, SHA-256 40f4a77a…58c5) before deploying.
+- Deployed web + APK. Live on both addresses: 118,253,363 bytes, same
+  SHA-256 as the build, `unzip -tq` ok, release signer. Contains today's
+  exercise layout, registration rule and Landing page.
+
 ### 2026-12-04 — Claude (BUILD chat, PC): registration rule, admin Landing page (v0.1.60)
 
 - Owner tested on a Lenovo Y700 (Android). Registration now needs only the
