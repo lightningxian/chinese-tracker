@@ -82,8 +82,14 @@ counter, receipt PDF, phone bottom bar with More, classmates by Chinese name, Ap
 NAS backup scripts, the paper scanner for HSK 1 to 6; `deleteVoucher` and `reserveVoucherCode`,
 84 functions on live; checked from the Mac 2026-12-03 at 68a38eb: analyzer 16 infos, 236 Flutter
 tests with 3 skipped, every node suite, 95 rules tests with 1 skipped, 84 functions and 97
-indexes on live equal to the repo, the live bundle carries v0.1.58, the APK is served, no secret
-tracked. Rules read: `client_errors` (own record, bounded, admins read and clear),
+indexes on live equal to the repo, the live bundle carries v0.1.58, no secret
+tracked. **Android APK: off the site since 2026-12-04.** The 2026-12-03 note "the APK is served"
+was wrong: that check read only the HTTP status, and the file was a 13.5 MB piece of the 109 MB
+APK since a cut download on 2026-12-02. The BUILD chat's a237560 makes `deploy_web.sh` test the
+APK as a whole zip and leave a damaged one out; `/downloads/easy-study.apk` now answers with the
+app page (2,023 bytes). It comes back with `scripts/deploy_web.sh --apk` on the Mac (release key
+and JDK 21 are there, checked 2026-12-04); a reviewer checks the APK by size and `unzip -tq`,
+never by status alone. Rules read: `client_errors` (own record, bounded, admins read and clear),
 `student_class_terms` delete only through functions, Storage `answer_sheets/` and
 `payment_proofs/` admin only. Functions read: `markInvoicePaid` checks the photo path and that
 the file exists, `deleteVoucher` lets a teacher remove only an unpaid voucher, the counter runs in

@@ -13,6 +13,24 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-04 — Claude (PLAN chat, Mac): APK record corrected, a237560 and 5b30617 reviewed
+
+- **My 2026-12-03 note "the APK is served" was wrong.** That check read
+  only the HTTP status. The live file was a 13.5 MB piece of the 109 MB
+  APK. `docs/PLAN.md` §1 is corrected. From now on the APK is checked by
+  its size and `unzip -tq`.
+- **a237560 read (deploy script) and approved.** Today
+  `/downloads/easy-study.apk` answers with the app page (2,023 bytes), so
+  the Android download is off the site. One note for the BUILD chat: a
+  download that fails or stops early during a `--web-only` deploy now takes
+  a good APK off the site, and the PC cannot put it back. Better to stop
+  the deploy when the transfer is short, and leave the APK out only when
+  the whole answer arrived and is not an APK.
+- **Mac is ready to build:** `android/key.properties` and the keystore are
+  there, JDK 21 answers. Waiting for the owner's yes to run
+  `scripts/deploy_web.sh --apk`.
+- 5b30617 is docs only (`docs/IOS_SPEC.md`, how to try the iPhone app).
+
 ### 2026-12-03 — Claude (PLAN chat, Mac): v0.1.47 to v0.1.58 reviewed, the book brought up to date
 
 - **Twelve releases reviewed at 68a38eb and approved:** analyzer 16 infos,
