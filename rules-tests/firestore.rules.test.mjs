@@ -128,6 +128,26 @@ describe("settings/pricing", () => {
   });
 });
 
+describe("settings/landing (owner 2026-12-04)", () => {
+  it("is readable without signing in (front page notices)", async () => {
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), "settings", "landing")));
+  });
+  it("admin can write it", async () => {
+    await assertSucceeds(setDoc(doc(as("admin1"), "settings", "landing"), {
+      notices: [{ id: "n1", title: "Libur", body: "", tone: "holiday", fromDate: "2026-12-20", toDate: "2027-01-04" }],
+      phone: "0823-3383-6362",
+    }));
+  });
+  it("teacher, student and visitors cannot write it", async () => {
+    await assertFails(setDoc(doc(as("teacher1"), "settings", "landing"), { phone: "1" }));
+    await assertFails(setDoc(doc(as("student1"), "settings", "landing"), { phone: "1" }));
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), "settings", "landing"), { phone: "1" }));
+  });
+  it("other settings stay closed to visitors", async () => {
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "settings", "scheduling")));
+  });
+});
+
 describe("invoices", () => {
   const manual = (by) => ({
     invoiceNumber: "ES-INV-1-M1", studentId: "student1", studentName: "S", teacherId: "teacher1",

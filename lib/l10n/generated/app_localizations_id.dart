@@ -9405,4 +9405,159 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get playLeave => 'Keluar';
+
+  @override
+  String get adminShellNavLanding => 'Halaman depan';
+
+  @override
+  String get landingAdminTitle => 'Halaman depan';
+
+  @override
+  String get landingAdminIntro =>
+      'Yang dilihat pengunjung di easy-study.id sebelum masuk. Perubahan langsung tampil.';
+
+  @override
+  String get landingAdminPreview => 'Pratinjau';
+
+  @override
+  String get landingAdminNoticesTitle => 'Pengumuman';
+
+  @override
+  String get landingAdminNoticesHint =>
+      'Pita di atas halaman depan, mis. libur. Hanya tampil di antara tanggalnya.';
+
+  @override
+  String get landingAdminNoticesNone =>
+      'Belum ada pengumuman. Halaman depan tidak menampilkan apa pun.';
+
+  @override
+  String get landingAdminNoticeAdd => 'Tambah pengumuman';
+
+  @override
+  String get landingAdminNoticeEdit => 'Ubah pengumuman';
+
+  @override
+  String get landingAdminNoticeSaved => 'Pengumuman disimpan';
+
+  @override
+  String get landingAdminNoticeDeleted => 'Pengumuman dihapus';
+
+  @override
+  String get landingAdminNoticeDeleteTitle => 'Hapus pengumuman ini?';
+
+  @override
+  String get landingAdminNoticeTitle => 'Judul';
+
+  @override
+  String get landingAdminNoticeTitleHint => 'mis. Libur akhir tahun';
+
+  @override
+  String get landingAdminNoticeBody => 'Pesan (opsional)';
+
+  @override
+  String get landingAdminNoticeBodyHint => 'mis. Kelas mulai lagi 5 Januari.';
+
+  @override
+  String get landingAdminNoticeLanguageHint =>
+      'Tampil persis seperti diketik. Pengunjung membaca Indonesia dan Inggris, boleh tulis keduanya.';
+
+  @override
+  String get landingAdminNoticeTitleRequired => 'Isi judulnya.';
+
+  @override
+  String get landingAdminNoticeDatesWrong =>
+      'Tanggal akhir sebelum tanggal mulai.';
+
+  @override
+  String get landingAdminToneHoliday => 'Libur';
+
+  @override
+  String get landingAdminToneInfo => 'Info';
+
+  @override
+  String get landingAdminToneImportant => 'Penting';
+
+  @override
+  String landingAdminShowFrom(String date) {
+    return 'Dari: $date';
+  }
+
+  @override
+  String landingAdminShowUntil(String date) {
+    return 'Sampai: $date';
+  }
+
+  @override
+  String get landingAdminClearEnd => 'Tanpa tanggal akhir';
+
+  @override
+  String get landingAdminFromNow => 'sekarang';
+
+  @override
+  String get landingAdminNoEnd => 'tanpa akhir';
+
+  @override
+  String get landingAdminShowing => 'Tampil';
+
+  @override
+  String get landingAdminComing => 'Akan tampil';
+
+  @override
+  String get landingAdminEnded => 'Selesai';
+
+  @override
+  String get landingAdminTextsTitle => 'Teks dan kontak';
+
+  @override
+  String get landingAdminTextsHint => 'Halaman depan tetap berbahasa Inggris.';
+
+  @override
+  String get landingAdminHeroChip => 'Label di atas judul besar';
+
+  @override
+  String get landingAdminHeroText => 'Teks di bawah judul besar';
+
+  @override
+  String get landingAdminClassTimes => 'Jam kelas (WIB)';
+
+  @override
+  String get landingAdminPhone => 'WhatsApp / telepon';
+
+  @override
+  String get landingAdminPhoneHelper =>
+      'Semua tombol WhatsApp di halaman depan membuka nomor ini.';
+
+  @override
+  String get landingAdminAddress => 'Alamat';
+
+  @override
+  String get landingAdminInstagram => 'Instagram';
+
+  @override
+  String get landingAdminEmptyKeeps =>
+      'Kosongkan kotak lalu simpan untuk kembali ke teks asli.';
+
+  @override
+  String get landingAdminSave => 'Simpan';
+
+  @override
+  String get landingAdminEdit => 'Ubah';
+
+  @override
+  String get landingAdminSaved => 'Halaman depan disimpan';
+
+  @override
+  String landingAdminSaveFailed(String error) {
+    return 'Gagal menyimpan: $error';
+  }
+
+  @override
+  String get landingAdminPricesNote =>
+      'Harga di halaman depan diambil dari Daftar harga.';
+
+  @override
+  String get landingAdminOpenPriceList => 'Buka Daftar harga';
+
+  @override
+  String get landingAdminClosePreview => 'Tutup pratinjau';
 }

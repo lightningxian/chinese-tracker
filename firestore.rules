@@ -492,6 +492,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Owner 2026-12-04: the front page's notices and texts (admin **Landing
+    // page**). Visitors read it before signing in; only admins write it.
+    match /settings/landing {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /settings/{docId} {
       // Centre-wide settings are readable by any signed-in user (so gates can
       // be evaluated client-side); only admins may change them. Build 3:

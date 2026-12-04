@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/app_logo.dart';
+import '../../models/landing_content.dart';
 import '../../models/pricing_settings.dart';
 import 'landing_brand.dart';
 
@@ -20,21 +21,35 @@ const _maxWidth = 1120.0;
 const _wideBreak = 900.0;
 const _midBreak = 600.0;
 
-/// Centre WhatsApp number from the course flyer (0823-3383-6362), in the
-/// international form wa.me expects.
-const _whatsAppNumber = '6282333836362';
 const _whatsAppGreeting =
     'Halo Easy Study, saya ingin bertanya tentang kursus Mandarin.';
 
+/// Owner 2026-12-04: what the admin set on **Landing page**
+/// (`settings/landing`); the built-in wording while it loads or is missing.
+class _LandingScope extends InheritedWidget {
+  const _LandingScope({required this.content, required super.child});
+
+  final LandingContent content;
+
+  static LandingContent of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LandingScope>()?.content ??
+      const LandingContent();
+
+  @override
+  bool updateShouldNotify(_LandingScope old) => old.content != content;
+}
+
 Future<void> _openWhatsApp(BuildContext context) async {
+  final content = _LandingScope.of(context);
   final uri = Uri.parse(
-    'https://wa.me/$_whatsAppNumber?text=${Uri.encodeComponent(_whatsAppGreeting)}',
+    'https://wa.me/${content.whatsAppNumber}?text=${Uri.encodeComponent(_whatsAppGreeting)}',
   );
   final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not open WhatsApp. Message us on 0823-3383-6362.'),
+      SnackBar(
+        content: Text(
+            'Could not open WhatsApp. Message us on ${content.phoneText}.'),
       ),
     );
   }
@@ -135,6 +150,7 @@ class _LandingScreenState extends State<LandingScreen> {
   final _rolesKey = GlobalKey();
   final _aboutKey = GlobalKey();
   final _pricingKey = GlobalKey();
+  final _content = LandingContentStore().watch();
 
   /// Height of the pinned top bar (toolbar + black rule). Sections scroll to
   /// sit just below it instead of under it.
@@ -163,6 +179,16 @@ class _LandingScreenState extends State<LandingScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final showLinks = width >= 760;
 
+    return StreamBuilder<LandingContent>(
+      stream: _content,
+      builder: (context, snap) => _LandingScope(
+        content: snap.data ?? const LandingContent(),
+        child: _buildPage(context, width, showLinks),
+      ),
+    );
+  }
+
+  Widget _buildPage(BuildContext context, double width, bool showLinks) {
     return Scaffold(
       backgroundColor: LandingBrand.white,
       floatingActionButton: const _WhatsAppFab(),
@@ -210,6 +236,8 @@ class _LandingScreenState extends State<LandingScreen> {
               ),
             ],
           ),
+          // Owner 2026-12-04: notices from the admin (holidays and so on).
+          const SliverToBoxAdapter(child: _NoticeBand()),
           const SliverToBoxAdapter(child: _HeroSection()),
           const SliverToBoxAdapter(child: _Scallop()),
           SliverToBoxAdapter(
@@ -450,19 +478,19 @@ class _HeroSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= _wideBreak;
+    final content = _LandingScope.of(context);
 
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Chip('HSK 1–6 · kids, teens and adults'),
+        _Chip(content.heroChipText),
         const SizedBox(height: 18),
         _Headline(size: wide ? 64 : 42),
         const SizedBox(height: 16),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Text(
-            'Face-to-face classes at our centre, exercises written to the HSK '
-            'standard, and progress parents can see in the app.',
+            content.heroBody,
             style: LandingBrand.body(size: 17, height: 1.55),
           ),
         ),
@@ -1192,11 +1220,10 @@ class _PricingSection extends StatelessWidget {
                 title: 'HSK materials and book',
                 body: '${_rp(pricing.book)}.',
               ),
-              const _InfoTile(
+              _InfoTile(
                 icon: Icons.schedule_outlined,
                 title: 'Open class times (WIB)',
-                body:
-                    'Tue, Wed, Fri 15:00–16:30 · Sat 10:00–11:30 and 11:30–13:00.',
+                body: _LandingScope.of(context).classTimesText,
               ),
               const _InfoTile(
                 icon: Icons.credit_card_outlined,
@@ -1566,6 +1593,7 @@ class _LandingFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = _LandingScope.of(context);
     return _Section(
       color: LandingBrand.black,
       vertical: 28,
@@ -1585,7 +1613,7 @@ class _LandingFooter extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Jl. Manyar Tirtomoyo 7/11, Surabaya · Phone 0823-3383-6362 · Instagram @easystudy.sby',
+                '${content.addressText} · Phone ${content.phoneText} · Instagram @${content.instagramText}',
                 style:
                     LandingBrand.body(size: 13, color: const Color(0xFFE6ECE9)),
               ),
@@ -1611,6 +1639,107 @@ class _LandingFooter extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Notices (owner 2026-12-04)
+// ---------------------------------------------------------------------------
+
+/// The admin's notices for today, one strip each, above the hero.
+class _NoticeBand extends StatelessWidget {
+  const _NoticeBand();
+
+  static final _day = DateFormat('d MMM yyyy');
+
+  static String _date(String iso) {
+    final d = DateTime.tryParse(iso);
+    return d == null ? iso : _day.format(d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notices = _LandingScope.of(context).activeNotices();
+    if (notices.isEmpty) return const SizedBox.shrink();
+    final width = MediaQuery.sizeOf(context).width;
+    return Column(
+      children: [
+        for (final n in notices)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: switch (n.tone) {
+                LandingNotice.toneHoliday => LandingBrand.tealTint,
+                LandingNotice.toneImportant => const Color(0xFFFFE1D6),
+                _ => LandingBrand.yellowSoft,
+              },
+              border: const Border(
+                bottom: BorderSide(color: LandingBrand.black, width: 2),
+              ),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxWidth),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _gutter(width),
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        switch (n.tone) {
+                          LandingNotice.toneHoliday => Icons.beach_access_outlined,
+                          LandingNotice.toneImportant =>
+                            Icons.priority_high_rounded,
+                          _ => Icons.campaign_outlined,
+                        },
+                        color: LandingBrand.black,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              n.title,
+                              style: LandingBrand.body(
+                                size: 16,
+                                weight: FontWeight.w700,
+                                height: 1.3,
+                              ),
+                            ),
+                            if (n.body.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                n.body,
+                                style: LandingBrand.body(size: 14, height: 1.45),
+                              ),
+                            ],
+                            if (n.toDate.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                n.fromDate.isNotEmpty && n.fromDate != n.toDate
+                                    ? '${_date(n.fromDate)} – ${_date(n.toDate)}'
+                                    : _date(n.toDate),
+                                style: LandingBrand.body(
+                                  size: 13,
+                                  color: LandingBrand.ink2,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

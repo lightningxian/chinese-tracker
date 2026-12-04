@@ -13,6 +13,18 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-04 — Claude (BUILD chat, PC): registration rule, admin Landing page (v0.1.60)
+
+- Owner tested on a Lenovo Y700 (Android). Registration now needs only the
+  Indonesian name and the WhatsApp number (plus email and password); the
+  Chinese name and parent fields are optional. Deployed.
+- New admin **Landing page**: notices with dates on the front page (e.g.
+  holidays), the hero texts, class times and contacts, a preview.
+  `settings/landing`, public read. Web deployed; **the rules deploy is the
+  owner's step** (until then visitors see the built-in page).
+- Checked on the emulator: add a notice, edit class times, preview, and the
+  signed-out front page. Tests 246 + 3 skipped; rules 99 + 1 skipped.
+
 ### 2026-12-04 — Claude (BUILD chat, PC): exercises and tests redesigned for big screens (v0.1.59)
 
 - Owner said the site felt stretched on a monitor, mostly exercises; chose

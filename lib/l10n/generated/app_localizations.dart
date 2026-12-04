@@ -15521,6 +15521,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave'**
   String get playLeave;
+
+  /// No description provided for @adminShellNavLanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Landing page'**
+  String get adminShellNavLanding;
+
+  /// No description provided for @landingAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Landing page'**
+  String get landingAdminTitle;
+
+  /// No description provided for @landingAdminIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What visitors see on easy-study.id before they sign in. Changes show at once.'**
+  String get landingAdminIntro;
+
+  /// No description provided for @landingAdminPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get landingAdminPreview;
+
+  /// No description provided for @landingAdminNoticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices'**
+  String get landingAdminNoticesTitle;
+
+  /// No description provided for @landingAdminNoticesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A strip at the top of the front page, e.g. a holiday closure. It shows only between its dates.'**
+  String get landingAdminNoticesHint;
+
+  /// No description provided for @landingAdminNoticesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No notices. The front page shows none.'**
+  String get landingAdminNoticesNone;
+
+  /// No description provided for @landingAdminNoticeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add notice'**
+  String get landingAdminNoticeAdd;
+
+  /// No description provided for @landingAdminNoticeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit notice'**
+  String get landingAdminNoticeEdit;
+
+  /// No description provided for @landingAdminNoticeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice saved'**
+  String get landingAdminNoticeSaved;
+
+  /// No description provided for @landingAdminNoticeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice deleted'**
+  String get landingAdminNoticeDeleted;
+
+  /// No description provided for @landingAdminNoticeDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this notice?'**
+  String get landingAdminNoticeDeleteTitle;
+
+  /// No description provided for @landingAdminNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get landingAdminNoticeTitle;
+
+  /// No description provided for @landingAdminNoticeTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Closed for the holidays'**
+  String get landingAdminNoticeTitleHint;
+
+  /// No description provided for @landingAdminNoticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Message (optional)'**
+  String get landingAdminNoticeBody;
+
+  /// No description provided for @landingAdminNoticeBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Classes start again on 5 January.'**
+  String get landingAdminNoticeBodyHint;
+
+  /// No description provided for @landingAdminNoticeLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown exactly as typed. Visitors read Indonesian and English, so you may write both.'**
+  String get landingAdminNoticeLanguageHint;
+
+  /// No description provided for @landingAdminNoticeTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a title.'**
+  String get landingAdminNoticeTitleRequired;
+
+  /// No description provided for @landingAdminNoticeDatesWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date is before the start date.'**
+  String get landingAdminNoticeDatesWrong;
+
+  /// No description provided for @landingAdminToneHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get landingAdminToneHoliday;
+
+  /// No description provided for @landingAdminToneInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get landingAdminToneInfo;
+
+  /// No description provided for @landingAdminToneImportant.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get landingAdminToneImportant;
+
+  /// No description provided for @landingAdminShowFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {date}'**
+  String landingAdminShowFrom(String date);
+
+  /// No description provided for @landingAdminShowUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until: {date}'**
+  String landingAdminShowUntil(String date);
+
+  /// No description provided for @landingAdminClearEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get landingAdminClearEnd;
+
+  /// No description provided for @landingAdminFromNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get landingAdminFromNow;
+
+  /// No description provided for @landingAdminNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'no end'**
+  String get landingAdminNoEnd;
+
+  /// No description provided for @landingAdminShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing'**
+  String get landingAdminShowing;
+
+  /// No description provided for @landingAdminComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming'**
+  String get landingAdminComing;
+
+  /// No description provided for @landingAdminEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get landingAdminEnded;
+
+  /// No description provided for @landingAdminTextsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Texts and contacts'**
+  String get landingAdminTextsTitle;
+
+  /// No description provided for @landingAdminTextsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The front page itself stays in English.'**
+  String get landingAdminTextsHint;
+
+  /// No description provided for @landingAdminHeroChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Label above the headline'**
+  String get landingAdminHeroChip;
+
+  /// No description provided for @landingAdminHeroText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text under the headline'**
+  String get landingAdminHeroText;
+
+  /// No description provided for @landingAdminClassTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Open class times (WIB)'**
+  String get landingAdminClassTimes;
+
+  /// No description provided for @landingAdminPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp / phone'**
+  String get landingAdminPhone;
+
+  /// No description provided for @landingAdminPhoneHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Every WhatsApp button on the front page opens this number.'**
+  String get landingAdminPhoneHelper;
+
+  /// No description provided for @landingAdminAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get landingAdminAddress;
+
+  /// No description provided for @landingAdminInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram'**
+  String get landingAdminInstagram;
+
+  /// No description provided for @landingAdminEmptyKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty a box and save to go back to the original text.'**
+  String get landingAdminEmptyKeeps;
+
+  /// No description provided for @landingAdminSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get landingAdminSave;
+
+  /// No description provided for @landingAdminEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get landingAdminEdit;
+
+  /// No description provided for @landingAdminSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Front page saved'**
+  String get landingAdminSaved;
+
+  /// No description provided for @landingAdminSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save: {error}'**
+  String landingAdminSaveFailed(String error);
+
+  /// No description provided for @landingAdminPricesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices on the front page come from the Price list.'**
+  String get landingAdminPricesNote;
+
+  /// No description provided for @landingAdminOpenPriceList.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Price list'**
+  String get landingAdminOpenPriceList;
+
+  /// No description provided for @landingAdminClosePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Close preview'**
+  String get landingAdminClosePreview;
 }
 
 class _AppLocalizationsDelegate

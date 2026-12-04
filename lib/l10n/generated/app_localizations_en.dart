@@ -9461,4 +9461,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playLeave => 'Leave';
+
+  @override
+  String get adminShellNavLanding => 'Landing page';
+
+  @override
+  String get landingAdminTitle => 'Landing page';
+
+  @override
+  String get landingAdminIntro =>
+      'What visitors see on easy-study.id before they sign in. Changes show at once.';
+
+  @override
+  String get landingAdminPreview => 'Preview';
+
+  @override
+  String get landingAdminNoticesTitle => 'Notices';
+
+  @override
+  String get landingAdminNoticesHint =>
+      'A strip at the top of the front page, e.g. a holiday closure. It shows only between its dates.';
+
+  @override
+  String get landingAdminNoticesNone =>
+      'No notices. The front page shows none.';
+
+  @override
+  String get landingAdminNoticeAdd => 'Add notice';
+
+  @override
+  String get landingAdminNoticeEdit => 'Edit notice';
+
+  @override
+  String get landingAdminNoticeSaved => 'Notice saved';
+
+  @override
+  String get landingAdminNoticeDeleted => 'Notice deleted';
+
+  @override
+  String get landingAdminNoticeDeleteTitle => 'Delete this notice?';
+
+  @override
+  String get landingAdminNoticeTitle => 'Title';
+
+  @override
+  String get landingAdminNoticeTitleHint => 'e.g. Closed for the holidays';
+
+  @override
+  String get landingAdminNoticeBody => 'Message (optional)';
+
+  @override
+  String get landingAdminNoticeBodyHint =>
+      'e.g. Classes start again on 5 January.';
+
+  @override
+  String get landingAdminNoticeLanguageHint =>
+      'Shown exactly as typed. Visitors read Indonesian and English, so you may write both.';
+
+  @override
+  String get landingAdminNoticeTitleRequired => 'Type a title.';
+
+  @override
+  String get landingAdminNoticeDatesWrong =>
+      'The end date is before the start date.';
+
+  @override
+  String get landingAdminToneHoliday => 'Holiday';
+
+  @override
+  String get landingAdminToneInfo => 'Info';
+
+  @override
+  String get landingAdminToneImportant => 'Important';
+
+  @override
+  String landingAdminShowFrom(String date) {
+    return 'From: $date';
+  }
+
+  @override
+  String landingAdminShowUntil(String date) {
+    return 'Until: $date';
+  }
+
+  @override
+  String get landingAdminClearEnd => 'No end date';
+
+  @override
+  String get landingAdminFromNow => 'now';
+
+  @override
+  String get landingAdminNoEnd => 'no end';
+
+  @override
+  String get landingAdminShowing => 'Showing';
+
+  @override
+  String get landingAdminComing => 'Coming';
+
+  @override
+  String get landingAdminEnded => 'Ended';
+
+  @override
+  String get landingAdminTextsTitle => 'Texts and contacts';
+
+  @override
+  String get landingAdminTextsHint => 'The front page itself stays in English.';
+
+  @override
+  String get landingAdminHeroChip => 'Label above the headline';
+
+  @override
+  String get landingAdminHeroText => 'Text under the headline';
+
+  @override
+  String get landingAdminClassTimes => 'Open class times (WIB)';
+
+  @override
+  String get landingAdminPhone => 'WhatsApp / phone';
+
+  @override
+  String get landingAdminPhoneHelper =>
+      'Every WhatsApp button on the front page opens this number.';
+
+  @override
+  String get landingAdminAddress => 'Address';
+
+  @override
+  String get landingAdminInstagram => 'Instagram';
+
+  @override
+  String get landingAdminEmptyKeeps =>
+      'Empty a box and save to go back to the original text.';
+
+  @override
+  String get landingAdminSave => 'Save';
+
+  @override
+  String get landingAdminEdit => 'Edit';
+
+  @override
+  String get landingAdminSaved => 'Front page saved';
+
+  @override
+  String landingAdminSaveFailed(String error) {
+    return 'Could not save: $error';
+  }
+
+  @override
+  String get landingAdminPricesNote =>
+      'Prices on the front page come from the Price list.';
+
+  @override
+  String get landingAdminOpenPriceList => 'Open Price list';
+
+  @override
+  String get landingAdminClosePreview => 'Close preview';
 }

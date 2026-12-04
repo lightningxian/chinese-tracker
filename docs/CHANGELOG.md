@@ -6,6 +6,41 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): admin Landing page, notices on the front page (v0.1.60)
+
+**What changed**
+- Admin sidebar **Landing page** (after News, `admin_landing_tab.dart`):
+  - **Notices**: a strip at the top of the public front page (Holiday, Info
+    or Important), shown only between its dates; add, edit, delete; each
+    row says Showing / Coming / Ended. At most 10.
+  - **Texts and contacts**: the label and text of the hero, the class times,
+    the WhatsApp/phone (every WhatsApp button follows it), address and
+    Instagram. The boxes show the current text; an emptied box goes back to
+    the original.
+  - **Preview** opens the front page inside the app (signed-in people are
+    otherwise sent to their home page), with **Close preview**.
+  - Prices stay on the Price list (a link points there).
+- Stored in `settings/landing` (`lib/models/landing_content.dart`); the
+  front page falls back to its built-in text while it loads, when it is
+  missing, or when it cannot be read.
+- `firestore.rules`: `settings/landing` read by anyone, written by admins.
+  Rules tests +4 (99 pass, 1 skipped). `test/landing_content_test.dart`
+  (5 tests). 47 new words (EN + ID).
+
+**Why**
+- Owner 2026-12-04: edit the front page from its own place in the admin,
+  and put notices on it (e.g. holidays).
+
+**For review**
+- **Owner step:** deploy the rules (`firebase deploy --only
+  firestore:rules`). Until then visitors cannot read `settings/landing`, so
+  the front page keeps its built-in text and shows no notice; the admin page
+  already works.
+- The privacy policy and the waiting page still name the phone number in
+  their own text; change them in code if the number changes.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): registration needs only a name and a phone
 
 **What changed**

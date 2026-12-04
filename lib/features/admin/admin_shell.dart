@@ -20,6 +20,7 @@ import '../tests/staff_tests_tab.dart';
 import '../announcements/admin_news_tab.dart';
 import 'admin_profile_tab.dart';
 import 'admin_dashboard_tab.dart';
+import 'admin_landing_tab.dart';
 import 'admin_invoices_tab.dart';
 import 'admin_reports_tab.dart';
 import 'admin_users_tab.dart';
@@ -36,7 +37,7 @@ class AdminShell extends StatefulWidget {
 
 class _AdminShellState extends State<AdminShell> {
   // Build 8: `?tab=N` opens a tab directly (the screenshot runner).
-  int _index = LaunchParams.takeTab(10);
+  int _index = LaunchParams.takeTab(11);
 
   /// Sidebar entries; built per locale so the labels follow the UI language.
   List<AppShellDestination> _destinations(AppLocalizations l) => [
@@ -90,6 +91,12 @@ class _AdminShellState extends State<AdminShell> {
           label: l.newsTitle,
           icon: Icons.campaign_outlined,
           selectedIcon: Icons.campaign,
+        ),
+        // Owner 2026-12-04: the public front page in its own place.
+        AppShellDestination(
+          label: l.adminShellNavLanding,
+          icon: Icons.web_outlined,
+          selectedIcon: Icons.web,
         ),
         AppShellDestination(
           label: l.adminShellNavAccount,
@@ -231,6 +238,7 @@ class _AdminShellState extends State<AdminShell> {
           const AdminReportsTab(),
           StaffTestsTab(user: user),
           const AdminNewsTab(),
+          const AdminLandingTab(),
           AdminProfileTab(user: user),
         ];
 

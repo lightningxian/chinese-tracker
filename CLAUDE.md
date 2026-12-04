@@ -44,6 +44,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - **Teaching day (Build 7, 2026-11-21):** a session's life (`status` scheduled / ongoing / done / cancelled / needs_teacher, check-in, flags, `teacherId`) is written only by functions. `closeSession` is the only way a voucher session is used: one transaction, ledger doc `voucher_history/{sessionId}_{studentId}`, `teacher_recaps/{teacherId}_{yyyyMM}`; a second call changes nothing. Teachers run the day from `/teacher/schedule`; admins use Timetable → Follow-up / Teacher recap and Org settings → Voucher check (`reconcileVouchers`).
 - **Dashboard, report, trial kit (Build 8, 2026-11-21):** the admin dashboard opens with six duty cards; `reports/{yyyyMM}` is written by `monthlyReport` / `rebuildMonthlyReport` only. The trial kit is `docs/TRIAL_KIT.md` (seed, 731-question checklist, task sheets, SUS, screenshots). Emulator bundles accept `?as=<email>` (sign-in with the emulator password) and `?tab=N`; never in live builds. Trial passwords and respondent names live in git-ignored `scripts/trial/*.local.*`.
 - **Registration (owner 2026-12-04):** only the Indonesian name and the WhatsApp number are required (plus email and password); the Chinese name and the parent name/phone are optional, also on complete profile, the student profile tab and the admin New user form.
+- **Landing page (owner 2026-12-04):** the admin edits the public front page on its own sidebar page **Landing page**: notices with dates (holidays and so on) as a strip at the top, the hero label and text, class times, phone (all WhatsApp buttons), address and Instagram; `settings/landing` (anyone reads, admins write; `lib/models/landing_content.dart`); empty = the built-in text; prices stay on the Price list. The front page itself stays English.
 - **Owner requests 2026-11-23:** no gap between classes unless the admin sets one (Timetable → **Timetable rules**, `settings/scheduling.minGapMinutes`, default 0); schedules can be deleted (`deleteSchedule`, coming sessions cancelled); a session starts by itself at its start time (the teacher's check-in only records arrival and lateness); a late student may book until the class ends (`lateJoin`); every role changes their own password on the profile tab; saved accounts on the sign-in list have a delete button; the buy sheet has a class-day picker; visitor placement details are cleared after 180 days.
 - **Owner requests 2026-11-23, second round:** one switch `settings/scheduling.teacherReadiness` (default off) hides availability, schedule confirmation, late check-in and the teacher recap (kept for the thesis demo; the flow test turns it on); a schedule may have up to 3 helper teachers (`coTeacherIds`); a timetable class with fewer than `minStudents` bookings closes `minStudentsHours` before (0 = off, live starts off); Indonesian holidays come from `functions/holidays_id.js` (copied from the SKB 3 Menteri page, never typed from memory) into `holidays/{date}`, and the admin opens or closes each day (`setDayClosed`); `announcements` show on the home pages; the close dialog compares the paper attendance board; students buy vouchers without a class day.
 - **Owner requests 2026-11-24, third round:** announcements live on the admin **News** page (sidebar; a post may ring the bell through `onAnnouncementCreated`); Timetable → Holidays keeps the holidays; the admin dashboard is one Today card, four numbers, chart and alerts, with "More figures" folded; cancelled classes leave the calendar; an admin may promote a capable student straight away (`promoteStudent`, Q12); Q6 HSK 3.0 left; Q7 listening scripts are written from the recording by Whisper small in the browser (`web/transcribe_whisper.js`; ~270 MB of files in git-ignored `web/asr/` from `scripts/fetch_whisper.mjs`, which the deploy and emulator scripts run); Q8 APK rebuilt on the Mac; Q9 the owner chose an **App Store app** (owner steps in `docs/IOS_SPEC.md`; build with `scripts/build_ios.sh` on the Mac; iPhone only, iOS 15, push off on iOS for now); students and parents delete their own account in the app (`deleteMyAccount`, Apple 5.1.1(v)); the privacy policy is public at `/privacy` and must stay true to what the app collects; app icons come from `tool/make_app_icons.ps1`.
@@ -65,7 +66,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 ## Conventions
 - **Commit author:** `GIT_AUTHOR_NAME="Wilsin Kuonadi" GIT_AUTHOR_EMAIL=wilsinkarimunwkk@gmail.com`
   (and matching `GIT_COMMITTER_*`) per commit. Don't change global git config.
-- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.59).
+- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.60).
 - **Change log:** after any code, rules, functions or config change, add an entry at the **top** of `docs/CHANGELOG.md` (What changed / Why / For review).
 - **Session log:** when a session ships something, add a dated entry at the top of `docs/SESSION_LOG.md`. Update `docs/THESIS_FEATURE_AUDIT.md` status when a spec item is finished.
 - **Scoped invariants:** `.claude/rules/*.md` (auth and link codes, exercise authoring admin/web-only, worksheet import web-only). Read the matching file before editing those areas.
@@ -79,7 +80,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 241 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-04)
+flutter test                          # 246 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-04)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js
@@ -104,7 +105,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 95 pass, 1 skipped (Firestore + Storage, 2026-12-01)
+npm --prefix rules-tests run test:emulator      # 99 pass, 1 skipped (Firestore + Storage, 2026-12-04)
 
 # Full emulator suite (auth 9099, firestore 8080, functions 5001, storage 9199,
 # pubsub 8085 for the hourly job, UI 4000).
