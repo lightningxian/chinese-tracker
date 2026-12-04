@@ -56,8 +56,23 @@ KEY_DEFINES=(
   --dart-define=FCM_VAPID_KEY="${FCM_VAPID_KEY:-}"
 )
 
-export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
-export PATH="$JAVA_HOME/bin:$PATH"
+if [[ -z "${JAVA_HOME:-}" && -d /opt/homebrew/opt/openjdk@21 ]]; then
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@21   # the Mac
+fi
+[[ -n "${JAVA_HOME:-}" ]] && export PATH="$JAVA_HOME/bin:$PATH"
+
+# The PC (Git Bash on Windows, checked 2026-12-04): Flutter uses Android
+# Studio's Java 17. Java needs a short temp folder ("Unable to establish
+# loopback connection" otherwise), and Kotlin's incremental compile cannot
+# handle the project on D: with the pub cache on C: ("different roots").
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    unset JAVA_TOOL_OPTIONS
+    mkdir -p /c/Users/Public/jtmp
+    export TEMP='C:\Users\Public\jtmp' TMP='C:\Users\Public\jtmp'
+    export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.project.kotlin.incremental=false"
+    ;;
+esac
 
 # A whole APK: a zip whose every file reads back (owner report 2026-12-04:
 # a download cut at 13 of 109 MB on 2026-12-02 was put back on every

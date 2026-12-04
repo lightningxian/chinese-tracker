@@ -6,6 +6,28 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): the PC can build the Android APK (toolchain checked)
+
+**What changed**
+- `scripts/deploy_web.sh`: on Windows (Git Bash) a short Java temp folder
+  and `kotlin.incremental=false` for Gradle; JAVA_HOME defaults to the Mac
+  path only where it exists (Flutter uses Android Studio's Java 17 on the PC).
+
+**Why**
+- Owner 2026-12-04: the BUILD chat builds the APK from now on. A debug test
+  build on the PC failed first with "Unable to establish loopback
+  connection", then with Kotlin "different roots" (project on D:, pub cache
+  on C:); with both settings `flutter build apk --debug` built (not deployed).
+
+**For review**
+- The first build downloaded Android platform 36 and 35, build-tools 36,
+  NDK 28.2 and CMake 3.22.1 itself (licences were already accepted).
+  Developer Mode was not needed; the space in the user folder did not
+  matter. Still missing on the PC: the release keystore and
+  `android/key.properties` (owner, by USB stick).
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): a failed APK download stops the deploy
 
 **What changed**
