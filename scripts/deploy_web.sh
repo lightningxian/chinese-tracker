@@ -92,21 +92,37 @@ if [[ "$MODE" == "--web-only" ]]; then
   LIVE_APK="build/live-apk/easy-study.apk"
   echo "▶ Keeping the live APK…"
   # Uncompressed, with retries: the CDN compresses on the fly and a long
-  # transfer can stop early.
-  CT=$(curl -sL --fail --retry 3 --retry-delay 5 -H 'Accept-Encoding: identity' \
-    -o "$LIVE_APK" -w '%{content_type}' "$APK_URL" || true)
-  if [[ "$CT" == application/vnd.android.package-archive* ]] && apk_ok "$LIVE_APK"; then
+  # transfer can stop early. A download that fails or stops early STOPS the
+  # deploy (leaving the APK out would take a good one off the site, and only
+  # the Mac can build a new one; PLAN review 2026-12-04). The APK is left
+  # out only when the whole answer arrived and is not an APK, or on a 404.
+  HDRS="build/live-apk/headers.txt"
+  rm -f "$LIVE_APK" "$HDRS"
+  set +e
+  RES=$(curl -sL --retry 3 --retry-delay 5 --retry-all-errors \
+    -H 'Accept-Encoding: identity' -D "$HDRS" -o "$LIVE_APK" \
+    -w '%{http_code} %{size_download} %{content_type}' "$APK_URL")
+  RC=$?
+  set -e
+  read -r CODE GOT CT <<<"$RES"
+  # Content-Length of the last answer (after redirects).
+  WANT=$(tr -d '\r' < "$HDRS" 2>/dev/null | awk 'tolower($1)=="content-length:"{n=$2} END{print n}')
+  if [[ "$CODE" == 404 ]]; then
+    rm -f "$LIVE_APK"
+    echo "  (no APK on live; the site deploys without one)"
+  elif [[ $RC -ne 0 || "$CODE" != 200 || ( -n "$WANT" && "$WANT" != "$GOT" ) ]]; then
+    echo "✖ Could not download the live APK whole (curl $RC, HTTP ${CODE:-?}, ${GOT:-0} of ${WANT:-?} bytes)." >&2
+    echo "  Nothing deployed, so the APK on the site stays. Try again in a minute." >&2
+    exit 1
+  elif [[ "$CT" == application/vnd.android.package-archive* ]] && apk_ok "$LIVE_APK"; then
     APK_SRC="$LIVE_APK"
     KEEP_LIVE_APK=1
     APK_DEFINE=(--dart-define=ANDROID_APK_URL="$APK_URL")
-  elif [[ "$CT" == application/vnd.android.package-archive* ]]; then
-    rm -f "$LIVE_APK"
-    echo "  ⚠ The live APK is damaged (not a whole file); this deploy leaves it out and" >&2
-    echo "    hides the Android download. Put a good one back on the Mac:" >&2
-    echo "    scripts/deploy_web.sh --apk" >&2
   else
     rm -f "$LIVE_APK"
-    echo "  (no APK on live; the site deploys without one)"
+    echo "  ⚠ No whole APK on live (${GOT} bytes, ${CT:-no type}); this deploy leaves it out" >&2
+    echo "    and hides the Android download. Put a good one back on the Mac:" >&2
+    echo "    scripts/deploy_web.sh --apk" >&2
   fi
 fi
 
