@@ -13,6 +13,7 @@ import '../../models/test_track.dart';
 import '../../services/exercise_play_service.dart';
 import '../../services/test_service.dart';
 import '../student/widgets/question_answer_view.dart';
+import '../student/widgets/play_layout.dart';
 import 'test_labels.dart';
 
 enum TestPlayerPhase { loading, start, playing, submitting, finished, error }
@@ -103,6 +104,15 @@ class TestPlayerViewModel extends ChangeNotifier {
       !(partClocks && hasRecording && recordingPlaying);
 
   int get answeredCount => questions.where((q) => answers.containsKey(q.id)).length;
+
+  /// Owner 2026-12-04: questions marked "Check again" (by id), on this
+  /// device only.
+  final Set<String> flagged = {};
+
+  void toggleFlag(PlayQuestion q) {
+    if (!flagged.remove(q.id)) flagged.add(q.id);
+    notifyListeners();
+  }
 
   Future<void> _init() async {
     try {
@@ -391,12 +401,17 @@ class _PlayerViewState extends State<_PlayerView> {
     final l = context.l10n;
     final last = !vm.partClocks || (vm.step?.isLastPart ?? true);
     final missing = vm.questions.length - vm.answeredCount;
+    final flagged = [
+      for (final (i, q) in vm.questions.indexed)
+        if (vm.flagged.contains(q.id)) i + 1,
+    ];
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(last ? l.testsFinishTitle : l.testsNextPartTitle),
         content: Text([
           if (missing > 0) l.exercisePlayUnansweredWarning(missing),
+          if (flagged.isNotEmpty) l.playFlaggedWarning(flagged.join(', ')),
           last ? l.testsFinishBody : l.testsNextPartBody,
         ].join('\n\n')),
         actions: [
@@ -631,179 +646,201 @@ class _PartView extends StatelessWidget {
     final qs = vm.questions;
     final q = qs.isEmpty ? null : qs[vm.current.clamp(0, qs.length - 1)];
     final last = !vm.partClocks || s.isLastPart;
+    final playing = vm.phase == TestPlayerPhase.playing;
+    final wide = MediaQuery.sizeOf(context).width >= PlayLayout.wideAt;
     final heading = vm.partClocks
         ? '${l.testsPartOf(s.partIndex + 1, s.partCount)} · ${s.skill.localized(l)}'
         : l.testsWholePaper;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (vm.leftNoticeShown)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: MaterialBanner(
-              backgroundColor: AppColors.chipAmberBg,
-              leading: Icon(Icons.visibility_off_outlined,
-                  color: AppColors.chipAmberFg),
-              content: Text(
-                l.testsLeftNotice,
-                style: TextStyle(color: AppColors.chipAmberFg),
+
+    final top = <Widget>[
+      if (vm.leftNoticeShown)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: MaterialBanner(
+            backgroundColor: AppColors.chipAmberBg,
+            leading:
+                Icon(Icons.visibility_off_outlined, color: AppColors.chipAmberFg),
+            content: Text(
+              l.testsLeftNotice,
+              style: TextStyle(color: AppColors.chipAmberFg),
+            ),
+            actions: [
+              TextButton(
+                onPressed: vm.dismissLeftNotice,
+                child: Text(l.commonOk),
               ),
-              actions: [
-                TextButton(
-                  onPressed: vm.dismissLeftNotice,
-                  child: Text(l.commonOk),
+            ],
+          ),
+        ),
+      Text(
+        heading,
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: AppColors.navy,
+          fontSize: 17,
+        ),
+      ),
+      const SizedBox(height: 10),
+      if (vm.hasRecording) ...[
+        _RecordingBar(vm: vm),
+        const SizedBox(height: 12),
+      ],
+    ];
+
+    final main = <Widget>[
+      if (q == null)
+        EmptyState(
+          icon: Icons.inbox_outlined,
+          title: l.testsPartEmptyTitle,
+          subtitle: l.testsPartEmptySubtitle,
+        )
+      else ...[
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.exercisePlayQuestionOf(vm.current + 1, qs.length),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            CheckAgainButton(
+              flagged: vm.flagged.contains(q.id),
+              onPressed: () => vm.toggleFlag(q),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (q.section.isNotEmpty) ...[
+          Text(
+            q.section,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (q.audioUrl.isNotEmpty) ...[
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Icon(Icons.volume_up_outlined, color: AppColors.teal),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l.testsClipPlaysLeft(vm.clipPlaysLeft(q)),
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: vm.clipPlaysLeft(q) > 0 &&
+                          vm.playingClip == null &&
+                          !(vm.partClocks && vm.recordingPlaying)
+                      ? () => vm.playClip(q)
+                      : null,
+                  icon: Icon(
+                      vm.playingClip == q.id ? Icons.graphic_eq : Icons.play_arrow),
+                  label: Text(l.exercisePlayQuestionAudio),
                 ),
               ],
             ),
           ),
-        Text(
-          heading,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: AppColors.navy,
-            fontSize: 17,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (vm.hasRecording) ...[
-          _RecordingBar(vm: vm),
           const SizedBox(height: 12),
         ],
-        if (qs.isEmpty)
-          EmptyState(
-            icon: Icons.inbox_outlined,
-            title: l.testsPartEmptyTitle,
-            subtitle: l.testsPartEmptySubtitle,
-          )
-        else ...[
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var i = 0; i < qs.length; i++)
-                SizedBox(
-                  width: 40,
-                  height: 36,
-                  child: OutlinedButton(
-                    onPressed: () => vm.goTo(i),
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      backgroundColor: i == vm.current
-                          ? AppColors.navy
-                          : vm.answers.containsKey(qs[i].id)
-                              ? AppColors.teal.withValues(alpha: 0.15)
-                              : null,
-                      foregroundColor:
-                          i == vm.current ? Colors.white : AppColors.navy,
-                    ),
-                    child: Text('${i + 1}'),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l.exercisePlayAnsweredOf(vm.answeredCount, qs.length),
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(height: 16),
-          if (q!.section.isNotEmpty) ...[
-            Text(
-              q.section,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (q.audioUrl.isNotEmpty) ...[
-            AppCard(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.volume_up_outlined, color: AppColors.teal),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l.testsClipPlaysLeft(vm.clipPlaysLeft(q)),
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: vm.clipPlaysLeft(q) > 0 &&
-                            vm.playingClip == null &&
-                            !(vm.partClocks && vm.recordingPlaying)
-                        ? () => vm.playClip(q)
-                        : null,
-                    icon: Icon(vm.playingClip == q.id
-                        ? Icons.graphic_eq
-                        : Icons.play_arrow),
-                    label: Text(l.exercisePlayQuestionAudio),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          QuestionAnswerView(
-            key: ValueKey('${s.partIndex}-${q.id}'),
-            question: q,
-            answer: vm.answers[q.id],
-            onChanged: (a) => vm.answer(q, a),
-            onSubmitted: () => vm.goTo(vm.current + 1),
-            enabled: vm.phase == TestPlayerPhase.playing,
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              OutlinedButton.icon(
-                onPressed:
-                    vm.current == 0 ? null : () => vm.goTo(vm.current - 1),
-                icon: const Icon(Icons.arrow_back, size: 18),
-                label: Text(l.exercisePlayBack),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: vm.current + 1 >= qs.length
-                      ? null
-                      : () => vm.goTo(vm.current + 1),
-                  icon: const Icon(Icons.arrow_forward, size: 18),
-                  label: Text(l.exercisePlayNextQuestion),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: vm.canMoveOn ? onNext : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: last ? AppColors.success : AppColors.navy,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-          ),
-          icon: vm.phase == TestPlayerPhase.submitting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(last ? Icons.check : Icons.skip_next),
-          label: Text(last ? l.testsFinish : l.testsNextPart),
+        QuestionAnswerView(
+          key: ValueKey('${s.partIndex}-${q.id}'),
+          question: q,
+          answer: vm.answers[q.id],
+          onChanged: (a) => vm.answer(q, a),
+          onSubmitted: () => vm.goTo(vm.current + 1),
+          enabled: playing,
         ),
-        if (vm.partClocks && vm.hasRecording && vm.recordingPlaying)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              l.testsWaitForRecording,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+      ],
+      if (vm.partClocks && vm.hasRecording && vm.recordingPlaying)
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Text(
+            l.testsWaitForRecording,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          ),
+        ),
+    ];
+
+    final atEnd = vm.current + 1 >= qs.length;
+    final bottomBar = Row(
+      children: [
+        OutlinedButton.icon(
+          onPressed: vm.current == 0 ? null : () => vm.goTo(vm.current - 1),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+          ),
+          icon: const Icon(Icons.arrow_back, size: 18),
+          label: Text(l.exercisePlayBack),
+        ),
+        const SizedBox(width: 10),
+        if (!atEnd)
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => vm.goTo(vm.current + 1),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.navy,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+              icon: const Icon(Icons.arrow_forward, size: 18),
+              label: Text(l.exercisePlayNextQuestion),
             ),
           ),
-        const SizedBox(height: 24),
+        if (!atEnd) const SizedBox(width: 10),
+        Expanded(
+          child: (atEnd ? FilledButton.icon : OutlinedButton.icon)(
+            onPressed: vm.canMoveOn ? onNext : null,
+            style: atEnd
+                ? FilledButton.styleFrom(
+                    backgroundColor: last ? AppColors.success : AppColors.navy,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  )
+                : OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+            icon: vm.phase == TestPlayerPhase.submitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(last ? Icons.check : Icons.skip_next),
+            label: Text(last ? l.testsFinish : l.testsNextPart),
+          ),
+        ),
       ],
+    );
+
+    return PlayKeys(
+      question: q,
+      enabled: playing,
+      onChoice: (i) {
+        if (q != null) vm.answer(q, PlayAnswer.index(i));
+      },
+      onNext: atEnd ? null : () => vm.goTo(vm.current + 1),
+      onBack: vm.current == 0 ? null : () => vm.goTo(vm.current - 1),
+      child: PlayLayout(
+        map: QuestionMap(
+          count: qs.length,
+          current: vm.current,
+          rail: wide,
+          isAnswered: (i) => vm.answers.containsKey(qs[i].id),
+          isFlagged: (i) => vm.flagged.contains(qs[i].id),
+          onTap: vm.goTo,
+        ),
+        top: top,
+        main: main,
+        bottomBar: bottomBar,
+      ),
     );
   }
 }

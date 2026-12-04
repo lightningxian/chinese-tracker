@@ -13,6 +13,18 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-04 — Claude (BUILD chat, PC): exercises and tests redesigned for big screens (v0.1.59)
+
+- Owner said the site felt stretched on a monitor, mostly exercises; chose
+  all six suggestions. Shipped: paper column, two pages for reading texts,
+  question map with "Check again", bigger answer cards with a fixed bottom
+  bar and keyboard keys, a focus mode (leave dialog, progress line), and a
+  1280 px limit for every page.
+- One shared piece, `play_layout.dart`, serves both the exercise and the
+  test player.
+- Checked on the emulator (wide and phone). analyze 16 infos, tests
+  241 + 3 skipped.
+
 ### 2026-12-04 — Claude (PLAN chat, Mac): APK record corrected, a237560 and 5b30617 reviewed
 
 - **My 2026-12-03 note "the APK is served" was wrong.** That check read

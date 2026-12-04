@@ -24,6 +24,7 @@ import '../../services/exercise_play_service.dart';
 import '../../services/firestore_service.dart';
 import '../tests/test_labels.dart';
 import 'widgets/question_answer_view.dart';
+import 'widgets/play_layout.dart';
 
 /// Plays one exercise. Questions come from an [ExercisePlaySession]: for a
 /// package the server sends them without answer keys; for an older exercise
@@ -58,6 +59,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   Exercise? _pendingExercise;
 
   int _currentIndex = 0;
+
+  /// Owner 2026-12-04: questions the student marked "Check again" (by id).
+  final Set<String> _flagged = {};
 
   /// Listening: one player for the recording of the whole part (it keeps
   /// playing while the student moves between its questions) and one for a
@@ -322,13 +326,20 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   Future<void> _confirmSubmit() async {
     final missing = _questions.length - _answeredCount;
-    if (missing > 0) {
+    final flagged = [
+      for (final (i, q) in _questions.indexed)
+        if (_flagged.contains(q.id)) i + 1,
+    ];
+    if (missing > 0 || flagged.isNotEmpty) {
       final l = context.l10n;
       final submit = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.exercisePlaySubmitNowTitle),
-          content: Text(l.exercisePlayUnansweredWarning(missing)),
+          content: Text([
+            if (missing > 0) l.exercisePlayUnansweredWarning(missing),
+            if (flagged.isNotEmpty) l.playFlaggedWarning(flagged.join(', ')),
+          ].join('\n\n')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -344,6 +355,41 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       if (submit != true || !mounted) return;
     }
     await _submit();
+  }
+
+  /// Answers live only on this page until they are sent: leaving with some
+  /// given asks first (owner 2026-12-04).
+  bool get _inProgress =>
+      _session != null && _questions.isNotEmpty && !_finished && _answeredCount > 0;
+
+  Future<void> _leave() async {
+    if (_inProgress) {
+      final l = context.l10n;
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l.playLeaveTitle),
+          content: Text(l.playLeaveBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l.exercisePlayKeepAnswering),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l.playLeave),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/student');
+    }
   }
 
   Future<void> _submit({bool timeUp = false}) async {
@@ -392,15 +438,35 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final showClock = _session != null && _questions.isNotEmpty;
-    return Scaffold(
+    final playing = showClock && !_finished;
+    // Owner 2026-12-04 (focus mode): a calm bar with the title, the clock and
+    // the progress line; leaving while answering asks first.
+    return PopScope(
+      canPop: !_inProgress,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(_exercise?.title ??
             _pendingExercise?.title ??
             l.commonExerciseFallback),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          icon: const Icon(Icons.close),
+          tooltip: l.playLeave,
+          onPressed: _leave,
         ),
+        bottom: playing
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(4),
+                child: LinearProgressIndicator(
+                  value: (_currentIndex + 1) / _questions.length,
+                  backgroundColor: AppColors.border,
+                  color: AppColors.teal,
+                  minHeight: 4,
+                ),
+              )
+            : null,
         actions: [
           if (showClock)
             _ClockChip(
@@ -454,6 +520,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                                       : _finished
                                           ? _buildResult()
                                           : _buildQuestion(),
+      ),
     );
   }
 
@@ -623,37 +690,88 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final l = context.l10n;
     final exercise = _exercise!;
     final question = _question;
-    final progress = (_currentIndex + 1) / _questions.length;
     final isCompose = question.isCompose;
     final isCloze = question.type == ExerciseType.readingCloze;
     // Fill in the blank plays like matching: one shared bank, pick a letter.
     final isMatching = question.usesWordBank;
     final isLast = _currentIndex + 1 >= _questions.length;
     final passage = _session!.passage;
-    final answered = _answeredCount;
+    final wide = MediaQuery.sizeOf(context).width >= PlayLayout.wideAt;
+    final flagged = _flagged.contains(question.id);
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        if (exercise.instructions.isNotEmpty) ...[
+    final top = <Widget>[
+      if (exercise.instructions.isNotEmpty) ...[
+        AppCard(
+          child: Text(
+            exercise.instructions,
+            style: const TextStyle(height: 1.5),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (question.section.isNotEmpty) ...[
+        Text(
+          question.section,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy,
+            fontSize: 15,
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      if (question.sectionAudioUrl.isNotEmpty) ...[
+        _AudioBar(
+          player: _sectionPlayer,
+          label: l.exercisePlayListeningRecording,
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (question.audioUrl.isNotEmpty) ...[
+        _AudioBar(
+          player: _questionPlayer,
+          label: l.exercisePlayQuestionAudio,
+        ),
+        const SizedBox(height: 12),
+      ],
+    ];
+
+    // The reading text and the lesson text: their own page on a wide
+    // screen (the lesson text open beside the question, not in a sheet).
+    final side = <Widget>[
+      if (passage.isNotEmpty) ...[
+        AppCard(
+          child: SelectableText(
+            passage,
+            style: AppTextStyles.question.copyWith(fontSize: 20, height: 1.9),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (question.context.isNotEmpty)
+        if (wide) ...[
           AppCard(
-            child: Text(
-              exercise.instructions,
-              style: const TextStyle(height: 1.5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.exercisePlayLessonText,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SelectableText(
+                  question.context,
+                  style: AppTextStyles.question.copyWith(height: 1.8),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
-        ],
-        if (passage.isNotEmpty) ...[
-          AppCard(
-            child: SelectableText(
-              passage,
-              style: AppTextStyles.question.copyWith(height: 1.8),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (question.context.isNotEmpty) ...[
+        ] else ...[
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -664,128 +782,113 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        if (question.section.isNotEmpty) ...[
-          Text(
-            question.section,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-        if (question.sectionAudioUrl.isNotEmpty) ...[
-          _AudioBar(
-            player: _sectionPlayer,
-            label: l.exercisePlayListeningRecording,
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (question.audioUrl.isNotEmpty) ...[
-          _AudioBar(
-            player: _questionPlayer,
-            label: l.exercisePlayQuestionAudio,
-          ),
-          const SizedBox(height: 12),
-        ],
-        LinearProgressIndicator(
-          value: progress,
-          backgroundColor: AppColors.border,
-          color: AppColors.teal,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                isCompose
-                    ? l.exercisePlaySentenceOf(
-                        _currentIndex + 1, _questions.length)
-                    : isCloze
-                        ? l.exercisePlayBlankOf(
-                            _currentIndex + 1, _questions.length)
-                        : isMatching
-                            ? l.exercisePlayMatchOf(
-                                _currentIndex + 1, _questions.length)
-                            : l.exercisePlayQuestionOf(
-                                _currentIndex + 1, _questions.length),
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-            Text(
-              l.exercisePlayAnsweredOf(answered, _questions.length),
+    ];
+
+    final main = <Widget>[
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              isCompose
+                  ? l.exercisePlaySentenceOf(_currentIndex + 1, _questions.length)
+                  : isCloze
+                      ? l.exercisePlayBlankOf(_currentIndex + 1, _questions.length)
+                      : isMatching
+                          ? l.exercisePlayMatchOf(
+                              _currentIndex + 1, _questions.length)
+                          : l.exercisePlayQuestionOf(
+                              _currentIndex + 1, _questions.length),
               style: TextStyle(
-                color: answered == _questions.length
-                    ? AppColors.success
-                    : AppColors.textSecondary,
-                fontSize: 13,
+                color: AppColors.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        QuestionAnswerView(
-          key: ValueKey(question.id),
-          question: question,
-          answer: _session!.answers[question.id],
-          onChanged: _onAnswer,
-          onSubmitted: _next,
-          enabled: !_finished,
-        ),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: _currentIndex == 0 ? null : _back,
-              style: OutlinedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
-              ),
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: Text(l.exercisePlayBack),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _next,
-                style: FilledButton.styleFrom(
-                  backgroundColor: isLast ? AppColors.success : AppColors.navy,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                icon: Icon(
-                  isLast ? Icons.check : Icons.arrow_forward,
-                  size: 18,
-                ),
-                label: Text(
-                  isLast
-                      ? l.exercisePlaySubmitAnswers
-                      : isCompose
-                          ? l.exercisePlayNextSentence
-                          : isMatching
-                              ? l.exercisePlayNextMatch
-                              : l.exercisePlayNextQuestion,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (!isLast) ...[
-          const SizedBox(height: 10),
-          Center(
-            child: TextButton(
-              onPressed: _confirmSubmit,
-              child: Text(
-                l.exercisePlaySubmitAllNow,
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
+          ),
+          CheckAgainButton(
+            flagged: flagged,
+            onPressed: () => setState(() {
+              if (!_flagged.remove(question.id)) _flagged.add(question.id);
+            }),
           ),
         ],
+      ),
+      const SizedBox(height: 16),
+      QuestionAnswerView(
+        key: ValueKey(question.id),
+        question: question,
+        answer: _session!.answers[question.id],
+        onChanged: _onAnswer,
+        onSubmitted: _next,
+        enabled: !_finished,
+      ),
+      if (!isLast) ...[
+        const SizedBox(height: 20),
+        Center(
+          child: TextButton(
+            onPressed: _confirmSubmit,
+            child: Text(
+              l.exercisePlaySubmitAllNow,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+        ),
       ],
+    ];
+
+    final bottomBar = Row(
+      children: [
+        OutlinedButton.icon(
+          onPressed: _currentIndex == 0 ? null : _back,
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
+          ),
+          icon: const Icon(Icons.arrow_back, size: 18),
+          label: Text(l.exercisePlayBack),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: _next,
+            style: FilledButton.styleFrom(
+              backgroundColor: isLast ? AppColors.success : AppColors.navy,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            icon: Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
+            label: Text(
+              isLast
+                  ? l.exercisePlaySubmitAnswers
+                  : isCompose
+                      ? l.exercisePlayNextSentence
+                      : isMatching
+                          ? l.exercisePlayNextMatch
+                          : l.exercisePlayNextQuestion,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final answers = _session!.answers;
+    return PlayKeys(
+      question: question,
+      enabled: !_finished,
+      onChoice: (i) => _onAnswer(PlayAnswer.index(i)),
+      onNext: _next,
+      onBack: _currentIndex == 0 ? null : _back,
+      child: PlayLayout(
+        map: QuestionMap(
+          count: _questions.length,
+          current: _currentIndex,
+          rail: wide,
+          isAnswered: (i) => answers.containsKey(_questions[i].id),
+          isFlagged: (i) => _flagged.contains(_questions[i].id),
+          onTap: _goTo,
+        ),
+        top: top,
+        side: side,
+        main: main,
+        bottomBar: bottomBar,
+      ),
     );
   }
 

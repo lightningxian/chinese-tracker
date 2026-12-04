@@ -239,12 +239,14 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
           ),
           const SizedBox(height: 16),
         ],
+        // Owner 2026-12-04: the question in the reading face, larger.
         Text(
           question.prompt,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-              ),
+          style: AppTextStyles.question.copyWith(
+            fontSize: 24,
+            height: 1.6,
+            color: AppColors.navy,
+          ),
         ),
         const SizedBox(height: 20),
         if (question.hasPictureOptions)
@@ -256,20 +258,23 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
             final selected = _selectedIndex == i;
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
+              // The whole card lights up when chosen (no box inside a box).
               child: AppCard(
                 onTap: () => _selectAnswer(i),
+                padding: EdgeInsets.zero,
                 child: Container(
                   decoration: BoxDecoration(
                     color: selected
                         ? AppColors.teal.withValues(alpha: 0.08)
                         : null,
-                    borderRadius: BorderRadius.circular(8),
-                    border: selected
-                        ? Border.all(color: AppColors.teal, width: 2)
-                        : null,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: selected ? AppColors.teal : Colors.transparent,
+                      width: 2,
+                    ),
                   ),
                   padding:
-                      const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                      const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
                   child: Row(
                     children: [
                       OptionLetter(index: k, selected: selected, size: 32),
@@ -773,4 +778,15 @@ class OptionLetter extends StatelessWidget {
 abstract final class QuestionAnswerViewOrders {
   static List<int> order(String questionId, int count) =>
       _QuestionAnswerViewState.choiceOrder(questionId, count);
+
+  /// The choice shown in [position] (0 = A / 1) of [q], or null when the
+  /// question has no choice there (typed and word-order questions).
+  static int? indexAt(PlayQuestion q, int position) {
+    if (q.isCompose || q.isTyped) return null;
+    final count = q.options.length;
+    if (position < 0 || position >= count) return null;
+    // Picture choices and the word bank are shown in their own order.
+    if (q.usesWordBank || q.hasPictureOptions) return position;
+    return order(q.id, count)[position];
+  }
 }

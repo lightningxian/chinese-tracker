@@ -9,6 +9,9 @@ import 'app_logo.dart';
 /// Breakpoint for Figma Make desktop layout (sidebar + white top bar).
 const kAppShellDesktopBreakpoint = 900.0;
 
+/// The widest a page's content gets beside the sidebar (owner 2026-12-04).
+const kAppContentMaxWidth = 1280.0;
+
 class AppShellDestination {
   const AppShellDestination({
     required this.label,
@@ -100,7 +103,22 @@ class AppShellScaffold extends StatelessWidget {
                     notificationCount: notificationCount,
                     onNotificationTap: onNotificationTap,
                   ),
-                  Expanded(child: body),
+                  // Owner 2026-12-04 ("everything is stretched on my
+                  // monitor"): page content at most [kAppContentMaxWidth]
+                  // wide, centred. Padding (not Center) keeps the page's
+                  // own width rules exact.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final extra = box.maxWidth - kAppContentMaxWidth;
+                        if (extra <= 0) return body;
+                        return Padding(
+                          padding: EdgeInsets.symmetric(horizontal: extra / 2),
+                          child: body,
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),

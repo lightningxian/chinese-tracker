@@ -9432,4 +9432,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paperAddQuestionHere => 'Add a question on this page';
+
+  @override
+  String get playQuestionsTitle => 'Questions';
+
+  @override
+  String get playLegendAnswered => 'Answered';
+
+  @override
+  String get playCheckAgain => 'Check again';
+
+  @override
+  String get playCheckAgainOn => 'Marked to check';
+
+  @override
+  String get playKeysHint => 'Keys: 1–4 or A–D choose · Enter next · ← → move';
+
+  @override
+  String playFlaggedWarning(String numbers) {
+    return 'Marked to check again: $numbers';
+  }
+
+  @override
+  String get playLeaveTitle => 'Leave this exercise?';
+
+  @override
+  String get playLeaveBody => 'Your answers are not sent yet and will be lost.';
+
+  @override
+  String get playLeave => 'Leave';
 }

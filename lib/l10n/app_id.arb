@@ -2591,5 +2591,14 @@
   "paperRemovePictures": "Hapus gambar",
   "paperPicturesOnPage": "Gambar di",
   "paperQuestionMenuButton": "Tambah · hapus",
-  "paperAddQuestionHere": "Tambah soal di halaman ini"
+  "paperAddQuestionHere": "Tambah soal di halaman ini",
+  "playQuestionsTitle": "Soal",
+  "playLegendAnswered": "Sudah dijawab",
+  "playCheckAgain": "Cek lagi",
+  "playCheckAgainOn": "Ditandai untuk dicek",
+  "playKeysHint": "Tombol: 1–4 atau A–D memilih · Enter lanjut · ← → pindah",
+  "playFlaggedWarning": "Ditandai untuk dicek lagi: {numbers}",
+  "playLeaveTitle": "Keluar dari latihan ini?",
+  "playLeaveBody": "Jawabanmu belum dikirim dan akan hilang.",
+  "playLeave": "Keluar"
 }

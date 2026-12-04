@@ -9374,4 +9374,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get paperAddQuestionHere => 'Tambah soal di halaman ini';
+
+  @override
+  String get playQuestionsTitle => 'Soal';
+
+  @override
+  String get playLegendAnswered => 'Sudah dijawab';
+
+  @override
+  String get playCheckAgain => 'Cek lagi';
+
+  @override
+  String get playCheckAgainOn => 'Ditandai untuk dicek';
+
+  @override
+  String get playKeysHint =>
+      'Tombol: 1–4 atau A–D memilih · Enter lanjut · ← → pindah';
+
+  @override
+  String playFlaggedWarning(String numbers) {
+    return 'Ditandai untuk dicek lagi: $numbers';
+  }
+
+  @override
+  String get playLeaveTitle => 'Keluar dari latihan ini?';
+
+  @override
+  String get playLeaveBody => 'Jawabanmu belum dikirim dan akan hilang.';
+
+  @override
+  String get playLeave => 'Keluar';
 }

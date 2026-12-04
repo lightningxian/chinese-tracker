@@ -6,6 +6,40 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): exercises and tests look like a sheet of paper (v0.1.59)
+
+**What changed**
+- New `lib/features/student/widgets/play_layout.dart`, used by the exercise
+  player and the test player:
+  - the question sits in a paper column (760 px), or two pages side by
+    side (1240 px) when a reading text or lesson text comes with it;
+  - wide screens (1100 px and up) get a question map on the left; phones
+    get the map as a strip at the top;
+  - "Check again" marks a question; the map shows it, and the submit or
+    next-part dialog lists the marked numbers;
+  - a fixed bottom bar with Back / Next / Submit;
+  - keys: 1–9 or A–I choose, Enter or → next, ← back (not while typing).
+- Exercise player: a close button that asks "Leave this exercise?" while
+  answers are not sent (also on the browser back), and a thin progress line
+  under the title. A chosen answer lights up the whole card; choice text
+  and the prompt are bigger.
+- `app_shell.dart`: page content is at most 1280 px wide on big monitors
+  (`kAppContentMaxWidth`), centred.
+- 9 new words (EN + ID), `test/play_layout_test.dart` (5 tests).
+
+**Why**
+- Owner 2026-12-04: on a big monitor everything felt stretched, worst in
+  exercises; the owner chose all six suggestions.
+
+**For review**
+- Client only; no rules, functions or data changes. "Check again" marks
+  live on the device only (not saved).
+- Checked on the emulator at 1700×950 and 390×800: exercise (keys, flag,
+  submit warning, leave dialog) and a supervised test (picture choices,
+  map, keys).
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): the PC can build the Android APK (toolchain checked)
 
 **What changed**

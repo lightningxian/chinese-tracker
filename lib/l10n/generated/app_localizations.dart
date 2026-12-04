@@ -15467,6 +15467,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a question on this page'**
   String get paperAddQuestionHere;
+
+  /// No description provided for @playQuestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get playQuestionsTitle;
+
+  /// No description provided for @playLegendAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get playLegendAnswered;
+
+  /// No description provided for @playCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get playCheckAgain;
+
+  /// No description provided for @playCheckAgainOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked to check'**
+  String get playCheckAgainOn;
+
+  /// No description provided for @playKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys: 1–4 or A–D choose · Enter next · ← → move'**
+  String get playKeysHint;
+
+  /// No description provided for @playFlaggedWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked to check again: {numbers}'**
+  String playFlaggedWarning(String numbers);
+
+  /// No description provided for @playLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this exercise?'**
+  String get playLeaveTitle;
+
+  /// No description provided for @playLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers are not sent yet and will be lost.'**
+  String get playLeaveBody;
+
+  /// No description provided for @playLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get playLeave;
 }
 
 class _AppLocalizationsDelegate

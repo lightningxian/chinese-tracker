@@ -3428,5 +3428,15 @@
   "paperRemovePictures": "Remove the pictures",
   "paperPicturesOnPage": "Pictures on",
   "paperQuestionMenuButton": "Add · delete",
-  "paperAddQuestionHere": "Add a question on this page"
+  "paperAddQuestionHere": "Add a question on this page",
+  "playQuestionsTitle": "Questions",
+  "playLegendAnswered": "Answered",
+  "playCheckAgain": "Check again",
+  "playCheckAgainOn": "Marked to check",
+  "playKeysHint": "Keys: 1–4 or A–D choose · Enter next · ← → move",
+  "playFlaggedWarning": "Marked to check again: {numbers}",
+  "@playFlaggedWarning": {"placeholders": {"numbers": {"type": "String"}}},
+  "playLeaveTitle": "Leave this exercise?",
+  "playLeaveBody": "Your answers are not sent yet and will be lost.",
+  "playLeave": "Leave"
 }
