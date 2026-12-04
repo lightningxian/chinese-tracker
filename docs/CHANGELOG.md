@@ -32,10 +32,11 @@ edge cases, and any manual/deploy steps still required).
   and put notices on it (e.g. holidays).
 
 **For review**
-- **Owner step:** deploy the rules (`firebase deploy --only
-  firestore:rules`). Until then visitors cannot read `settings/landing`, so
-  the front page keeps its built-in text and shows no notice; the admin page
-  already works.
+- Rules deployed by the BUILD chat on the owner's go-ahead (2026-12-04,
+  `firebase deploy --only firestore:rules`; the only change since the
+  2026-12-01 deploy was this block). Checked without sign-in:
+  `settings/landing` answers (404 until the first save), `settings/scheduling`
+  is still refused (403).
 - The privacy policy and the waiting page still name the phone number in
   their own text; change them in code if the number changes.
 

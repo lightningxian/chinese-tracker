@@ -20,8 +20,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   Chinese name and parent fields are optional. Deployed.
 - New admin **Landing page**: notices with dates on the front page (e.g.
   holidays), the hero texts, class times and contacts, a preview.
-  `settings/landing`, public read. Web deployed; **the rules deploy is the
-  owner's step** (until then visitors see the built-in page).
+  `settings/landing`, public read. Web deployed; Firestore rules deployed
+  on the owner's go-ahead (visitors can read it; other settings stay closed).
 - Checked on the emulator: add a notice, edit class times, preview, and the
   signed-out front page. Tests 246 + 3 skipped; rules 99 + 1 skipped.
 
