@@ -6,6 +6,30 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): students see classes for today and tomorrow only (v0.1.62)
+
+**What changed**
+- The **Class sessions** list on the student home and the parent page
+  (`student_sessions_section.dart`) shows only today's and tomorrow's
+  classes (Jakarta days) instead of the next 14 days. A Monday class
+  appears on Sunday. Title and empty text say "today and tomorrow".
+
+**Why**
+- Owner: "class need only to be available for student to see is today
+  class and tomorrow class, let say monday class can only be seen on
+  sunday".
+
+**For review**
+- App only: `bookSession` still accepts any generated session (an old APK
+  or a direct call could book further ahead). A server limit needs a
+  functions deploy (owner's yes).
+- Bookings made by a voucher's class day are not affected; the student
+  sees them from the day before.
+- Checked on the emulator (Fri 4 Dec: Friday and Saturday only).
+  analyze 16 infos; flutter test 246 + 3 skipped.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): starting password 123456789, forced change at first sign-in (v0.1.61)
 
 **What changed**

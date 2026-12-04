@@ -11763,7 +11763,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Class sessions (next 14 days)'**
+  /// **'Class sessions (today and tomorrow)'**
   String get bookingTitle;
 
   /// No description provided for @bookingMyLevel.
@@ -11775,7 +11775,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingNone.
   ///
   /// In en, this message translates to:
-  /// **'No session in the next 14 days.'**
+  /// **'No session today or tomorrow.'**
   String get bookingNone;
 
   /// No description provided for @bookingAllLevels.

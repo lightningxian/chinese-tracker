@@ -7263,13 +7263,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bookingTitle => 'Class sessions (next 14 days)';
+  String get bookingTitle => 'Class sessions (today and tomorrow)';
 
   @override
   String get bookingMyLevel => 'My level';
 
   @override
-  String get bookingNone => 'No session in the next 14 days.';
+  String get bookingNone => 'No session today or tomorrow.';
 
   @override
   String get bookingAllLevels => 'All levels';

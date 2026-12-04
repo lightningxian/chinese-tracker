@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/paging/date_range.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
 import '../../services/timetable_service.dart';
 
-/// Build 6 (Must 7): **Sesi Kelas** — the centre's sessions of the next 14
-/// days with seats left, **Daftar** / **Batalkan**, and the refusal reason
+/// Build 6 (Must 7): **Sesi Kelas** — the centre's sessions with seats left
+/// (owner 2026-12-04: today and tomorrow only, Jakarta days; a Monday class
+/// shows from Sunday), **Daftar** / **Batalkan**, and the refusal reason
 /// in words. The student books for themself; a parent for the child
 /// ([forStudentId]).
 class StudentSessionsSection extends StatefulWidget {
@@ -30,7 +32,7 @@ class StudentSessionsSection extends StatefulWidget {
 
 class _StudentSessionsSectionState extends State<StudentSessionsSection> {
   final _service = TimetableService();
-  late final String _today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  late final String _today = DateRangeSel.isoDay(DateRangeSel.jakartaToday());
   late final Stream<List<BookableSession>> _sessions = _service.watchUpcoming(_today);
   late final Stream<Set<String>> _mine = _service.watchMyBookings(widget.studentId);
   late final Stream<Set<String>> _waiting = _service.watchMyWaitlist(widget.studentId);
@@ -73,7 +75,10 @@ class _StudentSessionsSectionState extends State<StudentSessionsSection> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final end = DateFormat('yyyy-MM-dd').format(DateTime.now().add(const Duration(days: 14)));
+    // Owner 2026-12-04: students and parents see only today and tomorrow.
+    final today = DateRangeSel.jakartaToday();
+    final from = DateRangeSel.isoDay(today);
+    final end = DateRangeSel.isoDay(today.add(const Duration(days: 1)));
     return StreamBuilder<Set<String>>(
       stream: _waiting,
       builder: (context, waitSnap) => StreamBuilder<Set<String>>(
@@ -85,7 +90,10 @@ class _StudentSessionsSectionState extends State<StudentSessionsSection> {
           stream: _sessions,
           builder: (context, snap) {
             var rows = (snap.data ?? const <BookableSession>[])
-                .where((s) => s.date.compareTo(end) <= 0 && !s.isOver)
+                .where((s) =>
+                    s.date.compareTo(from) >= 0 &&
+                    s.date.compareTo(end) <= 0 &&
+                    !s.isOver)
                 .toList();
             if (_myLevelOnly) {
               rows = rows

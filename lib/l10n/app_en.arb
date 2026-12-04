@@ -2684,9 +2684,9 @@
       }
     }
   },
-  "bookingTitle": "Class sessions (next 14 days)",
+  "bookingTitle": "Class sessions (today and tomorrow)",
   "bookingMyLevel": "My level",
-  "bookingNone": "No session in the next 14 days.",
+  "bookingNone": "No session today or tomorrow.",
   "bookingAllLevels": "All levels",
   "bookingSeatsLeft": "{left} of {total} seats left",
   "@bookingSeatsLeft": {

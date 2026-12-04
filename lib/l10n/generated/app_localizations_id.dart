@@ -7232,13 +7232,13 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get bookingTitle => 'Sesi kelas (14 hari ke depan)';
+  String get bookingTitle => 'Sesi kelas (hari ini dan besok)';
 
   @override
   String get bookingMyLevel => 'Level saya';
 
   @override
-  String get bookingNone => 'Tidak ada sesi dalam 14 hari ke depan.';
+  String get bookingNone => 'Tidak ada sesi hari ini atau besok.';
 
   @override
   String get bookingAllLevels => 'Semua level';
