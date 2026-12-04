@@ -59,9 +59,21 @@ KEY_DEFINES=(
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
 export PATH="$JAVA_HOME/bin:$PATH"
 
+# A whole APK: a zip whose every file reads back (owner report 2026-12-04:
+# a download cut at 13 of 109 MB on 2026-12-02 was put back on every
+# web-only deploy after it, and Android could not install it).
+apk_ok() { [[ -s "$1" ]] && unzip -tq "$1" >/dev/null 2>&1; }
+
 APK_DEFINE=()
 if [[ "$MODE" != "--web-only" ]]; then
   if [[ "$MODE" == "--apk" || ! -f "$APK_SRC" ]]; then
+    # Without the release key the APK would be signed with the debug key
+    # and could never update (or be updated by) the real one.
+    if [[ ! -f android/key.properties ]]; then
+      echo "✖ android/key.properties is missing: the APK would not carry the release key." >&2
+      echo "  Build the APK on the Mac (it has the keystore), or deploy with --web-only." >&2
+      exit 1
+    fi
     echo "▶ Building Android APK…"
     flutter build apk --release \
       --dart-define=CONTENT_OWNER_ID="$CONTENT_OWNER_ID" \
@@ -79,11 +91,19 @@ if [[ "$MODE" == "--web-only" ]]; then
   mkdir -p build/live-apk
   LIVE_APK="build/live-apk/easy-study.apk"
   echo "▶ Keeping the live APK…"
-  CT=$(curl -sL -o "$LIVE_APK" -w '%{content_type}' "$APK_URL" || true)
-  if [[ "$CT" == application/vnd.android.package-archive* ]]; then
+  # Uncompressed, with retries: the CDN compresses on the fly and a long
+  # transfer can stop early.
+  CT=$(curl -sL --fail --retry 3 --retry-delay 5 -H 'Accept-Encoding: identity' \
+    -o "$LIVE_APK" -w '%{content_type}' "$APK_URL" || true)
+  if [[ "$CT" == application/vnd.android.package-archive* ]] && apk_ok "$LIVE_APK"; then
     APK_SRC="$LIVE_APK"
     KEEP_LIVE_APK=1
     APK_DEFINE=(--dart-define=ANDROID_APK_URL="$APK_URL")
+  elif [[ "$CT" == application/vnd.android.package-archive* ]]; then
+    rm -f "$LIVE_APK"
+    echo "  ⚠ The live APK is damaged (not a whole file); this deploy leaves it out and" >&2
+    echo "    hides the Android download. Put a good one back on the Mac:" >&2
+    echo "    scripts/deploy_web.sh --apk" >&2
   else
     rm -f "$LIVE_APK"
     echo "  (no APK on live; the site deploys without one)"
@@ -104,6 +124,10 @@ flutter build web --release \
   ${APK_DEFINE[@]+"${APK_DEFINE[@]}"}   # empty-array-safe on macOS bash 3.2
 
 if [[ "$MODE" != "--web-only" || "$KEEP_LIVE_APK" == 1 ]]; then
+  if ! apk_ok "$APK_SRC"; then
+    echo "✖ $APK_SRC is not a whole APK; nothing deployed." >&2
+    exit 1
+  fi
   mkdir -p build/web/downloads
   cp "$APK_SRC" build/web/downloads/easy-study.apk
   echo "▶ APK: $(du -h build/web/downloads/easy-study.apk | cut -f1) → $APK_URL"

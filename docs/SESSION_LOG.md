@@ -39,6 +39,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   with the emulator-only dummy values (git-ignored), so the functions
   emulator does not read the real Midtrans key.
 
+### 2026-12-04 — Claude (BUILD chat, PC): damaged APK found and taken off, deploy script checks the APK
+
+- Live APK was a 13.5 MB piece of the 109 MB file (cut on 2026-12-02);
+  `deploy_web.sh` now checks it is whole and needs the release key to build.
+  Owner: `scripts/deploy_web.sh --apk` on the Mac.
+
 ### 2026-12-02 — Claude (BUILD chat, PC): scanned questions on their pictures' page, Add · delete button (v0.1.58)
 
 - HSK 2 6-10 now on page 3 (were listed on page 2); labelled question menu

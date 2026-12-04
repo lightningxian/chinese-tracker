@@ -6,6 +6,29 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): the Android APK on the site was cut short; deploy script checks it
+
+**What changed**
+- `scripts/deploy_web.sh`: the copy of the live APK that a `--web-only`
+  deploy puts back is now downloaded uncompressed with retries and checked
+  as a whole zip (`unzip -tq`). A damaged copy is left out (the Android
+  download is hidden) with a warning to run `--apk` on the Mac; any APK
+  about to be deployed is checked the same way. Building an APK now needs
+  `android/key.properties`, so a machine without the release key cannot
+  publish a debug-signed APK.
+- Deployed: the damaged APK is off the site until the Mac rebuilds it.
+
+**Why**
+- Owner 2026-12-04: "the APK when I try it, it's broken". The live file was
+  13.5 MB of the 109 MB APK with no zip end (a download cut on 2026-12-02
+  20:36), and every web-only deploy since had put that copy back.
+
+**For review**
+- Owner step on the Mac: `scripts/deploy_web.sh --apk` (builds today's app
+  with the release key and puts it back).
+
+---
+
 ## 2026-12-02 — Claude (BUILD chat): scanned questions on the page of their pictures; easier add/delete
 
 **What changed**
