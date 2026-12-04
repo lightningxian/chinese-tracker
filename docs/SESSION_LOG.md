@@ -26,9 +26,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   a good APK off the site, and the PC cannot put it back. Better to stop
   the deploy when the transfer is short, and leave the APK out only when
   the whole answer arrived and is not an APK.
-- **Mac is ready to build:** `android/key.properties` and the keystore are
-  there, JDK 21 answers. Waiting for the owner's yes to run
-  `scripts/deploy_web.sh --apk`.
+- **APK back on live, 12:15 WIB.** The owner ran `scripts/deploy_web.sh
+  --apk`; it stopped because this Mac has no `deploy.env`. The live
+  bundle carries no App Check key and no push key, so the run was
+  repeated with `--no-keys` at 07c6439 (the BUILD chat's fix for the note
+  above). Checked: 117,957,903 bytes, the same SHA-256 on
+  easy-study.id, chinese-tracker.web.app and the Mac, `unzip -tq` passes,
+  signed with the release key (not the debug key), the web bundle links
+  to it. App code is unchanged since v0.1.58.
 - 5b30617 is docs only (`docs/IOS_SPEC.md`, how to try the iPhone app).
 
 ### 2026-12-03 — Claude (PLAN chat, Mac): v0.1.47 to v0.1.58 reviewed, the book brought up to date
