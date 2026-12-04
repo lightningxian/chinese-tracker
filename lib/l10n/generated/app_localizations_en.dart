@@ -7311,6 +7311,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingTooLate => 'This class has already started.';
 
   @override
+  String get bookingTooEarly => 'You can book this class from the day before.';
+
+  @override
   String get bookingNeedsTeacher => 'Waiting for a teacher';
 
   @override

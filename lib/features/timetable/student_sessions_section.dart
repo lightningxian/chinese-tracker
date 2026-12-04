@@ -47,6 +47,7 @@ class _StudentSessionsSectionState extends State<StudentSessionsSection> {
       'expired' => l.bookingExpired,
       'overlap' => l.bookingOverlap,
       'too_late' => l.bookingTooLate,
+      'too_early' => l.bookingTooEarly,
       'needs_teacher' => l.bookingNeedsTeacher,
       'level' => l.bookingLevel,
       'not-yours' => l.bookingNotYours,

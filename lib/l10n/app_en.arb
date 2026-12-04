@@ -2709,6 +2709,7 @@
   "bookingExpired": "Your voucher ends before this class.",
   "bookingOverlap": "You already booked a class at this time.",
   "bookingTooLate": "This class has already started.",
+  "bookingTooEarly": "You can book this class from the day before.",
   "bookingNeedsTeacher": "Waiting for a teacher",
   "bookingLevel": "This class is for another level.",
   "bookingNotYours": "You can only book for yourself or your child.",

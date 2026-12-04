@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-04 — Claude (BUILD chat, PC): server booking window (v0.1.64)
+
+- `bookSession` / `joinWaitlist` refuse classes after tomorrow (`too_early`); class-day and waiting-list bookings unchanged. Functions (those two), web and APK deployed.
+
 ### 2026-12-04 — Claude (BUILD chat, PC): Notification section on the front page (v0.1.63)
 
 - Front-page notices are a big **Notification** section at the top. Web and APK deployed.

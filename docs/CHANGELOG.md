@@ -6,6 +6,34 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-04 — Claude (BUILD chat): the server books today and tomorrow only (v0.1.64)
+
+**What changed**
+- `bookingRefusal` (`functions/scheduling.js`) takes `opts.maxDate`; a
+  later class is refused as `too_early`. `bookingMaxDate(nowMs)` = tomorrow
+  in Jakarta.
+- `bookSessionTx` passes it only for `via === "student"` (the `bookSession`
+  callable: the student or a linked parent). Class-day bookings
+  (`class_day`) and a waiting-list move-up (`waitlist`) are made by the
+  centre and keep booking ahead. `joinWaitlist` uses the same window.
+- App: refusal text "You can book this class from the day before."
+  (`bookingTooEarly`, EN + ID).
+- `functions/test_scheduling.js`: the window (Friday → Monday refused,
+  today and tomorrow open, Monday from Sunday, midnight in Jakarta,
+  waiting list).
+
+**Why**
+- Owner: yes to the server limit, so an old app or a direct call cannot
+  book further ahead than the app shows.
+
+**For review**
+- Functions deployed: `bookSession`, `joinWaitlist` only (owner's yes,
+  2026-12-04).
+- Emulator: Monday refused `too_early` (booking and waiting list), Saturday
+  booked, class-day bookings still made for the next two Mondays.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): front-page notices as a big Notification section (v0.1.63)
 
 **What changed**

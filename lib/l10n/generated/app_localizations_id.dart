@@ -7280,6 +7280,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get bookingTooLate => 'Kelas ini sudah dimulai.';
 
   @override
+  String get bookingTooEarly =>
+      'Kelas ini bisa dipesan mulai sehari sebelumnya.';
+
+  @override
   String get bookingNeedsTeacher => 'Menunggu guru';
 
   @override

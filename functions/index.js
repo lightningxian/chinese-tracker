@@ -5045,9 +5045,12 @@ async function bookSessionTx(studentId, sessionId, nowMs, via) {
     const freshTerm = termSnap && termSnap.exists ? {id: term.id, ...termSnap.data()} : null;
     const others = mineSnap.docs.map((d) => d.data() || {})
         .filter((a) => a.sessionDate === session.sessionDate);
+    // Owner 2026-12-04: a student or parent books today and tomorrow only;
+    // class-day and waiting-list bookings are made by the centre.
     const refusal = sched.bookingRefusal(session, freshTerm || terms.find(
         (t) => (t.status || "active") === "active") || null, others, nowMs,
-    {studentLevel: user.level || ""});
+    {studentLevel: user.level || "",
+      ...(via === "student" ? {maxDate: sched.bookingMaxDate(nowMs)} : {})});
     if (refusal) {
       throw new HttpsError("failed-precondition", `Cannot book: ${refusal}.`, {reason: refusal});
     }
@@ -5163,7 +5166,7 @@ exports.joinWaitlist = onCall(async (request) => {
   const others = mineSnap.docs.map((d) => d.data() || {})
       .filter((a) => a.sessionDate === session.sessionDate);
   const refusal = sched.waitlistRefusal(session, term, others, nowMs,
-      {studentLevel: user.level || ""});
+      {studentLevel: user.level || "", maxDate: sched.bookingMaxDate(nowMs)});
   if (refusal) {
     throw new HttpsError("failed-precondition", `Cannot wait: ${refusal}.`, {reason: refusal});
   }

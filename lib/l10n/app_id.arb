@@ -1989,6 +1989,7 @@
   "bookingExpired": "Vouchermu berakhir sebelum kelas ini.",
   "bookingOverlap": "Kamu sudah terdaftar di kelas pada jam ini.",
   "bookingTooLate": "Kelas ini sudah dimulai.",
+  "bookingTooEarly": "Kelas ini bisa dipesan mulai sehari sebelumnya.",
   "bookingNeedsTeacher": "Menunggu guru",
   "bookingLevel": "Kelas ini untuk level lain.",
   "bookingNotYours": "Kamu hanya bisa mendaftar untuk dirimu atau anakmu.",

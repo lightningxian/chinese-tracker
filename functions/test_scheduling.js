@@ -143,4 +143,18 @@ assert.equal(s.waitlistRefusal({...sess, bookedCount: 8, sessionDate: "2026-11-2
 assert.equal(s.waitlistRefusal({...sess, bookedCount: 8}, term, [{sessionDate: "2026-11-23",
   startMinutes: 1000, endMinutes: 1090}], NOW), "overlap");
 
-console.log("test_scheduling: all passed (JD-01 logic, VC-04, waiting list)");
+// Owner 2026-12-04: today and tomorrow only (NOW = Fri 20 Nov, 12:00 Jakarta).
+assert.equal(s.bookingMaxDate(NOW), "2026-11-21");
+assert.equal(s.bookingMaxDate(Date.parse("2026-11-20T17:30:00Z")), "2026-11-22",
+    "after midnight in Jakarta the window moves on");
+const maxDate = s.bookingMaxDate(NOW);
+assert.equal(s.bookingRefusal(sess, term, [], NOW, {maxDate}), "too_early", "Monday from Friday");
+assert.equal(s.bookingRefusal({...sess, sessionDate: "2026-11-21"}, term, [], NOW, {maxDate}),
+    null, "tomorrow is open");
+assert.equal(s.bookingRefusal({...sess, sessionDate: "2026-11-20", startMinutes: 900,
+  endMinutes: 990}, term, [], NOW, {maxDate}), null, "today is open");
+assert.equal(s.bookingRefusal(sess, term, [], Date.parse("2026-11-22T01:00:00Z"),
+    {maxDate: s.bookingMaxDate(Date.parse("2026-11-22T01:00:00Z"))}), null, "Monday from Sunday");
+assert.equal(s.waitlistRefusal({...sess, bookedCount: 8}, term, [], NOW, {maxDate}), "too_early");
+
+console.log("test_scheduling: all passed (JD-01 logic, VC-04, waiting list, booking window)");

@@ -11850,6 +11850,12 @@ abstract class AppLocalizations {
   /// **'This class has already started.'**
   String get bookingTooLate;
 
+  /// No description provided for @bookingTooEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'You can book this class from the day before.'**
+  String get bookingTooEarly;
+
   /// No description provided for @bookingNeedsTeacher.
   ///
   /// In en, this message translates to:

@@ -230,9 +230,9 @@ function sessionIdFor(scheduleId, date) {
  *   sessionsRemaining, sessionsBooked, deadlineDate}
  * @param {Array} booked the student's other booked sessions (same shape)
  * @param {number} nowMs
- * @param {Object} opts {studentLevel}
+ * @param {Object} opts {studentLevel, maxDate}
  * @return {string|null} full, no_sessions, expired, overlap, too_late,
- *   needs_teacher, level, closed
+ *   too_early, needs_teacher, level, closed
  *
  * Owner 2026-11-23: a late student may still join a class that is going
  * on; booking closes when the class ends.
@@ -242,6 +242,8 @@ function bookingRefusal(session, term, booked, nowMs, opts = {}) {
   if (st === "needs_teacher") return "needs_teacher";
   if ((st !== "scheduled" && st !== "ongoing") || session.isConcluded === true) return "closed";
   if (startMs(session.sessionDate, session.endMinutes) <= nowMs) return "too_late";
+  // Owner 2026-12-04: students book only today's and tomorrow's classes.
+  if (opts.maxDate && String(session.sessionDate || "") > opts.maxDate) return "too_early";
   if (session.level && opts.studentLevel && session.level !== opts.studentLevel) return "level";
   if ((Number(session.bookedCount) || 0) >= (Number(session.capacity) || 0)) return "full";
   if (!term) return "no_sessions";
@@ -257,6 +259,14 @@ function bookingRefusal(session, term, booked, nowMs, opts = {}) {
     if (b.sessionDate === session.sessionDate && overlaps(b, session, 0)) return "overlap";
   }
   return null;
+}
+
+/**
+ * Owner 2026-12-04: the last day a student may book themself (or a parent
+ * for them): tomorrow in Jakarta. A Monday class opens on Sunday.
+ */
+function bookingMaxDate(nowMs) {
+  return addDays(jakartaDate(nowMs), 1);
 }
 
 /**
@@ -307,6 +317,7 @@ module.exports = {
   sessionDates,
   sessionIdFor,
   bookingRefusal,
+  bookingMaxDate,
   waitlistRefusal,
   termForBooking,
 };
