@@ -34,6 +34,31 @@ Not in the first iOS version, on purpose:
 - The admin tools that read papers and recordings run in a desktop browser
   only (as on Android).
 
+## Trying it on the owner's own iPhone first (2026-12-04)
+
+An iPhone app can only be built on a Mac with Xcode (not on the PC).
+
+- **Today, nothing to install:** Safari → https://easy-study.id → Share →
+  *Add to Home Screen*. It opens full screen like an app and is always the
+  newest version.
+- **The real app, free, only on the owner's iPhone** (no USD 99 needed):
+  1. On the Mac: full Xcode from the Mac App Store, open it once, accept the
+     licence, `brew install cocoapods`; Xcode → Settings → Accounts → add the
+     owner's normal Apple ID (it becomes a free *Personal Team*).
+  2. `open ios/Runner.xcworkspace` → Runner target → Signing & Capabilities →
+     *Automatically manage signing*, Team = the Personal Team. If Xcode says
+     the bundle id is not available, add a suffix for this test only (e.g.
+     `com.chinesetracker.chineseTracker.dev`) and do not commit that change.
+  3. iPhone: cable to the Mac, tap *Trust*; Settings → Privacy & Security →
+     *Developer Mode* on (the phone restarts).
+  4. A Claude chat on the Mac runs `flutter run --release -d <iPhone>` with the
+     same `--dart-define` values as `scripts/build_ios.sh`.
+  5. First start: iPhone Settings → General → VPN & Device Management → trust
+     the developer. A free build stops opening after **7 days**; run step 4
+     again. No push notifications on iOS (as planned).
+- **Testers other than the owner** need TestFlight, which needs the paid
+  Developer Program (steps below).
+
 ## What the owner does (in this order)
 
 1. **Apple Developer Program** (USD 99 a year) at developer.apple.com/programs.
