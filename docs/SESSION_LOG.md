@@ -44,6 +44,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   into `CLAUDE.md`. The PC needs the release keystore and
   `android/key.properties`, copied by the owner by hand. The BUILD chat
   was asked to check the PC (Android SDK, Java, Developer Mode) and report.
+- **PC is ready except for the signing files** (BUILD chat, 2f8461e, read
+  and approved; the Mac's path through the script is unchanged). A debug
+  build worked there. Owner step: copy `easystudy-upload.jks` and
+  `android/key.properties` to the PC by USB stick, then tell the BUILD
+  chat where the `.jks` is; it sets the `storeFile` line, builds, checks
+  the signer against the live APK, deploys and checks the live file.
 
 ### 2026-12-03 — Claude (PLAN chat, Mac): v0.1.47 to v0.1.58 reviewed, the book brought up to date
 
