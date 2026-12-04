@@ -50,10 +50,10 @@ F = dict(
     pembimbing='Ong, Hansel Santoso, S.SI., M.Kom.',
     co='Prof. Dr. Ir. Esther Irawati Setiawan, S.Kom., M.Kom.',
     penguji=['[ISI: nama Penguji I]', '[ISI: nama Penguji II]', '[ISI: nama Penguji III]'],
-    tahun='⟦2027⟧',
+    tahun='2027',                    # owner 2026-12-04: finishes in 2027, confirmed by the supervisor
     bulan_sidang='⟦JANUARI 2027⟧',       # owner wrote JANUARY 2027 in Word (2026-11-24); Indonesian spelling, confirm
     tgl_pernyataan='⟦28 Desember 2026⟧',  # owner wrote 28 December 2026 in Word; Indonesian spelling, confirm
-    bulan_kata_pengantar='[ISI: bulan] ⟦2027⟧',
+    bulan_kata_pengantar='[ISI: bulan] 2027',
 )
 
 # ---------------------------------------------------------------- template parts
@@ -670,7 +670,7 @@ def riwayat_hidup():
     out.append(t)
     out.append(p_judulbab())
     out.append(raw(403))
-    for years, school in [tuple(x) for x in PRIV.get('sekolah', [['[ISI: tahun]', '[ISI: SD]'], ['[ISI: tahun]', '[ISI: SMP]'], ['[ISI: tahun]', '[ISI: SMA]']])] + [('2021 – ⟦2027⟧', 'Institut Sains dan Teknologi Terpadu Surabaya, Surabaya')]:   # owner 2026-11-25: started in 2021
+    for years, school in [tuple(x) for x in PRIV.get('sekolah', [['[ISI: tahun]', '[ISI: SD]'], ['[ISI: tahun]', '[ISI: SMP]'], ['[ISI: tahun]', '[ISI: SMA]']])] + [('2021 – 2027', 'Institut Sains dan Teknologi Terpadu Surabaya, Surabaya')]:   # owner 2026-11-25: started in 2021; 2026-12-04: finishes in 2027
         out.append(P('<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="12"/></w:numPr><w:tabs><w:tab w:val="left" w:pos="2835"/></w:tabs><w:ind w:left="426" w:hanging="426"/>', runs(years) + TAB + runs(school)))
     out.append(p_body('(Program Studi S1 Informatika)', '<w:ind w:left="2835" w:firstLine="0"/>'))
     out.append(p_empty())

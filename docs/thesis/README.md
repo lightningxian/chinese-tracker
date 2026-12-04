@@ -124,7 +124,11 @@ publik). Data ada di `local/riwayat.json` (kunci `ttl`, `alamat`, `sekolah`
 sebagai daftar `[tahun, nama]`, `kerja_tahun`, `kerja`) dan hanya dipakai bila
 berkas keluaran ditulis ke `local/`:
 `python3 -I docs/thesis/tools/build_book.py "docs/thesis/local/[TEMPLATE] BUKU TA - TESIS.dotx" "docs/thesis/local/BUKU TA Easy Study.docx"`.
-Buku di `word/` tetap memakai tanda `[ISI]` pada bagian itu.
+Buku di `word/` tetap memakai tanda `[ISI]` pada bagian itu. Pemilik
+mengonfirmasi seluruh isi halaman ini pada 2026-12-04 (tahun sekolah, jabatan,
+dua universitas di luar negeri, pekerjaan sampai sekarang, tahun lulus 2027):
+buku di `local/` tidak lagi memuat tanda kuning pada halaman ini, dan tahun
+2027 pada sampul tidak lagi kuning.
 
 **Algoritma dan segmen program di `.md`:** blok `Algoritma 5.1` (baris judul,
 lalu baris `01: …`) dan `Segmen Program 6.1` dirender `build_book.py` dengan

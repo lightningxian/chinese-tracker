@@ -35,6 +35,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   signed with the release key (not the debug key), the web bundle links
   to it. App code is unchanged since v0.1.58.
 - 5b30617 is docs only (`docs/IOS_SPEC.md`, how to try the iPhone app).
+- **Riwayat Hidup complete.** The owner confirmed the school years, the
+  job titles, the two universities abroad, the work up to today and the
+  finishing year 2027. The data stays in the git-ignored
+  `docs/thesis/local/riwayat.json`; both books rebuilt; the public book
+  was checked again for private data (placeholder photo, `[ISI]` marks).
+- **Owner decision: the BUILD chat makes the APK from now on.** Written
+  into `CLAUDE.md`. The PC needs the release keystore and
+  `android/key.properties`, copied by the owner by hand. The BUILD chat
+  was asked to check the PC (Android SDK, Java, Developer Mode) and report.
 
 ### 2026-12-03 — Claude (PLAN chat, Mac): v0.1.47 to v0.1.58 reviewed, the book brought up to date
 

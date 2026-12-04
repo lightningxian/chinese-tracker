@@ -3866,8 +3866,11 @@ twice, every line is right. By hand: Ctrl+A, then F9 twice.
 address and the starting year (2021) on 2026-11-25. The repository is
 public, so the birth date and address are not committed: they are in
 `docs/thesis/local/riwayat.json` (git-ignored) and only a book built into
-`docs/thesis/local/` carries them. Still missing: primary, junior and senior
-school with years, work experience, a photo.
+`docs/thesis/local/` carries them. **Complete since 2026-12-04:** the owner
+confirmed the school years, the job titles, the two universities abroad with
+their study field, the work up to today and the finishing year 2027 (said by
+the supervisor). No yellow mark is left on that page of the private book; the
+cover year 2027 is no longer yellow either.
 
 **Still needed from the owner**
 
