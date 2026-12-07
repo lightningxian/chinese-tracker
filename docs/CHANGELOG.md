@@ -6,6 +6,33 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-07 — Claude (BUILD chat): Exercises page laid out like Users, always a table (v0.1.65)
+
+**What changed**
+- Exercises (admin and teacher, `teacher_exercises_tab.dart`): the toolbar
+  is laid out like the Users page. Full width, 32 px page padding, a
+  search box that stretches, Export CSV / Question bank / **New exercise**
+  (filled) on the right, the Type / Level / Skill filters on the line
+  under it, the date chips under those. Same 48 px boxes as Users. Phones:
+  search + New exercise, filters, then Export and Question bank.
+- The list stays a table when it is empty: the column headers stay and
+  the "No exercises yet" message shows inside the table.
+- Shared pieces: `AppDataTable.empty` (a widget shown under the header
+  when there are no rows) and `PagedListBody.bodyShowsEmpty` (lets the
+  table draw its own empty state). Other pages are unchanged.
+
+**Why**
+- Owner: "in the exercise page please make sure follow the current UIUX,
+  also i would like it be a table" (the toolbar sat squeezed in the middle
+  and an empty list showed no table).
+
+**For review**
+- Layout only; no data, rules or functions change. Checked on the
+  emulator: admin and teacher at 1440 px, filtered to nothing (HSK 6),
+  phone width.
+
+---
+
 ## 2026-12-04 — Claude (BUILD chat): the server books today and tomorrow only (v0.1.64)
 
 **What changed**

@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-07 — Claude (BUILD chat, PC): Exercises page like Users (v0.1.65)
+
+- Exercises toolbar full width like Users; the list stays a table when empty (`AppDataTable.empty`, `PagedListBody.bodyShowsEmpty`). Web and APK deployed.
+
 ### 2026-12-04 — Claude (BUILD chat, PC): server booking window (v0.1.64)
 
 - `bookSession` / `joinWaitlist` refuse classes after tomorrow (`too_early`); class-day and waiting-list bookings unchanged. Functions (those two), web and APK deployed.

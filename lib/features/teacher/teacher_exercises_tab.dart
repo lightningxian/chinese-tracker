@@ -315,7 +315,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
         if (_canEdit(user, r.exercise)) r,
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      padding: EdgeInsets.zero,
       child: TableSelectionBar(
         count: picked.length,
         noun: l.teacherExSelected,
@@ -486,107 +486,188 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     return '${exercise.type.localized(l)} · $unit';
   }
 
-  Widget _toolbar(bool canManage, List<_ExerciseRow> rows) {
+  /// Same height as the Users toolbar.
+  static const _fieldHeight = 48.0;
+
+  InputDecoration _fieldDeco({String? label, String? hint, Widget? prefix}) =>
+      InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: prefix,
+        filled: true,
+        fillColor: AppColors.card,
+        isDense: true,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: AppColors.border),
+        ),
+      );
+
+  /// Owner 2026-12-07: laid out like the Users page: search and the page
+  /// buttons on the first line, the filters under it, full width.
+  Widget _toolbar(bool canManage, List<_ExerciseRow> rows, bool isWide) {
     final l = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 260,
-            child: TextField(
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l.teacherExSearchExercises,
-                isDense: true,
-              ),
-              onChanged: _onSearch,
-            ),
-          ),
-          SizedBox(
-            width: 170,
-            child: DropdownButtonFormField<ExerciseCategory?>(
-              initialValue: _categoryFilter,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: l.bankFiltersTypeOfExercise,
-                isDense: true,
-              ),
-              items: [
-                DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
-                for (final c in ExerciseCategory.choices(_categoryFilter))
-                  DropdownMenuItem(value: c, child: Text(c.localized(l))),
-              ],
-              onChanged: (v) {
-                _categoryFilter = v;
-                _reload();
-              },
-            ),
-          ),
-          SizedBox(
-            width: 120,
-            child: DropdownButtonFormField<String?>(
-              initialValue: _levelFilter,
-              isExpanded: true,
-              decoration:
-                  InputDecoration(labelText: l.bankFiltersLevel, isDense: true),
-              items: [
-                DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
-                for (final level in AppConstants.hskLevels)
-                  DropdownMenuItem(value: level, child: Text(level)),
-              ],
-              onChanged: (v) {
-                _levelFilter = v;
-                _reload();
-              },
-            ),
-          ),
-          SizedBox(
-            width: 170,
-            child: DropdownButtonFormField<ExerciseSkillCategory?>(
-              initialValue: _skillFilter,
-              isExpanded: true,
-              decoration:
-                  InputDecoration(labelText: l.bankEditorSkill, isDense: true),
-              items: [
-                DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
-                for (final c in ExerciseSkillCategory.values)
-                  DropdownMenuItem(value: c, child: Text(c.localized(l))),
-              ],
-              onChanged: (v) {
-                _skillFilter = v;
-                _reload();
-              },
-            ),
-          ),
-          ExportCsvButton(
-            fileStem: 'exercises',
-            label: l.teacherExExportCsv,
-            header: _csvHeader(l),
-            // Build 9: the export follows the filters and the date range,
-            // read in batches (up to 5,000 rows), not the page on screen.
-            rows: () async {
-              final all = await fetchRowsForExport(context, _pages);
-              return [for (final r in all ?? const <_ExerciseRow>[]) _csvRow(l, r)];
-            },
-          ),
-          if (canManage) ...[
-            OutlinedButton.icon(
-              onPressed: () => context.push('$_base/question-bank'),
-              icon: const Icon(Icons.inventory_2_outlined, size: 18),
-              label: Text(l.bankTitle),
-            ),
-            FilledButton.icon(
-              onPressed: () => context.push('$_base/exercise/new'),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l.teacherExNewExercise),
-            ),
-          ],
-        ],
+    final search = SizedBox(
+      height: _fieldHeight,
+      child: TextField(
+        decoration: _fieldDeco(
+          hint: l.teacherExSearchExercises,
+          prefix: const Icon(Icons.search, size: 20),
+        ),
+        onChanged: _onSearch,
       ),
+    );
+    final category = SizedBox(
+      width: isWide ? 200 : null,
+      height: _fieldHeight,
+      child: DropdownButtonFormField<ExerciseCategory?>(
+        initialValue: _categoryFilter,
+        isExpanded: true,
+        decoration: _fieldDeco(label: l.bankFiltersTypeOfExercise),
+        items: [
+          DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
+          for (final c in ExerciseCategory.choices(_categoryFilter))
+            DropdownMenuItem(value: c, child: Text(c.localized(l))),
+        ],
+        onChanged: (v) {
+          _categoryFilter = v;
+          _reload();
+        },
+      ),
+    );
+    final level = SizedBox(
+      width: isWide ? 130 : null,
+      height: _fieldHeight,
+      child: DropdownButtonFormField<String?>(
+        initialValue: _levelFilter,
+        isExpanded: true,
+        decoration: _fieldDeco(label: l.bankFiltersLevel),
+        items: [
+          DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
+          for (final level in AppConstants.hskLevels)
+            DropdownMenuItem(value: level, child: Text(level)),
+        ],
+        onChanged: (v) {
+          _levelFilter = v;
+          _reload();
+        },
+      ),
+    );
+    final skill = SizedBox(
+      width: isWide ? 190 : null,
+      height: _fieldHeight,
+      child: DropdownButtonFormField<ExerciseSkillCategory?>(
+        initialValue: _skillFilter,
+        isExpanded: true,
+        decoration: _fieldDeco(label: l.bankEditorSkill),
+        items: [
+          DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
+          for (final c in ExerciseSkillCategory.values)
+            DropdownMenuItem(value: c, child: Text(c.localized(l))),
+        ],
+        onChanged: (v) {
+          _skillFilter = v;
+          _reload();
+        },
+      ),
+    );
+    final export = SizedBox(
+      height: _fieldHeight,
+      child: ExportCsvButton(
+        fileStem: 'exercises',
+        label: l.teacherExExportCsv,
+        header: _csvHeader(l),
+        // Build 9: the export follows the filters and the date range,
+        // read in batches (up to 5,000 rows), not the page on screen.
+        rows: () async {
+          final all = await fetchRowsForExport(context, _pages);
+          return [for (final r in all ?? const <_ExerciseRow>[]) _csvRow(l, r)];
+        },
+      ),
+    );
+    final bank = SizedBox(
+      height: _fieldHeight,
+      child: OutlinedButton.icon(
+        onPressed: () => context.push('$_base/question-bank'),
+        icon: const Icon(Icons.inventory_2_outlined, size: 18),
+        label: Text(l.bankTitle),
+      ),
+    );
+    final create = SizedBox(
+      height: _fieldHeight,
+      child: FilledButton.icon(
+        onPressed: () => context.push('$_base/exercise/new'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.navy,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+        ),
+        icon: const Icon(Icons.add, size: 18),
+        label: Text(l.teacherExNewExercise),
+      ),
+    );
+
+    if (isWide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: search),
+              const SizedBox(width: 12),
+              export,
+              if (canManage) ...[
+                const SizedBox(width: 12),
+                bank,
+                const SizedBox(width: 12),
+                create,
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              category,
+              const SizedBox(width: 12),
+              level,
+              const SizedBox(width: 12),
+              skill,
+            ],
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: search),
+            if (canManage) ...[const SizedBox(width: 12), create],
+          ],
+        ),
+        const SizedBox(height: 12),
+        category,
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: level),
+            const SizedBox(width: 12),
+            Expanded(child: skill),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [export, if (canManage) bank],
+        ),
+      ],
     );
   }
 
@@ -718,6 +799,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     final l = context.l10n;
     final user = context.watch<AuthService>().appUser;
     final canManage = ExerciseAuthoringPlatform.canManageExercises(user);
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
 
     return ListenableBuilder(
       listenable: _pages,
@@ -736,18 +818,27 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                 _pages.reload();
               },
             ),
-            _toolbar(canManage, rows),
-            _selectionBar(canManage, rows),
             Expanded(
               child: PagedListBody<_ExerciseRow>(
                 controller: _pages,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 80),
-                header: DateRangeBar(
-                  value: _pages.range,
-                  onChanged: (r) {
-                    setState(() => _selected = {});
-                    _pages.setRange(r);
-                  },
+                padding: EdgeInsets.fromLTRB(
+                    isWide ? 32 : 20, isWide ? 32 : 20, isWide ? 32 : 20, 80),
+                // Owner 2026-12-07: the table stays on screen when empty.
+                bodyShowsEmpty: true,
+                header: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _toolbar(canManage, rows, isWide),
+                    const SizedBox(height: 12),
+                    DateRangeBar(
+                      value: _pages.range,
+                      onChanged: (r) {
+                        setState(() => _selected = {});
+                        _pages.setRange(r);
+                      },
+                    ),
+                    _selectionBar(canManage, rows),
+                  ],
                 ),
                 emptyIcon: Icons.fitness_center_outlined,
                 emptyTitle: l.teacherExNoExercisesTitle,
@@ -757,6 +848,15 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                 itemBuilder: (_, __) => const SizedBox.shrink(),
                 body: AppDataTable<_ExerciseRow>(
                   rows: rows,
+                  empty: _pages.loading
+                      ? null
+                      : EmptyState(
+                          icon: Icons.fitness_center_outlined,
+                          title: l.teacherExNoExercisesTitle,
+                          subtitle: canManage
+                              ? l.teacherExNoExercisesSubtitle
+                              : l.teacherExNoExercisesSubtitleReadOnly,
+                        ),
                   sortColumnId: _sortColumnId,
                   sortAscending: _sortAscending,
                   onSort: _onSort,

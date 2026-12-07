@@ -51,6 +51,7 @@ class AppDataTable<T> extends StatelessWidget {
     this.rowKey,
     this.selectedKeys = const {},
     this.onSelectionChanged,
+    this.empty,
   }) : assert(
           onSelectionChanged == null || rowKey != null,
           'rowKey is needed to track which rows are selected',
@@ -69,6 +70,10 @@ class AppDataTable<T> extends StatelessWidget {
   final String Function(T row)? rowKey;
   final Set<String> selectedKeys;
   final ValueChanged<Set<String>>? onSelectionChanged;
+
+  /// Owner 2026-12-07: with no rows, the table keeps its header and shows
+  /// this under it (phones show it alone). Null = an empty table body.
+  final Widget? empty;
 
   bool get _selectable => onSelectionChanged != null;
 
@@ -149,6 +154,7 @@ class AppDataTable<T> extends StatelessWidget {
         final isWide = available >= mobileBreakpoint;
 
         if (!isWide) {
+          if (rows.isEmpty && empty != null) return empty!;
           return ResponsiveCardGrid(
             width: available,
             children: [for (final row in rows) mobileCardBuilder(row)],
@@ -176,6 +182,11 @@ class AppDataTable<T> extends StatelessWidget {
         child: Column(
           children: [
             _headerRow(),
+            if (rows.isEmpty && empty != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: empty!,
+              ),
             ...rows.asMap().entries.map(
                   (entry) => _dataRow(entry.value, striped: entry.key.isOdd),
                 ),

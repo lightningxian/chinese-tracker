@@ -165,7 +165,12 @@ class PagedListBody<T> extends StatelessWidget {
     this.maxWidth,
     this.body,
     this.inline = false,
+    this.bodyShowsEmpty = false,
   });
+
+  /// Owner 2026-12-07: [body] (a table) draws its own empty state, so the
+  /// column headers stay on screen when there are no rows.
+  final bool bodyShowsEmpty;
 
   /// Draws a plain column (inside a caller's own scrolling list).
   final bool inline;
@@ -200,7 +205,7 @@ class PagedListBody<T> extends StatelessWidget {
               child: Text(l.pagingError('${c.error}'),
                   style: TextStyle(color: AppColors.error)),
             )
-          else if (rows.isEmpty && !c.loading)
+          else if (rows.isEmpty && !c.loading && !(bodyShowsEmpty && body != null))
             EmptyState(
               icon: emptyIcon,
               title: emptyTitle ?? l.pagingEmptyTitle,
