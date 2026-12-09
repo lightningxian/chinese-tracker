@@ -32,8 +32,10 @@ edge cases, and any manual/deploy steps still required).
 - Safety net: `.github/workflows/nightly-flow.yml` runs the 108-step
   emulator flow every night; the sign-in redirects are one tested function
   (`lib/core/router/route_guard.dart`, 6 tests); 5 rules tests + 2 Storage
-  tests; the flow test books tomorrow's classes (the 2026-12-04 booking
-  window had broken it).
+  tests. The flow test had gone stale and now passes in full on GitHub:
+  students book tomorrow's classes (2026-12-04 window), June 2027 classes
+  are booked as class-day bookings, and a paid invoice may be discarded
+  once (2026-12-01).
 - Structure: `FirestoreService` is split by topic into part files under
   `lib/services/firestore/` (same class, same calls); `functions/index.js`
   is split into `functions/shared.js` (setup and helpers) and
