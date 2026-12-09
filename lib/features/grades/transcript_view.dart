@@ -17,6 +17,7 @@ import '../../models/exercise_result.dart';
 import '../../models/grade.dart';
 import '../../models/quiz_result.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Read-only transcript for one student, merging first-class [Grade]s with the
 /// existing quiz and exercise scores. Newest first, with letter grades.
@@ -42,7 +43,7 @@ class _TranscriptViewState extends State<TranscriptView> {
       .where('status', isEqualTo: GradeStatus.pending.value)
       .orderBy('createdAt', descending: true)
       .limit(50)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(Grade.fromFirestore).toList());
   late final Stream<List<Evaluation>> _evaluations =
       _fs.watchStudentEvaluations(widget.studentId, publishedOnly: true);

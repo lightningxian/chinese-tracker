@@ -11,6 +11,7 @@ import '../../services/firestore_service.dart';
 import '../../services/profile_photo_service.dart';
 import 'app_card.dart';
 import 'app_shell.dart';
+import '../utils/load_errors.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   const ProfileHeaderCard({
@@ -142,7 +143,7 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );

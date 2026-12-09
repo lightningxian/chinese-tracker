@@ -11,6 +11,7 @@ import '../../models/class_session.dart';
 import '../../services/rooms_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 class TeacherSessionFormScreen extends StatefulWidget {
   const TeacherSessionFormScreen({
@@ -166,7 +167,7 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
       }
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

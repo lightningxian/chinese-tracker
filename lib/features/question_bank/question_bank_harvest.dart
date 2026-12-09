@@ -6,6 +6,7 @@ import '../../models/exercise.dart';
 import '../../models/question_bank_item.dart';
 import '../../services/firestore_service.dart';
 import 'question_bank_import_utils.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Harvest questions from existing exercises into the bank (with dedupe).
 Future<void> showQuestionBankHarvestFromExercises(
@@ -30,7 +31,7 @@ Future<void> showQuestionBankHarvestFromExercises(
     if (context.mounted) Navigator.pop(context);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.bankHarvestCouldNotLoad('$e'))),
+        SnackBar(content: Text(l.bankHarvestCouldNotLoad(friendlyError(e)))),
       );
     }
     return;
@@ -95,7 +96,7 @@ Future<void> showQuestionBankHarvestFromExercises(
   } catch (e) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.worksheetImportFailed('$e'))),
+      SnackBar(content: Text(l.worksheetImportFailed(friendlyError(e)))),
     );
   }
 }

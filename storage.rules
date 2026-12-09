@@ -21,6 +21,13 @@ service firebase.storage {
       return isSignedIn() && isActive() && userDoc().data.role == 'teacher';
     }
 
+    // Not a pending or rejected self-registered account (Build 3). No
+    // profile or no `status` counts as approved, as in firestore.rules.
+    function isApproved() {
+      return isSignedIn() && isActive() &&
+        userDoc().data.get('status', 'active') in ['active', ''];
+    }
+
     // Raster images only: an SVG can carry scripts.
     function isImage() {
       return request.resource.contentType.matches('image/.*') &&
@@ -43,7 +50,9 @@ service firebase.storage {
     }
 
     match /profile_photos/{userId}/{fileName} {
-      allow read: if isSignedIn();
+      // 2026-12-09 (review): approved accounts only (and the owner).
+      allow read: if isSignedIn() &&
+        (request.auth.uid == userId || isApproved());
 
       allow write: if isSignedIn() &&
         (request.auth.uid == userId || isAdmin()) &&
@@ -60,14 +69,16 @@ service firebase.storage {
 
     // Shared teaching materials. Staff upload; any signed-in user may read
     // (Firestore rules gate which materials are actually surfaced/published).
+    // 2026-12-09 (review): a teacher writes only their own folder.
     match /materials/{ownerId}/{fileName} {
-      allow read: if isSignedIn();
+      allow read: if isApproved();
 
       allow write: if isSignedIn() &&
-        isStaff() &&
+        (isAdmin() || (isTeacher() && request.auth.uid == ownerId)) &&
         request.resource.size < 25 * 1024 * 1024;
 
-      allow delete: if isSignedIn() && isStaff();
+      allow delete: if isSignedIn() &&
+        (isAdmin() || (isTeacher() && request.auth.uid == ownerId));
     }
 
     // Owner 2026-11-24: the PDF of an unfinished paper scan (admin only).
@@ -103,16 +114,18 @@ service firebase.storage {
     // Question-bank media (images/audio per question). Staff write; signed-in read.
     // A paper's official recording may be up to 60 MB (Build 1B); every
     // other file (pictures) stays under 10 MB.
+    // 2026-12-09 (review): a teacher writes only their own folder.
     match /question_bank_media/{ownerId}/{fileName} {
-      allow read: if isSignedIn();
+      allow read: if isApproved();
 
       allow write: if isSignedIn() &&
-        isStaff() &&
+        (isAdmin() || (isTeacher() && request.auth.uid == ownerId)) &&
         (request.resource.contentType.matches('audio/.*')
           ? request.resource.size < 60 * 1024 * 1024
           : request.resource.size < 10 * 1024 * 1024);
 
-      allow delete: if isSignedIn() && isStaff();
+      allow delete: if isSignedIn() &&
+        (isAdmin() || (isTeacher() && request.auth.uid == ownerId));
     }
   }
 }

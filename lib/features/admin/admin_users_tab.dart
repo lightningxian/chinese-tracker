@@ -26,6 +26,7 @@ import '../../services/placement_service.dart';
 import '../../services/promotion_service.dart';
 import 'admin_dashboard_widgets.dart';
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Students show the staff label (PLAN.md §3); other roles keep their name.
 String _listName(AppUser u) => u.isStudent ? u.staffLabel : u.name;
@@ -298,7 +299,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       _reload();
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -585,7 +586,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ),
       );

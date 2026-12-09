@@ -11,6 +11,7 @@ import '../../models/exercise.dart';
 import '../../models/exercise_assignment.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Pick the students who may do [exercise]. Students already assigned come
 /// pre-ticked; unticking one removes the assignment. Only assigned students
@@ -97,7 +98,7 @@ class _ExerciseAssignDialogState extends State<_ExerciseAssignDialog> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(SnackBar(content: Text(l.assignCouldNot('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.assignCouldNot(friendlyError(e)))));
     }
   }
 

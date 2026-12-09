@@ -19,6 +19,7 @@ import '../teacher/worksheet_scan_flow.dart';
 import 'hsk_paper_proofread_screen.dart';
 import 'question_bank_bulk_import.dart';
 import 'sheet_answer_key.dart';
+import '../../core/utils/load_errors.dart';
 
 /// **Scan paper** (Build 1B): the built-in reader. The admin picks the
 /// paper's PDF; every page is read in the browser (nothing leaves the
@@ -77,7 +78,7 @@ Future<String?> runHskPaperScan(
     if (context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.paperReadFailed('$e'))),
+        SnackBar(content: Text(l.paperReadFailed(friendlyError(e)))),
       );
     }
     return null;
@@ -144,7 +145,7 @@ Future<String?> resumePaperDraft(
     if (context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.paperReadFailed('$e'))));
+          .showSnackBar(SnackBar(content: Text(l.paperReadFailed(friendlyError(e)))));
     }
     return null;
   }
@@ -203,7 +204,7 @@ Future<String?> _proofreadAndSave(
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 12),
-        content: Text(l.paperBankSaveFailed('$e')),
+        content: Text(l.paperBankSaveFailed(friendlyError(e))),
       ));
     }
     debugPrint('HSK paper reader: bank save failed: $e (draft $draftId)');

@@ -21,6 +21,7 @@ import '../models/lesson.dart';
 import '../models/question_bank_item.dart';
 import '../models/roster_row.dart';
 import 'firestore_service.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 9 part 2 (supervisor 2026-11-25): the page sources of the heavy
 /// lists — the teacher's Students tab, the dashboard drill-downs, the
@@ -288,8 +289,8 @@ class ListPagesService {
   /// its own edits): the code-field query and the old tag query merged.
   Stream<List<QuestionBankItem>> watchSheet(String key) {
     final col = _db.collection(AppConstants.questionBankCollection);
-    final byCode = col.where('sheetCode', isEqualTo: key).snapshots();
-    final byTag = col.where('tags', arrayContains: key).snapshots();
+    final byCode = col.where('sheetCode', isEqualTo: key).snapshots().noticeErrors();
+    final byTag = col.where('tags', arrayContains: key).snapshots().noticeErrors();
     late final StreamController<List<QuestionBankItem>> out;
     List<QuerySnapshot<Map<String, dynamic>>?> last = [null, null];
     final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];

@@ -15,6 +15,7 @@ import '../../services/teaching_day_service.dart';
 import '../../services/timetable_service.dart';
 import '../timetable/admin_timetable_screen.dart' show weekdayLabel;
 import 'teacher_schedule_screen.dart';
+import '../../core/utils/load_errors.dart';
 
 
 Widget _heading(String text) => Padding(
@@ -341,7 +342,7 @@ class _ReconcileVouchersCardState extends State<ReconcileVouchersCard> {
     } catch (e) {
       setState(() {
         _ok = false;
-        _result = '$e';
+        _result = friendlyError(e);
       });
     } finally {
       if (mounted) setState(() => _busy = false);

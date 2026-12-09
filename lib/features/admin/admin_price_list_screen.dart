@@ -11,6 +11,7 @@ import '../../l10n/labels_reports.dart';
 import '../../models/pricing_settings.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin → Payments → Price list. The things a payment can be for: name,
 /// price and what the student gets. Invoices pick a row from here and the
@@ -64,7 +65,7 @@ class _PriceListBodyState extends State<_PriceListBody> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.adminPriceSaveFailed('$e'))),
+        SnackBar(content: Text(l.adminPriceSaveFailed(friendlyError(e)))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

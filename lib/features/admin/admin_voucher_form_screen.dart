@@ -22,6 +22,7 @@ import '../../models/student_class_term.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 class AdminVoucherFormScreen extends StatefulWidget {
   const AdminVoucherFormScreen({
@@ -142,7 +143,7 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
       _selectInvoice(match);
     } catch (e) {
       if (mounted) {
-        setState(() => _error = l.adminVoucherFormRecordFailed('$e'));
+        setState(() => _error = l.adminVoucherFormRecordFailed(friendlyError(e)));
       }
     }
   }
@@ -266,7 +267,7 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
         context.pop();
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

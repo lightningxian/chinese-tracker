@@ -9,6 +9,7 @@ import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
 import '../../core/widgets/discard_guard.dart';
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 String _today() => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
@@ -90,7 +91,7 @@ class AnnouncementService {
   /// Announcements still shown today, soonest end first.
   Stream<List<Announcement>> watchActive() => _col
       .where('toDate', isGreaterThanOrEqualTo: _today())
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(Announcement.fromDoc).toList()
         ..sort((a, b) => a.toDate.compareTo(b.toDate)));
 
@@ -104,7 +105,7 @@ class AnnouncementService {
   Stream<List<Announcement>> watchRecent({int limit = 40}) => _col
       .orderBy('createdAt', descending: true)
       .limit(limit)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(Announcement.fromDoc).toList());
 
   /// [notify] also rings everyone's bell (the `onAnnouncementCreated`
@@ -238,7 +239,7 @@ class _AnnouncementDialogState extends State<AnnouncementDialog> {
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

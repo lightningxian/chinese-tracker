@@ -18,6 +18,7 @@ import '../tests/promotion_screen.dart' show levelGroupName;
 import '../tests/test_labels.dart';
 import '../tests/test_player_screen.dart' show PlacementChip;
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Build 4 (docs/PLAN.md §4, Must 6): the progress report of one student,
 /// the same widget for the student, the parent, the teacher and the admin.
@@ -85,7 +86,7 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
       await context.read<StudentReportService>().previewReport(widget.studentId);
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text(l.progressPrintFailed('$e')),
+        content: Text(l.progressPrintFailed(friendlyError(e))),
         backgroundColor: AppColors.error,
       ));
     } finally {

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/board_check.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 7 (docs/PLAN.md §4): the teaching day. Everything that changes a
 /// session's life or a voucher goes through a function: check-in, the close
@@ -195,7 +196,7 @@ class TeachingDayService {
   Stream<List<ChangeRequest>> watchChangeRequests({String? teacherId}) {
     Query<Map<String, dynamic>> q = _db.collection('schedule_change_requests');
     if (teacherId != null) q = q.where('teacherId', isEqualTo: teacherId);
-    return q.snapshots().map((s) => s.docs.map(ChangeRequest.fromDoc).toList()
+    return q.snapshots().noticeErrors().map((s) => s.docs.map(ChangeRequest.fromDoc).toList()
       ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0))));
   }
 

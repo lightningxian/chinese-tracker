@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import 'app_card.dart';
+import '../utils/load_errors.dart';
 
 /// Build 9 part 2: until an admin presses **Rebuild list indexes** once
 /// after the deploy, older packages and worksheets have no list fields and
@@ -58,7 +59,7 @@ class _ListIndexBannerState extends State<ListIndexBanner> {
                               await widget.onRebuild();
                             } catch (e) {
                               messenger.showSnackBar(
-                                  SnackBar(content: Text('$e')));
+                                  SnackBar(content: Text(friendlyError(e))));
                             } finally {
                               if (mounted) setState(() => _busy = false);
                             }

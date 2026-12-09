@@ -43,6 +43,7 @@ import '../models/quiz.dart';
 import '../models/quiz_result.dart';
 import '../models/student_progress.dart';
 import 'teaching_day_service.dart';
+import '../core/utils/load_errors.dart';
 
 class FirestoreService {
   FirestoreService({FirebaseFirestore? firestore})
@@ -184,7 +185,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.usersCollection)
         .where('role', isEqualTo: role)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       var users = snap.docs.map(AppUser.fromFirestore).toList();
       if (activeOnly) {
@@ -343,7 +344,7 @@ class FirestoreService {
   Stream<List<StudentProgress>> watchAllStudentProgress() {
     return _db
         .collection(AppConstants.progressCollection)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(StudentProgress.fromFirestore).toList());
   }
 
@@ -354,7 +355,7 @@ class FirestoreService {
             .collection(AppConstants.lessonsCollection)
             .where('teacherId', isEqualTo: contentOwnerId)
             .orderBy('order');
-    return query.snapshots().map(
+    return query.snapshots().noticeErrors().map(
           (snap) => snap.docs.map(Lesson.fromFirestore).toList(),
         );
   }
@@ -416,7 +417,7 @@ class FirestoreService {
   Stream<List<Exercise>> watchAllExercises() {
     return _db
         .collection(AppConstants.exercisesCollection)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final exercises = snap.docs.map(Exercise.fromFirestore).toList();
       exercises.sort(_compareExercisesByTitle);
@@ -431,7 +432,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.exercisesCollection)
         .where('teacherId', isEqualTo: contentOwnerId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final exercises = snap.docs.map(Exercise.fromFirestore).toList();
       exercises.sort(_compareExercisesByTitle);
@@ -781,7 +782,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.exerciseAssignmentsCollection)
         .where('exerciseId', isEqualTo: exerciseId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map(
           (snap) => snap.docs.map(ExerciseAssignment.fromFirestore).toList(),
         );
@@ -793,7 +794,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.exerciseAssignmentsCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map(
           (snap) => snap.docs.map(ExerciseAssignment.fromFirestore).toList(),
         );
@@ -844,10 +845,58 @@ class FirestoreService {
     );
   }
 
+  /// Review 2026-12-09: the dashboards read the last [dashboardDays] days
+  /// instead of every record ever made (the lists only grow). A result is
+  /// always newer than its assignment, so the "overdue" check stays right.
+  static const dashboardDays = 120;
+
+  static DateTime _dashboardCutoff() =>
+      DateTime.now().subtract(const Duration(days: dashboardDays));
+
+  Stream<List<ExerciseAssignment>> watchRecentExerciseAssignments() {
+    return _db
+        .collection(AppConstants.exerciseAssignmentsCollection)
+        .where('assignedAt',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(_dashboardCutoff()))
+        .snapshots().noticeErrors('recent assignments')
+        .map((snap) => snap.docs.map(ExerciseAssignment.fromFirestore).toList());
+  }
+
+  Stream<List<ExerciseResult>> watchRecentExerciseResults() {
+    return _db
+        .collection(AppConstants.exerciseResultsCollection)
+        .where('submittedAt',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(_dashboardCutoff()))
+        .snapshots().noticeErrors('recent results')
+        .map((snap) => snap.docs.map(ExerciseResult.fromFirestore).toList());
+  }
+
+  Stream<List<AttendanceRecord>> watchRecentAttendance() {
+    return _db
+        .collection(AppConstants.attendanceCollection)
+        .where('sessionDate',
+            isGreaterThanOrEqualTo: sessionDateKey(_dashboardCutoff()))
+        .snapshots().noticeErrors('recent attendance')
+        .map((snap) {
+      final records = snap.docs.map(AttendanceRecord.fromFirestore).toList();
+      records.sort((a, b) => b.sessionDate.compareTo(a.sessionDate));
+      return records;
+    });
+  }
+
+  Stream<List<ClassSession>> watchRecentClassSessions() {
+    return _db
+        .collection(AppConstants.classSessionsCollection)
+        .where('sessionDate',
+            isGreaterThanOrEqualTo: sessionDateKey(_dashboardCutoff()))
+        .snapshots().noticeErrors('recent sessions')
+        .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
+  }
+
   Stream<List<ExerciseAssignment>> watchAllExerciseAssignments() {
     return _db
         .collection(AppConstants.exerciseAssignmentsCollection)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map(
           (snap) => snap.docs.map(ExerciseAssignment.fromFirestore).toList(),
         );
@@ -856,7 +905,7 @@ class FirestoreService {
   Stream<List<ExerciseResult>> watchAllExerciseResults() {
     return _db
         .collection(AppConstants.exerciseResultsCollection)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map(
           (snap) => snap.docs.map(ExerciseResult.fromFirestore).toList(),
         );
@@ -865,7 +914,7 @@ class FirestoreService {
   Stream<List<StudentClassTerm>> watchAllClassTerms() {
     return _db
         .collection(AppConstants.studentClassTermsCollection)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final terms = snap.docs.map(StudentClassTerm.fromFirestore).toList();
       terms.sort((a, b) {
@@ -957,7 +1006,7 @@ class FirestoreService {
   Stream<List<ExerciseLevel>> watchExerciseLevels() => _db
       .collection(AppConstants.exerciseLevelsCollection)
       .orderBy('name')
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((snap) => snap.docs.map(ExerciseLevel.fromFirestore).toList());
 
   Future<ExerciseLevel?> getExerciseLevel(String id) async {
@@ -1068,7 +1117,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.quizResultsCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final results = snap.docs.map(QuizResult.fromFirestore).toList();
       results.sort((a, b) {
@@ -1084,7 +1133,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.exerciseResultsCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map(
           (snap) => snap.docs.map(ExerciseResult.fromFirestore).toList(),
         );
@@ -1094,7 +1143,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.progressCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(StudentProgress.fromFirestore).toList());
   }
 
@@ -1162,7 +1211,7 @@ class FirestoreService {
   Stream<List<ClassSession>> watchAllClassSessions() {
     return _db
         .collection(AppConstants.classSessionsCollection)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final sessions = snap.docs.map(ClassSession.fromFirestore).toList();
       sessions.sort((a, b) {
@@ -1185,7 +1234,7 @@ class FirestoreService {
         .where('teacherId', isEqualTo: teacherId)
         .orderBy('sessionDate', descending: true)
         .orderBy('startMinutes')
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
   }
 
@@ -1197,7 +1246,7 @@ class FirestoreService {
     final helped = _db
         .collection(AppConstants.classSessionsCollection)
         .where('coTeacherIds', arrayContains: uid)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
     late final StreamController<List<ClassSession>> out;
     List<ClassSession> own = const [];
@@ -1306,7 +1355,7 @@ class FirestoreService {
   Stream<ClassSession?> watchClassSession(String sessionId) => _db
       .collection(AppConstants.classSessionsCollection)
       .doc(sessionId)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? ClassSession.fromFirestore(d) : null);
 
   Future<ClassSession?> getClassSession(String sessionId) async {
@@ -1405,12 +1454,12 @@ class FirestoreService {
     return _db
         .collection(AppConstants.attendanceCollection)
         .where('sessionId', isEqualTo: sessionId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(AttendanceRecord.fromFirestore).toList());
   }
 
   Stream<List<AttendanceRecord>> watchAllAttendance() {
-    return _db.collection(AppConstants.attendanceCollection).snapshots().map(
+    return _db.collection(AppConstants.attendanceCollection).snapshots().noticeErrors().map(
       (snap) {
         final records = snap.docs.map(AttendanceRecord.fromFirestore).toList();
         records.sort((a, b) {
@@ -1588,7 +1637,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.attendanceCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final records = snap.docs
           .map(AttendanceRecord.fromFirestore)
@@ -1603,7 +1652,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.studentClassTermsCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final terms = snap.docs.map(StudentClassTerm.fromFirestore).toList();
       terms.sort((a, b) {
@@ -1625,7 +1674,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.attendanceCollection)
         .where('studentId', isEqualTo: studentId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) {
       final records = snap.docs
           .map(AttendanceRecord.fromFirestore)
@@ -2046,13 +2095,13 @@ class FirestoreService {
         .where('userId', isEqualTo: user.uid)
         .orderBy('createdAt', descending: true)
         .limit(newest)
-        .snapshots();
+        .snapshots().noticeErrors();
     final broadcast = col
         .where('userId', isEqualTo: '')
         .where('forRole', whereIn: audiences)
         .orderBy('createdAt', descending: true)
         .limit(newest)
-        .snapshots();
+        .snapshots().noticeErrors();
 
     final controller = StreamController<List<AppNotification>>();
     var ownItems = const <AppNotification>[];
@@ -2124,7 +2173,7 @@ class FirestoreService {
   // ---------------------------------------------------------------------------
 
   Stream<List<Invoice>> _mapInvoices(Query<Map<String, dynamic>> query) {
-    return query.snapshots().map((snap) {
+    return query.snapshots().noticeErrors().map((snap) {
       final invoices = snap.docs.map(Invoice.fromFirestore).toList();
       invoices.sort((a, b) {
         final aAt = a.createdAt ?? DateTime(1970);
@@ -2244,7 +2293,7 @@ class FirestoreService {
             _db
                 .collection(AppConstants.usersCollection)
                 .doc(id)
-                .snapshots()
+                .snapshots().noticeErrors()
                 .listen(
               (doc) {
                 cache[id] = doc.exists ? AppUser.fromFirestore(doc) : null;
@@ -2326,7 +2375,7 @@ class FirestoreService {
         .collection(AppConstants.gradesCollection)
         .where('teacherId', isEqualTo: teacherId)
         .orderBy('createdAt', descending: true)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(Grade.fromFirestore).toList());
   }
 
@@ -2345,7 +2394,7 @@ class FirestoreService {
         .collection(AppConstants.gradesCollection)
         .where('studentId', isEqualTo: studentId)
         .orderBy('createdAt', descending: true)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(Grade.fromFirestore).toList());
   }
 
@@ -2429,7 +2478,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.questionBankCollection)
         .orderBy('createdAt', descending: true)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(QuestionBankItem.fromFirestore).toList());
   }
 
@@ -2519,7 +2568,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.quizzesCollection)
         .where('teacherId', isEqualTo: teacherId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(Quiz.fromFirestore).toList());
   }
 
@@ -2586,7 +2635,7 @@ class FirestoreService {
       .collection(AppConstants.settingsCollection)
       .doc(AppConstants.pricingSettingsDoc);
 
-  Stream<PricingSettings> watchPricing() => _pricingRef.snapshots().map(
+  Stream<PricingSettings> watchPricing() => _pricingRef.snapshots().noticeErrors().map(
         (doc) => doc.exists
             ? PricingSettings.fromSnapshot(doc)
             : PricingSettings.defaults,
@@ -2601,7 +2650,7 @@ class FirestoreService {
   }
 
   Stream<OrgSettings> watchOrgSettings() {
-    return _orgSettingsRef.snapshots().map(
+    return _orgSettingsRef.snapshots().noticeErrors().map(
           (doc) =>
               doc.exists ? OrgSettings.fromSnapshot(doc) : OrgSettings.defaults,
         );
@@ -2647,7 +2696,7 @@ class FirestoreService {
         .collection(AppConstants.materialsCollection)
         .where('ownerId', isEqualTo: ownerId)
         .orderBy('createdAt', descending: true)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(MaterialItem.fromFirestore).toList());
   }
 
@@ -2660,7 +2709,7 @@ class FirestoreService {
         .where('ownerId', isEqualTo: ownerId)
         .where('status', isEqualTo: 'published')
         .orderBy('createdAt', descending: true)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => snap.docs.map(MaterialItem.fromFirestore).toList());
   }
 
@@ -2694,7 +2743,7 @@ class FirestoreService {
     return _db
         .collection(AppConstants.evaluationsCollection)
         .where('teacherId', isEqualTo: teacherId)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((snap) => _sortedEvaluations(snap));
   }
 
@@ -2711,7 +2760,7 @@ class FirestoreService {
     if (publishedOnly) {
       query = query.where('status', isEqualTo: 'published');
     }
-    return query.snapshots().map(_sortedEvaluations);
+    return query.snapshots().noticeErrors().map(_sortedEvaluations);
   }
 
   List<Evaluation> _sortedEvaluations(

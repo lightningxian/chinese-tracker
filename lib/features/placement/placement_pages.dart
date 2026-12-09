@@ -12,6 +12,7 @@ import '../../models/test_track.dart';
 import '../../services/placement_service.dart';
 import '../tests/test_labels.dart';
 import '../tests/test_player_screen.dart';
+import '../../core/utils/load_errors.dart';
 
 /// What the token form hands to the player.
 class PlacementStart {
@@ -112,7 +113,7 @@ class _PlacementHomePageState extends State<PlacementHomePage> {
     } on FirebaseFunctionsException catch (e) {
       if (mounted) setState(() => _error = testErrorMessage(context.l10n, e));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _checking = false);
     }

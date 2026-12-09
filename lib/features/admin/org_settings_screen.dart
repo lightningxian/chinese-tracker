@@ -13,6 +13,7 @@ import '../../services/progress_service.dart';
 import '../../services/promotion_service.dart';
 import '../../services/rooms_service.dart';
 import '../teaching/admin_teaching_views.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin-only centre settings. Toggles persist immediately to `settings/org`
 /// and gate dependent features (payments, evaluations, teacher reschedule).
@@ -46,7 +47,7 @@ class OrgSettingsScreen extends StatelessWidget {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(l.adminPriceSaveFailed('$e')),
+                    content: Text(l.adminPriceSaveFailed(friendlyError(e))),
                     backgroundColor: AppColors.error,
                   ),
                 );
@@ -315,7 +316,7 @@ class _RoomsCardState extends State<_RoomsCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('$e'),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ));
       }
@@ -426,7 +427,7 @@ class _RebuildSummariesCardState extends State<_RebuildSummariesCard> {
       }
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text('$e'),
+        content: Text(friendlyError(e)),
         backgroundColor: AppColors.error,
       ));
     } finally {

@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class AdminProfileTab extends StatefulWidget {
   const AdminProfileTab({super.key, required this.user});
@@ -94,7 +95,7 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
         );
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

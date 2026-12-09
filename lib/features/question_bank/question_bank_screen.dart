@@ -34,6 +34,7 @@ import 'question_bank_filters.dart';
 import 'question_bank_harvest.dart';
 import 'question_bank_sheet_screen.dart';
 import 'question_bank_text.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin/teacher screen for the shared question bank (`question_bank`
 /// collection). A scanned worksheet is one row (open it to see and edit its
@@ -147,7 +148,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       _refreshSoon();
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

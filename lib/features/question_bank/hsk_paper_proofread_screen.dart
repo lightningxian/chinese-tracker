@@ -22,6 +22,7 @@ import '../../services/hsk_paper/paper_draft_service.dart';
 import '../../services/hsk_paper/paper_image_ops.dart';
 import '../../services/hsk_paper/paper_truth.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 /// ViewModel of the proofreading screen: the pages the reader saw, the
 /// draft being corrected, the page on show and the save.
@@ -438,7 +439,7 @@ class _ProofreadView extends StatelessWidget {
       );
     } catch (e) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.paperCompareFailed('$e'))));
+          .showSnackBar(SnackBar(content: Text(l.paperCompareFailed(friendlyError(e)))));
       return;
     }
     debugPrint('paper reader measure: ${measure.summary()}');
@@ -520,7 +521,7 @@ class _ProofreadView extends StatelessWidget {
               children: [
                 Text(l.paperSaveFailedBody),
                 const SizedBox(height: 10),
-                SelectableText('$e',
+                SelectableText(friendlyError(e),
                     style: TextStyle(color: AppColors.error, fontFamily: 'monospace', fontSize: 12)),
               ],
             ),
@@ -588,7 +589,7 @@ class _ProofreadView extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text(l.paperDraftSaved)));
       return true;
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.paperDraftFailed('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.paperDraftFailed(friendlyError(e)))));
       return false;
     }
   }

@@ -11,6 +11,7 @@ import '../../models/test_track.dart';
 import '../../services/test_service.dart';
 import 'test_labels.dart';
 import 'test_parts_editor.dart';
+import '../../core/utils/load_errors.dart';
 
 /// ViewModel of the admin **Test formats** screen.
 class TestFormatsViewModel extends ChangeNotifier {
@@ -20,7 +21,7 @@ class TestFormatsViewModel extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }, onError: (Object e) {
-      error = '$e';
+      error = friendlyError(e);
       loading = false;
       notifyListeners();
     });
@@ -86,7 +87,7 @@ class _TestFormatsView extends StatelessWidget {
             : l.testsFormatsAdded(added)),
       ));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 

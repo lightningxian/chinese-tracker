@@ -13,6 +13,7 @@ import '../../l10n/labels_admin.dart';
 import '../../models/app_user.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 class AdminEditUserScreen extends StatefulWidget {
   const AdminEditUserScreen({
@@ -125,7 +126,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
         context.pop();
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

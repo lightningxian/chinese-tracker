@@ -29,6 +29,7 @@ import '../../services/firestore_service.dart';
 import '../../services/list_pages_service.dart';
 import '../../core/widgets/exercise_category_chip.dart';
 import 'exercise_assign_dialog.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin / teacher list of exercises as a table: one row per exercise with
 /// its type of exercise (read from the worksheets inside it), level, skill,
@@ -249,7 +250,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
       if (mounted) setState(() => _selected = {});
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -440,7 +441,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );

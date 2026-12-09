@@ -18,6 +18,7 @@ import '../../models/app_user.dart';
 import '../../models/grade.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Teacher/admin gradebook: a "grades pending" queue plus recorded grades,
 /// with create/score/edit actions.
@@ -365,7 +366,7 @@ class _TeacherGradesTabState extends State<TeacherGradesTab> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -635,7 +636,7 @@ class _GradeFormSheetState extends State<_GradeFormSheet> {
     } catch (e) {
       setState(() {
         _saving = false;
-        _error = l.teacherGradesSaveFailed('$e');
+        _error = l.teacherGradesSaveFailed(friendlyError(e));
       });
     }
   }

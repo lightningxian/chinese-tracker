@@ -18,6 +18,7 @@ import '../../services/auth_service.dart';
 import '../../services/promotion_service.dart';
 import 'leaderboard_export.dart';
 import 'test_labels.dart';
+import '../../core/utils/load_errors.dart';
 
 /// What the leaderboard screen shows: the ranked board of one code, a
 /// page at a time (Build 9C), the student's own place and, for staff, the
@@ -151,7 +152,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     try {
       await job();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.pagingError('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.pagingError(friendlyError(e)))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

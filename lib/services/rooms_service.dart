@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 3 (Must 9): the centre's rooms (`settings/rooms {names}`), edited on
 /// the Org settings screen; the class session form picks from them.
@@ -15,7 +16,7 @@ class RoomsService {
       _db.collection('settings').doc('rooms');
 
   /// The rooms, or [defaults] while the doc is missing.
-  Stream<List<String>> watchRooms() => _doc.snapshots().map((d) {
+  Stream<List<String>> watchRooms() => _doc.snapshots().noticeErrors().map((d) {
         final names = (d.data()?['names'] as List?)
             ?.map((e) => '$e'.trim())
             .where((e) => e.isNotEmpty)

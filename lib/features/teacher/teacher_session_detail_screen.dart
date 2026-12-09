@@ -18,6 +18,7 @@ import '../../models/org_settings.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/notification_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class TeacherSessionDetailScreen extends StatefulWidget {
   const TeacherSessionDetailScreen({
@@ -146,7 +147,7 @@ class _TeacherSessionDetailScreenState
       }
       return e.message ?? l.teacherSessionActionFailed(e.code);
     }
-    return e.toString();
+    return friendlyError(e);
   }
 
   @override

@@ -14,6 +14,7 @@ import '../../models/attendance_record.dart';
 import '../../core/errors/session_errors.dart';
 import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class StudentClassDetailScreen extends StatelessWidget {
   const StudentClassDetailScreen({
@@ -52,12 +53,12 @@ class StudentClassDetailScreen extends StatelessWidget {
 
   static String _errorMessage(AppLocalizations l, Object e) {
     if (e is SessionFullException) {
-      return e.toString();
+      return friendlyError(e);
     }
     if (e is FirebaseException) {
       return e.message ?? l.studentClassLeaveFailed(e.code);
     }
-    return e.toString();
+    return friendlyError(e);
   }
 
   @override

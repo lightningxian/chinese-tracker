@@ -12,6 +12,7 @@ const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const play = require("./exercise_play");
 const reminders = require("./reminders");
+const {clientAddress} = require("./client_ip");
 
 initializeApp();
 const db = getFirestore();
@@ -593,6 +594,10 @@ exports.linkChild = onCall(async (request) => {
   if (!auth) {
     throw new HttpsError("unauthenticated", "Sign in to link a child.");
   }
+  // 2026-12-09 (review): a right code opens a child's records, so guesses
+  // are limited per account and per address.
+  await throttle(request, "link-child-user", 10, 60 * 60 * 1000, `uid:${auth.uid}`);
+  await throttle(request, "link-child", 30, 60 * 60 * 1000);
   const code = normalizeCode(request.data && request.data.code);
   if (code.length < 4) {
     throw new HttpsError(
@@ -1462,8 +1467,10 @@ async function notifyInvoicePaid(invoice, packageSize) {
 function clientIp(request) {
   const raw = request.rawRequest || {};
   const fwd = raw.headers && raw.headers["x-forwarded-for"];
-  const first = typeof fwd === "string" ? fwd.split(",")[0].trim() : "";
-  return first || raw.ip || "unknown";
+  const remote = raw.socket && raw.socket.remoteAddress;
+  // 2026-12-09 (review): the first entry is typed by the caller; read the
+  // address Google appended instead (functions/client_ip.js).
+  return clientAddress(fwd, remote || raw.ip);
 }
 
 /**
@@ -1472,9 +1479,9 @@ function clientIp(request) {
  * guess codes). Counters live in `rate_limits` (no client access) and are
  * cleaned up by cleanupExpiredLinkCodes.
  */
-async function throttle(request, bucket, max, windowMs) {
+async function throttle(request, bucket, max, windowMs, who) {
   const key = crypto.createHash("sha256")
-      .update(`${bucket}:${clientIp(request)}`).digest("hex").slice(0, 24);
+      .update(`${bucket}:${who || clientIp(request)}`).digest("hex").slice(0, 24);
   const ref = db.collection(RATE_LIMITS).doc(key);
   const now = Date.now();
   const blocked = await db.runTransaction(async (tx) => {

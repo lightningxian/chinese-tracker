@@ -11,6 +11,7 @@ import '../../models/leaderboard.dart';
 import '../../models/test_track.dart';
 import '../../services/firestore_service.dart';
 import '../../services/test_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// One thing on a level's checklist.
 class LevelPathItem {
@@ -56,7 +57,7 @@ class LevelPathService {
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('level_paths');
 
-  Stream<Map<String, List<LevelPathItem>>> watchAll() => _col.snapshots().map((s) => {
+  Stream<Map<String, List<LevelPathItem>>> watchAll() => _col.snapshots().noticeErrors().map((s) => {
         for (final d in s.docs)
           d.id: [
             for (final i in (d.data()['items'] as List? ?? const []))
@@ -166,7 +167,7 @@ class _LevelPathEditorState extends State<_LevelPathEditor> {
       await LevelPathService().save(widget.levelKey, _items);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

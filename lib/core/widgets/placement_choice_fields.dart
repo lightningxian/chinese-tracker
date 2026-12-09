@@ -7,6 +7,7 @@ import '../../models/app_user.dart';
 import '../../models/placement.dart';
 import '../../services/placement_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/load_errors.dart';
 
 /// Build 3 (Must 1): where a new student starts. "Mulai dari HSK 1", or
 /// "Ikut tes penempatan" with a target level HSK 2-6, plus an optional
@@ -74,7 +75,7 @@ class _PlacementChoiceFieldsState extends State<PlacementChoiceFields> {
       _codeError = testErrorMessage(l, e);
     } catch (e) {
       if (!mounted) return;
-      _codeError = '$e';
+      _codeError = friendlyError(e);
     } finally {
       if (mounted) setState(() => _checking = false);
     }

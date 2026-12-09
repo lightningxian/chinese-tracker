@@ -25,6 +25,7 @@ import '../../services/firestore_service.dart';
 import '../tests/test_labels.dart';
 import 'widgets/question_answer_view.dart';
 import 'widgets/play_layout.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Plays one exercise. Questions come from an [ExercisePlaySession]: for a
 /// package the server sends them without answer keys; for an older exercise
@@ -163,7 +164,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = '$e';
+        _loadError = friendlyError(e);
       });
     }
   }
@@ -223,7 +224,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = '$e';
+        _loadError = friendlyError(e);
       });
     }
   }
@@ -420,7 +421,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         );
       }
     } catch (e) {
-      if (mounted) setState(() => _submitError = '$e');
+      if (mounted) setState(() => _submitError = friendlyError(e));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

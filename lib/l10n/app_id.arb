@@ -2671,5 +2671,15 @@
   "parentGlancePay": "Bayar",
   "parentGlanceToday": "Hari ini",
   "parentGlanceTomorrow": "Besok",
-  "progressPracticeFew": "Sudah latihan dalam {weeks} minggu, rata-rata {avg}%. Grafik muncul setelah tiga minggu latihan."
+  "progressPracticeFew": "Sudah latihan dalam {weeks} minggu, rata-rata {avg}%. Grafik muncul setelah tiga minggu latihan.",
+  "adminStaffPasswordNote": "Akun guru dan admin mendapat kata sandi sekali pakai yang acak, ditampilkan sekali setelah Anda menekan Buat. Saat pertama masuk mereka membuat kata sandi sendiri.",
+  "adminStaffPasswordTitle": "Kata sandi sekali pakai",
+  "adminStaffPasswordBody": "Berikan kata sandi ini kepada {email} secara langsung atau lewat WhatsApp. Kata sandi hanya ditampilkan sekali. Saat pertama masuk mereka membuat kata sandi sendiri.",
+  "loadErrorNotice": "Sebagian informasi gagal dimuat. Periksa koneksi lalu buka halaman lagi. Jika terus terjadi, beri tahu admin.",
+  "errorGeneric": "Terjadi kesalahan. Coba lagi; jika terus terjadi, beri tahu admin.",
+  "errorPermission": "Akun Anda tidak diizinkan melakukan ini. Jika seharusnya boleh, tanyakan admin.",
+  "errorNetwork": "Tidak ada koneksi ke server. Periksa internet lalu coba lagi.",
+  "errorNotFound": "Data ini sudah tidak ada. Muat ulang halaman.",
+  "errorBusy": "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
+  "errorPrecondition": "Ini belum bisa dilakukan (data berubah atau masih disiapkan). Muat ulang lalu coba lagi."
 }

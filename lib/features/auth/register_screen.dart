@@ -16,6 +16,7 @@ import '../../services/child_link_service.dart';
 import '../../models/app_user.dart';
 import '../../models/placement.dart';
 import '../../models/teacher_link_code.dart';
+import '../../core/utils/load_errors.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.initialResultCode});
@@ -127,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } on FirebaseException catch (e) {
       setState(() => _error = _firebaseErrorMessage(e));
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

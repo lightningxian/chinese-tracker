@@ -9737,4 +9737,43 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0, average $avg%. The chart appears after three weeks of practice.';
   }
+
+  @override
+  String get adminStaffPasswordNote =>
+      'Teacher and admin accounts get a random one-time password, shown once after you press Create. At their first sign-in they choose their own.';
+
+  @override
+  String get adminStaffPasswordTitle => 'One-time password';
+
+  @override
+  String adminStaffPasswordBody(String email) {
+    return 'Give this password to $email in person or by WhatsApp. It is shown only once. At their first sign-in they choose their own.';
+  }
+
+  @override
+  String get loadErrorNotice =>
+      'Some information could not load. Check your connection and open the page again. If it keeps happening, tell the admin.';
+
+  @override
+  String get errorGeneric =>
+      'Something went wrong. Try again; if it keeps happening, tell the admin.';
+
+  @override
+  String get errorPermission =>
+      'Your account is not allowed to do this. If it should be, ask the admin.';
+
+  @override
+  String get errorNetwork =>
+      'No connection to the server. Check the internet and try again.';
+
+  @override
+  String get errorNotFound => 'This item no longer exists. Refresh the page.';
+
+  @override
+  String get errorBusy =>
+      'Too many tries for now. Wait a few minutes and try again.';
+
+  @override
+  String get errorPrecondition =>
+      'This can\'t be done right now (the data changed or is still being prepared). Refresh and try again.';
 }

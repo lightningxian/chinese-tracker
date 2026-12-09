@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../utils/load_errors.dart';
+
 /// The newest value of each of a page's live lists (owner 2026-12-01: faster
 /// dashboards). Every stream is opened once, all at the same time, when the
 /// widget appears, and kept until it goes away. Nested StreamBuilders opened
@@ -52,7 +54,9 @@ class _LiveValuesState extends State<LiveValues> {
           if (mounted) setState(() => _values[name] = v);
         },
         // A list that fails shows as empty instead of waiting forever.
-        onError: (Object _) {
+        // Review 2026-12-09: the failure is shown and recorded too.
+        onError: (Object error, StackTrace stack) {
+          LoadErrors.notice(error, stack, where: name);
           if (mounted) setState(() => _values[name] = null);
         },
       ));

@@ -5,6 +5,7 @@ import '../core/paging/date_range.dart';
 import '../core/paging/paged_controller.dart';
 import '../models/app_user.dart';
 import '../models/marking_item.dart';
+import '../core/utils/load_errors.dart';
 
 /// The marking queue (Build 2A): answers the scoring functions could not
 /// settle alone. Reads follow the rules (a teacher: their own queue; an
@@ -47,7 +48,7 @@ class MarkingService {
         .where('status', isEqualTo: 'open')
         .orderBy('createdAt', descending: true)
         .limit(200)
-        .snapshots()
+        .snapshots().noticeErrors()
         .map((s) => s.docs.map(MarkingItem.fromDoc).toList());
   }
 

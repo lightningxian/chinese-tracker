@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../services/timetable_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Owner 2026-11-23: the timetable's rules in one dialog — the gap between
 /// two classes, the weekly-hours warning, the minimum of students (and when
@@ -83,7 +84,7 @@ class _TimetableRulesDialogState extends State<TimetableRulesDialog> {
       ));
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

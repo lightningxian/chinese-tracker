@@ -7,6 +7,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../../models/hsk_paper_draft.dart';
 import 'hsk_paper_reader.dart';
 import 'paper_image_ops.dart';
+import '../../core/utils/load_errors.dart';
 
 /// One unfinished scan in the list.
 class PaperDraftInfo {
@@ -88,7 +89,7 @@ class PaperDraftService {
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('paper_drafts');
 
-  Stream<List<PaperDraftInfo>> watchDrafts() => _col.snapshots().map((s) =>
+  Stream<List<PaperDraftInfo>> watchDrafts() => _col.snapshots().noticeErrors().map((s) =>
       s.docs.map(PaperDraftInfo.fromDoc).toList()
         ..sort((a, b) => (b.savedAt ?? DateTime(2000)).compareTo(a.savedAt ?? DateTime(2000))));
 

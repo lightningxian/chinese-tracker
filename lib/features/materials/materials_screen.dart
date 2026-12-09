@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../models/material_item.dart';
 import '../../services/firestore_service.dart';
 import '../../services/materials_storage_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Shared teaching materials. Staff (embedded=true, readOnly=false) get full
 /// CRUD + upload; students/parents (readOnly=true) see only published items.
@@ -302,7 +303,7 @@ class _MaterialEditorSheetState extends State<_MaterialEditorSheet> {
     } on MaterialUploadCancelledException {
       // no-op
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -340,7 +341,7 @@ class _MaterialEditorSheetState extends State<_MaterialEditorSheet> {
       }
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -371,7 +372,7 @@ class _MaterialEditorSheetState extends State<_MaterialEditorSheet> {
       await context.read<FirestoreService>().deleteMaterial(widget.item!.id);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     }
   }
 

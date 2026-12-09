@@ -1,0 +1,47 @@
+# Review 2026-12-09: the end-to-end flow test (functions/test_supervised_flow.mjs,
+# 108 steps: tests, marking, promotion, placement, payments, booking) used to
+# run only by hand. It runs every night on the emulators, and on demand from
+# the Actions tab ("Run workflow"). No real keys: the two files written below
+# hold the emulator-only values documented in CLAUDE.md (Build 5); the live
+# key stays in Secret Manager.
+name: nightly flow
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 02:00 Jakarta
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-flow
+  cancel-in-progress: true
+
+jobs:
+  flow:
+    name: End-to-end flow on the emulators
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci --prefix functions
+      - run: npm install -g firebase-tools
+      - name: Emulator-only settings (not secrets)
+        run: |
+          echo "MIDTRANS_SERVER_KEY=emulator-only-midtrans-key" > functions/.secret.local
+          echo "MIDTRANS_SNAP_URL_EMULATOR=http://127.0.0.1:5199/snap" > functions/.env.local
+      - name: Seed and run the flow
+        run: >
+          firebase emulators:exec --project chinese-tracker
+          --only auth,firestore,functions,storage,pubsub
+          "python3 -I scripts/seed_emulator.py && node functions/test_supervised_flow.mjs"

@@ -26,6 +26,7 @@ import '../../services/student_report_service.dart';
 import '../evaluations/student_evaluations_section.dart';
 import 'student_activity.dart';
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 /// One student on one page: profile and contact, vouchers (class terms),
 /// payments, attendance, evaluations, practice results and lesson progress.
@@ -65,7 +66,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );

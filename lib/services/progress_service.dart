@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/progress_summary.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 4: the progress summary (written by functions) and teachers'
 /// follow-up notes.
@@ -19,7 +20,7 @@ class ProgressService {
   Stream<ProgressSummary?> watchSummary(String studentId) => _db
       .collection(summaries)
       .doc(studentId)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? ProgressSummary.fromDoc(d) : null);
 
   Future<ProgressSummary?> loadSummary(String studentId) async {
@@ -31,7 +32,7 @@ class ProgressService {
   Stream<List<ProgressSummary>> watchSummaries({String? teacherId}) {
     Query<Map<String, dynamic>> q = _db.collection(summaries);
     if (teacherId != null) q = q.where('teacherId', isEqualTo: teacherId);
-    return q.snapshots().map((s) => s.docs
+    return q.snapshots().noticeErrors().map((s) => s.docs
         .map(ProgressSummary.fromDoc)
         .where((x) => (x.studentName.isNotEmpty || x.level.isNotEmpty))
         .toList());
@@ -43,7 +44,7 @@ class ProgressService {
       .where('studentId', isEqualTo: studentId)
       .orderBy('createdAt', descending: true)
       .limit(20)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(ProgressNote.fromDoc).toList());
 
   Future<void> addNote({

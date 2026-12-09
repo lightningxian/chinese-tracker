@@ -19,6 +19,7 @@ import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class StudentProfileTab extends StatefulWidget {
   const StudentProfileTab({super.key, required this.user});
@@ -121,7 +122,7 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
         );
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -250,7 +251,7 @@ class _ParentAccessCardState extends State<_ParentAccessCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.studentProfileCodeFailed('$e'))),
+          SnackBar(content: Text(l.studentProfileCodeFailed(friendlyError(e)))),
         );
       }
     } finally {

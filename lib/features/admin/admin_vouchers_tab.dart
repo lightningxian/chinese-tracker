@@ -20,6 +20,7 @@ import '../../models/invoice.dart';
 import '../../models/student_class_term.dart';
 import '../../services/firestore_service.dart';
 import '../../services/promotion_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class AdminVouchersTab extends StatefulWidget {
   const AdminVouchersTab({super.key});
@@ -406,7 +407,7 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );

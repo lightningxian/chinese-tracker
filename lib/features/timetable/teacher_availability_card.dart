@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../services/timetable_service.dart';
 import 'admin_timetable_screen.dart' show weekdayLabel;
+import '../../core/utils/load_errors.dart';
 
 /// `15:00-18:00, 19:00-20:30` → windows; null when a part is not a range.
 List<({int startMinutes, int endMinutes})>? parseWindows(String text) {
@@ -78,7 +79,7 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
       await _service.saveAvailability(widget.teacher.uid, out);
       messenger.showSnackBar(SnackBar(content: Text(l.availabilitySaved)));
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -13,6 +13,7 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../utils/money_format.dart';
 import 'app_card.dart';
+import '../utils/load_errors.dart';
 
 String _formatDateKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 
@@ -385,7 +386,7 @@ class ClassTermPackagesList extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -413,7 +414,7 @@ class ClassTermPackagesList extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -455,11 +456,14 @@ class ClassTermPackagesList extends StatelessWidget {
                       ),
                     ),
                     if (allowManage) ...[
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
-                        tooltip: l.termEdit,
-                        onPressed: () => _editTerm(context, term),
-                      ),
+                      // 2026-12-09: sessions and dates are the admin's
+                      // (the rules refuse a teacher's change).
+                      if (context.read<AuthService>().appUser?.isAdmin ?? false)
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          tooltip: l.termEdit,
+                          onPressed: () => _editTerm(context, term),
+                        ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, size: 20),
                         color: AppColors.error,
@@ -923,7 +927,7 @@ class AddClassTermButton extends StatelessWidget {
           paymentNote = ' ${l.termPaymentNoteNoItem(packageSize)}';
         }
       } catch (e) {
-        paymentNote = ' ${l.termPaymentNoteFailed('$e')}';
+        paymentNote = ' ${l.termPaymentNoteFailed(friendlyError(e))}';
       }
       onAdded?.call();
       if (context.mounted) {
@@ -937,7 +941,7 @@ class AddClassTermButton extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );

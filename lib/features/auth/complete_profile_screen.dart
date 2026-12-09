@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../../models/placement.dart';
 import '../../models/teacher_link_code.dart';
 import '../../services/auth_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});
@@ -82,7 +83,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     } on FirebaseAuthException catch (e) {
       setState(() => _error = e.message ?? l.completeProfileFailed);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

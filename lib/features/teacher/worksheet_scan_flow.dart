@@ -12,6 +12,7 @@ import '../../services/auth_service.dart';
 import '../../services/worksheet_import_service.dart';
 import 'widgets/worksheet_import_progress_dialog.dart';
 import 'worksheet_import_review_screen.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Pick a worksheet (PDF, Word, image), read it on the device, let the admin
 /// review what the scanner detected, and return the confirmed result.
@@ -99,7 +100,7 @@ Future<WorksheetImportReviewResult?> reviewWorksheetFile(
         (route) => route is! PopupRoute || route.isFirst,
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.worksheetImportFailed('$e'))),
+        SnackBar(content: Text(l.worksheetImportFailed(friendlyError(e)))),
       );
     }
     return null;

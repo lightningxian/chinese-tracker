@@ -10,6 +10,7 @@ import '../models/placement.dart';
 import '../models/test_track.dart';
 import 'exercise_play_service.dart';
 import 'test_service.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 3 (docs/PLAN.md §4): registration approval and placement tests.
 /// Every write goes through Cloud Functions (`decideRegistration`,
@@ -49,7 +50,7 @@ class PlacementService {
   Stream<List<AppUser>> watchRegistrations() => _db
       .collection('users')
       .where('status', whereIn: [AppUser.statusPending, AppUser.statusRejected])
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(AppUser.fromFirestore).toList()
         ..sort((a, b) => (b.createdAt ?? DateTime(2000))
             .compareTo(a.createdAt ?? DateTime(2000))));
@@ -85,7 +86,7 @@ class PlacementService {
   Stream<Map<String, dynamic>?> watchVisitorResult(String attemptId) => _db
       .collection('placement_results')
       .doc(attemptId)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.data());
 }
 

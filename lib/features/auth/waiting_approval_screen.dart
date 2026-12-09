@@ -15,6 +15,7 @@ import '../../core/widgets/language_toggle.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Centre WhatsApp (the flyer's 0823-3383-6362), as wa.me expects it.
 const centreWhatsAppNumber = '6282333836362';
@@ -43,7 +44,7 @@ class _WaitingApprovalScreenState extends State<WaitingApprovalScreen> {
     _sub = FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
-        .snapshots()
+        .snapshots().noticeErrors()
         .listen((d) {
       final status = d.data()?['status'] as String?;
       final now = auth.appUser?.status;

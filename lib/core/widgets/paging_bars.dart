@@ -6,6 +6,7 @@ import '../paging/date_range.dart';
 import '../paging/paged_controller.dart';
 import '../theme/app_theme.dart';
 import 'app_card.dart';
+import '../utils/load_errors.dart';
 
 /// Build 9A: the shared date range bar, pager bar and paged list body.
 /// Every long list uses these; no page keeps its own paging code.
@@ -255,7 +256,7 @@ Future<List<T>?> fetchRowsForExport<T>(
     }
     return out.rows;
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(l.pagingError('$e'))));
+    messenger.showSnackBar(SnackBar(content: Text(l.pagingError(friendlyError(e)))));
     return null;
   }
 }

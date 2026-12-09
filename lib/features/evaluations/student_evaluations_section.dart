@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../models/evaluation.dart';
 import '../../models/org_settings.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Staff-facing management of a student's semester evaluations. New/edit is
 /// gated by the `evaluationFormsOpen` org setting.
@@ -266,7 +267,7 @@ class _EvaluationEditorSheetState extends State<_EvaluationEditorSheet> {
       }
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -281,7 +282,7 @@ class _EvaluationEditorSheetState extends State<_EvaluationEditorSheet> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = friendlyError(e);
         _saving = false;
       });
     }

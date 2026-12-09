@@ -8,6 +8,7 @@ import '../../models/class_session.dart';
 import '../../services/auth_service.dart';
 import '../../services/teaching_day_service.dart';
 import '../../services/timetable_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Build 7: the words for a session's life status.
 String sessionStatusLabel(AppLocalizations l, String status) => switch (status) {
@@ -125,7 +126,7 @@ class _SessionLifeActionsState extends State<SessionLifeActions> {
           content: Text(teachingDayReasonText(l, e)), backgroundColor: AppColors.error));
     } catch (e) {
       messenger.showSnackBar(
-          SnackBar(content: Text('$e'), backgroundColor: AppColors.error));
+          SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

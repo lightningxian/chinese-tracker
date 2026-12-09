@@ -22,6 +22,7 @@ import 'services/question_bank_media_service.dart';
 import 'services/answer_sheet_service.dart';
 import 'services/locale_controller.dart';
 import 'services/theme_controller.dart';
+import 'core/utils/load_errors.dart';
 
 class ChineseTrackerApp extends StatefulWidget {
   const ChineseTrackerApp({super.key});
@@ -79,6 +80,7 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
   @override
   void initState() {
     super.initState();
+    LoadErrors.messengerKey = _messengerKey;
     _authService = AuthService();
     _firestoreService = FirestoreService();
     _savedAccountsService = SavedAccountsService();

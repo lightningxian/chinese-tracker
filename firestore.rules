@@ -181,7 +181,10 @@ service cloud.firestore {
         data.get('placementDone', false) == existing.get('placementDone', false) &&
         data.get('rejectReason', '') == existing.get('rejectReason', '') &&
         data.get('approvedBy', '') == existing.get('approvedBy', '') &&
-        data.get('levels', []) == existing.get('levels', []);
+        data.get('levels', []) == existing.get('levels', []) &&
+        // 2026-12-09 (review): the paying parent is set by linkChild only.
+        data.get('linkedParentUid', '') == existing.get('linkedParentUid', '') &&
+        data.get('linkedParentName', '') == existing.get('linkedParentName', '');
     }
 
     function adminUserCreateValid() {
@@ -242,7 +245,15 @@ service cloud.firestore {
 
     match /notifications/{notificationId} {
       allow read: if isSignedIn() && notificationVisible();
-      allow create: if isStaff();
+      // 2026-12-09 (review): teachers only post a broadcast to staff (the
+      // "class concluded" note); everything else comes from admins or the
+      // functions.
+      allow create: if isAdmin() || (
+        isTeacher() &&
+        request.resource.data.get('userId', '') == '' &&
+        request.resource.data.get('forRole', '') in ['teacher', 'admin'] &&
+        request.resource.data.get('kind', '') == 'session'
+      );
       allow update: if isSignedIn() &&
         notificationVisible() &&
         notificationMarkReadValid();
@@ -609,14 +620,32 @@ service cloud.firestore {
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
+      // 2026-12-09 (review): a teacher may only add a new, unused voucher in
+      // their own name (the student page then records a pending invoice for
+      // the admin) and link that invoice to it once. Changing sessions,
+      // dates or status is the admin's; sessions are used by closeSession.
       allow create: if isStaff() &&
         request.resource.data.get('studentId', '') is string &&
         request.resource.data.get('packageSize', 0) is int &&
         request.resource.data.packageSize > 0 &&
+        request.resource.data.packageSize <= 48 &&
         request.resource.data.get('sessionsRemaining', 0) == request.resource.data.packageSize &&
+        request.resource.data.get('sessionsUsed', 0) == 0 &&
         request.resource.data.get('startDate', '') is string &&
-        request.resource.data.get('deadlineDate', '') is string;
-      allow update: if isStaff();
+        request.resource.data.get('deadlineDate', '') is string &&
+        (isAdmin() || (
+          request.resource.data.get('createdBy', '') == request.auth.uid &&
+          request.resource.data.get('status', 'active') == 'active' &&
+          request.resource.data.get('sourceInvoiceId', '') == ''
+        ));
+      allow update: if isAdmin() || (
+        isTeacher() &&
+        resource.data.get('createdBy', '') == request.auth.uid &&
+        resource.data.get('sourceInvoiceId', '') == '' &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['sourceInvoiceId']) &&
+        exists(/databases/$(database)/documents/invoices/$(request.resource.data.sourceInvoiceId))
+      );
       // Owner 2026-12-01: only through the deleteVoucher / discardInvoice
       // functions, which discard the linked invoice and refuse a used voucher.
       allow delete: if false;

@@ -41,7 +41,8 @@ class _FirstPasswordScreenState extends State<FirstPasswordScreen> {
       setState(() => _error = l.passwordTooShort);
       return;
     }
-    if (next == AppConstants.defaultPassword) {
+    if (next == AppConstants.defaultPassword ||
+        next == context.read<AuthService>().firstSignInPassword) {
       setState(() => _error = l.firstPasswordNotDefault);
       return;
     }
@@ -59,7 +60,7 @@ class _FirstPasswordScreenState extends State<FirstPasswordScreen> {
     try {
       final email = auth.firebaseUser?.email ?? '';
       await auth.changePassword(
-        currentPassword: AppConstants.defaultPassword,
+        currentPassword: auth.firstSignInPassword,
         newPassword: next,
       );
       if (email.isNotEmpty) await saved.updateStoredPassword(email, next);

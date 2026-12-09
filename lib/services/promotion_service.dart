@@ -5,6 +5,7 @@ import '../core/paging/date_range.dart';
 import '../core/paging/paged_controller.dart';
 import '../models/app_user.dart';
 import '../models/leaderboard.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 2B: leaderboards, the promotion count and the admin's decision.
 /// Everything here is written by Cloud Functions (onTestResultWritten,
@@ -24,7 +25,7 @@ class PromotionService {
       .collection('leaderboards')
       .doc(codeId)
       .collection('entries')
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => LeaderboardEntry.ranked(s.docs.map(LeaderboardEntry.fromDoc)));
 
   CollectionReference<Map<String, dynamic>> _entries(String codeId) =>
@@ -110,7 +111,7 @@ class PromotionService {
       .collection('level_promotions')
       .where('status', isEqualTo: 'waiting')
       .orderBy('createdAt', descending: true)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(LevelPromotion.fromDoc).toList());
 
   /// Declined recommendations, newest first (admin; owner 2026-11-24 may
@@ -132,7 +133,7 @@ class PromotionService {
       .where('status', isEqualTo: 'declined')
       .orderBy('createdAt', descending: true)
       .limit(limit)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(LevelPromotion.fromDoc).toList());
 
   /// Owner 2026-11-24 (Q12): promote a capable student straight away to
@@ -149,20 +150,20 @@ class PromotionService {
   Stream<LevelPromotion?> watchPlacement(String uid) => _db
       .collection('level_promotions')
       .doc('${uid}_placement')
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? LevelPromotion.fromDoc(d) : null);
 
   /// "2 of 3 codes passed" of one student (null before the first result).
   Stream<PromotionProgress?> watchProgress(String uid) => _db
       .collection('promotion_progress')
       .doc(uid)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? PromotionProgress.fromMap(d.data()!) : null);
 
   Stream<int> watchMinCodes() => _db
       .collection('settings')
       .doc('promotion')
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => (d.data()?['minCodes'] as num?)?.round() ?? 3);
 
   Future<void> setMinCodes(int value) => _db

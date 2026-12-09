@@ -17,6 +17,7 @@ import '../../services/firestore_service.dart';
 import '../../services/test_service.dart';
 import 'test_labels.dart';
 import 'test_parts_editor.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin **Test codes**: every code with its worksheet, level and timing;
 /// create, edit the copied timing, deactivate.
@@ -151,7 +152,7 @@ Future<void> _remove(BuildContext context, TestService service, TestCode c) asyn
     messenger.showSnackBar(SnackBar(
         content: Text(deleted ? l.testsCodeRemoved(c.code) : l.testsCodeRemovedKept(c.code))));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
   }
 }
 
@@ -399,7 +400,7 @@ class _TestCodeForm extends StatelessWidget {
         content: Text(l.testsCodeDuplicate(TestCode.normalize(vm.code))),
       ));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 

@@ -18,6 +18,8 @@ const USERS = {
   admin1: { role: "admin", email: "admin@test", name: "Admin", active: true },
   student1: { role: "student", email: "s1@test", name: "Murid", active: true },
   teacher1: { role: "teacher", email: "t1@test", name: "Guru", active: true },
+  teacher9: { role: "teacher", email: "t9@test", name: "Guru Lain", active: true },
+  pending1: { role: "student", email: "p1@test", name: "Baru", active: true, status: "pending" },
 };
 
 before(async () => {
@@ -130,5 +132,31 @@ describe("payment photos (2026-11-26)", () => {
       await assertFails(
         getBytes(ref(env.authenticatedContext(who).storage(), "payment_proofs/inv1/1.jpg")));
     }
+  });
+});
+
+// 2026-12-09 (review): own folders for teachers; approved readers only.
+describe("own folders and approved readers (2026-12-09)", () => {
+  const put = (who, path, contentType = "image/png") =>
+    uploadBytes(ref(env.authenticatedContext(who).storage(), path), new Uint8Array(1024), { contentType });
+  const read = (who, path) => getBytes(ref(env.authenticatedContext(who).storage(), path));
+
+  it("a teacher writes only their own materials and bank folders; admins any", async () => {
+    await assertSucceeds(put("teacher1", "materials/teacher1/a.png"));
+    await assertFails(put("teacher9", "materials/teacher1/a.png"));
+    await assertSucceeds(put("teacher1", "question_bank_media/teacher1/a.png"));
+    await assertFails(put("teacher9", "question_bank_media/teacher1/b.png"));
+    await assertSucceeds(put("admin1", "question_bank_media/teacher1/c.png"));
+  });
+
+  it("a pending account reads neither photos nor materials; approved users do", async () => {
+    await assertSucceeds(put("student1", "profile_photos/student1/avatar.png"));
+    await assertSucceeds(put("teacher1", "materials/teacher1/m.png"));
+    await assertFails(read("pending1", "profile_photos/student1/avatar.png"));
+    await assertFails(read("pending1", "materials/teacher1/m.png"));
+    await assertSucceeds(read("teacher1", "profile_photos/student1/avatar.png"));
+    await assertSucceeds(read("student1", "materials/teacher1/m.png"));
+    await assertSucceeds(put("pending1", "profile_photos/pending1/avatar.png"));
+    await assertSucceeds(read("pending1", "profile_photos/pending1/avatar.png"));
   });
 });

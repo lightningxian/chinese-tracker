@@ -22,6 +22,7 @@ import 'export_report_card.dart';
 import 'paging_bars.dart';
 import 'responsive_card_grid.dart';
 import 'status_pill.dart';
+import '../utils/load_errors.dart';
 
 /// Build 9 part 2: the students table, a page at a time. The page comes
 /// from [controller] (the teacher's Students tab reads `users` and joins
@@ -590,7 +591,7 @@ class CohortExportActions extends StatelessWidget {
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -621,7 +622,7 @@ class CohortExportActions extends StatelessWidget {
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -637,7 +638,7 @@ class CohortExportActions extends StatelessWidget {
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ),
       );

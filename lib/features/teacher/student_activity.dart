@@ -17,6 +17,7 @@ import '../../models/invoice.dart';
 import '../../models/test_track.dart';
 import '../../services/firestore_service.dart';
 import '../../services/test_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// One line of a student's history, kept as data; the words are made in
 /// the language on screen when the line is drawn.
@@ -221,7 +222,7 @@ class _StudentUpcomingClassesState extends State<StudentUpcomingClasses> {
       .where('sessionDate', isGreaterThanOrEqualTo: _today)
       .orderBy('sessionDate')
       .limit(60)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(AttendanceRecord.fromFirestore).toList());
 
   @override

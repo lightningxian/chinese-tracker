@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +16,7 @@ import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 class AdminCreateUserScreen extends StatefulWidget {
   const AdminCreateUserScreen({super.key, this.embedded = false});
@@ -54,6 +56,48 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
 
   bool get _isStudent => _role == AppConstants.roleStudent;
   bool get _isParent => _role == AppConstants.roleParent;
+  bool get _isStaffRole =>
+      _role == AppConstants.roleTeacher || _role == AppConstants.roleAdmin;
+
+  /// 2026-12-09 (review): shows a staff account's one-time password once.
+  Future<void> _showOneTimePassword(String email, String password) {
+    final l = context.l10n;
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.adminStaffPasswordTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.adminStaffPasswordBody(email)),
+            const SizedBox(height: 16),
+            SelectableText(
+              password,
+              style: const TextStyle(
+                fontSize: 22,
+                fontFamily: 'monospace',
+                letterSpacing: 2,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.copy, size: 18),
+            label: Text(l.commonCopy),
+            onPressed: () =>
+                Clipboard.setData(ClipboardData(text: password)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l.commonOk),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -84,6 +128,12 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
 
       if (!mounted) return;
 
+      final oneTime = context.read<AuthService>().lastCreatedPassword;
+      if (oneTime != null) {
+        await _showOneTimePassword(profile.email, oneTime);
+        if (!mounted) return;
+      }
+
       // Registration notifications for murid are created by the onUserCreated
       // Cloud Function — do not also write them from the client.
 
@@ -103,7 +153,7 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
     } on FirebaseAuthException catch (e) {
       setState(() => _error = _authErrorMessage(l, e));
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -239,8 +289,10 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
                         // Owner 2026-12-04: no password box; the account
                         // starts with the default and asks for a new one.
                         DefaultPasswordNote(
-                          text: l.firstPasswordAdminNote(
-                              AppConstants.defaultPassword),
+                          text: _isStaffRole
+                              ? l.adminStaffPasswordNote
+                              : l.firstPasswordAdminNote(
+                                  AppConstants.defaultPassword),
                         ),
                         if (_isParent) ...[
                           const SizedBox(height: 16),

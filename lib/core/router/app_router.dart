@@ -70,8 +70,8 @@ import '../../models/teacher_dashboard_stat_kind.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/constants/exercise_authoring_platform.dart';
 import '../../core/theme/app_theme.dart';
+import 'route_guard.dart';
 
 class AppRouter {
   static GoRouter create(BuildContext context) {
@@ -80,90 +80,18 @@ class AppRouter {
     return GoRouter(
       initialLocation: '/',
       refreshListenable: auth,
-      redirect: (context, state) {
-        final location = state.matchedLocation;
-        // Hold on the splash while the profile loads, remembering where the
-        // user was headed so deep links and browser refreshes land there.
-        if (auth.isInitializing) {
-          if (location == '/splash') return null;
-          return Uri(
-            path: '/splash',
-            queryParameters: {'from': state.uri.toString()},
-          ).toString();
-        }
-        if (location == '/splash') {
-          final from = state.uri.queryParameters['from'];
-          final safe = from != null &&
-              from.startsWith('/') &&
-              !from.startsWith('//') &&
-              !from.startsWith('/splash');
-          return safe ? from : '/';
-        }
-
-        final signedIn = auth.firebaseUser != null;
-        final hasProfile = auth.appUser != null;
-        final onPublic = location == '/' ||
-            location == '/login' ||
-            location == '/register' ||
-            location == '/splash' ||
-            (kDebugMode && location == '/dev-login');
-        final onComplete = location == '/complete-profile';
-        // Build 3: the public placement test works signed in or not.
-        final onPlacement =
-            location == '/placement' || location.startsWith('/placement/');
-        if (onPlacement) return null;
-        // Owner 2026-11-24: the privacy policy is public (App Store).
-        if (location == '/privacy') return null;
-        final onWaiting = location == '/waiting';
-        final onChangePassword = location == '/change-password';
-
-        if (!signedIn && !onPublic) return '/';
-        if (signedIn && !hasProfile && !onComplete) {
-          // Mid sign-in the auth user exists before the profile is loaded;
-          // wait for AuthService to notify instead of redirecting.
-          return auth.isProfileLoading ? null : '/complete-profile';
-        }
-
-        if (signedIn && hasProfile) {
-          final user = auth.appUser!;
-          // Owner 2026-12-04: still on the default password → choose one
-          // before anything else (also before the waiting page).
-          if (auth.mustChangePassword) {
-            return onChangePassword ? null : '/change-password';
-          }
-          // Build 3: a pending or rejected student sees only the waiting
-          // page (the rules refuse everything else too).
-          if (user.awaitsApproval) return onWaiting ? null : '/waiting';
-          if (onWaiting) return null; // falls to home below
-          String homeFor(dynamic u) {
-            if (u.isAdmin) return '/admin';
-            if (u.isTeacher) return '/teacher';
-            if (u.isParent) return '/parent';
-            return '/student';
-          }
-
-          final home = homeFor(user);
-          // Keep each role within its own section.
-          final inOtherSection = (location.startsWith('/admin') ||
-                  location.startsWith('/teacher') ||
-                  location.startsWith('/student') ||
-                  location.startsWith('/parent')) &&
-              !location.startsWith(home);
-          if (inOtherSection) return home;
-
-          if (onPublic || onComplete || onWaiting || onChangePassword) {
-            return home;
-          }
-
-          final authoringRedirect =
-              ExerciseAuthoringPlatform.redirectFromAuthoringRoute(
-            location,
-            user,
-          );
-          if (authoringRedirect != null) return authoringRedirect;
-        }
-        return null;
-      },
+      // Review 2026-12-09: the rules live in route_guard.dart (tested).
+      redirect: (context, state) => routeGuard(
+        location: state.matchedLocation,
+        fullUri: state.uri.toString(),
+        fromParam: state.uri.queryParameters['from'],
+        initializing: auth.isInitializing,
+        signedIn: auth.firebaseUser != null,
+        user: auth.appUser,
+        profileLoading: auth.isProfileLoading,
+        mustChangePassword: auth.mustChangePassword,
+        debugMode: kDebugMode,
+      ),
       routes: [
         GoRoute(
           path: '/',

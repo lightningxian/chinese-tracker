@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import '../core/utils/load_errors.dart';
 
 /// Build 6 (docs/PLAN.md §4): the weekly timetable and booking. Schedules
 /// are written only by the `saveSchedule` function (with the conflict
@@ -297,7 +298,7 @@ class TimetableService {
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
 
-  Stream<List<Schedule>> watchSchedules() => _db.collection('schedules').snapshots().map(
+  Stream<List<Schedule>> watchSchedules() => _db.collection('schedules').snapshots().noticeErrors().map(
       (s) => s.docs.map(Schedule.fromDoc).toList()
         ..sort((a, b) => a.weekday != b.weekday
             ? a.weekday.compareTo(b.weekday)
@@ -320,7 +321,7 @@ class TimetableService {
   Stream<SchedulingRules> watchSettings() => _db
       .collection('settings')
       .doc('scheduling')
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => SchedulingRules.fromMap(d.data() ?? const <String, dynamic>{}));
 
   Future<void> saveSettings(SchedulingRules r) =>
@@ -332,7 +333,7 @@ class TimetableService {
   // ------------------------------------------------ holidays, closed days
 
   Stream<Map<String, Holiday>> watchHolidays() =>
-      _db.collection('holidays').snapshots().map((s) => {
+      _db.collection('holidays').snapshots().noticeErrors().map((s) => {
             for (final d in s.docs) d.id: Holiday.fromMap(d.id, d.data()),
           });
 
@@ -378,7 +379,7 @@ class TimetableService {
       .where('sessionDate', isGreaterThanOrEqualTo: fromDate)
       .orderBy('sessionDate')
       .limit(200)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(BookableSession.fromDoc).toList()
         ..sort((a, b) => a.date != b.date
             ? a.date.compareTo(b.date)
@@ -389,14 +390,14 @@ class TimetableService {
       .collection('attendance')
       .where('studentId', isEqualTo: studentId)
       .where('booked', isEqualTo: true)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => {for (final d in s.docs) (d.data()['sessionId'] as String? ?? '')});
 
   /// Owner 2026-11-24: the sessions whose waiting list the student is on.
   Stream<Set<String>> watchMyWaitlist(String studentId) => _db
       .collection('waitlist')
       .where('studentId', isEqualTo: studentId)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => {for (final d in s.docs) (d.data()['sessionId'] as String? ?? '')});
 
   Future<void> joinWaitlist(String sessionId, {String? studentId}) => _call('joinWaitlist', {
@@ -447,7 +448,7 @@ class TimetableService {
       (teacherId == null
               ? _db.collection('teacher_days_off')
               : _db.collection('teacher_days_off').where('teacherId', isEqualTo: teacherId))
-          .snapshots()
+          .snapshots().noticeErrors()
           .map((s) => [
                 for (final d in s.docs)
                   (

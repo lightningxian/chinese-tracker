@@ -17,6 +17,7 @@ import '../../models/app_user.dart';
 import '../../models/attendance_record.dart';
 import '../../models/class_session.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class StudentJoinSessionSection extends StatefulWidget {
   const StudentJoinSessionSection({super.key, required this.student});
@@ -132,10 +133,10 @@ class _StudentJoinSessionSectionState extends State<StudentJoinSessionSection> {
       return e.message;
     }
     if (e is NoClassCreditsException) {
-      return e.toString();
+      return friendlyError(e);
     }
     if (e is SessionFullException) {
-      return e.toString();
+      return friendlyError(e);
     }
     if (e is FirebaseException) {
       if (e.code == 'permission-denied') {
@@ -146,7 +147,7 @@ class _StudentJoinSessionSectionState extends State<StudentJoinSessionSection> {
     if (e is StateError) {
       return e.message;
     }
-    return e.toString();
+    return friendlyError(e);
   }
 }
 

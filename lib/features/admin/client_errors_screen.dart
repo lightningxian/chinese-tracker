@@ -7,6 +7,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
 import '../../l10n/l10n.dart';
 import '../../services/error_reporter.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Owner 2026-12-01: the newest errors the app met on people's devices
 /// (`client_errors`, written by [ErrorReporter]). Admins read and clear them.
@@ -54,7 +55,7 @@ class ClientErrorsScreen extends StatelessWidget {
       embedded: embedded,
       title: l.clientErrorsTitle,
       child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _query.snapshots(),
+        stream: _query.snapshots().noticeErrors(),
         builder: (context, snap) {
           if (snap.hasError) {
             return Center(

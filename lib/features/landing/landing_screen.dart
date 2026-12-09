@@ -13,6 +13,7 @@ import '../../core/widgets/app_logo.dart';
 import '../../models/landing_content.dart';
 import '../../models/pricing_settings.dart';
 import 'landing_brand.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Debug → one-click test login; release → real login.
 String get _signInRoute => kDebugMode ? '/dev-login' : '/login';
@@ -1179,7 +1180,7 @@ class _PricingSection extends StatelessWidget {
       stream: FirebaseFirestore.instance
           .collection('settings')
           .doc('pricing')
-          .snapshots(),
+          .snapshots().noticeErrors(),
       builder: (context, snap) {
         final pricing = PricingSettings.fromMap(snap.data?.data());
         return _buildSection(context, pricing);

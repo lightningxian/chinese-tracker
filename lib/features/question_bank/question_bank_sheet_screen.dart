@@ -28,6 +28,7 @@ import 'question_bank_text.dart';
 import 'sheet_answer_key.dart';
 import 'sheet_context.dart';
 import 'sheet_transcript.dart';
+import '../../core/utils/load_errors.dart';
 
 /// One worksheet in the bank: its questions in sheet order with the stored
 /// answer. Tap a question to edit it, the arrows move it, the trash icon
@@ -253,7 +254,7 @@ class QuestionBankSheetScreen extends StatelessWidget {
     } catch (e) {
       if (dialogOpen) navigator.pop();
       messenger.showSnackBar(
-          SnackBar(content: Text(l.bankEditorUploadFailed('$e'))));
+          SnackBar(content: Text(l.bankEditorUploadFailed(friendlyError(e)))));
     } finally {
       progress.dispose();
     }
@@ -384,7 +385,7 @@ class QuestionBankSheetScreen extends StatelessWidget {
       if (exercise == null || !context.mounted) return;
       await showExerciseAssignDialog(context, exercise: exercise);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.assignCouldNot('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.assignCouldNot(friendlyError(e)))));
     }
   }
 
@@ -969,7 +970,7 @@ class _AudioPreviewState extends State<_AudioPreview> {
       if (mounted) setState(() => _loading = false);
       await _player.play();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.bankAudioFailed('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.bankAudioFailed(friendlyError(e)))));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

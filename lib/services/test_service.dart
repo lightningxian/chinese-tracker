@@ -11,6 +11,7 @@ import '../models/placement.dart';
 import '../models/question_bank_item.dart';
 import '../models/test_track.dart';
 import 'exercise_play_service.dart';
+import '../core/utils/load_errors.dart';
 
 /// Supervised test track (docs/PLAN.md §3, Build 1).
 ///
@@ -51,7 +52,7 @@ class TestService implements TestPlayBackend {
 
   Stream<List<TestFormat>> watchFormats() => _db
       .collection(formatsCollection)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(TestFormat.fromDoc).toList()
         ..sort((a, b) => a.order.compareTo(b.order)));
 
@@ -86,7 +87,7 @@ class TestService implements TestPlayBackend {
   /// Removed codes (owner 2026-11-24) are left out.
   Stream<List<TestCode>> watchCodes() => _db
       .collection(codesCollection)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs
           .where((d) => d.data()['removed'] != true)
           .map(TestCode.fromDoc)
@@ -217,7 +218,7 @@ class TestService implements TestPlayBackend {
   Stream<List<TestSession>> watchSessions({String? openedBy}) {
     Query<Map<String, dynamic>> q = _db.collection(sessionsCollection);
     if (openedBy != null) q = q.where('openedBy', isEqualTo: openedBy);
-    return q.snapshots().map((s) => s.docs.map(TestSession.fromDoc).toList()
+    return q.snapshots().noticeErrors().map((s) => s.docs.map(TestSession.fromDoc).toList()
       ..sort((a, b) => (b.createdAt ?? DateTime(2100))
           .compareTo(a.createdAt ?? DateTime(2100))));
   }
@@ -225,13 +226,13 @@ class TestService implements TestPlayBackend {
   Stream<TestSession?> watchSession(String id) => _db
       .collection(sessionsCollection)
       .doc(id)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? TestSession.fromDoc(d) : null);
 
   Stream<List<TestAttempt>> watchSessionAttempts(String sessionId) => _db
       .collection(attemptsCollection)
       .where('sessionId', isEqualTo: sessionId)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(TestAttempt.fromDoc).toList()
         ..sort((a, b) => a.studentName.compareTo(b.studentName)));
 
@@ -273,7 +274,7 @@ class TestService implements TestPlayBackend {
     Query<Map<String, dynamic>> q = _db.collection(resultsCollection);
     if (codeId != null) q = q.where('codeId', isEqualTo: codeId);
     if (openedBy != null) q = q.where('openedBy', isEqualTo: openedBy);
-    return q.snapshots().map((s) => s.docs.map(TestResult.fromDoc).toList()
+    return q.snapshots().noticeErrors().map((s) => s.docs.map(TestResult.fromDoc).toList()
       ..sort((a, b) => (b.finishedAt ?? DateTime(2000))
           .compareTo(a.finishedAt ?? DateTime(2000))));
   }
@@ -281,7 +282,7 @@ class TestService implements TestPlayBackend {
   Stream<List<TestResult>> watchMyResults(String uid) => _db
       .collection(resultsCollection)
       .where('studentId', isEqualTo: uid)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs.map(TestResult.fromDoc).toList()
         ..sort((a, b) => (b.finishedAt ?? DateTime(2000))
             .compareTo(a.finishedAt ?? DateTime(2000))));
@@ -289,14 +290,14 @@ class TestService implements TestPlayBackend {
   Stream<TestResult?> watchResult(String id) => _db
       .collection(resultsCollection)
       .doc(id)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? TestResult.fromDoc(d) : null);
 
   /// The student's unfinished attempts (to resume after a reload).
   Stream<List<TestAttempt>> watchMyOpenAttempts(String uid) => _db
       .collection(attemptsCollection)
       .where('studentId', isEqualTo: uid)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((s) => s.docs
           .map(TestAttempt.fromDoc)
           .where((a) => !a.finished)
@@ -309,7 +310,7 @@ class TestService implements TestPlayBackend {
   Stream<TestAttempt?> watchAttempt(String id) => _db
       .collection(attemptsCollection)
       .doc(id)
-      .snapshots()
+      .snapshots().noticeErrors()
       .map((d) => d.exists ? TestAttempt.fromDoc(d) : null);
 
   Future<void> setValidity(String resultId,

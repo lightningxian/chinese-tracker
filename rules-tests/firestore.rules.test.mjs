@@ -995,3 +995,57 @@ describe("app errors, voucher delete, voucher counter (2026-12-01)", () => {
     await assertFails(setDoc(doc(as("admin1"), "voucher_counters", "2026_12"), { last: 0 }));
   });
 });
+
+describe("review hardening (2026-12-09)", () => {
+  const term = (extra = {}) => ({
+    studentId: "student1", packageSize: 8, sessionsRemaining: 8, sessionsUsed: 0,
+    status: "active", startDate: "2026-12-09", deadlineDate: "2027-02-09",
+    createdBy: "teacher1", ...extra,
+  });
+
+  it("a teacher adds only a fresh voucher in their own name", async () => {
+    await assertSucceeds(setDoc(doc(as("teacher1"), "student_class_terms", "t1"), term()));
+    await assertFails(setDoc(doc(as("teacher1"), "student_class_terms", "t2"), term({ createdBy: "teacher3" })));
+    await assertFails(setDoc(doc(as("teacher1"), "student_class_terms", "t3"), term({ sourceInvoiceId: "inv_x" })));
+    await assertFails(setDoc(doc(as("teacher1"), "student_class_terms", "t4"), term({ packageSize: 99, sessionsRemaining: 99 })));
+    await assertFails(setDoc(doc(as("teacher1"), "student_class_terms", "t5"), term({ sessionsUsed: 2 })));
+    await assertSucceeds(setDoc(doc(as("admin1"), "student_class_terms", "t6"), term({ createdBy: "admin1", sourceInvoiceId: "inv_a" })));
+  });
+
+  it("a teacher links an invoice once and cannot change sessions or dates", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "student_class_terms", "t1"), term());
+      await setDoc(doc(ctx.firestore(), "invoices", "inv_1"), { studentId: "student1", amount: 1, status: "pending" });
+    });
+    await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sessionsRemaining: 16 }));
+    await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { deadlineDate: "2030-01-01" }));
+    await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sourceInvoiceId: "missing" }));
+    await assertFails(updateDoc(doc(as("teacher3"), "student_class_terms", "t1"), { sourceInvoiceId: "inv_1" }));
+    await assertSucceeds(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sourceInvoiceId: "inv_1" }));
+    await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sourceInvoiceId: "inv_1b" }));
+    await assertSucceeds(updateDoc(doc(as("admin1"), "student_class_terms", "t1"), { sessionsRemaining: 7 }));
+  });
+
+  it("teachers post only staff broadcasts; admins post anything", async () => {
+    const n = (extra) => ({ userId: "", forRole: "teacher", title: "t", body: "", kind: "session", read: false, ...extra });
+    await assertSucceeds(setDoc(doc(as("teacher1"), "notifications", "a"), n()));
+    await assertFails(setDoc(doc(as("teacher1"), "notifications", "b"), n({ forRole: "all" })));
+    await assertFails(setDoc(doc(as("teacher1"), "notifications", "c"), n({ forRole: "student" })));
+    await assertFails(setDoc(doc(as("teacher1"), "notifications", "d"), n({ userId: "student1" })));
+    await assertFails(setDoc(doc(as("teacher1"), "notifications", "e"), n({ kind: "payment" })));
+    await assertSucceeds(setDoc(doc(as("admin1"), "notifications", "f"), n({ forRole: "all" })));
+  });
+
+  it("a student cannot set who pays for them", async () => {
+    await assertFails(updateDoc(doc(as("student1"), "users", "student1"), { linkedParentUid: "teacher1" }));
+    await assertFails(updateDoc(doc(as("student1"), "users", "student1"), { linkedParentName: "X" }));
+    await assertSucceeds(updateDoc(doc(as("student1"), "users", "student1"), { whatsapp: "0812" }));
+  });
+
+  it("a staff account clears its own must-change flag", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "users", "teacher1"), { mustChangePassword: true });
+    });
+    await assertSucceeds(updateDoc(doc(as("teacher1"), "users", "teacher1"), { mustChangePassword: false }));
+  });
+});

@@ -11,6 +11,7 @@ import '../../models/student_class_term.dart';
 import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Build 5 (docs/PLAN.md §4, Must 2): what the buy sheet shows, as pure
 /// logic (tested in `test/voucher_purchase_test.dart`).
@@ -90,7 +91,7 @@ class _BuyVoucherSheetState extends State<_BuyVoucherSheet> {
     } on PaymentException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = '$e');
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -319,7 +320,7 @@ class VoucherSection extends StatelessWidget {
           stream: FirebaseFirestore.instance
               .collection('voucher_history')
               .where('studentId', isEqualTo: studentId)
-              .snapshots(),
+              .snapshots().noticeErrors(),
           builder: (context, snap) {
             final rows = (snap.data?.docs ?? const [])
                 .map(VoucherHistoryEntry.fromDoc)

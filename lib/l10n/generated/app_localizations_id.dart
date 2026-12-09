@@ -9672,4 +9672,43 @@ class AppLocalizationsId extends AppLocalizations {
   String progressPracticeFew(int weeks, int avg) {
     return 'Sudah latihan dalam $weeks minggu, rata-rata $avg%. Grafik muncul setelah tiga minggu latihan.';
   }
+
+  @override
+  String get adminStaffPasswordNote =>
+      'Akun guru dan admin mendapat kata sandi sekali pakai yang acak, ditampilkan sekali setelah Anda menekan Buat. Saat pertama masuk mereka membuat kata sandi sendiri.';
+
+  @override
+  String get adminStaffPasswordTitle => 'Kata sandi sekali pakai';
+
+  @override
+  String adminStaffPasswordBody(String email) {
+    return 'Berikan kata sandi ini kepada $email secara langsung atau lewat WhatsApp. Kata sandi hanya ditampilkan sekali. Saat pertama masuk mereka membuat kata sandi sendiri.';
+  }
+
+  @override
+  String get loadErrorNotice =>
+      'Sebagian informasi gagal dimuat. Periksa koneksi lalu buka halaman lagi. Jika terus terjadi, beri tahu admin.';
+
+  @override
+  String get errorGeneric =>
+      'Terjadi kesalahan. Coba lagi; jika terus terjadi, beri tahu admin.';
+
+  @override
+  String get errorPermission =>
+      'Akun Anda tidak diizinkan melakukan ini. Jika seharusnya boleh, tanyakan admin.';
+
+  @override
+  String get errorNetwork =>
+      'Tidak ada koneksi ke server. Periksa internet lalu coba lagi.';
+
+  @override
+  String get errorNotFound => 'Data ini sudah tidak ada. Muat ulang halaman.';
+
+  @override
+  String get errorBusy =>
+      'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+
+  @override
+  String get errorPrecondition =>
+      'Ini belum bisa dilakukan (data berubah atau masih disiapkan). Muat ulang lalu coba lagi.';
 }

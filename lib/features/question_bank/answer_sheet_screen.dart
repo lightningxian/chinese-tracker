@@ -17,6 +17,7 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import 'answer_sheet_check.dart';
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 /// The worksheet's **Answer sheet** card (owner 2026-11-26): upload the
 /// answer PDF, open it again later, read it again, replace or remove it.
@@ -98,7 +99,7 @@ class AnswerSheetCard extends StatelessWidget {
       final bytes = await context.read<AnswerSheetService>().download(file.path);
       file_download.openBytesInNewTab(bytes, 'application/pdf');
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.answerSheetReadFailed('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.answerSheetReadFailed(friendlyError(e)))));
     }
   }
 
@@ -194,7 +195,7 @@ Future<void> checkAnswerSheet(
     ));
   } catch (e) {
     if (dialogOpen) navigator.pop();
-    messenger.showSnackBar(SnackBar(content: Text(l.answerSheetReadFailed('$e'))));
+    messenger.showSnackBar(SnackBar(content: Text(l.answerSheetReadFailed(friendlyError(e)))));
   } finally {
     page.dispose();
   }
@@ -465,7 +466,7 @@ class _AnswerSheetCheckScreenState extends State<AnswerSheetCheckScreen> {
       navigator.pop();
     } catch (e) {
       if (mounted) setState(() => _saving = false);
-      messenger.showSnackBar(SnackBar(content: Text(l.answerSheetSaveFailed('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.answerSheetSaveFailed(friendlyError(e)))));
     }
   }
 }

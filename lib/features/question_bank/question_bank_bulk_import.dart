@@ -14,6 +14,7 @@ import '../teacher/worksheet_import_review_screen.dart';
 import '../teacher/worksheet_scan_flow.dart';
 import 'question_bank_import_review.dart';
 import 'question_bank_import_utils.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Paste-text bulk import into the question bank.
 Future<void> showQuestionBankPasteImport(
@@ -244,7 +245,7 @@ Future<List<QuestionBankItem>?> confirmAndInsertQuestionBankItems(
   } catch (e) {
     if (!context.mounted) return null;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.bankImportCouldNotImport('$e'))),
+      SnackBar(content: Text(l.bankImportCouldNotImport(friendlyError(e)))),
     );
     return null;
   }

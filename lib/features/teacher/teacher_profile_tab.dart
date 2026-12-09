@@ -15,6 +15,7 @@ import '../../models/app_user.dart';
 import '../timetable/teacher_availability_card.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../core/utils/load_errors.dart';
 
 class TeacherProfileTab extends StatefulWidget {
   const TeacherProfileTab({super.key, required this.user});
@@ -98,7 +99,7 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
         );
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

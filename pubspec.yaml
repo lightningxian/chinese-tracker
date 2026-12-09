@@ -58,7 +58,7 @@ flutter:
   # Noto Sans SC Regular (OFL 1.1), cut to GB2312 + Latin/pinyin/punctuation
   # by tool/subset_reading_font.py (~2.5 MB). The same file stands in for
   # weight 700 so headings never draw a bold (or fake-bold) character. The
-  # Kai files (LXGW WenKai) stay in assets/fonts/ but are no longer used.
+  # The Kai files (LXGW WenKai) were removed 2026-12-09 (unused, 7.2 MB).
   fonts:
     - family: Noto Sans SC Reading
       fonts:

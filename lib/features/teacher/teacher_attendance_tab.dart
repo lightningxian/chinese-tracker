@@ -22,6 +22,7 @@ import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
 import '../teaching/session_life.dart';
 import '../timetable/holidays_view.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Classes tab: one calendar for upcoming and past classes. Tap a day to see
 /// its classes (open or concluded) and to create a class on that date.
@@ -403,7 +404,7 @@ class TeacherClassCardState extends State<TeacherClassCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(friendlyError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -609,7 +610,7 @@ class TeacherClassCardState extends State<TeacherClassCard> {
       }
       return e.message ?? l.teacherAttDeleteFailed(e.code);
     }
-    return e.toString();
+    return friendlyError(e);
   }
 
   StatusPill _statusPill(bool concluded) {

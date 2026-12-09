@@ -7,6 +7,7 @@ import '../../core/constants/test_accounts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/auth_scaffold.dart';
 import '../../services/auth_service.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Dev entry screen — role shortcuts and sign-in on launch.
 class TestLoginScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _TestLoginScreenState extends State<TestLoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(friendlyError(e)),
           backgroundColor: AppColors.error,
         ),
       );

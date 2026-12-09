@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/landing_content.dart';
 import '../../services/auth_service.dart';
 import '../landing/landing_screen.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin **Landing page** (owner 2026-12-04): what visitors see on the
 /// public front page before they sign in. Notices (holidays and so on) with
@@ -108,7 +109,7 @@ class _AdminLandingTabState extends State<AdminLandingTab> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.landingAdminSaveFailed('$e'))),
+        SnackBar(content: Text(l.landingAdminSaveFailed(friendlyError(e)))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

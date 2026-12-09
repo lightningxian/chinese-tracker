@@ -13,6 +13,7 @@ import '../../models/question_bank_item.dart';
 import '../../services/firestore_service.dart';
 import '../../services/question_bank_media_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Opens the question editor as a bottom sheet. [existing] edits that
 /// question; [sheet] adds a new question to that worksheet (type, level, skill
@@ -348,7 +349,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.bankEditorUploadFailed('$e'))),
+        SnackBar(content: Text(context.l10n.bankEditorUploadFailed(friendlyError(e)))),
       );
     } finally {
       if (mounted) setState(() => _uploadingMedia = false);
@@ -374,7 +375,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.bankEditorUploadFailed('$e'))),
+        SnackBar(content: Text(context.l10n.bankEditorUploadFailed(friendlyError(e)))),
       );
     } finally {
       if (mounted) setState(() => _uploadingMedia = false);
@@ -451,7 +452,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.bankEditorCouldNotSave('$e'))),
+        SnackBar(content: Text(l.bankEditorCouldNotSave(friendlyError(e)))),
       );
     }
   }

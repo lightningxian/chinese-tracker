@@ -17,6 +17,7 @@ import '../../services/timetable_service.dart';
 import '../timetable/admin_timetable_screen.dart' show weekdayLabel;
 import '../timetable/teacher_availability_card.dart';
 import 'session_life.dart';
+import '../../core/utils/load_errors.dart';
 
 String _dateKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
@@ -113,7 +114,7 @@ class _TodayTabState extends State<_TodayTab> {
         name: 'day_sheet_${_dateKey(DateTime.now())}.pdf',
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     } finally {
       if (mounted) setState(() => _printing = false);
     }

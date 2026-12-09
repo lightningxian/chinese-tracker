@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -44,6 +46,24 @@ class AuthService extends ChangeNotifier {
   /// in with the default again on any device sets it again.
   bool _mustChangePassword = false;
   bool get mustChangePassword => _mustChangePassword;
+
+  /// 2026-12-09 (review): the password typed at a sign-in that must be
+  /// changed (the default, or a staff one-time password). Kept in memory
+  /// only, for the re-check on the Choose your password page.
+  String? _signInPassword;
+  String get firstSignInPassword =>
+      _signInPassword ?? AppConstants.defaultPassword;
+
+  /// The one-time password of the last teacher or admin account this admin
+  /// created; shown once, never stored.
+  String? _lastCreatedPassword;
+  String? get lastCreatedPassword => _lastCreatedPassword;
+
+  static String _oneTimePassword() {
+    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final r = Random.secure();
+    return List.generate(10, (_) => chars[r.nextInt(chars.length)]).join();
+  }
 
   static String _mustChangeKey(String uid) => 'mustChangePassword_$uid';
 
@@ -268,9 +288,17 @@ class AuthService extends ChangeNotifier {
       if (BuildFlags.useEmulators) {
         await secondaryAuth.useAuthEmulator('localhost', 9099);
       }
+      // 2026-12-09 (review): teacher and admin accounts read every
+      // student's data, so they start with a random one-time password
+      // instead of the public default.
+      final isStaffRole =
+          role == AppConstants.roleTeacher || role == AppConstants.roleAdmin;
+      final password =
+          isStaffRole ? _oneTimePassword() : AppConstants.defaultPassword;
+      _lastCreatedPassword = isStaffRole ? password : null;
       final credential = await secondaryAuth.createUserWithEmailAndPassword(
         email: email.trim(),
-        password: AppConstants.defaultPassword,
+        password: password,
       );
       final uid = credential.user!.uid;
       await secondaryAuth.signOut();
@@ -299,6 +327,7 @@ class AuthService extends ChangeNotifier {
       if (isParentRole && teacherIds.isNotEmpty) {
         data['teacherIds'] = teacherIds;
       }
+      if (isStaffRole) data['mustChangePassword'] = true;
 
       await _firestore
           .collection(AppConstants.usersCollection)
@@ -348,7 +377,16 @@ class AuthService extends ChangeNotifier {
         EmailAuthProvider.credential(email: email, password: currentPassword));
     await user.updatePassword(newPassword);
     if (newPassword != AppConstants.defaultPassword) {
+      _signInPassword = null;
       await _setMustChange(user.uid, false);
+      try {
+        await _firestore
+            .collection(AppConstants.usersCollection)
+            .doc(user.uid)
+            .update({'mustChangePassword': FieldValue.delete()});
+      } catch (_) {
+        // No flag on the profile (student or parent): nothing to clear.
+      }
       notifyListeners();
     }
   }
@@ -375,8 +413,19 @@ class AuthService extends ChangeNotifier {
         password: password,
       );
       final uid = credential.user!.uid;
-      await _setMustChange(uid, password == AppConstants.defaultPassword);
       await _loadProfile(uid);
+      var mustChange = password == AppConstants.defaultPassword;
+      if (!mustChange) {
+        try {
+          final doc = await _firestore
+              .collection(AppConstants.usersCollection)
+              .doc(uid)
+              .get();
+          mustChange = doc.data()?['mustChangePassword'] == true;
+        } catch (_) {}
+      }
+      _signInPassword = mustChange ? password : null;
+      await _setMustChange(uid, mustChange);
     } finally {
       _profileLoading = false;
     }

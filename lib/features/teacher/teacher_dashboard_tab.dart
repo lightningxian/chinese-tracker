@@ -77,15 +77,17 @@ class TeacherDashboardTab extends StatelessWidget {
       streams: {
         'students': () => firestore.watchAllStudents(),
         'progress': () => firestore.watchAllStudentProgress(),
-        'assignments': () => firestore.watchAllExerciseAssignments(),
-        'results': () => firestore.watchAllExerciseResults(),
+        // Review 2026-12-09: recent history only (FirestoreService
+        // .dashboardDays), not every record ever made.
+        'assignments': () => firestore.watchRecentExerciseAssignments(),
+        'results': () => firestore.watchRecentExerciseResults(),
         'terms': () => firestore.watchAllClassTerms(),
         'exercises': () => firestore.watchAllExercises(),
         'lessons': () => contentOwnerId.isEmpty
             ? Stream.value(const <Lesson>[])
             : firestore.watchLessons(contentOwnerId),
         'sessions': () => firestore.watchTeacherSessions(teacherId),
-        'attendance': () => firestore.watchAllAttendance(),
+        'attendance': () => firestore.watchRecentAttendance(),
       },
       builder: (context, live) {
         if (!live.has('students')) {

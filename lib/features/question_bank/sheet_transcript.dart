@@ -15,6 +15,7 @@ import '../../services/hsk_paper/hsk_paper_reader.dart';
 import '../../services/listening/transcriber.dart';
 import '../../services/question_bank_media_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 /// The **Transcript** of a worksheet's recording (Build 1B): typed or
 /// pasted, read from the official listening script (PDF or image) with
@@ -172,7 +173,7 @@ class _TranscriptDialogState extends State<_TranscriptDialog> {
       _text.text = current.isEmpty ? text : '$current\n\n$text';
       messenger.showSnackBar(SnackBar(content: Text(l.transcribeDone)));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.paperReadFailed('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(l.paperReadFailed(friendlyError(e)))));
     } finally {
       if (mounted) setState(() => _reading = false);
     }
@@ -229,7 +230,7 @@ class _TranscriptDialogState extends State<_TranscriptDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.paperReadFailed('$e'))),
+          SnackBar(content: Text(l.paperReadFailed(friendlyError(e)))),
         );
       }
     } finally {

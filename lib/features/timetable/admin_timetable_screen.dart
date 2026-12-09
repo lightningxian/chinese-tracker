@@ -17,6 +17,7 @@ import '../teaching/admin_teaching_views.dart';
 import 'holidays_view.dart';
 import 'timetable_rules_dialog.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 String weekdayLabel(AppLocalizations l, int d) => switch (d) {
       1 => l.weekdayMon,
@@ -377,7 +378,7 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
       // Only the answer for what is typed now counts.
       if (mounted && _sameInput(input, _input())) setState(() => _check = c);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _checking = false);
     }

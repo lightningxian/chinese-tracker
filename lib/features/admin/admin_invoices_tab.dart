@@ -33,6 +33,7 @@ import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/promotion_service.dart';
 import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 
 /// Admin view of all invoices, with a "Create invoice" action.
 class AdminInvoicesTab extends StatefulWidget {
@@ -641,7 +642,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
     } catch (e) {
       rootNav.pop();
       messenger.showSnackBar(
-        SnackBar(content: Text('$e'), backgroundColor: AppColors.error),
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
     }
   }
@@ -786,7 +787,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       messenger.showSnackBar(SnackBar(content: Text(l.invoiceDiscarded)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text(l.adminInvoicesDeleteFailed('$e'.replaceFirst('Exception: ', ''))),
+        content: Text(l.adminInvoicesDeleteFailed(friendlyError(e).replaceFirst('Exception: ', ''))),
         backgroundColor: AppColors.error,
       ));
     }
@@ -801,7 +802,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       messenger.showSnackBar(SnackBar(content: Text(l.invoiceRestored)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text(l.adminInvoicesDeleteFailed('$e'.replaceFirst('Exception: ', ''))),
+        content: Text(l.adminInvoicesDeleteFailed(friendlyError(e).replaceFirst('Exception: ', ''))),
         backgroundColor: AppColors.error,
       ));
     }
@@ -1319,7 +1320,7 @@ class _CreateInvoiceSheetState extends State<_CreateInvoiceSheet> {
     } on PaymentException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

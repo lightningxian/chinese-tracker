@@ -22,6 +22,7 @@ import '../question_bank/question_bank_sheet_screen.dart';
 import '../question_bank/question_bank_text.dart';
 import 'exercise_assign_dialog.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/load_errors.dart';
 
 /// An exercise built from the question bank: a title, a level and a list of
 /// worksheets (and single questions). Students never get a copy; the
@@ -142,7 +143,7 @@ class _ExercisePackageFormScreenState extends State<ExercisePackageFormScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       messenger.showSnackBar(
-          SnackBar(content: Text(l.bankEditorCouldNotSave('$e'))));
+          SnackBar(content: Text(l.bankEditorCouldNotSave(friendlyError(e)))));
     }
   }
 

@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../models/teacher_link_code.dart';
 import '../../services/teacher_link_code_service.dart';
 import 'app_card.dart';
+import '../utils/load_errors.dart';
 
 class TeacherStudentLinkCard extends StatefulWidget {
   const TeacherStudentLinkCard({
@@ -60,7 +61,7 @@ class _TeacherStudentLinkCardState extends State<TeacherStudentLinkCard> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = friendlyError(e);
         _loading = false;
       });
     }

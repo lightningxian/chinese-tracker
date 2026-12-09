@@ -15947,6 +15947,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{weeks, plural, =1{Practised in 1 week so far} other{Practised in {weeks} weeks so far}}, average {avg}%. The chart appears after three weeks of practice.'**
   String progressPracticeFew(int weeks, int avg);
+
+  /// No description provided for @adminStaffPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher and admin accounts get a random one-time password, shown once after you press Create. At their first sign-in they choose their own.'**
+  String get adminStaffPasswordNote;
+
+  /// No description provided for @adminStaffPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time password'**
+  String get adminStaffPasswordTitle;
+
+  /// No description provided for @adminStaffPasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this password to {email} in person or by WhatsApp. It is shown only once. At their first sign-in they choose their own.'**
+  String adminStaffPasswordBody(String email);
+
+  /// No description provided for @loadErrorNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Some information could not load. Check your connection and open the page again. If it keeps happening, tell the admin.'**
+  String get loadErrorNotice;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again; if it keeps happening, tell the admin.'**
+  String get errorGeneric;
+
+  /// No description provided for @errorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not allowed to do this. If it should be, ask the admin.'**
+  String get errorPermission;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server. Check the internet and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This item no longer exists. Refresh the page.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries for now. Wait a few minutes and try again.'**
+  String get errorBusy;
+
+  /// No description provided for @errorPrecondition.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be done right now (the data changed or is still being prepared). Refresh and try again.'**
+  String get errorPrecondition;
 }
 
 class _AppLocalizationsDelegate

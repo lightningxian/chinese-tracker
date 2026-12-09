@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
 import '../../services/timetable_service.dart';
+import '../../core/utils/load_errors.dart';
 
 String holidayKindLabel(AppLocalizations l, String kind) => switch (kind) {
       'cuti_bersama' => l.holidayKindLeave,
@@ -116,7 +117,7 @@ class _HolidaysViewState extends State<HolidaysView> {
       final n = await _service.importHolidays();
       messenger.showSnackBar(SnackBar(content: Text(l.holidaysImported(n))));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     } finally {
       if (mounted) setState(() => _importing = false);
     }
