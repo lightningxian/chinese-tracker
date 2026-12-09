@@ -116,16 +116,8 @@ class LessonDetailScreen extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 32),
-              FilledButton.icon(
-                onPressed: () => context.push('/student/quiz/$lessonId'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.navy,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                icon: const Icon(Icons.quiz_outlined),
-                label: Text(l.lessonDetailStartQuiz),
-              ),
+              // Review 2026-12-09: the Start quiz button led to quizzes,
+              // which were closed on 2026-11-12 (answers could not be saved).
             ],
           );
         },

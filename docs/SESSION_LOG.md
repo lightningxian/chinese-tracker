@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-09 — Claude (BUILD chat, PC): professional review fixes (v0.1.67)
+
+- Honest review (B−), then areas 1–5 fixed: real caller address for rate limits, voucher and notice rules for teachers, one-time staff passwords, Storage folders per owner; visible load errors and plain error text; 120-day dashboards, caching, fonts removed; nightly emulator flow on GitHub, tested route guard; FirestoreService and functions split by topic, exercise player ViewModel with tests, quiz screens removed. Rules, Storage, functions, web and APK deployed.
+
 ### 2026-12-09 — Claude (BUILD chat, PC): UX review fixes (v0.1.66)
 
 - Review of every role, then all of it built: cut-off money, loading flash, stale front-page text, Indonesian words in English, tables that fit a laptop, one date style (`AppDates`), weekend calendar days, one status chip, teacher **Today** card, parent at-a-glance card with **Pay**, even student tiles, chart sentence for little data, placement button in the hero, screen readers see the whole page. Web and APK deployed.

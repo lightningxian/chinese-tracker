@@ -19,8 +19,6 @@ import '../../features/teaching/teacher_schedule_screen.dart';
 import '../../models/placement.dart';
 import '../../features/student/exercise_screen.dart';
 import '../../features/student/lesson_detail_screen.dart';
-import '../../models/quiz.dart';
-import '../../features/student/quiz_screen.dart';
 import '../../features/student/student_class_detail_screen.dart';
 import '../../features/student/student_shell.dart';
 import '../../features/admin/admin_dashboard_stat_detail_screen.dart';
@@ -39,7 +37,6 @@ import '../../features/parent/parent_shell.dart';
 import '../../features/question_bank/question_bank_screen.dart';
 import '../../features/teacher/exercise_levels_screen.dart';
 import '../../features/teacher/exercise_level_editor_screen.dart';
-import '../../features/teacher/quiz_editor_screen.dart';
 import '../../features/teacher/teacher_dashboard_stat_detail_screen.dart';
 import '../../features/teacher/teacher_grades_tab.dart';
 import '../../features/teacher/teacher_shell.dart';
@@ -340,24 +337,6 @@ class AppRouter {
                   ],
                 ),
                 GoRoute(
-                  path: 'quizzes',
-                  builder: (_, __) => const QuizListScreen(embedded: true),
-                  routes: [
-                    GoRoute(
-                      path: 'new',
-                      builder: (_, __) =>
-                          const QuizEditorScreen(embedded: true),
-                    ),
-                    GoRoute(
-                      path: ':id/edit',
-                      builder: (_, state) => QuizEditorScreen(
-                        embedded: true,
-                        existing: state.extra as Quiz?,
-                      ),
-                    ),
-                  ],
-                ),
-                GoRoute(
                   path: 'settings',
                   builder: (_, __) => const OrgSettingsScreen(embedded: true),
                 ),
@@ -589,24 +568,6 @@ class AppRouter {
                   ],
                 ),
                 GoRoute(
-                  path: 'quizzes',
-                  builder: (_, __) => const QuizListScreen(embedded: true),
-                  routes: [
-                    GoRoute(
-                      path: 'new',
-                      builder: (_, __) =>
-                          const QuizEditorScreen(embedded: true),
-                    ),
-                    GoRoute(
-                      path: ':id/edit',
-                      builder: (_, state) => QuizEditorScreen(
-                        embedded: true,
-                        existing: state.extra as Quiz?,
-                      ),
-                    ),
-                  ],
-                ),
-                GoRoute(
                   path: 'materials',
                   builder: (context, _) {
                     final user = auth.appUser!;
@@ -706,12 +667,6 @@ class AppRouter {
               path: 'lesson/:id',
               builder: (_, state) => LessonDetailScreen(
                 lessonId: state.pathParameters['id']!,
-              ),
-            ),
-            GoRoute(
-              path: 'quiz/:lessonId',
-              builder: (_, state) => QuizScreen(
-                lessonId: state.pathParameters['lessonId']!,
               ),
             ),
             GoRoute(

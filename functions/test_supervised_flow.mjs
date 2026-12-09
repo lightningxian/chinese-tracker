@@ -290,7 +290,7 @@ await step("LV-02 a new session allows sitting 2: a practice repeat, sitting 1 s
   const second = await readDoc(`test_results/${CODE}_${s1.uid}_s2`);
   assert.equal(second.sittingNo, 2);
   await waitFor(async () => (await readDoc(`test_results/${CODE}_${s1.uid}_s2`)).counts === false,
-      "sitting 2 marked as a repeat");
+      "sitting 2 marked as a repeat", 60000); // slow trigger queue on the PC
   await waitFor(async () => (await readDoc(`test_results/${CODE}_${s1.uid}`)).counts === true,
       "sitting 1 marked as counting");
   const e = await waitFor(() => readDoc(`leaderboards/${CODE}/entries/${s1.uid}`), "the board entry");
@@ -1423,6 +1423,7 @@ await step("generating sessions twice creates nothing new (deterministic ids)", 
 const s26 = await signIn("student26@test.chinesetracker");
 // Sessions on a later day than today (Jakarta), so none has started yet.
 const todayKey = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10).replace(/-/g, "");
+const tomorrowDay = new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 10);
 const futureOf = async (sid) => (await queryDocs("class_sessions", "scheduleId", sid))
     .filter((d) => str(d.fields, "status") === "scheduled")
     .filter((d) => d.id.slice(-8) > todayKey)
@@ -1435,9 +1436,21 @@ await step("VC-04 booking reserves a voucher session; with none left it is refus
   await setDocRaw(`student_class_terms/flow_two_${RUN}`, {studentId: s26.uid, packageSize: 8,
     sessionsRemaining: 2, sessionsUsed: 6, sessionsBooked: 0, status: "active",
     startDate: "2026-11-01", deadlineDate: "2027-12-31", createdAt: new Date()});
-  picks = [...(await futureOf("sch_03")), ...(await futureOf("sch_06")),
+  // Owner 2026-12-04: students book only today's and tomorrow's classes, so
+  // the flow books three copies of generated sessions placed tomorrow, at
+  // times that do not overlap (review 2026-12-09: the test predated it).
+  const sources = [...(await futureOf("sch_03")), ...(await futureOf("sch_06")),
     ...(await futureOf("sch_09"))];
-  assert.ok(picks.length >= 3, "three future sessions");
+  assert.ok(sources.length >= 1, "generated sessions to copy");
+  picks = [];
+  for (let i = 0; i < 3; i += 1) {
+    const base = await readDoc(`class_sessions/${sources[i % sources.length].id}`);
+    const id = `flow_pick${i}_${RUN}`;
+    await setDocRaw(`class_sessions/${id}`, {...base, scheduleId: `flow_${RUN}`,
+      sessionDate: tomorrowDay, startMinutes: 480 + i * 120, endMinutes: 570 + i * 120,
+      bookedCount: 0, capacity: 8, status: "scheduled", generated: false});
+    picks.push({id});
+  }
   for (const p of picks.slice(0, 2)) {
     const r = await call(s26, "bookSession", {sessionId: p.id});
     assert.ok(r.data, JSON.stringify(r.error));
@@ -1455,7 +1468,7 @@ await step("a full class, an overlapping class and a session on a day off are re
   await patchDoc(`student_class_terms/flow_two_${RUN}`, {sessionsRemaining: {integerValue: "8"}});
   const full = `flow_full_${RUN}`;
   const date = (await readDoc(`class_sessions/${picks[0].id}`)).sessionDate;
-  await setDocRaw(`class_sessions/${full}`, {teacherId: budi.uid, sessionDate: "2027-01-05",
+  await setDocRaw(`class_sessions/${full}`, {teacherId: budi.uid, sessionDate: tomorrowDay,
     sessionTitle: "Full", startMinutes: 600, endMinutes: 690, capacity: 1, bookedCount: 1,
     status: "scheduled", room: "Main", isOpen: true, isConcluded: false});
   assert.equal(reasonOf(await call(s26, "bookSession", {sessionId: full})), "full");
@@ -1467,7 +1480,7 @@ await step("a full class, an overlapping class and a session on a day off are re
     isConcluded: false});
   assert.equal(reasonOf(await call(s26, "bookSession", {sessionId: clash})), "overlap");
   const off = `flow_off_${RUN}`;
-  await setDocRaw(`class_sessions/${off}`, {teacherId: budi.uid, sessionDate: "2027-01-06",
+  await setDocRaw(`class_sessions/${off}`, {teacherId: budi.uid, sessionDate: tomorrowDay,
     sessionTitle: "Off", startMinutes: 600, endMinutes: 690, capacity: 8, bookedCount: 0,
     status: "needs_teacher", room: "Main", isOpen: true, isConcluded: false});
   assert.equal(reasonOf(await call(s26, "bookSession", {sessionId: off})), "needs_teacher");

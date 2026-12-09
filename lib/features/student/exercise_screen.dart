@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' show max;
 
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -25,7 +24,9 @@ import '../../services/firestore_service.dart';
 import '../tests/test_labels.dart';
 import 'widgets/question_answer_view.dart';
 import 'widgets/play_layout.dart';
-import '../../core/utils/load_errors.dart';
+import 'exercise_play_view_model.dart';
+import '../../core/constants/app_constants.dart';
+import '../../models/app_user.dart';
 
 /// Plays one exercise. Questions come from an [ExercisePlaySession]: for a
 /// package the server sends them without answer keys; for an older exercise
@@ -46,23 +47,10 @@ class ExerciseScreen extends StatefulWidget {
 }
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
-  ExercisePlaySession? _session;
-  bool _notAssigned = false;
-  bool _legacy = false;
-  bool _loading = true;
-  String? _loadError;
-
-  /// One-attempt exam: the attempt is over (opened again, or submitted twice).
-  bool _attemptUsed = false;
-
-  /// One-attempt exam not started yet: the start screen is showing.
-  ExercisePeek? _peek;
-  Exercise? _pendingExercise;
-
-  int _currentIndex = 0;
-
-  /// Owner 2026-12-04: questions the student marked "Check again" (by id).
-  final Set<String> _flagged = {};
+  // Review 2026-12-09: the play state and rules live in
+  // ExercisePlayViewModel (tested in test/exercise_play_view_model_test.dart);
+  // this State keeps the layout, the dialogs and the audio players.
+  late final ExercisePlayViewModel _vm;
 
   /// Listening: one player for the recording of the whole part (it keeps
   /// playing while the student moves between its questions) and one for a
@@ -71,117 +59,59 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   final _questionPlayer = AudioPlayer();
   String _sectionAudioLoaded = '';
   String _questionAudioLoaded = '';
+  int _audioIndex = -1;
+  bool _audioStopped = false;
 
-  final _clock = Stopwatch();
-  Timer? _ticker;
-  int _elapsedSeconds = 0;
-  bool _timeUp = false;
-
-  bool _finished = false;
-  bool _submitting = false;
-  String? _submitError;
-  PlayResult? _result;
-
-  Exercise? get _exercise => _session?.exercise;
-  List<PlayQuestion> get _questions => _session?.questions ?? const [];
-  PlayQuestion get _question => _questions[_currentIndex];
-
-  int? get _limitSeconds {
-    // One-attempt exams: the server clock (survives a reload).
-    final remaining = _session?.remainingSeconds;
-    if (remaining != null) return remaining;
-    final minutes = _exercise?.timeLimitMinutes;
-    return minutes == null || minutes <= 0 ? null : minutes * 60;
-  }
-
-  int get _answeredCount {
-    final answers = _session?.answers ?? const {};
-    return _questions.where((q) => answers.containsKey(q.id)).length;
-  }
+  ExercisePlaySession? get _session => _vm.session;
+  bool get _notAssigned => _vm.notAssigned;
+  bool get _legacy => _vm.legacy;
+  bool get _loading => _vm.loading;
+  String? get _loadError => _vm.hskSimulationInTests
+      ? context.l10n.testsHskSimulationInTests
+      : _vm.loadError;
+  bool get _attemptUsed => _vm.attemptUsed;
+  ExercisePeek? get _peek => _vm.peek;
+  Exercise? get _pendingExercise => _vm.pendingExercise;
+  int get _currentIndex => _vm.currentIndex;
+  Set<String> get _flagged => _vm.flagged;
+  int get _elapsedSeconds => _vm.elapsedSeconds;
+  bool get _timeUp => _vm.timeUp;
+  bool get _finished => _vm.finished;
+  bool get _submitting => _vm.submitting;
+  PlayQuestion get _question => _vm.question;
+  String? get _submitError => _vm.submitError;
+  PlayResult? get _result => _vm.result;
+  Exercise? get _exercise => _vm.exercise;
+  List<PlayQuestion> get _questions => _vm.questions;
+  int? get _limitSeconds => _vm.limitSeconds;
+  bool get _inProgress => _vm.inProgress;
 
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final firestore = context.read<FirestoreService>();
     final student = context.read<AuthService>().appUser;
-    if (student == null) return;
-
-    try {
-      final canAccess = await firestore.canStudentAccessExercise(
-        exerciseId: widget.exerciseId,
-        student: student,
-      );
-      if (!canAccess) {
-        if (mounted) {
-          setState(() {
-            _notAssigned = true;
-            _loading = false;
-          });
-        }
-        return;
-      }
-
-      final exercise = await firestore.getExercise(widget.exerciseId);
-      if (exercise == null) {
-        if (!mounted) return;
-        setState(() {
-          _session = null;
-          _loading = false;
-        });
-        return;
-      }
-      if (exercise.isPackage) {
-        final peek = await ExercisePlayService().peek(exercise);
-        if (!mounted) return;
-        if (peek.oneAttempt && (!peek.started || peek.finished)) {
-          // Exams start on the student's go, so the clock does not run
-          // while they read the start screen. Build 9D: a finished exam
-          // shows the same screen with "Start attempt n" and the earlier
-          // attempts.
-          setState(() {
-            _peek = peek;
-            _pendingExercise = exercise;
-            _loading = false;
-          });
-          return;
-        }
-      }
-      await _openSession(exercise);
-    } on LegacyExerciseException {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _legacy = true;
-      });
-    } on FirebaseFunctionsException catch (e) {
-      if (!mounted) return;
-      _showLoadFailure(e);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _loadError = friendlyError(e);
-      });
-    }
+    _vm = ExercisePlayViewModel(
+      exerciseId: widget.exerciseId,
+      source: FirebaseExercisePlaySource(
+        firestore: context.read<FirestoreService>(),
+        student: student ??
+            const AppUser(uid: '', email: '', name: '', role: AppConstants.roleStudent),
+      ),
+    )..addListener(_onVm);
+    if (student != null) _vm.load();
   }
 
-  /// Fetches the questions and starts the clock.
-  Future<void> _openSession(Exercise exercise, {bool newAttempt = false}) async {
-    final session =
-        await ExercisePlayService().start(exercise, newAttempt: newAttempt);
+  void _onVm() {
     if (!mounted) return;
-    setState(() {
-      _session = session;
-      _peek = null;
-      _loading = false;
-      _currentIndex = 0;
-    });
-    if (session.questions.isNotEmpty) _startClock();
-    unawaited(_syncAudio());
+    setState(() {});
+    if (_vm.finished && !_audioStopped) {
+      _audioStopped = true;
+      unawaited(_sectionPlayer.stop());
+      unawaited(_questionPlayer.stop());
+    } else if (_vm.questions.isNotEmpty && _vm.currentIndex != _audioIndex) {
+      _audioIndex = _vm.currentIndex;
+      unawaited(_syncAudio());
+    }
   }
 
   /// Points the two players at the current question's recording(s). The
@@ -189,7 +119,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   /// playing across the questions of that part.
   Future<void> _syncAudio() async {
     if (_questions.isEmpty) return;
-    final q = _question;
+    final q = _vm.question;
     if (q.sectionAudioUrl != _sectionAudioLoaded) {
       _sectionAudioLoaded = q.sectionAudioUrl;
       await _loadInto(_sectionPlayer, q.sectionAudioUrl);
@@ -209,77 +139,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
   }
 
-  /// Start button of the exam start screen.
-  Future<void> _startExam() async {
-    final exercise = _pendingExercise;
-    if (exercise == null || _loading) return;
-    final newAttempt = _peek?.finished == true;
-    setState(() => _loading = true);
-    try {
-      await _openSession(exercise, newAttempt: newAttempt);
-    } on FirebaseFunctionsException catch (e) {
-      if (!mounted) return;
-      _showLoadFailure(e);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _loadError = friendlyError(e);
-      });
-    }
-  }
-
-  void _showLoadFailure(FirebaseFunctionsException e) {
-    final details = e.details;
-    final used = details is Map && details['reason'] == 'already-attempted';
-    // HSK simulations are taken in Tests with a token (2026-11-16).
-    final inTests =
-        details is Map && details['reason'] == 'hsk-simulation-in-tests';
-    setState(() {
-      _loading = false;
-      _attemptUsed = used;
-      _notAssigned = e.code == 'permission-denied';
-      _loadError = used
-          ? null
-          : inTests
-              ? context.l10n.testsHskSimulationInTests
-              : e.message;
-    });
-  }
-
-  void _startClock() {
-    _clock
-      ..reset()
-      ..start();
-    _ticker?.cancel();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-  }
-
-  void _tick() {
-    if (!mounted || _finished) return;
-    final elapsed = _clock.elapsed.inSeconds;
-    if (elapsed != _elapsedSeconds) {
-      setState(() => _elapsedSeconds = elapsed);
-    }
-    final limit = _limitSeconds;
-    if (limit != null && elapsed >= limit) _submit(timeUp: true);
-  }
-
-  /// Every change in the answer area is stored at once (the shared
-  /// [QuestionAnswerView] holds no answer of its own).
-  void _onAnswer(PlayAnswer? answer) {
-    if (_questions.isEmpty || _finished) return;
-    setState(() => _session!.answer(_question, answer));
-  }
-
-  void _goTo(int index) {
-    setState(() => _currentIndex = index);
-    unawaited(_syncAudio());
-  }
-
-  void _back() {
-    if (_currentIndex > 0) _goTo(_currentIndex - 1);
-  }
+  Future<void> _startExam() => _vm.startExam();
+  void _onAnswer(PlayAnswer? answer) => _vm.answer(answer);
+  void _goTo(int index) => _vm.goTo(index);
+  void _back() => _vm.back();
+  Future<void> _submit() => _vm.submit();
 
   /// Standard Course (owner 2026-11-25): the textbook text of the lesson,
   /// read while answering; closing it keeps the answers as they are.
@@ -318,21 +182,18 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   }
 
   void _next() {
-    if (_currentIndex + 1 < _questions.length) {
-      _goTo(_currentIndex + 1);
+    if (!_vm.isLast) {
+      _vm.goTo(_currentIndex + 1);
     } else {
       _confirmSubmit();
     }
   }
 
   Future<void> _confirmSubmit() async {
-    final missing = _questions.length - _answeredCount;
-    final flagged = [
-      for (final (i, q) in _questions.indexed)
-        if (_flagged.contains(q.id)) i + 1,
-    ];
-    if (missing > 0 || flagged.isNotEmpty) {
+    if (_vm.submitNeedsConfirm) {
       final l = context.l10n;
+      final missing = _vm.unansweredCount;
+      final flagged = _vm.flaggedNumbers;
       final submit = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -360,9 +221,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   /// Answers live only on this page until they are sent: leaving with some
   /// given asks first (owner 2026-12-04).
-  bool get _inProgress =>
-      _session != null && _questions.isNotEmpty && !_finished && _answeredCount > 0;
-
   Future<void> _leave() async {
     if (_inProgress) {
       final l = context.l10n;
@@ -393,43 +251,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
   }
 
-  Future<void> _submit({bool timeUp = false}) async {
-    if (_submitting || _result != null) return;
-    _ticker?.cancel();
-    _clock.stop();
-    unawaited(_sectionPlayer.stop());
-    unawaited(_questionPlayer.stop());
-    setState(() {
-      _finished = true;
-      _submitting = true;
-      _submitError = null;
-      _timeUp = _timeUp || timeUp;
-      _elapsedSeconds = _clock.elapsed.inSeconds;
-    });
-    try {
-      // Grading notifications (teacher + student) are created server-side by
-      // the onExerciseResultCreated Cloud Function — students can't write
-      // notifications, so this must not block or fail the submission.
-      final result =
-          await _session!.finish(durationSeconds: _clock.elapsed.inSeconds);
-      if (mounted) setState(() => _result = result);
-    } on FirebaseFunctionsException catch (e) {
-      if (mounted) {
-        final l = context.l10n;
-        setState(
-          () => _submitError = e.message ?? l.exercisePlayCouldNotSubmitMessage,
-        );
-      }
-    } catch (e) {
-      if (mounted) setState(() => _submitError = friendlyError(e));
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
   @override
   void dispose() {
-    _ticker?.cancel();
+    _vm
+      ..removeListener(_onVm)
+      ..dispose();
     _sectionPlayer.dispose();
     _questionPlayer.dispose();
     super.dispose();
@@ -807,9 +633,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           ),
           CheckAgainButton(
             flagged: flagged,
-            onPressed: () => setState(() {
-              if (!_flagged.remove(question.id)) _flagged.add(question.id);
-            }),
+            onPressed: () => _vm.toggleFlag(question.id),
           ),
         ],
       ),

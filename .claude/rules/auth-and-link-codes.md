@@ -57,7 +57,9 @@ Do not regress these when editing the files above. Background in
 
 ## Notifications
 
-- Clients cannot write to `notifications` (rules require staff). Registration
+- Clients cannot write to `notifications` (rules require staff; since 2026-12-09 a
+  teacher may only post a staff broadcast: `userId ''`, `forRole` teacher or admin,
+  `kind == 'session'`). Registration
   notifications are created by the `onUserCreated` trigger; do not add
   client-side notification writes to the student registration flow.
 - Broadcasts store `userId: ''` (never omit the field). The client reads with

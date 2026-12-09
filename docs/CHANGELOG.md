@@ -6,6 +6,56 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-09 — Claude (BUILD chat): professional review fixes (v0.1.67)
+
+**What changed**
+- Security: rate limits use the real caller address (`functions/client_ip.js`,
+  rightmost address that is not Google's load balancer or private; 10 tests),
+  `linkChild` is limited per account and per address; teachers create
+  vouchers only for themselves with no invoice and may only attach an
+  invoice afterwards (sessions, dates and numbers are admin-only, also in the
+  UI); teachers post only staff `session` notices; students cannot change
+  `linkedParentUid/Name`; Storage: teachers write only their own folders,
+  unapproved accounts cannot read photos, materials or bank media.
+- New teacher and admin accounts get a random one-time password, shown once
+  to the admin (Copy), and must choose their own at first sign-in
+  (`mustChangePassword` on the user doc). Students and parents keep the
+  starting password `123456789`.
+- Errors: a live list that fails says so (`LoadErrors`, a short notice at
+  the bottom and an App errors record; `.noticeErrors()` on 80 streams);
+  98 raw `'$e'` messages became plain sentences (`friendlyError`, EN + ID).
+- Speed: teacher dashboard and admin centre figures read the last 120 days
+  (`FirestoreService.dashboardDays`) instead of whole collections; the
+  admin figures open once (`LiveValues`); `main.dart.js` is revalidated
+  instead of downloaded every visit; security headers on hosting; the
+  unused LXGW WenKai fonts (7.2 MB) are gone.
+- Safety net: `.github/workflows/nightly-flow.yml` runs the 108-step
+  emulator flow every night; the sign-in redirects are one tested function
+  (`lib/core/router/route_guard.dart`, 6 tests); 5 rules tests + 2 Storage
+  tests; the flow test books tomorrow's classes (the 2026-12-04 booking
+  window had broken it).
+- Structure: `FirestoreService` is split by topic into part files under
+  `lib/services/firestore/` (same class, same calls); `functions/index.js`
+  is split into `functions/shared.js` (setup and helpers) and
+  `functions/handlers/*.js` by topic (all 84 functions identical, checked
+  by comparing every endpoint); the exercise player's rules moved into
+  `ExercisePlayViewModel` (8 unit tests); the unused quiz screens and the
+  lesson's broken "Start quiz" button are removed.
+
+**Why**
+- Owner asked for an honest professional review (grade B−) and said "Yes,
+  all in order" to fixing areas 1–5. Area 6 (staging project, App Check
+  key, SEO) stays the owner's decision.
+
+**For review**
+- Rules, Storage rules and all functions deployed (owner's yes in chat).
+- Teachers who edited voucher numbers or dates now need an admin.
+- The admin Reports tab still reads whole collections (opened rarely).
+- On the PC the flow step "sitting 2 marked as a repeat" can time out with
+  the old and the new code alike (slow trigger queue); the wait is 60 s now.
+
+---
+
 ## 2026-12-09 — Claude (BUILD chat): UX review fixes, teacher and parent homes (v0.1.66)
 
 **What changed**

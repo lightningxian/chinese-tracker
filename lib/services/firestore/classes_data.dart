@@ -1,0 +1,532 @@
+part of '../firestore_service.dart';
+
+/// Review 2026-12-09: [FirestoreService] split by topic. Class sessions, attendance and booking.
+/// Same library as the service, so call sites are unchanged.
+extension FirestoreServiceClassesData on FirestoreService {
+
+  Stream<List<AttendanceRecord>> watchRecentAttendance() {
+    return _db
+        .collection(AppConstants.attendanceCollection)
+        .where('sessionDate',
+            isGreaterThanOrEqualTo: FirestoreService.sessionDateKey(FirestoreService._dashboardCutoff()))
+        .snapshots().noticeErrors('recent attendance')
+        .map((snap) {
+      final records = snap.docs.map(AttendanceRecord.fromFirestore).toList();
+      records.sort((a, b) => b.sessionDate.compareTo(a.sessionDate));
+      return records;
+    });
+  }
+
+  Stream<List<ClassSession>> watchRecentClassSessions() {
+    return _db
+        .collection(AppConstants.classSessionsCollection)
+        .where('sessionDate',
+            isGreaterThanOrEqualTo: FirestoreService.sessionDateKey(FirestoreService._dashboardCutoff()))
+        .snapshots().noticeErrors('recent sessions')
+        .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
+  }
+
+  Stream<List<ClassSession>> watchAllClassSessions() {
+    return _db
+        .collection(AppConstants.classSessionsCollection)
+        .snapshots().noticeErrors()
+        .map((snap) {
+      final sessions = snap.docs.map(ClassSession.fromFirestore).toList();
+      sessions.sort((a, b) {
+        final byDate = b.sessionDate.compareTo(a.sessionDate);
+        if (byDate != 0) return byDate;
+        return a.startMinutes.compareTo(b.startMinutes);
+      });
+      return sessions;
+    });
+  }
+
+  /// Sessions for one teacher — uses the composite index on
+  /// (teacherId, sessionDate DESC, startMinutes ASC).
+  Stream<List<ClassSession>> watchTeacherSessions(String teacherId) {
+    if (teacherId.isEmpty) {
+      return Stream.value(const []);
+    }
+    return _db
+        .collection(AppConstants.classSessionsCollection)
+        .where('teacherId', isEqualTo: teacherId)
+        .orderBy('sessionDate', descending: true)
+        .orderBy('startMinutes')
+        .snapshots().noticeErrors()
+        .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
+  }
+
+  /// Owner 2026-11-23: the sessions a teacher teaches, as main teacher or
+  /// as helper (`coTeacherIds`). For teacher screens only; parents and
+  /// students keep [watchTeacherSessions].
+  Stream<List<ClassSession>> watchMyTeachingSessions(String uid) {
+    if (uid.isEmpty) return Stream.value(const []);
+    final helped = _db
+        .collection(AppConstants.classSessionsCollection)
+        .where('coTeacherIds', arrayContains: uid)
+        .snapshots().noticeErrors()
+        .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
+    late final StreamController<List<ClassSession>> out;
+    List<ClassSession> own = const [];
+    List<ClassSession> help = const [];
+    var gotOwn = false;
+    final subs = <StreamSubscription<List<ClassSession>>>[];
+    void emit() {
+      if (!gotOwn) return;
+      final byId = {for (final s in [...own, ...help]) s.id: s};
+      final list = byId.values.toList()
+        ..sort((a, b) {
+          final d = b.sessionDate.compareTo(a.sessionDate);
+          return d != 0 ? d : a.startMinutes.compareTo(b.startMinutes);
+        });
+      out.add(list);
+    }
+
+    out = StreamController<List<ClassSession>>(
+      onListen: () {
+        subs.add(watchTeacherSessions(uid).listen((v) {
+          own = v;
+          gotOwn = true;
+          emit();
+        }, onError: out.addError));
+        // A failing helper query (old rules) must not hide the own classes.
+        subs.add(helped.listen((v) {
+          help = v;
+          emit();
+        }, onError: (_) {}));
+      },
+      onCancel: () async {
+        for (final s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return out.stream;
+  }
+
+  /// Sessions across several teachers (parent calendar spanning children).
+  Stream<List<ClassSession>> watchSessionsByTeacherIds(
+    Iterable<String> teacherIds,
+  ) {
+    final ids = teacherIds.where((id) => id.isNotEmpty).toSet().toList()
+      ..sort();
+    if (ids.isEmpty) return Stream.value(const []);
+    if (ids.length == 1) return watchTeacherSessions(ids.first);
+
+    late StreamController<List<ClassSession>> controller;
+    final cache = <String, List<ClassSession>>{
+      for (final id in ids) id: const []
+    };
+    final subs = <StreamSubscription<List<ClassSession>>>[];
+
+    void emit() {
+      if (controller.isClosed) return;
+      final merged = <String, ClassSession>{};
+      for (final list in cache.values) {
+        for (final s in list) {
+          merged[s.id] = s;
+        }
+      }
+      final sessions = merged.values.toList()
+        ..sort((a, b) {
+          final byDate = b.sessionDate.compareTo(a.sessionDate);
+          if (byDate != 0) return byDate;
+          return a.startMinutes.compareTo(b.startMinutes);
+        });
+      controller.add(sessions);
+    }
+
+    controller = StreamController<List<ClassSession>>(
+      onListen: () {
+        for (final id in ids) {
+          subs.add(
+            watchTeacherSessions(id).listen(
+              (sessions) {
+                cache[id] = sessions;
+                emit();
+              },
+              onError: controller.addError,
+            ),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final sub in subs) {
+          await sub.cancel();
+        }
+      },
+    );
+
+    return controller.stream;
+  }
+
+  Stream<List<ClassSession>> watchOpenSessions({String? teacherId}) {
+    final stream = (teacherId == null || teacherId.isEmpty)
+        ? watchAllClassSessions()
+        : watchTeacherSessions(teacherId);
+    return stream.map(
+      (sessions) => sessions.where((s) => s.isOpen && !s.isConcluded).toList(),
+    );
+  }
+
+  /// Owner 2026-11-24: the class detail page follows the session live.
+  Stream<ClassSession?> watchClassSession(String sessionId) => _db
+      .collection(AppConstants.classSessionsCollection)
+      .doc(sessionId)
+      .snapshots().noticeErrors()
+      .map((d) => d.exists ? ClassSession.fromFirestore(d) : null);
+
+  Future<ClassSession?> getClassSession(String sessionId) async {
+    final doc = await _db
+        .collection(AppConstants.classSessionsCollection)
+        .doc(sessionId)
+        .get();
+    if (!doc.exists) return null;
+    return ClassSession.fromFirestore(doc);
+  }
+
+  Future<String> createClassSession({
+    required String teacherId,
+    required DateTime date,
+    required String sessionTitle,
+    required int startMinutes,
+    required int endMinutes,
+    required int capacity,
+    bool isOpen = true,
+    SessionMode? mode,
+    String? room,
+    RegistrationState? registrationState,
+  }) async {
+    final title = sessionTitle.trim().isEmpty
+        ? FirestoreService.formatTimeRangeMinutes(startMinutes, endMinutes)
+        : sessionTitle.trim();
+
+    final doc = await _db.collection(AppConstants.classSessionsCollection).add({
+      'teacherId': teacherId,
+      'sessionDate': FirestoreService.sessionDateKey(date),
+      'sessionTitle': title,
+      'startMinutes': startMinutes,
+      'endMinutes': endMinutes,
+      'capacity': capacity,
+      'isOpen': isOpen,
+      'isConcluded': false,
+      if (mode != null) 'mode': mode.value,
+      if (room != null && room.trim().isNotEmpty) 'room': room.trim(),
+      if (registrationState != null)
+        'registrationState': registrationState.value,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return doc.id;
+  }
+
+  Future<void> updateClassSession({
+    required String sessionId,
+    required DateTime date,
+    required String sessionTitle,
+    required int startMinutes,
+    required int endMinutes,
+    required int capacity,
+    required bool isOpen,
+    SessionMode? mode,
+    String? room,
+    RegistrationState? registrationState,
+  }) async {
+    final title = sessionTitle.trim().isEmpty
+        ? FirestoreService.formatTimeRangeMinutes(startMinutes, endMinutes)
+        : sessionTitle.trim();
+
+    await _db
+        .collection(AppConstants.classSessionsCollection)
+        .doc(sessionId)
+        .update({
+      'sessionDate': FirestoreService.sessionDateKey(date),
+      'sessionTitle': title,
+      'startMinutes': startMinutes,
+      'endMinutes': endMinutes,
+      'capacity': capacity,
+      'isOpen': isOpen,
+      'mode': mode?.value ?? FieldValue.delete(),
+      'room': (room != null && room.trim().isNotEmpty)
+          ? room.trim()
+          : FieldValue.delete(),
+      'registrationState': registrationState?.value ?? FieldValue.delete(),
+    });
+  }
+
+  Future<void> deleteClassSession(String sessionId) async {
+    final batch = _db.batch();
+    final attendance = await _db
+        .collection(AppConstants.attendanceCollection)
+        .where('sessionId', isEqualTo: sessionId)
+        .get();
+    for (final doc in attendance.docs) {
+      batch.delete(doc.reference);
+    }
+    batch.delete(
+      _db.collection(AppConstants.classSessionsCollection).doc(sessionId),
+    );
+    await batch.commit();
+  }
+
+  Stream<List<AttendanceRecord>> watchSessionAttendance(String sessionId) {
+    return _db
+        .collection(AppConstants.attendanceCollection)
+        .where('sessionId', isEqualTo: sessionId)
+        .snapshots().noticeErrors()
+        .map((snap) => snap.docs.map(AttendanceRecord.fromFirestore).toList());
+  }
+
+  Stream<List<AttendanceRecord>> watchAllAttendance() {
+    return _db.collection(AppConstants.attendanceCollection).snapshots().noticeErrors().map(
+      (snap) {
+        final records = snap.docs.map(AttendanceRecord.fromFirestore).toList();
+        records.sort((a, b) {
+          final aAt = a.joinedAt;
+          final bAt = b.joinedAt;
+          if (aAt != null && bAt != null) return bAt.compareTo(aAt);
+          if (aAt != null) return -1;
+          if (bAt != null) return 1;
+          return b.sessionDate.compareTo(a.sessionDate);
+        });
+        return records;
+      },
+    );
+  }
+
+  Future<int> getSessionJoinedCount(String sessionId) async {
+    final snap = await _db
+        .collection(AppConstants.attendanceCollection)
+        .where('sessionId', isEqualTo: sessionId)
+        .get();
+    return snap.docs
+        .where((doc) => doc.data()['attended'] as bool? ?? false)
+        .length;
+  }
+
+  bool isSessionFull(ClassSession session, int joinedCount) {
+    return joinedCount >= session.capacity;
+  }
+
+  Stream<List<AttendanceRecord>> watchStudentAttendance(String studentId) {
+    return watchStudentJoinedSessions(studentId);
+  }
+
+  /// Joined / attended records for a student (direct query — no full session scan).
+  Stream<List<AttendanceRecord>> watchStudentJoinedSessions(String studentId) {
+    if (studentId.isEmpty) {
+      return Stream.value(const []);
+    }
+
+    return _db
+        .collection(AppConstants.attendanceCollection)
+        .where('studentId', isEqualTo: studentId)
+        .snapshots().noticeErrors()
+        .map((snap) {
+      final records = snap.docs
+          .map(AttendanceRecord.fromFirestore)
+          .where((r) => r.attended || r.joinedByStudent)
+          .toList();
+      records.sort((a, b) => b.sessionDate.compareTo(a.sessionDate));
+      return records;
+    });
+  }
+
+  int totalRemainingClassSessions(List<StudentClassTerm> terms) {
+    return terms
+        .where((t) => t.isActive && t.isWithinTermDates)
+        .fold<int>(0, (total, t) => total + t.sessionsRemaining);
+  }
+
+  Stream<List<AttendanceRecord>> watchCreditedClassHistory(String studentId) {
+    return _db
+        .collection(AppConstants.attendanceCollection)
+        .where('studentId', isEqualTo: studentId)
+        .snapshots().noticeErrors()
+        .map((snap) {
+      final records = snap.docs
+          .map(AttendanceRecord.fromFirestore)
+          .where((r) => r.sessionCredited)
+          .toList();
+      records.sort((a, b) {
+        final byDate = b.sessionDate.compareTo(a.sessionDate);
+        if (byDate != 0) return byDate;
+        return b.startMinutes.compareTo(a.startMinutes);
+      });
+      return records;
+    });
+  }
+
+  /// Concludes a class through the `closeSession` function (Build 7): one
+  /// transaction that charges the vouchers, writes the voucher ledger and
+  /// closes the session; a second call changes nothing. [statuses] maps
+  /// studentId → `hadir` | `izin` | `alpa`; hadir and alpa use a session,
+  /// izin only returns a booking.
+  Future<ConcludeClassResult> concludeClassSession(
+    String sessionId, {
+    Map<String, String> statuses = const {},
+  }) async {
+    try {
+      final r = await TeachingDayService().close(sessionId, statuses);
+      return ConcludeClassResult(
+        creditedCount: r.credited,
+        failedStudents: r.failed,
+        excusedCount: r.excused,
+      );
+    } on TeachingDayException catch (e) {
+      throw ClassConcludeException(e.message);
+    }
+  }
+
+  Future<void> _assertCanJoinClass(String studentId) async {
+    final snap = await _db
+        .collection(AppConstants.studentClassTermsCollection)
+        .where('studentId', isEqualTo: studentId)
+        .where('status', isEqualTo: StudentClassTerm.statusActive)
+        .get();
+
+    final terms = snap.docs.map(StudentClassTerm.fromFirestore).toList();
+    final usable = terms
+        .where((t) => t.sessionsRemaining > 0 && t.isWithinTermDates)
+        .toList();
+
+    if (usable.isEmpty) {
+      final hasCreditsOutsideDates = terms.any((t) => t.sessionsRemaining > 0);
+      throw NoClassCreditsException(
+        reason: hasCreditsOutsideDates
+            ? 'Your term is outside its start/deadline dates. Ask your teacher to update the dates.'
+            : null,
+      );
+    }
+  }
+
+  Future<void> _enrollInSession({
+    required ClassSession session,
+    required String studentId,
+    required String studentName,
+    required String joinedBy,
+    String? studentNameChinese,
+  }) async {
+    if (session.isConcluded) {
+      throw const ClassConcludeException('This class has already concluded.');
+    }
+
+    final docId = '${session.id}_$studentId';
+    final docRef = _db.collection(AppConstants.attendanceCollection).doc(docId);
+    final existing = await docRef.get();
+    if (existing.exists) {
+      final data = existing.data();
+      if (data?['attended'] as bool? ?? false) return;
+    }
+
+    await _assertCanJoinClass(studentId);
+
+    final joinedCount = await getSessionJoinedCount(session.id);
+    if (joinedCount >= session.capacity) {
+      throw SessionFullException(capacity: session.capacity);
+    }
+
+    final record = AttendanceRecord(
+      id: docId,
+      sessionId: session.id,
+      studentId: studentId,
+      teacherId: session.teacherId,
+      sessionDate: session.sessionDate,
+      sessionTitle: session.sessionTitle,
+      startMinutes: session.startMinutes,
+      endMinutes: session.endMinutes,
+      attended: true,
+      joinedBy: joinedBy,
+      studentName: studentName.trim(),
+      studentNameChinese: studentNameChinese?.trim(),
+      sessionCredited: false,
+    );
+
+    await docRef.set(record.toMap());
+  }
+
+  Future<void> removeStudentFromSession({
+    required String sessionId,
+    required String studentId,
+  }) async {
+    await leaveSession(sessionId: sessionId, studentId: studentId);
+  }
+
+  Future<void> addStudentToSession({
+    required ClassSession session,
+    required String studentId,
+    required String studentName,
+    String? studentNameChinese,
+  }) async {
+    await _enrollInSession(
+      session: session,
+      studentId: studentId,
+      studentName: studentName,
+      studentNameChinese: studentNameChinese,
+      joinedBy: 'teacher',
+    );
+  }
+
+  Future<void> leaveSession({
+    required String sessionId,
+    required String studentId,
+  }) async {
+    final session = await getClassSession(sessionId);
+    if (session?.isConcluded == true) {
+      throw const ClassConcludeException(
+        'This class is concluded — you cannot leave it.',
+      );
+    }
+
+    final docId = '${sessionId}_$studentId';
+    final docRef = _db.collection(AppConstants.attendanceCollection).doc(docId);
+    final existing = await docRef.get();
+    if (existing.exists) {
+      final record = AttendanceRecord.fromFirestore(existing);
+      if (record.sessionCredited &&
+          record.classTermId != null &&
+          record.classTermId!.isNotEmpty) {
+        await _refundClassSession(record.classTermId!);
+      }
+    }
+    await docRef.delete();
+  }
+
+  Future<void> joinSession({
+    required ClassSession session,
+    required String studentId,
+    required String studentName,
+    String? studentNameChinese,
+  }) async {
+    if (session.isConcluded) {
+      throw const ClassConcludeException('This class has already concluded.');
+    }
+    if (!session.isOpen) {
+      throw StateError('This session is closed.');
+    }
+
+    final docRef = _db
+        .collection(AppConstants.attendanceCollection)
+        .doc('${session.id}_$studentId');
+    final existing = await docRef.get();
+    if (existing.exists) return;
+
+    await _enrollInSession(
+      session: session,
+      studentId: studentId,
+      studentName: studentName,
+      studentNameChinese: studentNameChinese,
+      joinedBy: 'student',
+    );
+  }
+
+  Future<void> setAttendanceStatus({
+    required String sessionId,
+    required String studentId,
+    required String status,
+  }) async {
+    await _db
+        .collection(AppConstants.attendanceCollection)
+        .doc('${sessionId}_$studentId')
+        .update({'attendanceStatus': status});
+  }
+}
