@@ -5,6 +5,7 @@
 //   node functions/test_supervised_flow.mjs
 // Thesis scenario IDs (docs/THESIS_FEATURE_BACKLOG.md §13) are in the step
 // names: TS-01, TS-02, PN-02..05, LV-01..03, LB-01, PL-01, PL-02 (Build 4: progress).
+import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 
 const PROJECT = "chinese-tracker";
@@ -1525,6 +1526,22 @@ const today7 = jak.toISOString().slice(0, 10);
 const nowMin = jak.getUTCHours() * 60 + jak.getUTCMinutes();
 const tomorrow7 = new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 10);
 const atMs = (date, min) => Date.parse(`${date}T00:00:00Z`) - 7 * 3600000 + min * 60000;
+// Owner 2026-12-04: students book only today's and tomorrow's classes.
+// Steps that need a class months ahead book it the way the centre does
+// (a class-day booking), through the server's own booking code on the
+// emulator.
+const requireCjs = createRequire(import.meta.url);
+async function bookAhead(user, sessionId) {
+  process.env.GCLOUD_PROJECT ||= "chinese-tracker";
+  process.env.FIRESTORE_EMULATOR_HOST ||= "127.0.0.1:8080";
+  const {bookSessionTx} = requireCjs("./shared.js");
+  try {
+    return {data: await bookSessionTx(user.uid, sessionId, Date.now(), "class_day")};
+  } catch (e) {
+    return {error: {message: e.message, details: e.details}};
+  }
+}
+
 const juneMonday = (() => {
   for (let d = 1; d <= 7; d += 1) {
     const s = `2027-06-0${d}`;
@@ -1685,7 +1702,7 @@ await step("VC-05 reconcile: no mismatch on these vouchers; a counter broken by 
 await step("the job: the reminder goes once an hour before; late check-in is flagged once with one admin notice; unclosed after 2 hours", async () => {
   await session7(S7C, {sessionDate: juneMonday, startMinutes: 960, endMinutes: 1050,
     sessionTitle: `Flow Hari C ${RUN}`});
-  const r = await call(d27, "bookSession", {sessionId: S7C});
+  const r = await bookAhead(d27, S7C);
   assert.ok(r.data, JSON.stringify(r.error));
   const pass = (min) => call(admin, "runTeachingDayPass", {nowMs: atMs(juneMonday, min)});
   const remind = async () => (await notices(d27.uid, "Class in an hour"))
@@ -1737,7 +1754,7 @@ await step("cancel: the teacher may not cancel a timetable session; the admin ca
   await session7(S7E, {sessionDate: juneTuesday, startMinutes: 600, endMinutes: 690,
     sessionTitle: `Flow Hari E ${RUN}`});
   for (const s of [d20, d24]) {
-    const r = await call(s, "bookSession", {sessionId: S7E});
+    const r = await bookAhead(s, S7E);
     assert.ok(r.data, JSON.stringify(r.error));
   }
   assert.equal((await readDoc(`student_class_terms/${term7(d20)}`)).sessionsBooked, 1);
