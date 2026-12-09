@@ -30,13 +30,15 @@ class Lesson {
     return Lesson(
       id: doc.id,
       title: data['title'] as String? ?? '',
-      unit: data['unit'] as String? ?? 'General',
-      order: data['order'] as int? ?? 0,
+      // Review 2026-12-09: older or hand-made docs store the unit as a
+      // number; one such doc used to break the whole lesson list.
+      unit: data['unit']?.toString() ?? 'General',
+      order: (data['order'] as num?)?.toInt() ?? 0,
       content: data['content'] as String? ?? '',
       teacherId: data['teacherId'] as String? ?? '',
       audioUrl: data['audioUrl'] as String?,
       level: data['level'] as String?,
-      termNumber: data['termNumber'] as int? ?? 1,
+      termNumber: (data['termNumber'] as num?)?.toInt() ?? 1,
     );
   }
 }

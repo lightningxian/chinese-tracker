@@ -6,6 +6,34 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-09 — Claude (BUILD chat): invoices and Classes calendar ViewModels (v0.1.68)
+
+**What changed**
+- Admin Payments: filters, sorting, student labels, totals and paging
+  moved into `AdminInvoicesViewModel` (`InvoicesSource`,
+  `FirebaseInvoicesSource`, `InvoiceFilter`); the tab keeps the table,
+  dialogs and sheets. 5 unit tests with a fake source.
+- Classes calendar (teacher and admin): classes by day, the chosen day,
+  holidays, loading and errors moved into `ClassCalendarViewModel`; the
+  numbers on a class card are `ClassCardStats`. 5 unit tests. A failed
+  class list now shows a plain sentence instead of the raw error.
+- `Lesson.fromFirestore` accepts a number for `unit`, `order` and
+  `termNumber`: one lesson saved with a numeric unit (the emulator seed
+  does this) made the whole lesson list on the teacher home fail. Found
+  through the new load-error notice.
+
+**Why**
+- Owner: "do the invoices and attendance ViewModels too" (after the
+  exercise player one in v0.1.67).
+
+**For review**
+- Behaviour should be unchanged: checked in the emulator app (admin
+  Payments: labels, totals, sort, Paid filter, Discarded list; teacher
+  Classes: calendar, holidays, class card, no load error).
+- Web and APK deployed; no rules or functions change.
+
+---
+
 ## 2026-12-09 — Claude (BUILD chat): professional review fixes (v0.1.67)
 
 **What changed**

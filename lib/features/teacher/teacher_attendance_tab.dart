@@ -22,6 +22,7 @@ import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
 import '../teaching/session_life.dart';
 import '../timetable/holidays_view.dart';
+import 'class_calendar_view_model.dart';
 import '../../core/utils/load_errors.dart';
 
 /// Classes tab: one calendar for upcoming and past classes. Tap a day to see
@@ -34,35 +35,43 @@ class TeacherAttendanceTab extends StatefulWidget {
 }
 
 class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
+  // Review 2026-12-09: the classes by day, the chosen day and the holidays
+  // live in ClassCalendarViewModel (test/class_calendar_view_model_test.dart);
+  // this State keeps the calendar widget and the cards.
   CalendarFormat _format = CalendarFormat.month;
-  DateTime _focusedDay = DateTime.now();
-  DateTime _selectedDay = DateTime.now();
+  ClassCalendarViewModel? _vm;
+  String _vmFor = '';
 
-  /// Owner 2026-11-23: Indonesian holidays and closed days on the calendar.
-  late final Stream<Map<String, Holiday>> _holidays = TimetableService().watchHolidays();
-  static String _dateKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
-
-  static DateTime _dayKey(DateTime d) => DateTime.utc(d.year, d.month, d.day);
-
-  Map<DateTime, List<ClassSession>> _group(List<ClassSession> sessions) {
-    final map = <DateTime, List<ClassSession>>{};
-    for (final s in sessions) {
-      // Owner 2026-11-24: a cancelled class leaves the calendar.
-      if (s.isCancelled) continue;
-      final parsed = DateTime.tryParse(s.sessionDate);
-      if (parsed == null) continue;
-      map.putIfAbsent(_dayKey(parsed), () => []).add(s);
+  /// One ViewModel per signed-in user (an admin sees every session).
+  ClassCalendarViewModel _calendarFor(AppUser user) {
+    final key = '${user.uid}|${user.isAdmin}';
+    if (_vm == null || _vmFor != key) {
+      _vm?.dispose();
+      final firestore = context.read<FirestoreService>();
+      _vmFor = key;
+      _vm = ClassCalendarViewModel(
+        // Build 7: the admin sees every session, the timetable's too.
+        sessions: user.isAdmin
+            ? firestore.watchAllClassSessions()
+            : firestore.watchMyTeachingSessions(AppConstants.contentTeacherId(user)),
+        // Owner 2026-11-23: Indonesian holidays and closed days.
+        holidays: TimetableService().watchHolidays(),
+        isAdmin: user.isAdmin,
+      )..addListener(_onVm);
     }
-    for (final list in map.values) {
-      list.sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
-    }
-    return map;
+    return _vm!;
   }
 
-  void _newClass(BuildContext context, AppUser user) {
-    final date = DateFormat('yyyy-MM-dd').format(_selectedDay);
-    final base = user.isAdmin ? '/admin' : '/teacher';
-    context.push('$base/session/new?date=$date');
+  void _onVm() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _vm
+      ?..removeListener(_onVm)
+      ..dispose();
+    super.dispose();
   }
 
   @override
@@ -70,39 +79,25 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
     final l = context.l10n;
     final user = context.watch<AuthService>().appUser;
     if (user == null) return const SizedBox.shrink();
-    final teacherId = AppConstants.contentTeacherId(user);
-
-    return StreamBuilder<List<ClassSession>>(
-      // Build 7: the admin sees every session, the timetable's too.
-      stream: user.isAdmin
-          ? context.read<FirestoreService>().watchAllClassSessions()
-          : context.read<FirestoreService>().watchMyTeachingSessions(teacherId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                snapshot.error.toString(),
-                style: TextStyle(color: AppColors.error),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
-        }
-
-        final byDay = _group(snapshot.data ?? const []);
-        final selected = byDay[_dayKey(_selectedDay)] ?? const <ClassSession>[];
-        final openCount = selected.where((s) => !s.isConcluded).length;
-
-        return StreamBuilder<Map<String, Holiday>>(
-          stream: _holidays,
-          builder: (context, hSnap) {
-        final holidays = hSnap.data ?? const <String, Holiday>{};
-        final dayHoliday = holidays[_dateKey(_selectedDay)];
+    final vm = _calendarFor(user);
+    if (vm.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (vm.error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            friendlyError(vm.error),
+            style: TextStyle(color: AppColors.error),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    final selected = vm.selected;
+    final concludedCount = vm.concludedCount;
+    final dayHoliday = vm.selectedHoliday;
         return LayoutBuilder(
           builder: (context, constraints) {
             const padding = 16.0;
@@ -141,22 +136,19 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                   child: TableCalendar<ClassSession>(
                     firstDay: DateTime.utc(2024, 1, 1),
                     lastDay: DateTime.utc(2030, 12, 31),
-                    focusedDay: _focusedDay,
+                    focusedDay: vm.focusedDay,
                     calendarFormat: _format,
                     startingDayOfWeek: StartingDayOfWeek.monday,
                     availableCalendarFormats: {
                       CalendarFormat.month: l.calendarFormatMonth,
                       CalendarFormat.week: l.calendarFormatWeek,
                     },
-                    selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-                    holidayPredicate: (day) => holidays.containsKey(_dateKey(day)),
-                    eventLoader: (day) => byDay[_dayKey(day)] ?? const [],
-                    onDaySelected: (selectedDay, focusedDay) => setState(() {
-                      _selectedDay = selectedDay;
-                      _focusedDay = focusedDay;
-                    }),
+                    selectedDayPredicate: (day) => isSameDay(vm.selectedDay, day),
+                    holidayPredicate: vm.isHoliday,
+                    eventLoader: vm.classesOn,
+                    onDaySelected: vm.select,
                     onFormatChanged: (f) => setState(() => _format = f),
-                    onPageChanged: (focused) => _focusedDay = focused,
+                    onPageChanged: vm.focus,
                     headerStyle: const HeaderStyle(
                       titleCentered: true,
                       formatButtonShowsNext: false,
@@ -267,13 +259,12 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                       ),
                     ),
                   )
-                else if (user.isAdmin &&
-                    !_selectedDay.isBefore(DateTime.now().subtract(const Duration(days: 1))))
+                else if (vm.canCloseSelectedDay)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: () => confirmDayDecision(context,
-                          date: _dateKey(_selectedDay), close: true),
+                          date: ClassCalendarViewModel.dateKey(vm.selectedDay), close: true),
                       icon: const Icon(Icons.event_busy_outlined, size: 18),
                       label: Text(l.holidaysCloseThisDay),
                     ),
@@ -285,7 +276,7 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            DateFormat('EEEE, d MMM yyyy').format(_selectedDay),
+                            DateFormat('EEEE, d MMM yyyy').format(vm.selectedDay),
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -295,8 +286,8 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                             selected.isEmpty
                                 ? l.calendarNoClasses
                                 : l.teacherAttClassCount(selected.length) +
-                                    (openCount < selected.length
-                                        ? ' · ${l.teacherAttConcludedCount(selected.length - openCount)}'
+                                    (concludedCount > 0
+                                        ? ' · ${l.teacherAttConcludedCount(concludedCount)}'
                                         : ''),
                             style: TextStyle(
                               color: AppColors.textSecondary,
@@ -307,7 +298,7 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                       ),
                     ),
                     FilledButton.icon(
-                      onPressed: () => _newClass(context, user),
+                      onPressed: () => context.push(vm.newClassPath),
                       icon: const Icon(Icons.add, size: 18),
                       label: Text(l.teacherAttNewClassThisDay),
                     ),
@@ -346,10 +337,6 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
             );
           },
         );
-          },
-        );
-      },
-    );
   }
 }
 
@@ -648,14 +635,13 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                   final records = (attendanceSnap.data ?? [])
                       .where((r) => r.inClass)
                       .toList();
-                  final joined = records.length;
-                  final joinedIds = records.map((r) => r.studentId).toSet();
+                  final stats = ClassCardStats.of(session, records);
+                  final joined = stats.joined;
+                  final joinedIds = stats.joinedIds;
                   final allStudents = studentsSnap.data ?? [];
-                  final isFull = firestore.isSessionFull(session, joined);
-                  final pendingCharge =
-                      records.where((r) => !r.sessionCredited).length;
-                  final chargedCount =
-                      records.where((r) => r.sessionCredited).length;
+                  final isFull = stats.isFull;
+                  final pendingCharge = stats.pendingCharge;
+                  final chargedCount = stats.charged;
 
                   final statsLine = concluded
                       ? l.teacherAttStatsConcluded(joined, chargedCount)

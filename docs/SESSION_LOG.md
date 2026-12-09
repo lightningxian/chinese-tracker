@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-09 — Claude (BUILD chat, PC): invoices and calendar ViewModels (v0.1.68)
+
+- Admin Payments and the Classes calendar now run on ViewModels (`AdminInvoicesViewModel`, `ClassCalendarViewModel`, `ClassCardStats`) with 10 unit tests; a lesson with a numeric unit no longer breaks the teacher home's lesson list. Web and APK deployed.
+
 ### 2026-12-09 — Claude (BUILD chat, PC): professional review fixes (v0.1.67)
 
 - Honest review (B−), then areas 1–5 fixed: real caller address for rate limits, voucher and notice rules for teachers, one-time staff passwords, Storage folders per owner; visible load errors and plain error text; 120-day dashboards, caching, fonts removed; nightly emulator flow on GitHub, tested route guard; FirestoreService and functions split by topic, exercise player ViewModel with tests, quiz screens removed. Rules, Storage, functions, web and APK deployed.

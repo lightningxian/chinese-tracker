@@ -6,12 +6,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:cloud_firestore/cloud_firestore.dart' show Query;
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/paging/date_range.dart';
-import '../../core/paging/paged_controller.dart';
 import '../../core/utils/csv_export.dart';
 import '../../core/utils/file_download.dart' as file_download;
 import '../../core/widgets/paging_bars.dart';
@@ -31,7 +29,7 @@ import '../../models/org_settings.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
-import '../../services/promotion_service.dart';
+import 'admin_invoices_view_model.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
 
@@ -44,129 +42,17 @@ class AdminInvoicesTab extends StatefulWidget {
 }
 
 class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
-  String? _sortColumnId;
-
-  /// Build 9A session 2: staff labels of the students on the page only
-  /// (PLAN.md §3), not the whole student list.
-  Map<String, String> _labels = const {};
-
-  /// `中文名 (Latin name)` from the profile, else the name on the invoice.
-  String? _studentLabel(Invoice inv) {
-    final label = _labels[inv.studentId];
-    if (label != null && label.isNotEmpty) return label;
-    final stored = inv.studentName ?? '';
-    return stored.isEmpty ? null : stored;
-  }
-
+  // Review 2026-12-09: filters, sorting, labels, totals and paging live in
+  // AdminInvoicesViewModel (test/admin_invoices_view_model_test.dart); this
+  // State keeps the table, the dialogs and the sheets.
   late final FirestoreService _firestore = context.read<FirestoreService>();
-
-  /// Build 9A session 2: one page of invoices at a time, in a date range.
-  late final PagedController<Invoice> _pages = PagedController<Invoice>(
-    build: (range) => _firestore.invoiceSource(_query(range)),
-  )..addListener(_onPage);
-
-  Query<Map<String, dynamic>> _query(DateRangeSel range,
-          {bool? discarded}) =>
-      _firestore.invoiceQuery(range,
-          discarded: discarded ?? _showDiscarded,
-          status: (discarded ?? _showDiscarded) ? null : _statusFilter,
-          priceItemId: (discarded ?? _showDiscarded) ? null : _itemFilter);
-
-  ({int count, int amount})? _totals;
-  int? _discardedCount;
-  int _totalsGen = 0;
-
-  Future<void> _loadTotals() async {
-    final gen = ++_totalsGen;
-    final range = _pages.range;
-    try {
-      final totals = await _firestore.invoiceTotals(_query(range, discarded: false));
-      final gone = await _firestore.invoiceTotals(_query(range, discarded: true));
-      if (!mounted || gen != _totalsGen) return;
-      setState(() {
-        _totals = totals;
-        _discardedCount = gone.count;
-      });
-    } catch (e) {
-      debugPrint('invoice totals: $e');
-    }
-  }
-
-  Future<void> _onPage() async {
-    final missing = _pages.items
-        .map((i) => i.studentId)
-        .where((id) => id.isNotEmpty && !_labels.containsKey(id))
-        .toSet();
-    if (missing.isEmpty) return;
-    try {
-      final found = await PromotionService().staffLabels(missing);
-      if (!mounted) return;
-      setState(() => _labels = {
-            ..._labels,
-            for (final id in missing) id: found[id] ?? '',
-          });
-    } catch (e) {
-      debugPrint('invoice labels: $e');
-    }
-  }
-
-  /// After a filter, the range or one of the page's own writes.
-  void _reload() {
-    _pages.reload();
-    _loadTotals();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadTotals();
-  }
+  late final AdminInvoicesViewModel _vm =
+      AdminInvoicesViewModel(FirebaseInvoicesSource(_firestore));
 
   @override
   void dispose() {
-    _pages.dispose();
+    _vm.dispose();
     super.dispose();
-  }
-  bool _sortAscending = true;
-
-  // Build 5: filters and the total of the filtered rows (screenshot 15).
-  InvoiceStatus? _statusFilter;
-
-  /// Owner 2026-11-24: show the Discarded invoices instead of the table.
-  bool _showDiscarded = false;
-  String? _itemFilter;
-
-  void _onSort(String columnId) {
-    setState(() {
-      if (_sortColumnId == columnId) {
-        _sortAscending = !_sortAscending;
-      } else {
-        _sortColumnId = columnId;
-        _sortAscending = true;
-      }
-    });
-  }
-
-  List<Invoice> _sorted(List<Invoice> invoices) {
-    final columnId = _sortColumnId;
-    if (columnId == null) return invoices;
-
-    final sorted = [...invoices];
-    sorted.sort((a, b) {
-      final compare = switch (columnId) {
-        'invoice' => a.invoiceNumber.compareTo(b.invoiceNumber),
-        'student' => (_studentLabel(a) ?? '')
-            .toLowerCase()
-            .compareTo((_studentLabel(b) ?? '').toLowerCase()),
-        'package' => a.packageSize.compareTo(b.packageSize),
-        'amount' => a.amount.compareTo(b.amount),
-        'due' => a.dueDate.compareTo(b.dueDate),
-        'status' => a.status.index.compareTo(b.status.index),
-        _ => 0,
-      };
-      return _sortAscending ? compare : -compare;
-    });
-    return sorted;
   }
 
   /// Rows the table shows now (this page, sorted by the chosen column).
@@ -175,7 +61,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
   /// The CSV follows the date range and filters, not the visible page.
   Future<void> _exportCsv() async {
     final l = context.l10n;
-    final rows = await fetchRowsForExport(context, _pages);
+    final rows = await fetchRowsForExport(context, _vm.pages);
     if (rows == null || !mounted) return;
     await CsvExport.download(
       fileStem: 'invoices_${DateRangeSel.isoDay(DateRangeSel.jakartaToday())}',
@@ -270,11 +156,11 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
           ),
         Expanded(
           child: ListenableBuilder(
-            listenable: _pages,
+            listenable: _vm,
             builder: (context, _) {
-              _visible = _sorted(_pages.items);
+              _visible = _vm.visible;
               return PagedListBody<Invoice>(
-                controller: _pages,
+                controller: _vm.pages,
                 emptyIcon: Icons.receipt_long_outlined,
                 emptyTitle: l.adminInvoicesEmptyTitle,
                 header: Column(
@@ -283,34 +169,25 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                     Row(
                       children: [
                         ChoiceChip(
-                          label: Text(l.invoiceActiveList(_totals?.count ?? 0)),
-                          selected: !_showDiscarded,
-                          onSelected: (_) {
-                            setState(() => _showDiscarded = false);
-                            _pages.reload();
-                          },
+                          label: Text(l.invoiceActiveList(_vm.totals?.count ?? 0)),
+                          selected: !_vm.showDiscarded,
+                          onSelected: (_) => _vm.setShowDiscarded(false),
                         ),
                         const SizedBox(width: 8),
                         ChoiceChip(
                           avatar: const Icon(Icons.delete_sweep_outlined, size: 18),
-                          label: Text(l.invoiceDiscardedList(_discardedCount ?? 0)),
-                          selected: _showDiscarded,
-                          onSelected: (_) {
-                            setState(() => _showDiscarded = true);
-                            _pages.reload();
-                          },
+                          label: Text(l.invoiceDiscardedList(_vm.discardedCount ?? 0)),
+                          selected: _vm.showDiscarded,
+                          onSelected: (_) => _vm.setShowDiscarded(true),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     DateRangeBar(
-                      value: _pages.range,
-                      onChanged: (r) {
-                        _pages.setRange(r);
-                        _loadTotals();
-                      },
+                      value: _vm.pages.range,
+                      onChanged: _vm.setRange,
                     ),
-                    if (!_showDiscarded) ...[
+                    if (!_vm.showDiscarded) ...[
                       const SizedBox(height: 12),
                       _filters(l),
                     ],
@@ -318,17 +195,17 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                 ),
                 // The table is one item: the rows of this page.
                 itemBuilder: (context, _) => const SizedBox.shrink(),
-                body: _showDiscarded
-                    ? _discardedList(context, l, _pages.items)
+                body: _vm.showDiscarded
+                    ? _discardedList(context, l, _vm.pages.items)
                     : AppDataTable<Invoice>(
                         rows: _visible,
                         columns: _buildColumns(l),
-                        sortColumnId: _sortColumnId,
-                        sortAscending: _sortAscending,
-                        onSort: _onSort,
+                        sortColumnId: _vm.sortColumnId,
+                        sortAscending: _vm.sortAscending,
+                        onSort: _vm.sortBy,
                         mobileCardBuilder: (invoice) => InvoiceCard(
                           invoice: invoice,
-                          studentLabel: _studentLabel(invoice),
+                          studentLabel: _vm.studentLabel(invoice),
                           onRecordPayment: invoice.isPending
                               ? () => _recordPayment(context, invoice)
                               : null,
@@ -373,23 +250,17 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
           children: [
             drop<InvoiceStatus>(
               l.profileWidgetStatus,
-              _statusFilter,
+              _vm.filter.status,
               {
                 for (final s in InvoiceStatus.values)
                   if (s != InvoiceStatus.discarded) s: s.localized(l)
               },
-              (v) {
-                setState(() => _statusFilter = v);
-                _reload();
-              },
+              _vm.setStatus,
             ),
-            drop<String>(l.adminInvoicesColItem, _itemFilter, items, (v) {
-              setState(() => _itemFilter = v);
-              _reload();
-            }),
-            if (_totals != null)
+            drop<String>(l.adminInvoicesColItem, _vm.filter.itemId, items, _vm.setItem),
+            if (_vm.totals != null)
               Text(
-                l.invoicesFilteredTotal(_totals!.count, formatRupiah(_totals!.amount)),
+                l.invoicesFilteredTotal(_vm.totals!.count, formatRupiah(_vm.totals!.amount)),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy),
               ),
           ],
@@ -433,7 +304,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         sortable: true,
         flex: 3,
         cell: (invoice) => Text(
-          _studentLabel(invoice) ?? '—',
+          _vm.studentLabel(invoice) ?? '—',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: cellStyle,
@@ -587,7 +458,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       context: context,
       builder: (_) => _RecordPaymentDialog(
         invoice: invoice,
-        studentLabel: _studentLabel(invoice),
+        studentLabel: _vm.studentLabel(invoice),
       ),
     );
     if (result == null || !context.mounted) return;
@@ -622,12 +493,12 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
             proofName: result.photoName,
           );
       rootNav.pop();
-      _reload();
+      _vm.reload();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             l.adminInvoicesRecorded(
-              _studentLabel(invoice) ?? l.adminInvoicesStudentFallback,
+              _vm.studentLabel(invoice) ?? l.adminInvoicesStudentFallback,
               invoice.itemLocalized(l),
               localizedPaymentMethod(l, result.method).toLowerCase(),
             ),
@@ -744,7 +615,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
               children: [
                 Text((invoice.isPaid ? l.invoiceDeletePaidBody : l.invoiceDiscardBody)(
                   invoice.invoiceNumber,
-                  _studentLabel(invoice) ?? invoice.studentId,
+                  _vm.studentLabel(invoice) ?? invoice.studentId,
                   formatRupiah(invoice.amount),
                 )),
                 const SizedBox(height: 10),
@@ -783,7 +654,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await context.read<FirestoreService>().discardInvoice(invoice.id, reason: reason.text);
-      _reload();
+      _vm.reload();
       messenger.showSnackBar(SnackBar(content: Text(l.invoiceDiscarded)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
@@ -798,7 +669,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await context.read<FirestoreService>().discardInvoice(invoice.id, restore: true);
-      _reload();
+      _vm.reload();
       messenger.showSnackBar(SnackBar(content: Text(l.invoiceRestored)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
@@ -834,7 +705,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${inv.invoiceNumber} · ${_studentLabel(inv) ?? inv.studentId} · ${formatRupiah(inv.amount)}',
+                          '${inv.invoiceNumber} · ${_vm.studentLabel(inv) ?? inv.studentId} · ${formatRupiah(inv.amount)}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 4),
@@ -882,7 +753,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       showDragHandle: true,
       builder: (_) => const _CreateInvoiceSheet(),
     );
-    if (mounted) _reload();
+    if (mounted) _vm.reload();
   }
 }
 
