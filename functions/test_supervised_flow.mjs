@@ -2138,7 +2138,7 @@ await step("owner 2026-11-24: a reopened holiday is announced as 'classes run' a
   assert.ok(!kinds.includes("closure"), "the closing notice of that day is gone");
 });
 
-await step("owner 2026-11-24: an admin discards an unpaid invoice with a reason, may restore it; a paid one cannot be discarded", async () => {
+await step("owner 2026-11-24: an admin discards an unpaid invoice with a reason, may restore it; a paid one is discarded once", async () => {
   const id = `flow_disc_${RUN}`;
   await setDocRaw(`invoices/${id}`, {invoiceNumber: `INV-${RUN}`, studentId: s1.uid,
     amount: 5000, status: "pending", paymentMethod: "manual", item: "other"});
@@ -2158,8 +2158,13 @@ await step("owner 2026-11-24: an admin discards an unpaid invoice with a reason,
   assert.equal(inv.status, "pending");
   await setDocRaw(`invoices/${id}_paid`, {invoiceNumber: `INV-${RUN}-P`, studentId: s1.uid,
     amount: 5000, status: "paid"});
-  assert.equal((await call(admin, "discardInvoice", {invoiceId: `${id}_paid`, reason: "x"}))
-      .error.status, "FAILED_PRECONDITION", "a paid invoice stays");
+  // Owner 2026-12-01: a paid invoice may be discarded too (its voucher goes
+  // with it) and stays on the Discarded list; it cannot be discarded twice.
+  const paid = await call(admin, "discardInvoice", {invoiceId: `${id}_paid`, reason: "x"});
+  assert.ok(paid.data, JSON.stringify(paid.error));
+  assert.equal((await readDoc(`invoices/${id}_paid`)).status, "discarded");
+  assert.equal(reasonOf(await call(admin, "discardInvoice",
+      {invoiceId: `${id}_paid`, reason: "x"})), "already");
 });
 
 await step("owner 2026-11-24: a full class takes a waiting list; a cancelled seat goes to the first one waiting", async () => {
