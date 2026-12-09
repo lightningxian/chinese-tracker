@@ -17,6 +17,7 @@ import '../../services/student_report_service.dart';
 import '../tests/promotion_screen.dart' show levelGroupName;
 import '../tests/test_labels.dart';
 import '../tests/test_player_screen.dart' show PlacementChip;
+import '../../core/utils/app_dates.dart';
 
 /// Build 4 (docs/PLAN.md §4, Must 6): the progress report of one student,
 /// the same widget for the student, the parent, the teacher and the admin.
@@ -52,9 +53,17 @@ class StudentProgressReportScreen extends StatelessWidget {
 
 /// The report body (a scrolling list).
 class StudentProgressReport extends StatefulWidget {
-  const StudentProgressReport({super.key, required this.studentId});
+  const StudentProgressReport({
+    super.key,
+    required this.studentId,
+    this.header,
+  });
 
   final String studentId;
+
+  /// Shown first, scrolling with the report (the parent's at-a-glance
+  /// card, UX review 2026-12-09). Also shown when there is no report yet.
+  final Widget? header;
 
   @override
   State<StudentProgressReport> createState() => _StudentProgressReportState();
@@ -103,10 +112,15 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
         }
         final s = snap.data;
         if (s == null) {
-          return EmptyState(
+          final empty = EmptyState(
             icon: Icons.insights_outlined,
             title: l.progressReportEmptyTitle,
             subtitle: l.progressReportEmptySubtitle,
+          );
+          if (widget.header == null) return empty;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [widget.header!, const SizedBox(height: 24), empty],
           );
         }
         final staff = viewer?.isStaff ?? false;
@@ -117,6 +131,10 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
           return ListView(
             padding: EdgeInsets.all(wide ? 24 : 16),
             children: [
+              if (widget.header != null) ...[
+                widget.header!,
+                const SizedBox(height: 12),
+              ],
               _Header(summary: s, staff: staff, printing: _printing, onPrint: _print),
               const SizedBox(height: 12),
               _CodesBar(summary: s),
@@ -518,6 +536,13 @@ class _PracticeChart extends StatelessWidget {
     final l = context.l10n;
     final points = practiceChartPoints(weeks);
     if (points.isEmpty) return _Empty(l.progressPracticeEmpty);
+    // UX review 2026-12-09: one or two dots make an empty-looking chart;
+    // a sentence says it better until there are three weeks of practice.
+    if (points.length < 3) {
+      final avg =
+          points.map((p) => p.y).reduce((a, b) => a + b) / points.length;
+      return _Empty(l.progressPracticeFew(points.length, avg.round()));
+    }
     final line = AppColors.teal;
     final grid = AppColors.border;
     return SizedBox(
@@ -717,7 +742,7 @@ class _NotesSection extends StatelessWidget {
                   [
                     latest.teacherName,
                     if (latest.createdAt != null)
-                      DateFormat.yMMMd().format(latest.createdAt!),
+                      AppDates.day(latest.createdAt!),
                   ].join(' · '),
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                 ),
@@ -789,7 +814,7 @@ class _TestHistory extends StatelessWidget {
                             t.code,
                             if (t.level.isNotEmpty) t.level,
                             if (t.finishedAt != null)
-                              DateFormat.yMMMd().format(t.finishedAt!),
+                              AppDates.day(t.finishedAt!),
                           ].join(' · '),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -927,7 +952,7 @@ class _LevelHistory extends StatelessWidget {
             title: Text('${h.from.isEmpty ? '—' : h.from} → ${h.to}'),
             subtitle: Text([
               if (h.kind == 'placement') l.placementTestLabel,
-              if (h.date != null) DateFormat.yMMMd().format(h.date!),
+              if (h.date != null) AppDates.day(h.date!),
             ].join(' · ')),
           ),
       ],

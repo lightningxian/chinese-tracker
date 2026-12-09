@@ -1565,7 +1565,7 @@ abstract class AppLocalizations {
   /// No description provided for @parentProfileRole.
   ///
   /// In en, this message translates to:
-  /// **'Orang Tua (Parent)'**
+  /// **'Parent'**
   String get parentProfileRole;
 
   /// No description provided for @parentProfileLinkedChildren.
@@ -2069,13 +2069,13 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashUsersBreakdown.
   ///
   /// In en, this message translates to:
-  /// **'{students} murid · {teachers} guru'**
+  /// **'{students} students · {teachers} teachers'**
   String adminDashUsersBreakdown(int students, int teachers);
 
   /// No description provided for @adminDashActiveMurid.
   ///
   /// In en, this message translates to:
-  /// **'Active murid'**
+  /// **'Active students'**
   String get adminDashActiveMurid;
 
   /// No description provided for @adminDashIncomePerMonth.
@@ -2213,13 +2213,13 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashStatAllUsersDesc.
   ///
   /// In en, this message translates to:
-  /// **'Every account on the platform — admin, guru, and murid.'**
+  /// **'Every account on the platform — admins, teachers and students.'**
   String get adminDashStatAllUsersDesc;
 
   /// No description provided for @adminDashStatActiveMuridDesc.
   ///
   /// In en, this message translates to:
-  /// **'Murid accounts that are currently active.'**
+  /// **'Student accounts that are currently active.'**
   String get adminDashStatActiveMuridDesc;
 
   /// No description provided for @adminDashStatExercisesTitle.
@@ -2231,7 +2231,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashStatExercisesDesc.
   ///
   /// In en, this message translates to:
-  /// **'Practice worksheets that are published and visible to murid.'**
+  /// **'Practice worksheets that are published and visible to students.'**
   String get adminDashStatExercisesDesc;
 
   /// No description provided for @adminDashStatIncomeTitle.
@@ -2255,7 +2255,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashStatSignupsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Murid who registered in each of the last six months.'**
+  /// **'Students who registered in each of the last six months.'**
   String get adminDashStatSignupsDesc;
 
   /// No description provided for @adminDashStatVoucherAlertsTitle.
@@ -2273,7 +2273,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashNoActiveMurid.
   ///
   /// In en, this message translates to:
-  /// **'No active murid'**
+  /// **'No active students'**
   String get adminDashNoActiveMurid;
 
   /// No description provided for @adminDashActiveAccountsAppear.
@@ -2285,13 +2285,13 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashMuridCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} murid'**
+  /// **'{count} students'**
   String adminDashMuridCount(int count);
 
   /// No description provided for @adminDashGuruCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} guru'**
+  /// **'{count} teachers'**
   String adminDashGuruCount(int count);
 
   /// No description provided for @adminDashAdminCount.
@@ -2357,7 +2357,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminDashSignupsAppear.
   ///
   /// In en, this message translates to:
-  /// **'New murid registrations will appear here.'**
+  /// **'New student registrations will appear here.'**
   String get adminDashSignupsAppear;
 
   /// No description provided for @adminDashAllCaughtUp.
@@ -2645,7 +2645,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminReportsGrowthDesc.
   ///
   /// In en, this message translates to:
-  /// **'New murid per month and current HSK level bands.'**
+  /// **'New students per month and current HSK level bands.'**
   String get adminReportsGrowthDesc;
 
   /// No description provided for @adminReportsLastSixMonths.
@@ -3413,7 +3413,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminProfileIntro.
   ///
   /// In en, this message translates to:
-  /// **'Manage users, vouchers, reports, and notifications from the admin tabs. Teaching workflows use the Guru role.'**
+  /// **'Manage users, vouchers, reports, and notifications from the admin tabs. Teaching workflows use the Teacher role.'**
   String get adminProfileIntro;
 
   /// No description provided for @adminProfileCentreSettings.
@@ -3497,7 +3497,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Share this code when a murid registers. It refreshes every 15 minutes.'**
+  /// **'Share this code when a student registers. It refreshes every 15 minutes.'**
   String get linkCardBody;
 
   /// No description provided for @linkCardCopyTooltip.
@@ -3821,19 +3821,19 @@ abstract class AppLocalizations {
   /// No description provided for @adminUsersRoleTeacher.
   ///
   /// In en, this message translates to:
-  /// **'Guru'**
+  /// **'Teacher'**
   String get adminUsersRoleTeacher;
 
   /// No description provided for @adminUsersRoleStudent.
   ///
   /// In en, this message translates to:
-  /// **'Murid'**
+  /// **'Student'**
   String get adminUsersRoleStudent;
 
   /// No description provided for @adminUsersRoleParent.
   ///
   /// In en, this message translates to:
-  /// **'Orang Tua'**
+  /// **'Parent'**
   String get adminUsersRoleParent;
 
   /// No description provided for @adminUsersAllRoles.
@@ -4049,7 +4049,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminUserFormHeading.
   ///
   /// In en, this message translates to:
-  /// **'Create a Murid or Guru account'**
+  /// **'Create a student or teacher account'**
   String get adminUserFormHeading;
 
   /// No description provided for @adminUserFormIntro.
@@ -4151,7 +4151,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminUserFormHskHint.
   ///
   /// In en, this message translates to:
-  /// **'Change HSK level to control which practice exercises this murid can access.'**
+  /// **'Change HSK level to control which practice exercises this student can access.'**
   String get adminUserFormHskHint;
 
   /// No description provided for @adminInvoicesStatusPending.
@@ -4877,7 +4877,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherProfileRoleSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Guru · Centre teacher'**
+  /// **'Teacher · Centre teacher'**
   String get teacherProfileRoleSubtitle;
 
   /// No description provided for @teacherProfilePersonalSubtitle.
@@ -4961,7 +4961,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashNoCompletedHomeworkSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Completed practice will appear here once murid submit scores.'**
+  /// **'Completed practice will appear here once students submit scores.'**
   String get teacherDashNoCompletedHomeworkSubtitle;
 
   /// No description provided for @teacherDashNoOverdueTitle.
@@ -4985,7 +4985,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashNoQuizScoresSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Quiz averages appear after murid complete lesson quizzes.'**
+  /// **'Quiz averages appear after students complete lesson quizzes.'**
   String get teacherDashNoQuizScoresSubtitle;
 
   /// No description provided for @teacherDashNoPracticeScoresTitle.
@@ -4997,7 +4997,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashNoPracticeScoresSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Practice averages appear after murid complete assigned exercises.'**
+  /// **'Practice averages appear after students complete assigned exercises.'**
   String get teacherDashNoPracticeScoresSubtitle;
 
   /// No description provided for @teacherDashNoHomeworkTitle.
@@ -5117,13 +5117,13 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashStatStudentsDescription.
   ///
   /// In en, this message translates to:
-  /// **'Every registered murid with progress, homework, and session balance.'**
+  /// **'Every registered student with progress, homework, and session balance.'**
   String get teacherDashStatStudentsDescription;
 
   /// No description provided for @teacherDashStatActiveThisWeekDescription.
   ///
   /// In en, this message translates to:
-  /// **'Murid who completed a lesson or submitted practice in the last 7 days.'**
+  /// **'Students who completed a lesson or submitted practice in the last 7 days.'**
   String get teacherDashStatActiveThisWeekDescription;
 
   /// No description provided for @teacherDashStatHomeworkDoneTitle.
@@ -5135,7 +5135,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashStatHomeworkDoneDescription.
   ///
   /// In en, this message translates to:
-  /// **'Assigned practice that murid have finished.'**
+  /// **'Assigned practice that students have finished.'**
   String get teacherDashStatHomeworkDoneDescription;
 
   /// No description provided for @teacherDashStatOverdueTitle.
@@ -5159,7 +5159,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashStatAvgQuizDescription.
   ///
   /// In en, this message translates to:
-  /// **'Average quiz score per murid across completed lessons.'**
+  /// **'Average quiz score per student across completed lessons.'**
   String get teacherDashStatAvgQuizDescription;
 
   /// No description provided for @teacherDashStatAvgPracticeTitle.
@@ -5171,7 +5171,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashStatAvgPracticeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Best practice score per murid across assigned exercises.'**
+  /// **'Best practice score per student across assigned exercises.'**
   String get teacherDashStatAvgPracticeDescription;
 
   /// No description provided for @teacherDashStatSessionsLeftTitle.
@@ -5207,7 +5207,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashStatNeedAttentionDescription.
   ///
   /// In en, this message translates to:
-  /// **'Overdue homework, stale assignments, inactive murid, and low session balance.'**
+  /// **'Overdue homework, stale assignments, inactive students, and low session balance.'**
   String get teacherDashStatNeedAttentionDescription;
 
   /// No description provided for @teacherDashStatWeeklyActivityTitle.
@@ -8201,7 +8201,7 @@ abstract class AppLocalizations {
   /// No description provided for @routeTitleTeacher.
   ///
   /// In en, this message translates to:
-  /// **'Guru'**
+  /// **'Teacher'**
   String get routeTitleTeacher;
 
   /// No description provided for @notificationsTitle.
@@ -8231,7 +8231,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherExAuthoringReadOnly.
   ///
   /// In en, this message translates to:
-  /// **'View only — browse published practice and assign it to murid. Creating and editing exercises is done on web.'**
+  /// **'View only — browse published practice and assign it to students. Creating and editing exercises is done on web.'**
   String get teacherExAuthoringReadOnly;
 
   /// No description provided for @worksheetUploadUnsupported.
@@ -11409,7 +11409,7 @@ abstract class AppLocalizations {
   /// No description provided for @progressSkillsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No practice to measure yet.'**
+  /// **'No practice with a skill tag in the last 90 days.'**
   String get progressSkillsEmpty;
 
   /// No description provided for @progressTeacherNote.
@@ -15857,6 +15857,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This account already has its own password. Sign out and sign in with it.'**
   String get firstPasswordAlreadyChanged;
+
+  /// No description provided for @teacherTodayNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes for you today.'**
+  String get teacherTodayNoClasses;
+
+  /// No description provided for @teacherTodayToMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{No answers to mark} =1{1 answer to mark} other{{n} answers to mark}}'**
+  String teacherTodayToMark(int n);
+
+  /// No description provided for @teacherTodaySeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{booked}/{capacity} booked'**
+  String teacherTodaySeats(int booked, int capacity);
+
+  /// No description provided for @teacherTodayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get teacherTodayNow;
+
+  /// No description provided for @parentGlanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} at a glance'**
+  String parentGlanceTitle(String name);
+
+  /// No description provided for @parentGlanceNoClass.
+  ///
+  /// In en, this message translates to:
+  /// **'No class booked yet'**
+  String get parentGlanceNoClass;
+
+  /// No description provided for @parentGlanceNextClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Next class: {day}, {time}'**
+  String parentGlanceNextClass(String day, String time);
+
+  /// No description provided for @parentGlanceBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get parentGlanceBook;
+
+  /// No description provided for @parentGlanceSessionsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{No sessions left} =1{1 session left} other{{n} sessions left}}'**
+  String parentGlanceSessionsLeft(int n);
+
+  /// No description provided for @parentGlanceAllPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills to pay'**
+  String get parentGlanceAllPaid;
+
+  /// No description provided for @parentGlanceUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 bill to pay · {total}} other{{n} bills to pay · {total}}}'**
+  String parentGlanceUnpaid(int n, String total);
+
+  /// No description provided for @parentGlancePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get parentGlancePay;
+
+  /// No description provided for @parentGlanceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get parentGlanceToday;
+
+  /// No description provided for @parentGlanceTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get parentGlanceTomorrow;
+
+  /// No description provided for @progressPracticeFew.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Practised in 1 week so far} other{Practised in {weeks} weeks so far}}, average {avg}%. The chart appears after three weeks of practice.'**
+  String progressPracticeFew(int weeks, int avg);
 }
 
 class _AppLocalizationsDelegate

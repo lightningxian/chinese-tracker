@@ -25,6 +25,7 @@ import '../../services/firestore_service.dart';
 import '../../services/placement_service.dart';
 import '../../services/promotion_service.dart';
 import 'admin_dashboard_widgets.dart';
+import '../../core/utils/app_dates.dart';
 
 /// Students show the staff label (PLAN.md §3); other roles keep their name.
 String _listName(AppUser u) => u.isStudent ? u.staffLabel : u.name;
@@ -162,11 +163,11 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       ];
 
   static const _toolbarFieldHeight = 48.0;
-  static const _colRoleWidth = 104.0;
-  static const _colHskWidth = 88.0;
-  static const _colJoinedWidth = 128.0;
+  static const _colRoleWidth = 96.0;
+  static const _colHskWidth = 72.0;
+  static const _colJoinedWidth = 112.0;
   static const _colStatusWidth = 84.0;
-  static const _colActionsWidth = 232.0;
+  static const _colActionsWidth = 196.0;
 
   Map<String?, String> _roleFilterOptions(AppLocalizations l) => {
         null: l.adminUsersAllRoles,
@@ -201,7 +202,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   String _joinedLabel(AppUser user) {
     final created = user.createdAt;
     if (created == null) return '—';
-    return DateFormat('MMM d, yyyy').format(created);
+    return AppDates.day(created);
   }
 
   String _hskLabel(AppUser user) {

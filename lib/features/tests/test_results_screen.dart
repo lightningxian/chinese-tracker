@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/paging/date_range.dart';
@@ -16,6 +15,7 @@ import '../../services/auth_service.dart';
 import '../../services/test_service.dart';
 import 'test_labels.dart';
 import 'test_result_card.dart';
+import '../../core/utils/app_dates.dart';
 
 /// Staff: results grouped by code, with **Mark invalid** / **Mark valid**.
 /// Admins see every result; teachers the results of sessions they opened.
@@ -133,7 +133,7 @@ class _ResultRow extends StatelessWidget {
     final l = context.l10n;
     final r = result;
     final date =
-        r.finishedAt == null ? '' : DateFormat.yMMMd().format(r.finishedAt!);
+        r.finishedAt == null ? '' : AppDates.day(r.finishedAt!);
     return AppCard(
       onTap: () => context.push('$basePath/result/${r.id}'),
       child: Wrap(

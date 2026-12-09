@@ -588,7 +588,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       AppTableColumn(
         id: 'category',
         label: l.bankFiltersTypeOfExercise,
-        width: 170,
+        width: 150,
         sortable: true,
         cell: (sheet) => Row(
           mainAxisSize: MainAxisSize.min,
@@ -622,7 +622,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       AppTableColumn(
         id: 'count',
         label: l.bankQuestions,
-        width: 96,
+        width: 84,
         sortable: true,
         alignment: Alignment.centerRight,
         cell: (sheet) => Text('${sheet.count}'),
@@ -638,8 +638,11 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       AppTableColumn(
         id: 'actions',
         label: l.bankActions,
-        width: 200,
+        // UX review 2026-12-09: icon buttons, so the row fits a laptop
+        // screen (the labelled Delete button was cut off at 1366 px).
+        width: 104,
         cell: (sheet) => _RowActions(
+          iconOnly: true,
           onEdit: () => _open(ownerId, sheet),
           onDelete: ExerciseAuthoringPlatform.canEditBankRow(user, sheet)
               ? () => _delete(firestore, sheet)
@@ -845,11 +848,13 @@ class _RowActions extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.compact = false,
+    this.iconOnly = false,
   });
 
   final VoidCallback onEdit;
   final VoidCallback? onDelete;
   final bool compact;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -859,6 +864,37 @@ class _RowActions extends StatelessWidget {
       minimumSize: const Size(0, 36),
       visualDensity: VisualDensity.compact,
     );
+    if (iconOnly) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton.outlined(
+            onPressed: onEdit,
+            tooltip: onDelete == null ? l.bankView : l.bankEdit,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              onDelete == null
+                  ? Icons.visibility_outlined
+                  : Icons.edit_outlined,
+              size: 18,
+            ),
+          ),
+          if (onDelete != null) ...[
+            const SizedBox(width: 6),
+            IconButton.outlined(
+              onPressed: onDelete,
+              tooltip: l.bankDelete,
+              visualDensity: VisualDensity.compact,
+              color: AppColors.error,
+              style: IconButton.styleFrom(
+                side: BorderSide(color: AppColors.error),
+              ),
+              icon: const Icon(Icons.delete_outline, size: 18),
+            ),
+          ],
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

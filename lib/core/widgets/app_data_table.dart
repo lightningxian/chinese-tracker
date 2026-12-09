@@ -197,7 +197,7 @@ class AppDataTable<T> extends StatelessWidget {
   }
 
   /// Side padding inside every cell; the column line sits between cells.
-  static const _cellPadding = EdgeInsets.symmetric(horizontal: 14);
+  static const _cellPadding = EdgeInsets.symmetric(horizontal: 12);
 
   Widget _headerRow() {
     return Container(

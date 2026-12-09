@@ -885,7 +885,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Invoices for your child will appear here.';
 
   @override
-  String get parentProfileRole => 'Orang Tua (Parent)';
+  String get parentProfileRole => 'Parent';
 
   @override
   String get parentProfileLinkedChildren => 'Linked children';
@@ -1207,11 +1207,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String adminDashUsersBreakdown(int students, int teachers) {
-    return '$students murid · $teachers guru';
+    return '$students students · $teachers teachers';
   }
 
   @override
-  String get adminDashActiveMurid => 'Active murid';
+  String get adminDashActiveMurid => 'Active students';
 
   @override
   String get adminDashIncomePerMonth => 'Income / mo';
@@ -1299,18 +1299,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDashStatAllUsersDesc =>
-      'Every account on the platform — admin, guru, and murid.';
+      'Every account on the platform — admins, teachers and students.';
 
   @override
   String get adminDashStatActiveMuridDesc =>
-      'Murid accounts that are currently active.';
+      'Student accounts that are currently active.';
 
   @override
   String get adminDashStatExercisesTitle => 'Published exercises';
 
   @override
   String get adminDashStatExercisesDesc =>
-      'Practice worksheets that are published and visible to murid.';
+      'Practice worksheets that are published and visible to students.';
 
   @override
   String get adminDashStatIncomeTitle => 'Monthly income';
@@ -1324,7 +1324,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDashStatSignupsDesc =>
-      'Murid who registered in each of the last six months.';
+      'Students who registered in each of the last six months.';
 
   @override
   String get adminDashStatVoucherAlertsTitle => 'Voucher alerts';
@@ -1334,7 +1334,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Class packages with two or fewer sessions remaining, or fully depleted.';
 
   @override
-  String get adminDashNoActiveMurid => 'No active murid';
+  String get adminDashNoActiveMurid => 'No active students';
 
   @override
   String get adminDashActiveAccountsAppear =>
@@ -1342,12 +1342,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String adminDashMuridCount(int count) {
-    return '$count murid';
+    return '$count students';
   }
 
   @override
   String adminDashGuruCount(int count) {
-    return '$count guru';
+    return '$count teachers';
   }
 
   @override
@@ -1396,7 +1396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDashSignupsAppear =>
-      'New murid registrations will appear here.';
+      'New student registrations will appear here.';
 
   @override
   String get adminDashAllCaughtUp => 'All caught up';
@@ -1564,7 +1564,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminReportsGrowthDesc =>
-      'New murid per month and current HSK level bands.';
+      'New students per month and current HSK level bands.';
 
   @override
   String get adminReportsLastSixMonths => 'Last 6 months';
@@ -2026,7 +2026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminProfileIntro =>
-      'Manage users, vouchers, reports, and notifications from the admin tabs. Teaching workflows use the Guru role.';
+      'Manage users, vouchers, reports, and notifications from the admin tabs. Teaching workflows use the Teacher role.';
 
   @override
   String get adminProfileCentreSettings => 'Centre settings';
@@ -2072,7 +2072,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkCardBody =>
-      'Share this code when a murid registers. It refreshes every 15 minutes.';
+      'Share this code when a student registers. It refreshes every 15 minutes.';
 
   @override
   String get linkCardCopyTooltip => 'Copy code';
@@ -2309,13 +2309,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminUsersRoleAdmin => 'Admin';
 
   @override
-  String get adminUsersRoleTeacher => 'Guru';
+  String get adminUsersRoleTeacher => 'Teacher';
 
   @override
-  String get adminUsersRoleStudent => 'Murid';
+  String get adminUsersRoleStudent => 'Student';
 
   @override
-  String get adminUsersRoleParent => 'Orang Tua';
+  String get adminUsersRoleParent => 'Parent';
 
   @override
   String get adminUsersAllRoles => 'All roles';
@@ -2478,7 +2478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminUserFormTitle => 'Register new user';
 
   @override
-  String get adminUserFormHeading => 'Create a Murid or Guru account';
+  String get adminUserFormHeading => 'Create a student or teacher account';
 
   @override
   String get adminUserFormIntro =>
@@ -2544,7 +2544,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUserFormHskHint =>
-      'Change HSK level to control which practice exercises this murid can access.';
+      'Change HSK level to control which practice exercises this student can access.';
 
   @override
   String get adminInvoicesStatusPending => 'Pending';
@@ -2963,7 +2963,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teacherShellNewClass => 'New class';
 
   @override
-  String get teacherProfileRoleSubtitle => 'Guru · Centre teacher';
+  String get teacherProfileRoleSubtitle => 'Teacher · Centre teacher';
 
   @override
   String get teacherProfilePersonalSubtitle =>
@@ -3011,7 +3011,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherDashNoCompletedHomeworkSubtitle =>
-      'Completed practice will appear here once murid submit scores.';
+      'Completed practice will appear here once students submit scores.';
 
   @override
   String get teacherDashNoOverdueTitle => 'No overdue practice';
@@ -3025,14 +3025,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherDashNoQuizScoresSubtitle =>
-      'Quiz averages appear after murid complete lesson quizzes.';
+      'Quiz averages appear after students complete lesson quizzes.';
 
   @override
   String get teacherDashNoPracticeScoresTitle => 'No practice scores yet';
 
   @override
   String get teacherDashNoPracticeScoresSubtitle =>
-      'Practice averages appear after murid complete assigned exercises.';
+      'Practice averages appear after students complete assigned exercises.';
 
   @override
   String get teacherDashNoHomeworkTitle => 'No homework assigned yet';
@@ -3120,18 +3120,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherDashStatStudentsDescription =>
-      'Every registered murid with progress, homework, and session balance.';
+      'Every registered student with progress, homework, and session balance.';
 
   @override
   String get teacherDashStatActiveThisWeekDescription =>
-      'Murid who completed a lesson or submitted practice in the last 7 days.';
+      'Students who completed a lesson or submitted practice in the last 7 days.';
 
   @override
   String get teacherDashStatHomeworkDoneTitle => 'Homework completed';
 
   @override
   String get teacherDashStatHomeworkDoneDescription =>
-      'Assigned practice that murid have finished.';
+      'Assigned practice that students have finished.';
 
   @override
   String get teacherDashStatOverdueTitle => 'Overdue practice';
@@ -3145,14 +3145,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherDashStatAvgQuizDescription =>
-      'Average quiz score per murid across completed lessons.';
+      'Average quiz score per student across completed lessons.';
 
   @override
   String get teacherDashStatAvgPracticeTitle => 'Practice averages';
 
   @override
   String get teacherDashStatAvgPracticeDescription =>
-      'Best practice score per murid across assigned exercises.';
+      'Best practice score per student across assigned exercises.';
 
   @override
   String get teacherDashStatSessionsLeftTitle => 'Class sessions remaining';
@@ -3173,7 +3173,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherDashStatNeedAttentionDescription =>
-      'Overdue homework, stale assignments, inactive murid, and low session balance.';
+      'Overdue homework, stale assignments, inactive students, and low session balance.';
 
   @override
   String get teacherDashStatWeeklyActivityTitle => 'Weekly activity';
@@ -5068,7 +5068,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routeTitleGrades => 'Grades';
 
   @override
-  String get routeTitleTeacher => 'Guru';
+  String get routeTitleTeacher => 'Teacher';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -5086,7 +5086,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherExAuthoringReadOnly =>
-      'View only — browse published practice and assign it to murid. Creating and editing exercises is done on web.';
+      'View only — browse published practice and assign it to students. Creating and editing exercises is done on web.';
 
   @override
   String get worksheetUploadUnsupported =>
@@ -7051,7 +7051,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressSkills => 'Average per skill (90 days)';
 
   @override
-  String get progressSkillsEmpty => 'No practice to measure yet.';
+  String get progressSkillsEmpty =>
+      'No practice with a skill tag in the last 90 days.';
 
   @override
   String get progressTeacherNote => 'Teacher\'s note';
@@ -9651,4 +9652,89 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get firstPasswordAlreadyChanged =>
       'This account already has its own password. Sign out and sign in with it.';
+
+  @override
+  String get teacherTodayNoClasses => 'No classes for you today.';
+
+  @override
+  String teacherTodayToMark(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n answers to mark',
+      one: '1 answer to mark',
+      zero: 'No answers to mark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherTodaySeats(int booked, int capacity) {
+    return '$booked/$capacity booked';
+  }
+
+  @override
+  String get teacherTodayNow => 'Now';
+
+  @override
+  String parentGlanceTitle(String name) {
+    return '$name at a glance';
+  }
+
+  @override
+  String get parentGlanceNoClass => 'No class booked yet';
+
+  @override
+  String parentGlanceNextClass(String day, String time) {
+    return 'Next class: $day, $time';
+  }
+
+  @override
+  String get parentGlanceBook => 'Book';
+
+  @override
+  String parentGlanceSessionsLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sessions left',
+      one: '1 session left',
+      zero: 'No sessions left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentGlanceAllPaid => 'No bills to pay';
+
+  @override
+  String parentGlanceUnpaid(int n, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bills to pay · $total',
+      one: '1 bill to pay · $total',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentGlancePay => 'Pay';
+
+  @override
+  String get parentGlanceToday => 'Today';
+
+  @override
+  String get parentGlanceTomorrow => 'Tomorrow';
+
+  @override
+  String progressPracticeFew(int weeks, int avg) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Practised in $weeks weeks so far',
+      one: 'Practised in 1 week so far',
+    );
+    return '$_temp0, average $avg%. The chart appears after three weeks of practice.';
+  }
 }

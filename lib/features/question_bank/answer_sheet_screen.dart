@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -17,6 +16,7 @@ import '../../services/answer_sheet_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import 'answer_sheet_check.dart';
+import '../../core/utils/app_dates.dart';
 
 /// The worksheet's **Answer sheet** card (owner 2026-11-26): upload the
 /// answer PDF, open it again later, read it again, replace or remove it.
@@ -48,7 +48,7 @@ class AnswerSheetCard extends StatelessWidget {
                   file == null
                       ? l.answerSheetNone
                       : l.answerSheetUploaded(
-                          file.name, when == null ? '…' : DateFormat.yMMMd().format(when)),
+                          file.name, when == null ? '…' : AppDates.day(when)),
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
                 ),
               ],

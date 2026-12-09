@@ -39,7 +39,7 @@ class StudentHomeTab extends StatelessWidget {
   /// Switches the shell to another tab (1 history, 2 lessons, 3 progress).
   final void Function(int index)? onOpenTab;
 
-  static const _maxPendingShown = 3;
+  static const _maxPendingShown = 2; // UX review 2026-12-09: the full list is the Lessons tab
 
   @override
   Widget build(BuildContext context) {
@@ -82,12 +82,8 @@ class StudentHomeTab extends StatelessWidget {
                   label: l.studentHomeQuickMaterials,
                   onTap: () => context.push('/student/materials'),
                 ),
-                if (onOpenTab != null)
-                  _QuickLink(
-                    icon: Icons.history_outlined,
-                    label: l.studentHomeQuickHistory,
-                    onTap: () => onOpenTab!(1),
-                  ),
+                // UX review 2026-12-09: no History link here; it is a
+                // bottom tab already.
               ],
             ),
             const SizedBox(height: 20),
@@ -168,7 +164,10 @@ class _HeroHeader extends StatelessWidget {
                     DateFormat('d MMM', l.localeName).format(deadline),
                   );
 
-        return Row(
+        // UX review 2026-12-09: the three tiles share one height.
+        return IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _HeroTile(
@@ -210,6 +209,7 @@ class _HeroHeader extends StatelessWidget {
               ),
             ),
           ],
+          ),
         );
       },
     );
@@ -301,17 +301,16 @@ class _HeroTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+          // One size for every label (wraps instead of shrinking).
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+              height: 1.2,
             ),
           ),
           if (subtitle != null)

@@ -51,9 +51,18 @@ Widget _chip(String text, Color color) => Container(
 
 /// Status chips: the life status, late check-in, unclosed, substitute.
 class SessionStatusChips extends StatelessWidget {
-  const SessionStatusChips({super.key, required this.session});
+  const SessionStatusChips({
+    super.key,
+    required this.session,
+    this.quietWhenScheduled = false,
+  });
 
   final ClassSession session;
+
+  /// UX review 2026-12-09: on a class card that already shows Open /
+  /// Concluded, a plain "Scheduled" chip says nothing new; only the
+  /// notable states (ongoing, ended, cancelled, late...) are shown.
+  final bool quietWhenScheduled;
 
   @override
   Widget build(BuildContext context) {
@@ -62,13 +71,12 @@ class SessionStatusChips extends StatelessWidget {
     // Owner 2026-11-24: a class past its end that nobody closed is not
     // "ongoing" any more.
     final ended = st == 'ongoing' && session.hasEnded;
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        ended
-            ? _chip(l.sessionStatusEnded, AppColors.chipAmberFg)
-            : _chip(sessionStatusLabel(l, st), _statusColor(st)),
+    final hideMain = quietWhenScheduled && !ended && st == 'scheduled';
+    final chips = [
+        if (!hideMain)
+          ended
+              ? _chip(l.sessionStatusEnded, AppColors.chipAmberFg)
+              : _chip(sessionStatusLabel(l, st), _statusColor(st)),
         if (session.lateCheckIn || session.lateMinutes > 0)
           _chip(
               session.lateMinutes > 0
@@ -78,8 +86,9 @@ class SessionStatusChips extends StatelessWidget {
         if (session.unclosed && !session.isClosedOrCancelled)
           _chip(l.sessionUnclosed, AppColors.error),
         if (session.substituteFor.isNotEmpty) _chip(l.sessionSubstitute, AppColors.teal),
-      ],
-    );
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Wrap(spacing: 6, runSpacing: 6, children: chips);
   }
 }
 

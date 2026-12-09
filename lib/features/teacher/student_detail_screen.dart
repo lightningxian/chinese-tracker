@@ -25,6 +25,7 @@ import '../../services/firestore_service.dart';
 import '../../services/student_report_service.dart';
 import '../evaluations/student_evaluations_section.dart';
 import 'student_activity.dart';
+import '../../core/utils/app_dates.dart';
 
 /// One student on one page: profile and contact, vouchers (class terms),
 /// payments, attendance, evaluations, practice results and lesson progress.
@@ -536,7 +537,7 @@ class _PaymentsSection extends StatelessWidget {
                                     _date.format(inv.paidAt!),
                                   )
                                 else if (inv.dueDate.isNotEmpty)
-                                  l.studentDetailDueOn(inv.dueDate),
+                                  l.studentDetailDueOn(AppDates.isoDay(inv.dueDate)),
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

@@ -170,7 +170,7 @@ class _TeacherShellState extends State<TeacherShell> {
           onSelectedIndexChanged: _switchTab,
           destinations: destinations,
           userName: user.name,
-          roleLabel: 'Guru',
+          roleLabel: context.l10n.adminUsersRoleTeacher,
           topBarAction: _topBarAction(context),
           onBack: nested ? () => context.pop() : null,
           showNotificationBell: true,

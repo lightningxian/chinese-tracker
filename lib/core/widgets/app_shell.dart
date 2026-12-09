@@ -75,6 +75,15 @@ class AppShellScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDesktop =
         MediaQuery.sizeOf(context).width >= kAppShellDesktopBreakpoint;
+    // UX review 2026-12-09: the page inside comes from a nested navigator,
+    // whose route barrier hides from screen readers everything painted
+    // before it (the sidebar and the top bar). Its own semantics container
+    // keeps that inside the page.
+    final body = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: this.body,
+    );
 
     if (isDesktop) {
       return Scaffold(
@@ -346,9 +355,9 @@ class _AppSidebar extends StatelessWidget {
                     AppUserAvatar(
                       initials: userInitials(userName),
                       size: 32,
-                      backgroundColor: roleLabel == 'Guru'
+                      backgroundColor: roleLabel == context.l10n.adminUsersRoleTeacher
                           ? AppColors.navyLight
-                          : roleLabel == 'Admin'
+                          : roleLabel == context.l10n.adminUsersRoleAdmin
                               ? const Color(0xFF7A4FBF)
                               : AppColors.teal,
                     ),

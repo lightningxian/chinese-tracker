@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-09 — Claude (BUILD chat, PC): UX review fixes (v0.1.66)
+
+- Review of every role, then all of it built: cut-off money, loading flash, stale front-page text, Indonesian words in English, tables that fit a laptop, one date style (`AppDates`), weekend calendar days, one status chip, teacher **Today** card, parent at-a-glance card with **Pay**, even student tiles, chart sentence for little data, placement button in the hero, screen readers see the whole page. Web and APK deployed.
+
 ### 2026-12-07 — Claude (BUILD chat, PC): Exercises page like Users (v0.1.65)
 
 - Exercises toolbar full width like Users; the list stays a table when empty (`AppDataTable.empty`, `PagedListBody.bodyShowsEmpty`). Web and APK deployed.

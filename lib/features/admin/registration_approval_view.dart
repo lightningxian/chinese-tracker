@@ -1,6 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -14,6 +13,7 @@ import '../../models/placement.dart';
 import '../../services/firestore_service.dart';
 import '../../services/placement_service.dart';
 import '../tests/test_labels.dart';
+import '../../core/utils/app_dates.dart';
 
 /// `/admin/users/approval` (the admin's "waiting for approval" notice).
 class RegistrationApprovalPage extends StatelessWidget {
@@ -281,7 +281,7 @@ class _ApprovalCardState extends State<_ApprovalCard> {
                 _Fact(Icons.chat_outlined, _s.displayWhatsapp!),
               if (created != null)
                 _Fact(Icons.event_outlined,
-                    DateFormat.yMMMd().add_Hm().format(created)),
+                    AppDates.dayTime(created)),
             ],
           ),
           const SizedBox(height: 8),

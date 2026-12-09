@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -69,6 +70,10 @@ Future<void> main() async {
     usePathUrlStrategy();
     LaunchParams.capture(Uri.base);
     WidgetsFlutterBinding.ensureInitialized();
+    // UX review 2026-12-09: on the web, Flutter builds its accessibility
+    // tree only after a screen reader presses a hidden button, so screen
+    // readers and browser tools saw an empty page. Keep it always on.
+    if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
 
     FlutterError.onError = (details) {
       FlutterError.presentError(details);

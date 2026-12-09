@@ -124,7 +124,7 @@ class _StudentShellState extends State<StudentShell> {
           onSelectedIndexChanged: (i) => setState(() => _index = i),
           destinations: destinations,
           userName: user.name,
-          roleLabel: 'Murid',
+          roleLabel: context.l10n.adminUsersRoleStudent,
           hskLevel: user.level,
           showNotificationBell: true,
           notificationCount: unread,

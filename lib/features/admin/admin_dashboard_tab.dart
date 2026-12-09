@@ -20,6 +20,7 @@ import 'admin_centre_metrics_section.dart';
 import 'admin_dashboard_widgets.dart';
 import 'admin_duty_cards.dart';
 import 'dashboard_extras.dart';
+import '../../core/utils/app_dates.dart';
 
 class AdminDashboardTab extends StatelessWidget {
   const AdminDashboardTab({
@@ -54,6 +55,17 @@ class AdminDashboardTab extends StatelessWidget {
                 return StreamBuilder<List<Invoice>>(
                   stream: firestore.watchAllInvoices(),
                   builder: (context, invoicesSnap) {
+                    // UX review 2026-12-09: wait for every list before
+                    // drawing, so the admin never sees "0 users · Rp 0 ·
+                    // nothing needs your action" while data is loading.
+                    final loading = (!usersSnap.hasData &&
+                            !usersSnap.hasError) ||
+                        (!exercisesSnap.hasData && !exercisesSnap.hasError) ||
+                        (!termsSnap.hasData && !termsSnap.hasError) ||
+                        (!invoicesSnap.hasData && !invoicesSnap.hasError);
+                    if (loading) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
                     final users = usersSnap.data ?? [];
                     final allMurid = users.where((u) => u.isStudent).toList();
                     final invoices = invoicesSnap.data ?? const <Invoice>[];
@@ -301,11 +313,13 @@ class AdminDashboardTab extends StatelessWidget {
               style: TextStyle(color: AppColors.textSecondary),
             ),
           )
-        else
+        else ...[
+          // UX review 2026-12-09: three alerts, then "See all (n)", so a
+          // long list does not push the page down.
           ResponsiveCardGrid(
             minCardWidth: 280,
             children: [
-              for (final alert in alerts.take(8))
+              for (final alert in alerts.take(3))
                 AdminAttentionCard(
                   alert: alert,
                   onTap: () => _openPlatformStat(
@@ -315,6 +329,19 @@ class AdminDashboardTab extends StatelessWidget {
                 ),
             ],
           ),
+          if (alerts.length > 3)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _openPlatformStat(
+                  context,
+                  AdminDashboardStatKind.voucherAlerts,
+                ),
+                icon: const Icon(Icons.chevron_right, size: 18),
+                label: Text(l.studentHomeSeeAll(alerts.length)),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -448,7 +475,7 @@ class _FinancialSummarySection extends StatelessWidget {
                         Text(
                           inv.isOverdue
                               ? '${l.adminDashOverdue} · '
-                              : '${l.adminDashDue(inv.dueDate)} · ',
+                              : '${l.adminDashDue(AppDates.isoDay(inv.dueDate))} · ',
                           style: TextStyle(
                             fontSize: 12,
                             color: inv.isOverdue

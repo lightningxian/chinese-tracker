@@ -32,6 +32,7 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/promotion_service.dart';
+import '../../core/utils/app_dates.dart';
 
 /// Admin view of all invoices, with a "Create invoice" action.
 class AdminInvoicesTab extends StatefulWidget {
@@ -410,7 +411,10 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         id: 'invoice',
         label: l.adminInvoicesColInvoiceNumber,
         sortable: true,
-        flex: 2,
+        // UX review 2026-12-09: invoice numbers are short; the student
+        // name gets the room, and the method sits under the amount, so
+        // the table fits a laptop screen without scrolling sideways.
+        width: 112,
         cell: (invoice) => Text(
           invoice.invoiceNumber,
           maxLines: 1,
@@ -426,7 +430,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         id: 'student',
         label: l.commonStudent,
         sortable: true,
-        flex: 2,
+        flex: 3,
         cell: (invoice) => Text(
           _studentLabel(invoice) ?? '—',
           maxLines: 1,
@@ -438,7 +442,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         id: 'package',
         label: l.adminInvoicesColItem,
         sortable: true,
-        width: 150,
+        width: 130,
         cell: (invoice) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -465,32 +469,33 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         id: 'amount',
         label: l.adminInvoicesColAmount,
         sortable: true,
-        width: 130,
-        cell: (invoice) => Text(
-          currency.format(invoice.amount),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: cellStyle,
+        width: 124,
+        cell: (invoice) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              currency.format(invoice.amount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: cellStyle,
+            ),
+            Text(
+              invoice.methodLocalized(l),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: metaStyle,
+            ),
+          ],
         ),
       ),
       AppTableColumn<Invoice>(
         id: 'due',
         label: l.adminInvoicesColDue,
         sortable: true,
-        width: 110,
+        width: 104,
         cell: (invoice) => Text(
-          invoice.dueDate.isEmpty ? '—' : invoice.dueDate,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: metaStyle,
-        ),
-      ),
-      AppTableColumn<Invoice>(
-        id: 'method',
-        label: l.adminInvoicesColMethod,
-        width: 100,
-        cell: (invoice) => Text(
-          invoice.methodLocalized(l),
+          invoice.dueDate.isEmpty ? '—' : AppDates.isoDay(invoice.dueDate),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: metaStyle,
@@ -943,7 +948,7 @@ class InvoiceCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             '${l.adminInvoicesCardInvoice(invoice.invoiceNumber)}'
-            '${invoice.dueDate.isNotEmpty ? ' · ${l.adminInvoicesCardDue(invoice.dueDate)}' : ''}'
+            '${invoice.dueDate.isNotEmpty ? ' · ${l.adminInvoicesCardDue(AppDates.isoDay(invoice.dueDate))}' : ''}'
             ' · ${invoice.methodLocalized(l)}',
             style: TextStyle(
               color: AppColors.textSecondary,

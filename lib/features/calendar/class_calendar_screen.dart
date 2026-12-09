@@ -78,7 +78,16 @@ class _ClassCalendarScreenState extends State<ClassCalendarScreen> {
                 startingDayOfWeek: StartingDayOfWeek.monday,
                 selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
                 eventLoader: (day) => events[_dayKey(day)] ?? const [],
+                daysOfWeekStyle: DaysOfWeekStyle(
+                  weekendStyle: TextStyle(
+                      color: AppColors.textSecondary, fontSize: 13),
+                  weekdayStyle: TextStyle(
+                      color: AppColors.textSecondary, fontSize: 13),
+                ),
                 calendarStyle: CalendarStyle(
+                  // UX review 2026-12-09: weekends are teaching days.
+                  weekendTextStyle: TextStyle(color: AppColors.textPrimary),
+                  defaultTextStyle: TextStyle(color: AppColors.textPrimary),
                   markerDecoration: BoxDecoration(
                     color: AppColors.teal,
                     shape: BoxShape.circle,

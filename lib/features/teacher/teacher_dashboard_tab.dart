@@ -30,6 +30,7 @@ import '../../models/teacher_dashboard_stat_kind.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../announcements/announcements.dart';
+import 'widgets/teacher_today_card.dart';
 
 class TeacherDashboardTab extends StatelessWidget {
   const TeacherDashboardTab({super.key});
@@ -179,141 +180,54 @@ class TeacherDashboardTab extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           children: [
             const AnnouncementBanner(role: 'teacher'),
+            // UX review 2026-12-09: greet, then the day's work (today's
+            // classes, answers to mark); the links that repeated the
+            // sidebar became small shortcuts.
             Text(
-              l.teacherShellNavDashboard,
+              teacher == null
+                  ? l.teacherShellNavDashboard
+                  : l.dashHello(teacher.name),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy,
                   ),
             ),
             const SizedBox(height: 16),
-            AppCard(
-              onTap: () => context.push('/teacher/calendar'),
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.teal.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.calendar_month_outlined,
-                      color: AppColors.teal,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l.commonViewClassCalendar,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-            ),
+            if (teacher != null)
+              TeacherTodayCard(teacher: teacher, sessions: sessions),
             const SizedBox(height: 12),
             StreamBuilder<List<Grade>>(
               stream: firestore.watchTeacherPendingGrades(teacherId),
               builder: (context, gradeSnap) {
                 final pending = gradeSnap.data?.length ?? 0;
-                return AppCard(
-                  onTap: () => context.push('/teacher/grades'),
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandYellow.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.grading_outlined,
-                          color: AppColors.brandYellow,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          l.teacherDashGradebook,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                      if (pending > 0) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.brandYellow.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            l.teacherDashPendingCount(pending),
-                            style: TextStyle(
-                              color: AppColors.navy,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Icon(
-                        Icons.chevron_right,
-                        color: AppColors.textSecondary,
-                      ),
-                    ],
-                  ),
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      avatar: Icon(Icons.calendar_month_outlined,
+                          size: 18, color: AppColors.teal),
+                      label: Text(l.studentHomeQuickCalendar),
+                      onPressed: () => context.push('/teacher/calendar'),
+                    ),
+                    ActionChip(
+                      avatar: Icon(Icons.grading_outlined,
+                          size: 18, color: AppColors.brandYellow),
+                      label: Text(pending > 0
+                          ? '${l.teacherDashGradebook} · '
+                              '${l.teacherDashPendingCount(pending)}'
+                          : l.teacherDashGradebook),
+                      onPressed: () => context.push('/teacher/grades'),
+                    ),
+                    ActionChip(
+                      avatar: Icon(Icons.folder_open_outlined,
+                          size: 18, color: AppColors.navy),
+                      label: Text(l.studentHomeQuickMaterials),
+                      onPressed: () => context.push('/teacher/materials'),
+                    ),
+                  ],
                 );
               },
-            ),
-            const SizedBox(height: 12),
-            AppCard(
-              onTap: () => context.push('/teacher/materials'),
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.navy.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.folder_open_outlined,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l.studentHomeQuickMaterials,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
             ),
             const SizedBox(height: 20),
             LayoutBuilder(

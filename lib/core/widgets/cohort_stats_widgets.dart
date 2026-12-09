@@ -126,7 +126,7 @@ class _StudentRosterListState extends State<StudentRosterList> {
             AppTableColumn(
               id: 'level',
               label: l.cohortLevel,
-              width: 90,
+              width: 76,
               sortable: true,
               cell: (s) =>
                   Text(_levelOf(s), style: const TextStyle(fontSize: 13)),
@@ -134,14 +134,16 @@ class _StudentRosterListState extends State<StudentRosterList> {
             AppTableColumn(
               id: 'term',
               label: l.cohortThisTerm,
-              width: 120,
+              width: 104,
               cell: (s) => Text(s.termProgressLabel,
                   style: const TextStyle(fontSize: 13)),
             ),
             AppTableColumn(
               id: 'homework',
               label: l.cohortHomework,
-              flex: 2,
+              // UX review 2026-12-09: fixed, so the name column gets the
+              // spare room (names were cut at "陈美琳 (Angeline ...").
+              width: 136,
               cell: (s) => Text(
                 s.homeworkLocalized(l),
                 style: TextStyle(
@@ -169,7 +171,7 @@ class _StudentRosterListState extends State<StudentRosterList> {
             AppTableColumn(
               id: 'sessions',
               label: l.cohortSessionsLeft,
-              width: 120,
+              width: 108,
               sortable: true,
               cell: (s) => _SessionsPill(remaining: s.sessionsRemaining),
             ),

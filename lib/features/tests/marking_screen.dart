@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
@@ -12,6 +11,7 @@ import '../../models/app_user.dart';
 import '../../models/marking_item.dart';
 import '../../services/marking_service.dart';
 import 'test_labels.dart';
+import '../../core/utils/app_dates.dart';
 
 /// What the marking screen is doing: which item is being saved, and the
 /// last error. The queue itself is a live stream from [MarkingService].
@@ -140,7 +140,7 @@ class _MarkingTile extends StatelessWidget {
     final open = vm.openId == item.id;
     final when = item.createdAt == null
         ? ''
-        : DateFormat.yMMMd().add_Hm().format(item.createdAt!);
+        : AppDates.dayTime(item.createdAt!);
     return AppCard(
       padding: const EdgeInsets.all(12),
       child: Column(

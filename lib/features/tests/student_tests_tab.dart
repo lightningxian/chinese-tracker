@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
@@ -17,6 +16,7 @@ import '../../services/test_service.dart';
 import 'level_paths.dart';
 import 'promotion_screen.dart' show levelGroupName;
 import 'test_labels.dart' show sittingLabel;
+import '../../core/utils/app_dates.dart';
 
 /// The student's **Tests** place: type the token from the teacher, continue
 /// a test after a reload, and the list of the student's own results.
@@ -219,7 +219,7 @@ class _StudentTestsTabState extends State<StudentTestsTab> {
                                   _RankText(codeId: r.codeId, uid: widget.student.uid),
                                 if (r.finishedAt != null)
                                   Text(
-                                    DateFormat.yMMMd().format(r.finishedAt!),
+                                    AppDates.day(r.finishedAt!),
                                     style: TextStyle(
                                       color: AppColors.textSecondary,
                                       fontSize: 12,

@@ -160,7 +160,20 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                       titleCentered: true,
                       formatButtonShowsNext: false,
                     ),
+                    // UX review 2026-12-09: the centre teaches at weekends,
+                    // so Saturday and Sunday look like any other day (the
+                    // package greys them by default); holidays stay red.
+                    daysOfWeekStyle: DaysOfWeekStyle(
+                      weekendStyle: TextStyle(
+                          color: AppColors.textSecondary, fontSize: 13),
+                      weekdayStyle: TextStyle(
+                          color: AppColors.textSecondary, fontSize: 13),
+                    ),
                     calendarStyle: CalendarStyle(
+                      weekendTextStyle:
+                          TextStyle(color: AppColors.textPrimary),
+                      defaultTextStyle:
+                          TextStyle(color: AppColors.textPrimary),
                       todayDecoration: BoxDecoration(
                         color: AppColors.accentSoft,
                         shape: BoxShape.circle,
@@ -704,7 +717,9 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                SessionStatusChips(session: session),
+                                SessionStatusChips(
+                                    session: session,
+                                    quietWhenScheduled: true),
                                 if (concluded && session.concludedAt != null)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),

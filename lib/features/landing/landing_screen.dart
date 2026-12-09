@@ -107,6 +107,10 @@ class _WhatsAppFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // UX review 2026-12-09: smaller on phones, where the 60 px button sat
+    // on top of the section text.
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final box = phone ? 46.0 : 60.0;
     return Tooltip(
       message: 'Chat with us on WhatsApp',
       child: DecoratedBox(
@@ -122,10 +126,10 @@ class _WhatsAppFab extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _openWhatsApp(context),
-            child: const SizedBox(
-              width: 60,
-              height: 60,
-              child: Center(child: _WhatsAppMark(size: 34)),
+            child: SizedBox(
+              width: box,
+              height: box,
+              child: Center(child: _WhatsAppMark(size: phone ? 26 : 34)),
             ),
           ),
         ),
@@ -506,11 +510,22 @@ class _HeroSection extends StatelessWidget {
               leading: const _WhatsAppMark(size: 20),
               onPressed: () => _openWhatsApp(context),
             ),
+            // UX review 2026-12-09: "what level am I?" is a first question,
+            // so the placement test sits in the hero too.
+            _BrandButton(
+              label: 'Placement test',
+              tone: _Tone.white,
+              icon: Icons.quiz_outlined,
+              onPressed: () => context.push('/placement'),
+            ),
           ],
         ),
         const SizedBox(height: 14),
+        // Since Build 3 the teacher link code is optional: an admin approves
+        // every new student.
         Text(
-          'Already a student? Ask your teacher for the link code when you register.',
+          'New here? Sign up with your name and WhatsApp number; '
+          'the centre approves your account.',
           style: LandingBrand.body(size: 13, color: LandingBrand.ink2),
         ),
       ],

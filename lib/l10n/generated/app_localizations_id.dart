@@ -7019,7 +7019,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get progressSkills => 'Rata-rata per keterampilan (90 hari)';
 
   @override
-  String get progressSkillsEmpty => 'Belum ada latihan untuk diukur.';
+  String get progressSkillsEmpty =>
+      'Belum ada latihan dengan keterampilan dalam 90 hari terakhir.';
 
   @override
   String get progressTeacherNote => 'Catatan guru';
@@ -9595,4 +9596,80 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get firstPasswordAlreadyChanged =>
       'Akun ini sudah punya kata sandi sendiri. Keluar lalu masuk dengan kata sandi itu.';
+
+  @override
+  String get teacherTodayNoClasses => 'Tidak ada kelas Anda hari ini.';
+
+  @override
+  String teacherTodayToMark(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n jawaban untuk dinilai',
+      zero: 'Tidak ada jawaban untuk dinilai',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherTodaySeats(int booked, int capacity) {
+    return '$booked/$capacity terdaftar';
+  }
+
+  @override
+  String get teacherTodayNow => 'Sekarang';
+
+  @override
+  String parentGlanceTitle(String name) {
+    return 'Ringkasan $name';
+  }
+
+  @override
+  String get parentGlanceNoClass => 'Belum ada kelas yang dipesan';
+
+  @override
+  String parentGlanceNextClass(String day, String time) {
+    return 'Kelas berikutnya: $day, $time';
+  }
+
+  @override
+  String get parentGlanceBook => 'Pesan';
+
+  @override
+  String parentGlanceSessionsLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Sisa $n sesi',
+      zero: 'Tidak ada sesi tersisa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentGlanceAllPaid => 'Tidak ada tagihan';
+
+  @override
+  String parentGlanceUnpaid(int n, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tagihan · $total',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentGlancePay => 'Bayar';
+
+  @override
+  String get parentGlanceToday => 'Hari ini';
+
+  @override
+  String get parentGlanceTomorrow => 'Besok';
+
+  @override
+  String progressPracticeFew(int weeks, int avg) {
+    return 'Sudah latihan dalam $weeks minggu, rata-rata $avg%. Grafik muncul setelah tiga minggu latihan.';
+  }
 }

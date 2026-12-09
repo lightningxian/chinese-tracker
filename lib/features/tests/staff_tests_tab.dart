@@ -169,7 +169,7 @@ class _SessionsListState extends State<_SessionsList> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final fmt = DateFormat.yMMMd().add_Hm();
+    final fmt = DateFormat('d MMM y, HH:mm');
     return ListenableBuilder(
       listenable: _pages,
       builder: (context, _) => PagedListBody<TestSession>(

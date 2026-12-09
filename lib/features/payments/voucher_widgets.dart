@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -11,6 +10,7 @@ import '../../models/pricing_settings.dart';
 import '../../models/student_class_term.dart';
 import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
+import '../../core/utils/app_dates.dart';
 
 /// Build 5 (docs/PLAN.md §4, Must 2): what the buy sheet shows, as pure
 /// logic (tested in `test/voucher_purchase_test.dart`).
@@ -344,7 +344,7 @@ class VoucherSection extends StatelessWidget {
                           : l.voucherHistoryPurchase(r.sessions)),
                       subtitle: Text([
                         if (r.nameChinese.isNotEmpty) r.nameChinese,
-                        if (r.date != null) DateFormat.yMMMd().format(r.date!),
+                        if (r.date != null) AppDates.day(r.date!),
                       ].join(' · ')),
                     ),
                 ],
@@ -395,7 +395,7 @@ class _VoucherCard extends StatelessWidget {
                     l.voucherBooked(t.sessionsBooked),
                     if (t.deadlineDate.isNotEmpty)
                       days != null && days >= 0
-                          ? l.voucherUntil(t.deadlineDate, days)
+                          ? l.voucherUntil(AppDates.isoDay(t.deadlineDate), days)
                           : l.voucherEnded(t.deadlineDate),
                     if (t.isExpired && t.sessionsForfeited > 0)
                       l.voucherForfeited(t.sessionsForfeited),

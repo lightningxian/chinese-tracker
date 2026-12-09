@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -18,6 +17,7 @@ import '../../services/promotion_service.dart';
 import 'level_paths.dart';
 import 'test_labels.dart';
 import 'test_player_screen.dart' show PlacementChip;
+import '../../core/utils/app_dates.dart';
 
 /// Which recommendation is being decided (the list itself is a live
 /// stream).
@@ -490,7 +490,7 @@ class _PromotionCard extends StatelessWidget {
           ),
           if (p.createdAt != null)
             Text(
-              DateFormat.yMMMd().add_Hm().format(p.createdAt!),
+              AppDates.dayTime(p.createdAt!),
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
           const SizedBox(height: 8),

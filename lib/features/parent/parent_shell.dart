@@ -17,6 +17,7 @@ import '../timetable/student_sessions_section.dart';
 import 'parent_payments_tab.dart';
 import 'parent_profile_tab.dart';
 import '../announcements/announcements.dart';
+import 'parent_glance_card.dart';
 
 class ParentShell extends StatefulWidget {
   const ParentShell({super.key});
@@ -100,7 +101,7 @@ class _ParentShellState extends State<ParentShell> {
               onSelectedIndexChanged: (i) => setState(() => _index = i),
               destinations: destinations,
               userName: parent.name,
-              roleLabel: 'Orang Tua',
+              roleLabel: context.l10n.adminUsersRoleParent,
               showNotificationBell: true,
               notificationCount: unread,
               onNotificationTap: () => _openNotifications(notifications),
@@ -139,16 +140,23 @@ class _ParentShellState extends State<ParentShell> {
 
     final content = switch (_index) {
       // Build 4: the overview is the selected child's progress report.
-      0 => Column(
-          children: [
-            // Owner 2026-11-23: announcements (closed days, news).
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: AnnouncementBanner(role: 'parent'),
-            ),
-            Expanded(
-                child: StudentProgressReport(key: ValueKey(child.uid), studentId: child.uid)),
-          ],
+      // UX review 2026-12-09: the at-a-glance card (next class, sessions
+      // left, bills) comes first; the full report follows below it.
+      0 => StudentProgressReport(
+          key: ValueKey(child.uid),
+          studentId: child.uid,
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Owner 2026-11-23: announcements (closed days, news).
+              const AnnouncementBanner(role: 'parent'),
+              ParentGlanceCard(
+                child: child,
+                onOpenClasses: () => setState(() => _index = 1),
+                onOpenPayments: () => setState(() => _index = 2),
+              ),
+            ],
+          ),
         ),
       // Build 6: the child's bookable sessions (the parent books for them).
       1 => ListView(

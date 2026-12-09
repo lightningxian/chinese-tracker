@@ -6,6 +6,60 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-09 — Claude (BUILD chat): UX review fixes, teacher and parent homes (v0.1.66)
+
+**What changed**
+- Bugs: stat cards shrink a long value instead of cutting it ("Rp 43..."),
+  subtitles get two lines; the admin dashboard waits for its four lists
+  before drawing (no "0 users · Rp 0 · nothing to do" flash); the front
+  page no longer asks for a teacher link code (sign up, the centre
+  approves); 31 English texts used "murid / guru / Orang Tua" and now say
+  students / teachers / parents (the sidebar role chip follows the language
+  switch too).
+- Tables fit a 1366 px laptop: Question bank row buttons are icons (Edit /
+  Delete with tooltips), Payments drops the Method column (shown under the
+  amount) and fixes the invoice-number width, Users and teacher Students
+  give the name column the spare room; table cell padding 14 → 12.
+- One date style: `lib/core/utils/app_dates.dart` ("9 Dec 2026",
+  "Wed, 9 Dec 2026", "9 Dec 2026, 14:05"); stored `yyyy-MM-dd` days on
+  invoices, vouchers and news are shown the same way. Keys, CSV and PDFs
+  are unchanged.
+- Calendars show Saturday and Sunday like other days (holidays stay red);
+  class cards hide the plain "Scheduled" chip next to Open/Concluded
+  (`SessionStatusChips.quietWhenScheduled`); the admin "Needs attention"
+  list shows 3 and "See all (n)"; the phone WhatsApp button is 46 px.
+- Teacher home: "Hello, name", then a **Today** card (today's classes, tap
+  to open; a Now badge while one runs; "answers to mark" from
+  `MarkingService.openCount`), then Calendar / Gradebook / Materials as
+  small chips (`teacher/widgets/teacher_today_card.dart`).
+- Parent home: an at-a-glance card above the report — next booked class,
+  sessions left, bills to pay with a **Pay** button to the Payments tab
+  and **Book** when nothing is booked (`parent/parent_glance_card.dart`;
+  `StudentProgressReport.header`).
+- Student home: the three number tiles share one height and one label
+  size; no History button (it is a bottom tab); two to-do exercises and
+  "See all". Progress report: under three weeks of practice the chart is a
+  sentence; the empty skills text no longer contradicts the practice
+  average. Front page: a **Placement test** button in the top section.
+- Screen readers: on the web the accessibility tree is always on
+  (`SemanticsBinding.ensureSemantics` in `main.dart`), and the shell page
+  body is its own semantics container, so the route barrier of the nested
+  navigator no longer hides the sidebar and top bar.
+
+**Why**
+- Owner asked for a professional UX review and then "all, please do all".
+
+**For review**
+- App only: no rules, functions or data changes. 18 new EN/ID texts.
+- `ensureSemantics` makes Flutter web keep a DOM tree for screen readers;
+  watch for slowness on long lists (none seen on the emulator).
+- Checked on the emulator: admin (1366 px, measured through the new
+  accessibility tree: question bank buttons end at 1302 px, payments at
+  1331 px), teacher home, student and parent homes on a phone, Pay button,
+  front page. analyze 16 infos, flutter test 246 + 3 skipped.
+
+---
+
 ## 2026-12-07 — Claude (BUILD chat): Exercises page laid out like Users, always a table (v0.1.65)
 
 **What changed**

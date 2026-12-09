@@ -9,6 +9,7 @@ import '../../core/widgets/paging_bars.dart';
 import '../../l10n/l10n.dart';
 import '../../services/auth_service.dart';
 import 'announcements.dart';
+import '../../core/utils/app_dates.dart';
 
 /// Admin **News** (owner 2026-11-24): announcements for everyone, students
 /// and parents, or teachers. They show on the home pages until their end
@@ -220,7 +221,7 @@ class _NewsCard extends StatelessWidget {
                         if (a.isOpened) _Pill(text: l.newsOpened, color: AppColors.teal),
                         Text(
                           [
-                            a.hasEnd ? l.announcementUntil(a.toDate) : l.announcementNoEnd,
+                            a.hasEnd ? l.announcementUntil(AppDates.isoDay(a.toDate)) : l.announcementNoEnd,
                             if (posted.isNotEmpty) l.newsPosted(posted),
                             if (a.byName.isNotEmpty) a.byName,
                           ].join(' · '),

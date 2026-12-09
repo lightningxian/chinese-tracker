@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/utils/app_dates.dart';
 
 String _today() => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
@@ -295,7 +296,7 @@ class _AnnouncementDialogState extends State<AnnouncementDialog> {
                   Expanded(
                       child: Text(_until == null
                           ? l.announcementNoEnd
-                          : l.announcementUntil(DateFormat('yyyy-MM-dd').format(_until!)))),
+                          : l.announcementUntil(AppDates.day(_until!)))),
                   if (_until != null)
                     IconButton(
                       tooltip: l.announcementClearDate,
@@ -394,7 +395,7 @@ class _AnnouncementBannerState extends State<AnnouncementBanner> {
                               ],
                               if (a.hasEnd) ...[
                                 const SizedBox(height: 4),
-                                Text(l.announcementUntil(a.toDate),
+                                Text(l.announcementUntil(AppDates.isoDay(a.toDate)),
                                     style: TextStyle(
                                         fontSize: 11, color: AppColors.textSecondary)),
                               ],
