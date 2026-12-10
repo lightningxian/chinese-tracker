@@ -7,12 +7,12 @@ const {
   buildMonthlyReport,
   logger,
   onCall,
-  onSchedule,
+  scheduledJob,
   reportsLogic,
   requireAdmin,
 } = require("../shared");
 
-exports.monthlyReport = onSchedule(
+exports.monthlyReport = scheduledJob("monthlyReport", 
     {schedule: "0 1 1 * *", timeZone: "Asia/Jakarta", timeoutSeconds: 300},
     async () => {
       const month = reportsLogic.previousMonth(Date.now());

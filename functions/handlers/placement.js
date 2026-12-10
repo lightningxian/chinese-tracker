@@ -30,7 +30,7 @@ const {
   logger,
   millisOf,
   onCall,
-  onSchedule,
+  scheduledJob,
   partEndsAt,
   partPayload,
   placement,
@@ -425,7 +425,7 @@ exports.decideRegistration = onCall(async (request) => {
   return {status: approve ? "active" : "rejected"};
 });
 
-exports.cleanPlacementResults = onSchedule(
+exports.cleanPlacementResults = scheduledJob("cleanPlacementResults", 
     {schedule: "every day 02:00", timeZone: "Asia/Jakarta"},
     async () => {
       await cleanPlacementResultsNow();

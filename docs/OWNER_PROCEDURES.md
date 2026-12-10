@@ -98,6 +98,37 @@ and the files on the UGREEN NAS, every night, is set up with
 `docs/NAS_BACKUP_SETUP.md` (rewritten 2026-11-26: one Cloud Shell script plus
 one Docker project on the NAS).
 
+## B2. Restore drill — check a backup really loads (added 2026-12-10)
+
+A backup only counts once it has been loaded back. Do this once a month,
+on the PC, with a copy of one night's export from the NAS (the folder that
+holds a file ending in `.overall_export_metadata`). Nothing touches the live
+database: the copy is loaded into a throwaway emulator on this computer.
+
+1. Copy one night's Firestore export folder from the NAS to the PC, for
+   example to `C:\Users\Public\jtmp\drill\export`. It holds personal data:
+   keep it outside the repo and delete it afterwards.
+2. In Git Bash in the repo folder:
+
+```bash
+unset JAVA_TOOL_OPTIONS; export TEMP='C:\Users\Public\jtmp' TMP='C:\Users\Public\jtmp'
+node scripts/restore_drill.mjs "C:/Users/Public/jtmp/drill/export" --save "C:/Users/Public/jtmp/drill/counts.json"
+```
+
+3. It prints every collection with its document count and ends with
+   **RESTORE DRILL PASSED** (or FAILED with the reason: a must-have
+   collection such as `users` or `invoices` missing or empty). Next month,
+   use `--expect` with last month's counts to see that nothing shrank.
+4. Delete the copied export and the counts file (they are personal data;
+   never put them in the repo).
+
+Error alerts (same day): a failed background job puts a notice on the
+admin bell and shows red on App errors → System health. Email alerts are
+optional: in the Google Cloud console, Monitoring → Alerting → Create
+policy on the log-based metric for Cloud Functions errors, with your email
+as the notification channel. Claude does not set this up (it is an IAM /
+project setting).
+
 ## C. Reset the live test passwords — done 2026-12-01
 
 > Done: the owner reset the five passwords on 2026-12-01 and the BUILD chat

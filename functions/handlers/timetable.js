@@ -26,7 +26,7 @@ const {
   latinName,
   onCall,
   onDocumentUpdated,
-  onSchedule,
+  scheduledJob,
   requireAdmin,
   requireBookingCaller,
   sched,
@@ -129,7 +129,7 @@ exports.deleteSchedule = onCall(async (request) => {
   return {deleted: true, cancelled, classDaysCleared: terms.size};
 });
 
-exports.generateSessions = onSchedule(
+exports.generateSessions = scheduledJob("generateSessions", 
     {schedule: "every sunday 20:00", timeZone: "Asia/Jakarta", timeoutSeconds: 540},
     async () => {
       await importHolidaysNow();

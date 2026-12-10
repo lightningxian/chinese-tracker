@@ -2691,5 +2691,14 @@
   "a11yRemovePicture": "Hapus gambar",
   "a11yPreviousMonth": "Bulan sebelumnya",
   "a11yNextMonth": "Bulan berikutnya",
-  "a11yAddDayOff": "Tambah hari libur"
+  "a11yAddDayOff": "Tambah hari libur",
+  "systemHealthTitle": "Kesehatan sistem",
+  "systemHealthIntro": "Setiap tugas latar mencatat tiap jalannya. Tugas yang gagal langsung membunyikan lonceng; pemeriksaan pukul 08.00 juga menemukan tugas yang berhenti dan lonjakan error aplikasi.",
+  "systemHealthCheckNow": "Periksa sekarang",
+  "systemHealthAllGood": "Semua tugas latar berjalan baik.",
+  "systemHealthProblems": "{count, plural, =1{1 masalah} other{{count} masalah}}",
+  "systemHealthChecked": "Pemeriksaan terakhir {time}",
+  "systemHealthLastOk": "Terakhir berhasil {time}",
+  "systemHealthNoRun": "Belum ada catatan",
+  "systemHealthFailed": "Gagal {time}: {error}"
 }

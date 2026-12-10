@@ -9745,4 +9745,46 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get a11yAddDayOff => 'Tambah hari libur';
+
+  @override
+  String get systemHealthTitle => 'Kesehatan sistem';
+
+  @override
+  String get systemHealthIntro =>
+      'Setiap tugas latar mencatat tiap jalannya. Tugas yang gagal langsung membunyikan lonceng; pemeriksaan pukul 08.00 juga menemukan tugas yang berhenti dan lonjakan error aplikasi.';
+
+  @override
+  String get systemHealthCheckNow => 'Periksa sekarang';
+
+  @override
+  String get systemHealthAllGood => 'Semua tugas latar berjalan baik.';
+
+  @override
+  String systemHealthProblems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count masalah',
+      one: '1 masalah',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String systemHealthChecked(String time) {
+    return 'Pemeriksaan terakhir $time';
+  }
+
+  @override
+  String systemHealthLastOk(String time) {
+    return 'Terakhir berhasil $time';
+  }
+
+  @override
+  String get systemHealthNoRun => 'Belum ada catatan';
+
+  @override
+  String systemHealthFailed(String time, String error) {
+    return 'Gagal $time: $error';
+  }
 }

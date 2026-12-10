@@ -3544,5 +3544,18 @@
   "a11yRemovePicture": "Remove picture",
   "a11yPreviousMonth": "Previous month",
   "a11yNextMonth": "Next month",
-  "a11yAddDayOff": "Add day off"
+  "a11yAddDayOff": "Add day off",
+  "systemHealthTitle": "System health",
+  "systemHealthIntro": "Every background job records each run. A failed job rings the bell at once; the 08:00 check also finds jobs that stopped running and a jump in app errors.",
+  "systemHealthCheckNow": "Check now",
+  "systemHealthAllGood": "All background jobs are fine.",
+  "systemHealthProblems": "{count, plural, =1{1 problem} other{{count} problems}}",
+  "@systemHealthProblems": {"placeholders": {"count": {"type": "int"}}},
+  "systemHealthChecked": "Last check {time}",
+  "@systemHealthChecked": {"placeholders": {"time": {"type": "String"}}},
+  "systemHealthLastOk": "Last success {time}",
+  "@systemHealthLastOk": {"placeholders": {"time": {"type": "String"}}},
+  "systemHealthNoRun": "No run recorded yet",
+  "systemHealthFailed": "Failed {time}: {error}",
+  "@systemHealthFailed": {"placeholders": {"time": {"type": "String"}, "error": {"type": "String"}}}
 }

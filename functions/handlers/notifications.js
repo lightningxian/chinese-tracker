@@ -14,7 +14,7 @@ const {
   getMessaging,
   logger,
   onDocumentCreated,
-  onSchedule,
+  scheduledJob,
 } = require("../shared");
 
 /**
@@ -92,7 +92,7 @@ exports.onNotificationCreated = onDocumentCreated(
  * assignment remembers the day it was reminded (`reminderSentOn`) so a
  * re-run never sends twice.
  */
-exports.dailyReminders = onSchedule(
+exports.dailyReminders = scheduledJob("dailyReminders", 
   {schedule: "every day 07:00", timeZone: "Asia/Jakarta", timeoutSeconds: 540},
   async () => {
     try {

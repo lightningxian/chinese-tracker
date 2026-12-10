@@ -6,6 +6,52 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-10 — Claude (BUILD chat): error alerts, restore drill, lighter front page (v0.1.70)
+
+**What changed**
+- **Error alerts.** Every scheduled job (ten of them) now records each run
+  in `system_health/{job}` through `scheduledJob()` in `functions/shared.js`.
+  A failed run puts one notice on the admin bell ("A background job
+  failed", at most once per 12 hours per job). A new daily check at 08:00
+  (`healthCheck`) also notices a job that stopped running (each job has its
+  own allowed gap, `functions/health.js`) and more than 20 app errors in a
+  day. Admins see every job, its last success or failure, and a **Check
+  now** button on App errors → **System health** (`checkSystemHealth`
+  callable). Rules: `system_health` is read by admins only, written by
+  nobody from the app. 8 logic tests (`functions/test_health.js`) and a
+  rules test.
+- **Restore drill.** `scripts/restore_drill.mjs` loads a Firestore export
+  (the NAS copy or `gcloud` export) into a throwaway emulator and counts
+  every collection, checks the must-have ones, and can compare with an
+  earlier count. Tried on the emulator: 29 collections, 654 documents back,
+  and a wrong expectation fails as it should.
+- **Faster first visit.** The front page no longer downloads the 4.9 MB
+  bold Chinese font (its few big characters now use a 9 KB cut,
+  `Noto Sans SC Landing`) or the 1.8 MB PDF engine (it starts the first
+  time a PDF is opened, `openPdfData`). `robots.txt` added.
+- **Labelled buttons.** 27 icon-only buttons now say what they do to
+  screen readers and on hover (show password, play, remove, month arrows,
+  back on the sign-in pages and more).
+- **Users tab on a ViewModel.** `AdminUsersViewModel` (query, counts,
+  sorting, ticks, bulk actions) with 6 unit tests; the screen keeps the
+  layout and dialogs.
+
+**Why**
+- Owner asked for the four "Claude" items on the road to a professional
+  app: alerts before users notice, a tested restore, clearer code, speed
+  and accessibility. Lighthouse on live before: front page 13.6 MB, first
+  paint 10.6 s, accessibility 93; sign-in page accessibility 88 (an
+  unlabelled back button).
+
+**For review**
+- Functions and rules must be deployed (owner's yes) before the System
+  health card shows anything on live; until then it shows a plain
+  "could not load" line.
+- The reading Chinese font is still fetched twice on the web (regular
+  and the 700 alias); left so bold text never turns into fake-bold.
+- Email alerts (Cloud Monitoring) are optional owner steps; the bell is
+  the alert for now.
+
 ## 2026-12-10 — Claude (BUILD chat): faster Reports tab, big screens split (v0.1.69)
 
 **What changed**

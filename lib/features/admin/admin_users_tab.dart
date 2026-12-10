@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart' show Query;
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -8,8 +7,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
-import '../../core/paging/date_range.dart';
-import '../../core/paging/paged_controller.dart';
 import '../../core/utils/csv_export.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../core/theme/app_theme.dart';
@@ -23,10 +20,10 @@ import '../../models/app_user.dart';
 import 'registration_approval_view.dart';
 import '../../services/firestore_service.dart';
 import '../../services/placement_service.dart';
-import '../../services/promotion_service.dart';
 import 'admin_dashboard_widgets.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
+import 'admin_users_view_model.dart';
 
 /// Students show the staff label (PLAN.md §3); other roles keep their name.
 String _listName(AppUser u) => u.isStudent ? u.staffLabel : u.name;
@@ -35,7 +32,6 @@ String _listName(AppUser u) => u.isStudent ? u.staffLabel : u.name;
 /// other roles open the edit form. Rows can be ticked to activate, deactivate
 /// or set the HSK level in one go, and the list exports to CSV.
 /// The Approval chip of the role tabs (Build 3).
-const _approvalFilter = '__approval';
 
 class AdminUsersTab extends StatefulWidget {
   const AdminUsersTab({super.key});
@@ -46,94 +42,13 @@ class AdminUsersTab extends StatefulWidget {
 
 class _AdminUsersTabState extends State<AdminUsersTab> {
   final _searchController = TextEditingController();
-  String _query = '';
-  String? _roleFilter;
-  String? _statusFilter;
-  _UserSortColumn _sortColumn = _UserSortColumn.name;
-  bool _sortAscending = true;
 
-  /// Uids ticked in the table.
-  Set<String> _selected = {};
-  bool _busy = false;
-
-  // Build 9A session 2: the list is read a page at a time (25, by name);
-  // search, role and status are part of the query, not a filter over the
-  // page, so a student who is not on page 1 is still found.
+  // Review 2026-12-10: the list logic (query, counts, sorting, selection,
+  // bulk actions) lives in AdminUsersViewModel; this screen keeps the
+  // layout, dialogs and messages.
   late final FirestoreService _firestore = context.read<FirestoreService>();
-  late final PagedController<AppUser> _pages = PagedController<AppUser>(
-    build: (_) => _firestore.userSource(_listQuery()),
-    range: DateRangeSel.preset(RangePreset.all),
-  )..addListener(_onPage);
-  Timer? _searchDebounce;
-  Map<String?, int> _roleCounts = const {};
-  int _pending = 0;
-  int _notIndexed = 0;
-
-  /// Children's labels of the parents on the page.
-  Map<String, String> _childLabels = const {};
-
-  Query<Map<String, dynamic>> _listQuery({String? role, bool useRole = true}) =>
-      _firestore.userListQuery(
-        role: useRole ? _roleFilter : role,
-        active: _statusFilter == 'active'
-            ? true
-            : _statusFilter == 'inactive'
-                ? false
-                : null,
-        search: _query,
-      );
-
-  Future<void> _loadCounts() async {
-    try {
-      final roles = [
-        null,
-        AppConstants.roleAdmin,
-        AppConstants.roleTeacher,
-        AppConstants.roleStudent,
-        AppConstants.roleParent,
-      ];
-      final counts = await Future.wait([
-        for (final r in roles)
-          _firestore.countOf(_firestore.userListQuery(role: r)),
-      ]);
-      final pending = await _firestore.pendingRegistrations();
-      final notIndexed = await _firestore.usersNotIndexed();
-      if (!mounted) return;
-      setState(() {
-        _roleCounts = {for (var i = 0; i < roles.length; i++) roles[i]: counts[i]};
-        _pending = pending;
-        _notIndexed = notIndexed;
-      });
-    } catch (e) {
-      debugPrint('user counts: $e');
-    }
-  }
-
-  Future<void> _onPage() async {
-    final ids = {
-      for (final u in _pages.items)
-        if (u.isParent) ...u.studentIds,
-    }.where((id) => !_childLabels.containsKey(id)).toSet();
-    if (ids.isEmpty) return;
-    try {
-      final found = await PromotionService().staffLabels(ids);
-      if (!mounted) return;
-      setState(() => _childLabels = {..._childLabels, for (final id in ids) id: found[id] ?? ''});
-    } catch (e) {
-      debugPrint('child labels: $e');
-    }
-  }
-
-  void _reload() {
-    _pages.reload();
-    _loadCounts();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCounts();
-  }
+  late final AdminUsersViewModel _vm =
+      AdminUsersViewModel(FirebaseUsersSource(_firestore));
 
   List<String> _csvHeader(AppLocalizations l) => [
         l.adminUsersColName,
@@ -187,8 +102,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   @override
   void dispose() {
     _searchController.dispose();
-    _searchDebounce?.cancel();
-    _pages.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
@@ -211,107 +125,27 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     return user.level ?? '—';
   }
 
-  /// The page on screen, sorted by the chosen column (the server reads the
-  /// list by name; search, role and status are in the query).
-  List<AppUser> _filter(AppLocalizations l, List<AppUser> page) =>
-      _sortUsers(l, page.where((u) => !u.awaitsApproval).toList());
-
-  int _roleSortOrder(AppUser user) {
-    return switch (user.role) {
-      AppConstants.roleAdmin => 0,
-      AppConstants.roleTeacher => 1,
-      AppConstants.roleParent => 2,
-      _ => 3,
-    };
-  }
-
-  List<AppUser> _sortUsers(AppLocalizations l, List<AppUser> users) {
-    final sorted = [...users];
-    sorted.sort((a, b) {
-      int compare;
-      switch (_sortColumn) {
-        case _UserSortColumn.name:
-          compare = _listName(a)
-              .toLowerCase()
-              .compareTo(_listName(b).toLowerCase());
-        case _UserSortColumn.role:
-          compare = _roleSortOrder(a).compareTo(_roleSortOrder(b));
-          if (compare == 0) {
-            compare = _roleLabel(l, a).compareTo(_roleLabel(l, b));
-          }
-        case _UserSortColumn.joined:
-          final aDate = a.createdAt;
-          final bDate = b.createdAt;
-          if (aDate == null && bDate == null) {
-            compare = 0;
-          } else if (aDate == null) {
-            compare = 1;
-          } else if (bDate == null) {
-            compare = -1;
-          } else {
-            compare = aDate.compareTo(bDate);
-          }
-        case _UserSortColumn.status:
-          compare = (a.active == b.active)
-              ? _listName(a).toLowerCase().compareTo(_listName(b).toLowerCase())
-              : (a.active ? -1 : 1);
-      }
-      return _sortAscending ? compare : -compare;
-    });
-    return sorted;
-  }
-
-  void _toggleSort(_UserSortColumn column) {
-    setState(() {
-      if (_sortColumn == column) {
-        _sortAscending = !_sortAscending;
-      } else {
-        _sortColumn = column;
-        _sortAscending = true;
-      }
-    });
-  }
-
-  void _onSortById(String columnId) {
-    final column = _UserSortColumn.values.firstWhere(
-      (item) => item.name == columnId,
-      orElse: () => _sortColumn,
-    );
-    _toggleSort(column);
-  }
-
   /// Owner 2026-11-24: every row opens the person's profile page.
   void _openUser(AppUser user) => context.push('/admin/users/${user.uid}');
 
-  /// Ticked users still in the list; admin accounts never take bulk actions.
-  List<AppUser> _selectedUsers(List<AppUser> users) => [
-        for (final u in users)
-          if (_selected.contains(u.uid) && !u.isAdmin) u,
-      ];
-
+  /// Runs a bulk action and shows how it went.
   Future<void> _runBulk(Future<void> Function() action, String done) async {
-    setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(done)));
-      if (mounted) setState(() => _selected = {});
-      _reload();
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _bulkSetActive(List<AppUser> picked, bool active) {
-    final firestore = context.read<FirestoreService>();
     final l = context.l10n;
     final n = picked.length;
     return _runBulk(
-      () => firestore.setUsersActive([for (final u in picked) u.uid], active),
+      () => _vm.bulkSetActive(picked, active),
       active ? l.adminUsersActivated(n) : l.adminUsersDeactivated(n),
     );
   }
@@ -349,32 +183,28 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       ),
     );
     if (chosen == null || !mounted) return;
-    final firestore = context.read<FirestoreService>();
     await _runBulk(
-      () => firestore.setUsersLevel(
-        [for (final u in students) u.uid],
-        chosen,
-      ),
+      () => _vm.bulkSetLevel(students, chosen),
       l.adminUsersLevelSet(students.length, chosen),
     );
   }
 
   Widget _selectionBar(AppLocalizations l, List<AppUser> users) {
-    final picked = _selectedUsers(users);
+    final picked = _vm.selectedUsers(users);
     final students = picked.where((u) => u.isStudent).toList();
     return TableSelectionBar(
       count: picked.length,
-      onClear: () => setState(() => _selected = {}),
+      onClear: _vm.clearSelection,
       actions: [
         SelectionActionButton(
           label: l.adminUsersActivate,
           icon: Icons.check_circle_outline,
-          onPressed: _busy ? null : () => _bulkSetActive(picked, true),
+          onPressed: _vm.busy ? null : () => _bulkSetActive(picked, true),
         ),
         SelectionActionButton(
           label: l.adminUsersDeactivate,
           icon: Icons.block_outlined,
-          onPressed: _busy ? null : () => _bulkSetActive(picked, false),
+          onPressed: _vm.busy ? null : () => _bulkSetActive(picked, false),
         ),
         SelectionActionButton(
           label: students.isEmpty
@@ -382,7 +212,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
               : l.adminUsersSetHskLevelCount(students.length),
           icon: Icons.signal_cellular_alt_outlined,
           onPressed:
-              _busy || students.isEmpty ? null : () => _bulkSetLevel(students),
+              _vm.busy || students.isEmpty ? null : () => _bulkSetLevel(students),
         ),
       ],
     );
@@ -390,8 +220,8 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 
   /// One chip per role with its count; the selected chip filters the table.
   Widget _roleTabs(AppLocalizations l) {
-    final counts = _roleCounts;
-    final pending = _pending;
+    final counts = _vm.counts.byRole;
+    final pending = _vm.counts.pending;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -404,23 +234,14 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                 )
               : const Icon(Icons.how_to_reg_outlined, size: 18),
           label: Text(l.approvalChip),
-          selected: _roleFilter == _approvalFilter,
-          onSelected: (_) => setState(() {
-            _roleFilter = _approvalFilter;
-            _selected = {};
-          }),
+          selected: _vm.showsApproval,
+          onSelected: (_) => _vm.setRole(AdminUsersViewModel.approvalFilter),
         ),
         for (final entry in _roleFilterOptions(l).entries)
           ChoiceChip(
             label: Text('${entry.value} (${counts[entry.key] ?? 0})'),
-            selected: _roleFilter == entry.key,
-            onSelected: (_) {
-              setState(() {
-                _roleFilter = entry.key;
-                _selected = {};
-              });
-              _pages.reload();
-            },
+            selected: _vm.filter.role == entry.key,
+            onSelected: (_) => _vm.setRole(entry.key),
           ),
       ],
     );
@@ -431,7 +252,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     if (user.isParent) {
       final children = [
         for (final id in user.studentIds)
-          if ((_childLabels[id] ?? '').isNotEmpty) _childLabels[id]!,
+          if ((_vm.childLabels[id] ?? '').isNotEmpty) _vm.childLabels[id]!,
       ];
       if (children.isEmpty) return l.adminUsersNoChildLinked;
       final shown = children.take(3).join(', ');
@@ -455,7 +276,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 
     return [
       AppTableColumn<AppUser>(
-        id: _UserSortColumn.name.name,
+        id: UserSortColumn.name.name,
         label: l.adminUsersColName,
         sortable: true,
         cell: (user) => _UserNameCell(
@@ -465,7 +286,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ),
       ),
       AppTableColumn<AppUser>(
-        id: _UserSortColumn.role.name,
+        id: UserSortColumn.role.name,
         label: l.adminUsersColRole,
         sortable: true,
         width: _colRoleWidth,
@@ -486,7 +307,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ),
       ),
       AppTableColumn<AppUser>(
-        id: _UserSortColumn.joined.name,
+        id: UserSortColumn.joined.name,
         label: l.attendanceJoined,
         sortable: true,
         width: _colJoinedWidth,
@@ -498,7 +319,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ),
       ),
       AppTableColumn<AppUser>(
-        id: _UserSortColumn.status.name,
+        id: UserSortColumn.status.name,
         label: l.profileWidgetStatus,
         sortable: true,
         width: _colStatusWidth,
@@ -564,7 +385,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       messenger.showSnackBar(
         SnackBar(content: Text(l.adminUsersDeleted(user.email))),
       );
-      _reload();
+      _vm.reload();
     } on FirebaseFunctionsException catch (e) {
       messenger.showSnackBar(
         SnackBar(
@@ -577,11 +398,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 
   Future<void> _toggleActive(AppUser user) async {
     try {
-      await context.read<FirestoreService>().setUserActive(
-            userId: user.uid,
-            active: !user.active,
-          );
-      _reload();
+      await _vm.toggleActive(user);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -598,16 +415,16 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     final isWide = MediaQuery.sizeOf(context).width >= 720;
     final l = context.l10n;
     return ListenableBuilder(
-      listenable: _pages,
+      listenable: Listenable.merge([_vm, _vm.pages]),
       builder: (context, _) {
-        final users = _filter(l, _pages.items);
+        final users = _vm.visible((u) => _roleLabel(l, u));
         final header = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _toolbar(context, isWide, users),
             const SizedBox(height: 12),
             _roleTabs(l),
-            if (_notIndexed > 0) ...[
+            if (_vm.counts.notIndexed > 0) ...[
               const SizedBox(height: 10),
               AppCard(
                 padding: const EdgeInsets.all(12),
@@ -616,10 +433,10 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(l.usersNotIndexed(_notIndexed),
+                    Text(l.usersNotIndexed(_vm.counts.notIndexed),
                         style: TextStyle(color: AppColors.error)),
                     FilledButton.icon(
-                      onPressed: _busy ? null : _rebuildSearch,
+                      onPressed: _vm.busy ? null : _rebuildSearch,
                       icon: const Icon(Icons.refresh, size: 18),
                       label: Text(l.orgRebuildUserSearch),
                     ),
@@ -628,33 +445,33 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
               ),
             ],
             const SizedBox(height: 12),
-            if (_roleFilter != _approvalFilter) _selectionBar(l, users),
+            if (!_vm.showsApproval) _selectionBar(l, users),
           ],
         );
-        if (_roleFilter == _approvalFilter) {
+        if (_vm.showsApproval) {
           return ListView(
             padding: EdgeInsets.all(isWide ? 32 : 20),
             children: [header, const _ApprovalUsers()],
           );
         }
         return PagedListBody<AppUser>(
-          controller: _pages,
+          controller: _vm.pages,
           padding: EdgeInsets.all(isWide ? 32 : 20),
           header: header,
           emptyIcon: Icons.people_outline,
-          emptyTitle: _query.trim().isEmpty ? l.adminUsersEmpty : l.adminUsersNoMatch,
+          emptyTitle: _vm.filter.search.trim().isEmpty ? l.adminUsersEmpty : l.adminUsersNoMatch,
           emptySubtitle: '',
           itemBuilder: (context, _) => const SizedBox.shrink(),
           body: AppDataTable<AppUser>(
             rows: users,
             columns: _buildColumns(context),
-            sortColumnId: _sortColumn.name,
-            sortAscending: _sortAscending,
-            onSort: _onSortById,
+            sortColumnId: _vm.sortColumn.name,
+            sortAscending: _vm.sortAscending,
+            onSort: _vm.sortById,
             onRowTap: _openUser,
             rowKey: (user) => user.uid,
-            selectedKeys: _selected,
-            onSelectionChanged: (keys) => setState(() => _selected = keys),
+            selectedKeys: _vm.selected,
+            onSelectionChanged: _vm.setSelected,
             mobileCardBuilder: (user) => _UserMobileCard(
               user: user,
               onOpen: user.isStudent ? () => _openUser(user) : null,
@@ -674,14 +491,14 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
 
   /// Build 9A session 2: the one-time index of the accounts made before.
   Future<void> _rebuildSearch() => _runBulk(() async {
-        final n = await _firestore.rebuildUserSearch();
+        final n = await _vm.rebuildSearch();
         debugPrint('user search rebuilt: $n');
       }, context.l10n.orgRebuildUserSearch);
 
   /// The CSV follows the role, status and search, not the visible page.
   Future<void> _exportCsv() async {
     final l = context.l10n;
-    final rows = await fetchRowsForExport(context, _pages);
+    final rows = await fetchRowsForExport(context, _vm.pages);
     if (rows == null || !mounted) return;
     await CsvExport.download(
       fileStem: 'users',
@@ -706,12 +523,9 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
       height: _toolbarFieldHeight,
       child: _FilterDropdown<String?>(
         label: l.profileWidgetStatus,
-        value: _statusFilter,
+        value: _vm.filter.status,
         items: _statusFilterOptions(l),
-        onChanged: (value) {
-          setState(() => _statusFilter = value);
-          _pages.reload();
-        },
+        onChanged: _vm.setStatus,
       ),
     );
 
@@ -774,12 +588,9 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
               child: SizedBox(
                 height: _toolbarFieldHeight,
                 child: _SortDropdown(
-                  sortColumn: _sortColumn,
-                  sortAscending: _sortAscending,
-                  onChanged: (column, ascending) => setState(() {
-                    _sortColumn = column;
-                    _sortAscending = ascending;
-                  }),
+                  sortColumn: _vm.sortColumn,
+                  sortAscending: _vm.sortAscending,
+                  onChanged: _vm.setSort,
                 ),
               ),
             ),
@@ -794,13 +605,8 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   Widget _searchField() {
     return TextField(
       controller: _searchController,
-      onChanged: (value) {
-        setState(() => _query = value);
-        // Search is a query: wait for the typing to stop.
-        _searchDebounce?.cancel();
-        _searchDebounce =
-            Timer(const Duration(milliseconds: 350), () => _pages.reload());
-      },
+      // Search is a query: the view model waits for the typing to stop.
+      onChanged: _vm.setSearch,
       decoration: InputDecoration(
         hintText: context.l10n.adminUsersSearchHint,
         prefixIcon: const Icon(Icons.search, size: 20),
@@ -822,14 +628,12 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   }
 }
 
-enum _UserSortColumn { name, role, joined, status }
-
-extension on _UserSortColumn {
+extension on UserSortColumn {
   String label(AppLocalizations l) => switch (this) {
-        _UserSortColumn.name => l.adminUsersColName,
-        _UserSortColumn.role => l.adminUsersColRole,
-        _UserSortColumn.joined => l.attendanceJoined,
-        _UserSortColumn.status => l.profileWidgetStatus,
+        UserSortColumn.name => l.adminUsersColName,
+        UserSortColumn.role => l.adminUsersColRole,
+        UserSortColumn.joined => l.attendanceJoined,
+        UserSortColumn.status => l.profileWidgetStatus,
       };
 }
 
@@ -840,9 +644,9 @@ class _SortDropdown extends StatelessWidget {
     required this.onChanged,
   });
 
-  final _UserSortColumn sortColumn;
+  final UserSortColumn sortColumn;
   final bool sortAscending;
-  final void Function(_UserSortColumn column, bool ascending) onChanged;
+  final void Function(UserSortColumn column, bool ascending) onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -866,7 +670,7 @@ class _SortDropdown extends StatelessWidget {
         ),
       ),
       items: [
-        for (final column in _UserSortColumn.values) ...[
+        for (final column in UserSortColumn.values) ...[
           DropdownMenuItem(
             value: '${column.name}_asc',
             child: Text('${column.label(l)} (A–Z)'),
@@ -882,7 +686,7 @@ class _SortDropdown extends StatelessWidget {
         final parts = value.split('_');
         final ascending = parts.removeLast() == 'asc';
         final columnName = parts.join('_');
-        final column = _UserSortColumn.values.firstWhere(
+        final column = UserSortColumn.values.firstWhere(
           (item) => item.name == columnName,
         );
         onChanged(column, ascending);

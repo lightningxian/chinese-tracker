@@ -16067,6 +16067,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add day off'**
   String get a11yAddDayOff;
+
+  /// No description provided for @systemHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System health'**
+  String get systemHealthTitle;
+
+  /// No description provided for @systemHealthIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every background job records each run. A failed job rings the bell at once; the 08:00 check also finds jobs that stopped running and a jump in app errors.'**
+  String get systemHealthIntro;
+
+  /// No description provided for @systemHealthCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get systemHealthCheckNow;
+
+  /// No description provided for @systemHealthAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'All background jobs are fine.'**
+  String get systemHealthAllGood;
+
+  /// No description provided for @systemHealthProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 problem} other{{count} problems}}'**
+  String systemHealthProblems(int count);
+
+  /// No description provided for @systemHealthChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last check {time}'**
+  String systemHealthChecked(String time);
+
+  /// No description provided for @systemHealthLastOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Last success {time}'**
+  String systemHealthLastOk(String time);
+
+  /// No description provided for @systemHealthNoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'No run recorded yet'**
+  String get systemHealthNoRun;
+
+  /// No description provided for @systemHealthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed {time}: {error}'**
+  String systemHealthFailed(String time, String error);
 }
 
 class _AppLocalizationsDelegate

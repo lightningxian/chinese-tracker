@@ -9810,4 +9810,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yAddDayOff => 'Add day off';
+
+  @override
+  String get systemHealthTitle => 'System health';
+
+  @override
+  String get systemHealthIntro =>
+      'Every background job records each run. A failed job rings the bell at once; the 08:00 check also finds jobs that stopped running and a jump in app errors.';
+
+  @override
+  String get systemHealthCheckNow => 'Check now';
+
+  @override
+  String get systemHealthAllGood => 'All background jobs are fine.';
+
+  @override
+  String systemHealthProblems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problems',
+      one: '1 problem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String systemHealthChecked(String time) {
+    return 'Last check $time';
+  }
+
+  @override
+  String systemHealthLastOk(String time) {
+    return 'Last success $time';
+  }
+
+  @override
+  String get systemHealthNoRun => 'No run recorded yet';
+
+  @override
+  String systemHealthFailed(String time, String error) {
+    return 'Failed $time: $error';
+  }
 }

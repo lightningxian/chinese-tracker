@@ -1049,3 +1049,16 @@ describe("review hardening (2026-12-09)", () => {
     await assertSucceeds(updateDoc(doc(as("teacher1"), "users", "teacher1"), { mustChangePassword: false }));
   });
 });
+
+describe("error alerts (2026-12-10)", () => {
+  it("only admins read job heartbeats; nobody writes them", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "system_health", "expireVouchers"), { job: "expireVouchers" });
+    });
+    await assertSucceeds(getDoc(doc(as("admin1"), "system_health", "expireVouchers")));
+    await assertFails(getDoc(doc(as("teacher1"), "system_health", "expireVouchers")));
+    await assertFails(getDoc(doc(as("student1"), "system_health", "expireVouchers")));
+    await assertFails(setDoc(doc(as("admin1"), "system_health", "expireVouchers"), { lastError: "" }));
+    await assertFails(deleteDoc(doc(as("admin1"), "system_health", "expireVouchers")));
+  });
+});

@@ -16,7 +16,11 @@ enum NotificationKind {
   progress('progress'),
 
   /// Owner 2026-11-23/24: a closed day or an admin's News post.
-  announcement('announcement');
+  announcement('announcement'),
+
+  /// Error alerts (2026-12-10): a background job failed or the daily
+  /// health check found a problem (admins only).
+  system('system');
 
   const NotificationKind(this.value);
 

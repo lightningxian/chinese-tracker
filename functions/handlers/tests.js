@@ -32,7 +32,7 @@ const {
   millisOf,
   onCall,
   onDocumentWritten,
-  onSchedule,
+  scheduledJob,
   partEndsAt,
   partPayload,
   placement,
@@ -408,7 +408,7 @@ exports.closeTestSession = onCall({timeoutSeconds: 120}, async (request) => {
  * possible end (join window + the paper's minutes + grace) is more than
  * 10 minutes past. Only then can the students open their review.
  */
-exports.closeForgottenTestSessions = onSchedule("every 60 minutes", async () => {
+exports.closeForgottenTestSessions = scheduledJob("closeForgottenTestSessions", "every 60 minutes", async () => {
   const snap = await db.collection(TEST_SESSIONS)
       .where("status", "in", ["open", "closing"]).get();
   const now = Date.now();

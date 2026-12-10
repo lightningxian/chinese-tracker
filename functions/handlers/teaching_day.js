@@ -20,7 +20,7 @@ const {
   latinName,
   loadSession,
   onCall,
-  onSchedule,
+  scheduledJob,
   requireAdmin,
   requireSessionStaff,
   requireStaff,
@@ -308,7 +308,7 @@ exports.cancelSession = onCall(async (request) => {
   return {cancelled: true, returned};
 });
 
-exports.sessionReminders = onSchedule(
+exports.sessionReminders = scheduledJob("sessionReminders", 
     {schedule: "every 60 minutes", timeZone: "Asia/Jakarta"},
     async () => {
       await teachingDayPass({reminders: true, flags: false});
@@ -316,7 +316,7 @@ exports.sessionReminders = onSchedule(
     },
 );
 
-exports.checkTeacherCheckIn = onSchedule(
+exports.checkTeacherCheckIn = scheduledJob("checkTeacherCheckIn", 
     {schedule: "every 5 minutes", timeZone: "Asia/Jakarta"},
     async () => {
       await teachingDayPass({reminders: false, flags: true});

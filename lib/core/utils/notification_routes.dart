@@ -34,6 +34,7 @@ abstract final class NotificationRoutes {
         },
       // An announcement opens the home page, where its banner is.
       NotificationKind.announcement => '/$role',
+      NotificationKind.system => '/admin/app-errors',
       NotificationKind.progress => switch (role) {
           AppConstants.roleAdmin => '/admin',
           AppConstants.roleStudent => '/student',

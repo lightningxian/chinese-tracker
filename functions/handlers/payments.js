@@ -29,7 +29,7 @@ const {
   notifyInvoicePaid,
   onCall,
   onRequest,
-  onSchedule,
+  scheduledJob,
   opensVoucher,
   paidAuditDetail,
   payments,
@@ -568,7 +568,7 @@ exports.midtransNotification = onRequest(
   },
 );
 
-exports.expireVouchers = onSchedule(
+exports.expireVouchers = scheduledJob("expireVouchers", 
     {schedule: "every day 00:30", timeZone: "Asia/Jakarta"},
     async () => {
       await expireVouchersNow();

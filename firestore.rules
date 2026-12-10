@@ -535,6 +535,13 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Error alerts (2026-12-10): job heartbeats and the daily check's
+    // summary, written by functions only (scheduledJob, healthCheck).
+    match /system_health/{jobId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /audit_logs/{logId} {
       // Append-only ledger. Only admins read; all writes go through Cloud
       // Functions (admin SDK), so direct client writes are off.

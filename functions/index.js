@@ -13,3 +13,4 @@ Object.assign(exports, require("./handlers/progress"));
 Object.assign(exports, require("./handlers/timetable"));
 Object.assign(exports, require("./handlers/teaching_day"));
 Object.assign(exports, require("./handlers/reports"));
+Object.assign(exports, require("./handlers/health"));

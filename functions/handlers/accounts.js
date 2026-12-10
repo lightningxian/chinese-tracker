@@ -18,7 +18,7 @@ const {
   onCall,
   onDocumentCreated,
   onDocumentWritten,
-  onSchedule,
+  scheduledJob,
   requireCaller,
   safeRefresh,
   throttle,
@@ -168,7 +168,7 @@ exports.onUserCreated = onDocumentCreated(`${USERS}/{uid}`, async (event) => {
   await batch.commit();
 });
 
-exports.cleanupExpiredLinkCodes = onSchedule("every 60 minutes", async () => {
+exports.cleanupExpiredLinkCodes = scheduledJob("cleanupExpiredLinkCodes", "every 60 minutes", async () => {
   const now = Timestamp.now();
   const snap = await db
     .collection(LINK_CODES)

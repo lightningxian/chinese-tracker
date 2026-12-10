@@ -11,6 +11,7 @@ const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {onDocumentCreated, onDocumentUpdated, onDocumentWritten} =
   require("firebase-functions/v2/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const health = require("./health");
 const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const play = require("./exercise_play");
@@ -2597,6 +2598,78 @@ async function buildMonthlyReport(month) {
   return report;
 }
 
+
+// ── Error alerts (2026-12-10) ──────────────────────────────────────────
+// Every scheduled job runs through scheduledJob(name, …): it records a
+// heartbeat in system_health/{name} (last success, or last failure with
+// its message) and, when the job fails, rings the admins at once (at most
+// every 12 hours per job). The daily healthCheck also catches jobs that
+// stopped running (functions/health.js).
+const SYSTEM_HEALTH = "system_health";
+
+async function recordHeartbeat(name, error) {
+  const ref = db.collection(SYSTEM_HEALTH).doc(name);
+  const now = Date.now();
+  const label = (health.JOBS[name] || {}).label || name;
+  if (!error) {
+    await ref.set({job: name, label, lastOkAt: FieldValue.serverTimestamp(), runs: FieldValue.increment(1)},
+        {merge: true});
+    return;
+  }
+  const message = String((error && (error.message || error)) || "unknown error").slice(0, 300);
+  let ring = false;
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const last = snap.exists ? snap.data().lastAlertAt : null;
+    ring = health.shouldAlert(last && last.toMillis ? last.toMillis() : null, now);
+    tx.set(ref, {
+      job: name,
+      label,
+      lastErrorAt: FieldValue.serverTimestamp(),
+      lastError: message,
+      failures: FieldValue.increment(1),
+      ...(ring ? {lastAlertAt: FieldValue.serverTimestamp()} : {}),
+    }, {merge: true});
+  });
+  if (ring) {
+    await db.collection(NOTIFICATIONS).add({
+      kind: "system",
+      title: "A background job failed",
+      body: `${label}: ${message}. Details on Centre settings → App errors.`,
+      forRole: "admin", userId: "", targetRoute: "/admin/app-errors",
+      read: false, createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+}
+
+/**
+ * onSchedule with a heartbeat. [name] is the exported function name.
+ * @param {string} name
+ * @param {string|Object} opts as for onSchedule
+ * @param {function} fn the job
+ * @return {*} the scheduled function
+ */
+function scheduledJob(name, opts, fn) {
+  return onSchedule(opts, async (event) => {
+    try {
+      await fn(event);
+    } catch (err) {
+      logger.error(`${name} failed`, err);
+      try {
+        await recordHeartbeat(name, err);
+      } catch (e) {
+        logger.error(`${name}: heartbeat failed`, e);
+      }
+      throw err;
+    }
+    try {
+      await recordHeartbeat(name, null);
+    } catch (e) {
+      logger.error(`${name}: heartbeat failed`, e);
+    }
+  });
+}
+
 module.exports = {
   ANNOUNCEMENTS,
   APP_URL,
@@ -2722,6 +2795,9 @@ module.exports = {
   onDocumentWritten,
   onRequest,
   onSchedule,
+  scheduledJob,
+  recordHeartbeat,
+  SYSTEM_HEALTH,
   opensVoucher,
   packageCategory,
   paidAuditDetail,

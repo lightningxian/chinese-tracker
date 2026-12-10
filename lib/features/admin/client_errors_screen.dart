@@ -8,6 +8,7 @@ import '../../core/widgets/shell_nested_page.dart';
 import '../../l10n/l10n.dart';
 import '../../services/error_reporter.dart';
 import '../../core/utils/load_errors.dart';
+import 'system_health_card.dart';
 
 /// Owner 2026-12-01: the newest errors the app met on people's devices
 /// (`client_errors`, written by [ErrorReporter]). Admins read and clear them.
@@ -61,7 +62,7 @@ class ClientErrorsScreen extends StatelessWidget {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('${snap.error}', style: TextStyle(color: AppColors.error)),
+                child: Text(friendlyError(snap.error), style: TextStyle(color: AppColors.error)),
               ),
             );
           }
@@ -70,6 +71,8 @@ class ClientErrorsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              const SystemHealthCard(),
+              const SizedBox(height: 20),
               Text(l.clientErrorsIntro, style: TextStyle(color: AppColors.textSecondary, height: 1.4)),
               const SizedBox(height: 12),
               if (docs.isEmpty)
