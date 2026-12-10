@@ -241,4 +241,99 @@ void main() {
     expect(m.submitting, isFalse);
     expect(m.answeredCount, 1);
   });
+
+  test('the screen to show follows the play state', () async {
+    final m = vm(_FakeSource());
+    expect(m.view, PlayView.loading);
+    await m.load();
+    expect(m.view, PlayView.question);
+    await m.submit();
+    expect(m.view, PlayView.result);
+
+    final locked = vm(_FakeSource(access: false));
+    await locked.load();
+    expect(locked.view, PlayView.notAssigned);
+
+    final legacy = vm(_FakeSource(
+        exercise: _exercise(package: false),
+        startError: const LegacyExerciseException()));
+    await legacy.load();
+    expect(legacy.view, PlayView.legacy);
+
+    final missing = _FakeSource()..session = null;
+    final gone = ExercisePlayViewModel(
+        exerciseId: 'ex1',
+        source: _NoExercise(missing),
+        startTicker: false);
+    await gone.load();
+    expect(gone.view, PlayView.notFound);
+  });
+
+  group('HSK marks', () {
+    PlayResult r(Map<String, SkillScore> s) =>
+        PlayResult(score: 0, correct: 0, total: 0, bySkill: s);
+
+    test('only for an HSK simulation with marks per part', () {
+      final res = r({'reading': const SkillScore(correct: 1, total: 2)});
+      expect(HskMarks.of(ExerciseCategory.exercise, res), isNull);
+      expect(HskMarks.of(ExerciseCategory.hskSimulation, r({})), isNull);
+      expect(HskMarks.of(ExerciseCategory.hskSimulation, res), isNotNull);
+    });
+
+    test('parts in HSK order, totals and the 60% pass line', () {
+      final m = HskMarks.of(
+        ExerciseCategory.hskSimulation,
+        r({
+          'typing': const SkillScore(correct: 1, total: 4), // 25
+          'listening': const SkillScore(correct: 9, total: 10), // 90
+          'reading': const SkillScore(correct: 13, total: 20), // 65
+          'other': const SkillScore(correct: 1, total: 1),
+        }),
+      )!;
+      expect([for (final p in m.parts) p.$1], ['listening', 'reading', 'typing']);
+      expect(m.total, 180);
+      expect(m.maxTotal, 300);
+      expect(m.pass, 180);
+      expect(m.passed, isTrue); // exactly on the line passes
+      final two = HskMarks.of(
+        ExerciseCategory.hskSimulation,
+        r({
+          'listening': const SkillScore(correct: 5, total: 10),
+          'reading': const SkillScore(correct: 6, total: 10),
+        }),
+      )!;
+      expect(two.pass, 120);
+      expect(two.passed, isFalse);
+    });
+  });
+
+  test('recordings: the part recording keeps playing across its questions', () {
+    final t = PlayAudioTracker();
+    const a1 = PlayQuestion(id: '1', type: ExerciseType.listening, prompt: '',
+        sectionAudioUrl: 'part1.mp3');
+    const a2 = PlayQuestion(id: '2', type: ExerciseType.listening, prompt: '',
+        sectionAudioUrl: 'part1.mp3', audioUrl: 'q2.mp3');
+    const b1 = PlayQuestion(id: '3', type: ExerciseType.multipleChoice,
+        prompt: '');
+    expect(t.next(a1), (section: 'part1.mp3', question: null));
+    expect(t.next(a2), (section: null, question: 'q2.mp3'));
+    expect(t.next(a2), (section: null, question: null));
+    // Leaving the part stops both players ('' = stop).
+    expect(t.next(b1), (section: '', question: ''));
+  });
+}
+
+/// A source whose exercise no longer exists.
+class _NoExercise implements ExercisePlaySource {
+  _NoExercise(this.inner);
+  final _FakeSource inner;
+  @override
+  Future<bool> canAccess(String exerciseId) async => true;
+  @override
+  Future<Exercise?> getExercise(String exerciseId) async => null;
+  @override
+  Future<ExercisePeek> peek(Exercise exercise) => inner.peek(exercise);
+  @override
+  Future<ExercisePlaySession> start(Exercise exercise, {bool newAttempt = false}) =>
+      inner.start(exercise, newAttempt: newAttempt);
 }

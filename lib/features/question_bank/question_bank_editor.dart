@@ -5,7 +5,6 @@ import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/labels_exercises.dart';
-import '../../models/exercise.dart';
 import '../../models/exercise_category.dart';
 import '../../models/exercise_skill_category.dart';
 import '../../models/exercise_type.dart';
@@ -14,6 +13,7 @@ import '../../services/firestore_service.dart';
 import '../../services/question_bank_media_service.dart';
 import '../../core/widgets/discard_guard.dart';
 import '../../core/utils/load_errors.dart';
+import 'question_bank_draft.dart';
 
 /// Opens the question editor as a bottom sheet. [existing] edits that
 /// question; [sheet] adds a new question to that worksheet (type, level, skill
@@ -81,94 +81,49 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
   /// Multiple choice / listening: one controller per choice.
   final List<TextEditingController> _optionControllers = [];
 
-  /// Picture of each choice (HSK listening part 1), '' when the choice is
-  /// text only. Kept the same length as [_optionControllers].
-  final List<String> _optionImageUrls = [];
-
   /// One entry per line: word bank (matching, fill in the blank), accepted
   /// answers (type the hanzi) or sentence parts (compose).
   final _linesController = TextEditingController();
 
-  ExerciseType _type = ExerciseType.multipleChoice;
-  ExerciseSkillCategory _skill = ExerciseSkillCategory.reading;
-  ExerciseCategory _category = ExerciseCategory.exercise;
-  String _level = AppConstants.hskLevels.first;
-  int _correctIndex = 0;
-  String _imageUrl = '';
-  String _audioUrl = '';
+  /// The non-text values (type, level, answer, pictures…) live here; the
+  /// text boxes are copied in by [_synced] before any check or save.
+  late final QuestionBankDraft _d;
   bool _saving = false;
   bool _uploadingMedia = false;
 
   bool get _isEditing => widget.existing != null;
-  bool get _usesWordBank =>
-      _type == ExerciseType.matching || _type == ExerciseType.readingCloze;
+
+  /// Picture of each choice, the same length as [_optionControllers].
+  List<String> get _optionImageUrls => _d.optionImageUrls;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    final sheetFirst = widget.sheet?.first;
-    if (e != null) {
-      _loadQuestion(e);
-    } else if (sheetFirst != null) {
-      _type = sheetFirst.type;
-      _skill = sheetFirst.skillCategory ??
-          ExerciseSkillCategory.forExerciseType(_type);
-      _level = sheetFirst.level ?? AppConstants.hskLevels.first;
-      _category = sheetFirst.category;
-      _tagsController.text = widget.sheet!.tags.join(', ');
-      // Matching and fill in the blank share one word bank per sheet.
-      if (_usesWordBank) {
-        _linesController.text = sheetFirst.question.options.join('\n');
-      }
+    final sheet = widget.sheet;
+    _d = e != null
+        ? QuestionBankDraft.fromItem(e)
+        : sheet != null
+            ? QuestionBankDraft.forSheet(sheet)
+            : QuestionBankDraft();
+    _promptController.text = _d.prompt;
+    _tagsController.text = _d.tags;
+    _keywordController.text = _d.keyword;
+    _blankController.text = _d.blank;
+    _explanationController.text = _d.explanation;
+    _sourceController.text = _d.source;
+    _sourceMinutesController.text = _d.sourceMinutes;
+    _linesController.text = _d.lines;
+    for (final o in _d.options) {
+      _optionControllers.add(TextEditingController(text: o));
     }
     _ensureOptionControllers();
     _startSig = _sig();
   }
 
-  void _loadQuestion(QuestionBankItem e) {
-    _type = e.type;
-    _skill = e.skillCategory ?? ExerciseSkillCategory.forExerciseType(e.type);
-    _level = e.level ?? AppConstants.hskLevels.first;
-    _category = e.category;
-    _tagsController.text = e.tags.join(', ');
-    _promptController.text = e.question.prompt;
-    _correctIndex = e.question.correctIndex;
-    _imageUrl = e.question.imageUrl;
-    _audioUrl = e.question.audioUrl;
-    _keywordController.text = e.question.keyword;
-    _blankController.text = e.question.blankNumber?.toString() ?? '';
-    _explanationController.text = e.question.explanation;
-    switch (e.type) {
-      case ExerciseType.composeSentences:
-        _linesController.text = e.question.segments.join('\n');
-      case ExerciseType.matching:
-      case ExerciseType.readingCloze:
-      case ExerciseType.typeHanzi:
-      case ExerciseType.typePinyin:
-      case ExerciseType.fillBlanks:
-        _linesController.text = e.question.options.join('\n');
-      case ExerciseType.essay:
-        _keywordController.text = e.question.keywords.join(', ');
-        _sourceController.text = e.question.sourceText;
-        _sourceMinutesController.text = e.question.sourceSeconds > 0
-            ? '${e.question.sourceSeconds ~/ 60}'
-            : '';
-      case ExerciseType.multipleChoice:
-      case ExerciseType.listening:
-        for (final (i, o) in e.question.options.indexed) {
-          _optionControllers.add(TextEditingController(text: o));
-          final images = e.question.optionImageUrls;
-          _optionImageUrls.add(i < images.length ? images[i] : '');
-        }
-      case ExerciseType.pictureSentence:
-        break;
-    }
-  }
-
   /// Choice questions start with four empty choices, never fewer than two.
   void _ensureOptionControllers() {
-    final target = _optionControllers.isEmpty ? 4 : 2;
+    final target = QuestionBankDraft.minChoices(_optionControllers.length);
     while (_optionControllers.length < target) {
       _optionControllers.add(TextEditingController());
     }
@@ -193,149 +148,19 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     super.dispose();
   }
 
-  List<String> get _lines => _linesController.text
-      .split('\n')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
+  /// The draft with the text boxes copied in.
+  QuestionBankDraft _synced() => _d
+    ..prompt = _promptController.text
+    ..tags = _tagsController.text
+    ..keyword = _keywordController.text
+    ..blank = _blankController.text
+    ..explanation = _explanationController.text
+    ..source = _sourceController.text
+    ..sourceMinutes = _sourceMinutesController.text
+    ..lines = _linesController.text
+    ..options = [for (final c in _optionControllers) c.text];
 
-  static bool _sameList(List<String> a, List<String> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
-
-  ExerciseQuestion _buildQuestion() {
-    final prompt = _promptController.text.trim();
-    final keyword = _keywordController.text.trim();
-    final explanation = _explanationController.text.trim();
-    switch (_type) {
-      case ExerciseType.composeSentences:
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          segments: _lines,
-          imageUrl: _imageUrl,
-          audioUrl: _audioUrl,
-        );
-      case ExerciseType.matching:
-      case ExerciseType.readingCloze:
-        final bank = _lines;
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          options: bank,
-          correctIndex:
-              bank.isEmpty ? 0 : _correctIndex.clamp(0, bank.length - 1),
-          blankNumber: _type == ExerciseType.readingCloze
-              ? int.tryParse(_blankController.text.trim())
-              : null,
-          imageUrl: _imageUrl,
-          audioUrl: _audioUrl,
-        );
-      case ExerciseType.typeHanzi:
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          keyword: keyword,
-          options: _lines,
-          imageUrl: _imageUrl,
-          audioUrl: _audioUrl,
-        );
-      case ExerciseType.pictureSentence:
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          keyword: keyword,
-          imageUrl: _imageUrl,
-          audioUrl: _audioUrl,
-        );
-      case ExerciseType.typePinyin:
-      case ExerciseType.fillBlanks:
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          options: _lines,
-          imageUrl: _imageUrl,
-          audioUrl: _audioUrl,
-        );
-      case ExerciseType.essay:
-        final minutes = int.tryParse(_sourceMinutesController.text.trim()) ?? 0;
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          keywords: keyword
-              .split(RegExp(r'[,，、;；/\s]+'))
-              .map((s) => s.trim())
-              .where((s) => s.isNotEmpty)
-              .toList(),
-          sourceText: _sourceController.text.trim(),
-          sourceSeconds: minutes > 0 ? minutes * 60 : 0,
-          imageUrl: _imageUrl,
-        );
-      case ExerciseType.multipleChoice:
-      case ExerciseType.listening:
-        final options = <String>[];
-        final images = <String>[];
-        for (final (i, c) in _optionControllers.indexed) {
-          final text = c.text.trim();
-          final image = i < _optionImageUrls.length ? _optionImageUrls[i] : '';
-          // A picture choice may have no text: it is the letter.
-          if (text.isEmpty && image.isEmpty) continue;
-          options.add(text.isEmpty ? String.fromCharCode(65 + options.length) : text);
-          images.add(image);
-        }
-        return ExerciseQuestion(
-          prompt: prompt,
-          explanation: explanation,
-          options: options,
-          optionImageUrls: images.every((u) => u.isEmpty) ? const [] : images,
-          correctIndex:
-              options.isEmpty ? 0 : _correctIndex.clamp(0, options.length - 1),
-          imageUrl: _imageUrl,
-          audioUrl: _audioUrl,
-        );
-    }
-  }
-
-  /// Null when the question is complete, else what is missing.
-  String? _validate(AppLocalizations l, ExerciseQuestion q) {
-    switch (_type) {
-      case ExerciseType.composeSentences:
-        if (q.segments.length < 2) return l.bankEditorNeedTwoParts;
-      case ExerciseType.matching:
-      case ExerciseType.readingCloze:
-        if (q.prompt.isEmpty) return l.bankEditorEnterQuestion;
-        if (q.options.length < 2) return l.bankEditorNeedTwoWords;
-      case ExerciseType.typeHanzi:
-        if (q.keyword.isEmpty) return l.bankEditorEnterPinyin;
-        if (q.acceptedAnswers.isEmpty) return l.bankEditorNeedAccepted;
-      case ExerciseType.pictureSentence:
-        if (q.keyword.isEmpty) return l.bankEditorEnterKeyword;
-      case ExerciseType.typePinyin:
-        if (q.prompt.isEmpty) return l.bankEditorEnterQuestion;
-        if (q.acceptedAnswers.isEmpty) return l.bankEditorNeedAccepted;
-      case ExerciseType.essay:
-        if (q.prompt.isEmpty) return l.bankEditorEnterQuestion;
-      case ExerciseType.fillBlanks:
-        final blanks = ExerciseType.blankMark.allMatches(q.prompt).length;
-        if (blanks == 0) return l.bankEditorNeedBlanks;
-        if (q.options.isNotEmpty && q.options.length != blanks) {
-          return l.bankEditorBlankCountMismatch(blanks);
-        }
-      case ExerciseType.multipleChoice:
-      case ExerciseType.listening:
-        if (q.prompt.isEmpty) return l.bankEditorEnterQuestion;
-        if (q.options.length < 2) return l.bankEditorNeedTwoChoices;
-        if (_optionControllers[_correctIndex].text.trim().isEmpty &&
-            _optionImageUrls[_correctIndex].isEmpty) {
-          return l.bankEditorCorrectEmpty;
-        }
-    }
-    return null;
-  }
+  List<String> get _lines => QuestionBankDraft.splitLines(_linesController.text);
 
   Future<void> _uploadChoicePicture(int i) async {
     setState(() => _uploadingMedia = true);
@@ -365,9 +190,9 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
           : await service.pickAndUploadAudio(widget.ownerId);
       setState(() {
         if (image) {
-          _imageUrl = url;
+          _d.imageUrl = url;
         } else {
-          _audioUrl = url;
+          _d.audioUrl = url;
         }
       });
     } on QuestionBankMediaCancelledException {
@@ -384,8 +209,9 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
 
   Future<void> _save() async {
     final l = context.l10n;
-    final question = _buildQuestion();
-    final problem = _validate(l, question);
+    final draft = _synced();
+    final question = draft.toQuestion();
+    final problem = draft.validate(l, question);
     if (problem != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(problem)));
@@ -395,36 +221,13 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
 
     final firestore = context.read<FirestoreService>();
     final navigator = Navigator.of(context);
-    final tags = _tagsController.text
-        .split(',')
-        .map((t) => t.trim())
-        .where((t) => t.isNotEmpty)
-        .toList();
-
     final existing = widget.existing;
     final sheet = widget.sheet;
-    final nextIndex = sheet == null
-        ? null
-        : sheet.items
-                .map((i) => i.sheetIndex ?? -1)
-                .fold(-1, (a, b) => a > b ? a : b) +
-            1;
-
-    final item = QuestionBankItem(
-      id: existing?.id ?? '',
+    final item = draft.toItem(
       ownerId: widget.ownerId,
-      type: _type,
+      existing: existing,
+      sheet: sheet,
       question: question,
-      skillCategory: _skill,
-      level: _level,
-      category: _category,
-      tags: tags,
-      sheetCode: existing?.sheetCode ?? sheet?.key,
-      sheetTitle: existing?.sheetTitle ?? sheet?.title,
-      sheetIndex: existing?.sheetIndex ?? nextIndex,
-      usageCount: existing?.usageCount ?? 0,
-      lastUsedAt: existing?.lastUsedAt,
-      sourceExerciseId: existing?.sourceExerciseId,
     );
 
     try {
@@ -435,17 +238,14 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
       }
       // The word bank is one list per worksheet: copy it to the siblings
       // that still hold an older version.
-      if (_usesWordBank && sheet != null) {
-        final stale = [
-          for (final s in sheet.items)
-            if (s.id != existing?.id &&
-                !_sameList(s.question.options, question.options))
-              s.id,
-        ];
-        if (stale.isNotEmpty) {
-          await firestore.updateQuestionBankSheet(stale,
-              wordBank: question.options);
-        }
+      final stale = draft.staleWordBankIds(
+        sheet: sheet,
+        existingId: existing?.id,
+        question: question,
+      );
+      if (stale.isNotEmpty) {
+        await firestore.updateQuestionBankSheet(stale,
+            wordBank: question.options);
       }
       navigator.pop();
     } catch (e) {
@@ -459,7 +259,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
 
   /// Owner 2026-11-24: what the editor held when it opened (or loaded).
   String? _startSig;
-  String _sig() => [_type.name, _skill.name, _category.name, _level, '$_correctIndex', _imageUrl, _audioUrl, _promptController.text, _tagsController.text, _keywordController.text, _blankController.text, _explanationController.text, _sourceController.text, _sourceMinutesController.text, _linesController.text, for (final c in _optionControllers) c.text, ..._optionImageUrls].join('|');
+  String _sig() => _synced().signature();
   bool get _dirty => _startSig != null && _sig() != _startSig;
 
   @override
@@ -494,7 +294,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<ExerciseType>(
-                initialValue: _type,
+                initialValue: _d.type,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: l.bankImportType),
                 items: [
@@ -502,8 +302,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                     DropdownMenuItem(value: t, child: Text(t.localized(l))),
                 ],
                 onChanged: (t) => setState(() {
-                  _type = t ?? ExerciseType.multipleChoice;
-                  _skill = ExerciseSkillCategory.forExerciseType(_type);
+                  _d.changeType(t ?? ExerciseType.multipleChoice);
                   _ensureOptionControllers();
                 }),
               ),
@@ -522,20 +321,20 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
               ),
               const SizedBox(height: 12),
               _MediaRow(
-                imageUrl: _imageUrl,
-                audioUrl: _audioUrl,
+                imageUrl: _d.imageUrl,
+                audioUrl: _d.audioUrl,
                 uploading: _uploadingMedia,
                 onUploadImage: () => _uploadMedia(image: true),
                 onUploadAudio: () => _uploadMedia(image: false),
-                onClearImage: () => setState(() => _imageUrl = ''),
-                onClearAudio: () => setState(() => _audioUrl = ''),
+                onClearImage: () => setState(() => _d.imageUrl = ''),
+                onClearAudio: () => setState(() => _d.audioUrl = ''),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _level,
+                      initialValue: _d.level,
                       isExpanded: true,
                       decoration:
                           InputDecoration(labelText: l.bankFiltersLevel),
@@ -544,13 +343,13 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                           DropdownMenuItem(value: level, child: Text(level)),
                       ],
                       onChanged: (level) => setState(
-                          () => _level = level ?? AppConstants.hskLevels.first),
+                          () => _d.level = level ?? AppConstants.hskLevels.first),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<ExerciseSkillCategory>(
-                      initialValue: _skill,
+                      initialValue: _d.skill,
                       isExpanded: true,
                       decoration: InputDecoration(labelText: l.bankEditorSkill),
                       items: [
@@ -559,23 +358,23 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                               value: c, child: Text(c.localized(l))),
                       ],
                       onChanged: (c) => setState(
-                          () => _skill = c ?? ExerciseSkillCategory.reading),
+                          () => _d.skill = c ?? ExerciseSkillCategory.reading),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<ExerciseCategory>(
-                initialValue: _category,
+                initialValue: _d.category,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: l.bankFiltersTypeOfExercise,
                 ),
                 items: [
-                  for (final c in ExerciseCategory.choices(_category))
+                  for (final c in ExerciseCategory.choices(_d.category))
                     DropdownMenuItem(value: c, child: Text(c.localized(l))),
                 ],
-                onChanged: (c) => setState(() => _category = c ?? _category),
+                onChanged: (c) => setState(() => _d.category = c ?? _d.category),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -643,13 +442,13 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
 
   List<Widget> _buildTypeFields() {
     final l = context.l10n;
-    switch (_type) {
+    switch (_d.type) {
       case ExerciseType.multipleChoice:
       case ExerciseType.listening:
         return [
           _prompt(
             label: l.bankEditorQuestion,
-            helper: _type == ExerciseType.listening
+            helper: _d.type == ExerciseType.listening
                 ? l.bankEditorListeningHelper
                 : null,
           ),
@@ -662,7 +461,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
       case ExerciseType.matching:
       case ExerciseType.readingCloze:
         final bank = _lines;
-        final isCloze = _type == ExerciseType.readingCloze;
+        final isCloze = _d.type == ExerciseType.readingCloze;
         return [
           _prompt(
             label: isCloze
@@ -685,7 +484,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                   key: ValueKey('correct-${bank.length}'),
                   initialValue: bank.isEmpty
                       ? null
-                      : _correctIndex.clamp(0, bank.length - 1),
+                      : _d.correctIndex.clamp(0, bank.length - 1),
                   isExpanded: true,
                   decoration:
                       InputDecoration(labelText: l.bankEditorCorrectAnswer),
@@ -702,7 +501,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                         ),
                       ),
                   ],
-                  onChanged: (v) => setState(() => _correctIndex = v ?? 0),
+                  onChanged: (v) => setState(() => _d.correctIndex = v ?? 0),
                 ),
               ),
               if (isCloze) ...[
@@ -829,8 +628,8 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
             children: [
               Radio<int>(
                 value: i,
-                groupValue: _correctIndex,
-                onChanged: (v) => setState(() => _correctIndex = v ?? 0),
+                groupValue: _d.correctIndex,
+                onChanged: (v) => setState(() => _d.correctIndex = v ?? 0),
               ),
               Expanded(
                 child: TextFormField(
@@ -875,8 +674,8 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                     : () => setState(() {
                           _optionControllers.removeAt(i).dispose();
                           _optionImageUrls.removeAt(i);
-                          if (_correctIndex >= _optionControllers.length) {
-                            _correctIndex = _optionControllers.length - 1;
+                          if (_d.correctIndex >= _optionControllers.length) {
+                            _d.correctIndex = _optionControllers.length - 1;
                           }
                         }),
               ),

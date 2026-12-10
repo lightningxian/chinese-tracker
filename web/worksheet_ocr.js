@@ -3,6 +3,34 @@
 // The worker (engine + Chinese language data, ~15 MB) stays alive between scans
 // so a multi-page PDF, or several worksheets in a row, load the data once. It is
 // released after five idle minutes to give the memory back.
+// tesseract.js is fetched the first time a scan starts (2026-12-10), not on
+// every page load: most visitors never scan a paper.
+(function () {
+  var URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  var loading = null;
+  window.chineseTrackerLoadTesseract = function () {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (!loading) {
+      loading = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = URL;
+        s.async = true;
+        s.onload = function () {
+          if (window.Tesseract) resolve(window.Tesseract);
+          else { loading = null; reject(new Error('OCR engine failed to load. Refresh the page and try again.')); }
+        };
+        s.onerror = function () {
+          loading = null;
+          s.remove();
+          reject(new Error('OCR engine failed to load. Check the connection and try again.'));
+        };
+        document.head.appendChild(s);
+      });
+    }
+    return loading;
+  };
+})();
+
 (function () {
   var IDLE_MS = 5 * 60 * 1000;
   var workerPromise = null;
@@ -22,9 +50,9 @@
 
   function getWorker(lang) {
     if (!window.Tesseract) {
-      return Promise.reject(
-        new Error('OCR engine failed to load. Refresh the page and try again.')
-      );
+      return window.chineseTrackerLoadTesseract().then(function () {
+        return getWorker(lang);
+      });
     }
     if (workerPromise && workerLang === lang) return workerPromise;
     releaseWorker();
@@ -102,9 +130,7 @@
   }
 
   window.chineseTrackerPaperOcr = async function (imageBytes, pageMode, onProgress) {
-    if (!window.Tesseract) {
-      throw new Error('OCR engine failed to load. Refresh the page and try again.');
-    }
+    await window.chineseTrackerLoadTesseract();
     if (paperIdle) {
       clearTimeout(paperIdle);
       paperIdle = null;

@@ -30,6 +30,7 @@ flutter build web --release --dart-define=USE_EMULATORS=true \
   --dart-define=APP_CHECK_SITE_KEY="${APP_CHECK_SITE_KEY:-}" \
   --dart-define=FCM_VAPID_KEY="${FCM_VAPID_KEY:-}" \
   --output "$OUT"
+node tool/web_postbuild.mjs "$OUT" --emulator
 mkdir -p "$OUT/test_uploads"
 
 echo "▶ Serving $OUT on http://localhost:$PORT (SPA fallback on)"

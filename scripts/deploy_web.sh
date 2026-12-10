@@ -157,6 +157,8 @@ flutter build web --release \
   --dart-define=MIDTRANS_CLIENT_KEY="$MIDTRANS_CLIENT_KEY" \
   "${KEY_DEFINES[@]}" \
   ${APK_DEFINE[@]+"${APK_DEFINE[@]}"}   # empty-array-safe on macOS bash 3.2
+# One download per font file; checks the front page's Firestore address.
+node tool/web_postbuild.mjs build/web
 
 if [[ "$MODE" != "--web-only" || "$KEEP_LIVE_APK" == 1 ]]; then
   if ! apk_ok "$APK_SRC"; then

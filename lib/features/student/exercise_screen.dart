@@ -15,7 +15,6 @@ import '../../core/widgets/exercise_category_chip.dart';
 import '../../core/widgets/score_summary.dart';
 import '../../l10n/l10n.dart';
 import '../../models/exercise.dart';
-import '../../models/exercise_category.dart';
 import '../../models/exercise_type.dart';
 import '../../models/test_track.dart';
 import '../../services/auth_service.dart';
@@ -57,19 +56,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   /// question's own clip.
   final _sectionPlayer = AudioPlayer();
   final _questionPlayer = AudioPlayer();
-  String _sectionAudioLoaded = '';
-  String _questionAudioLoaded = '';
+  final _audio = PlayAudioTracker();
   int _audioIndex = -1;
   bool _audioStopped = false;
 
   ExercisePlaySession? get _session => _vm.session;
-  bool get _notAssigned => _vm.notAssigned;
-  bool get _legacy => _vm.legacy;
-  bool get _loading => _vm.loading;
   String? get _loadError => _vm.hskSimulationInTests
       ? context.l10n.testsHskSimulationInTests
       : _vm.loadError;
-  bool get _attemptUsed => _vm.attemptUsed;
   ExercisePeek? get _peek => _vm.peek;
   Exercise? get _pendingExercise => _vm.pendingExercise;
   int get _currentIndex => _vm.currentIndex;
@@ -119,15 +113,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   /// playing across the questions of that part.
   Future<void> _syncAudio() async {
     if (_questions.isEmpty) return;
-    final q = _vm.question;
-    if (q.sectionAudioUrl != _sectionAudioLoaded) {
-      _sectionAudioLoaded = q.sectionAudioUrl;
-      await _loadInto(_sectionPlayer, q.sectionAudioUrl);
-    }
-    if (q.audioUrl != _questionAudioLoaded) {
-      _questionAudioLoaded = q.audioUrl;
-      await _loadInto(_questionPlayer, q.audioUrl);
-    }
+    final load = _audio.next(_vm.question);
+    if (load.section != null) await _loadInto(_sectionPlayer, load.section!);
+    if (load.question != null) await _loadInto(_questionPlayer, load.question!);
   }
 
   Future<void> _loadInto(AudioPlayer player, String url) async {
@@ -303,50 +291,42 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _notAssigned
-              ? EmptyState(
-                  icon: Icons.lock_outline,
-                  title: l.exercisePlayNotAvailableTitle,
-                  subtitle: l.exercisePlayNotAvailableSubtitle,
-                )
-              : _legacy
-                  ? EmptyState(
-                      icon: Icons.inventory_2_outlined,
-                      title: l.exercisePlayLegacyTitle,
-                      subtitle: l.exercisePlayLegacySubtitle,
-                    )
-                  : _attemptUsed
-                      ? EmptyState(
-                          icon: Icons.task_alt,
-                          title: l.exercisePlayAttemptUsedTitle,
-                          subtitle: l.exercisePlayAttemptUsedSubtitle,
-                        )
-                      : _peek != null && _session == null
-                          ? _buildIntro()
-                          : _loadError != null
-                              ? EmptyState(
-                                  icon: Icons.cloud_off_outlined,
-                                  title: l.exercisePlayLoadFailedTitle,
-                                  subtitle: _loadError!,
-                                )
-                              : _session == null
-                                  ? EmptyState(
-                                      icon: Icons.fitness_center_outlined,
-                                      title: l.exercisePlayNotFoundTitle,
-                                      subtitle: l.exercisePlayNotFoundSubtitle,
-                                    )
-                                  : _questions.isEmpty
-                                      ? EmptyState(
-                                          icon: Icons.fitness_center_outlined,
-                                          title: l.exercisePlayNoQuestionsTitle,
-                                          subtitle:
-                                              l.exercisePlayNoQuestionsSubtitle,
-                                        )
-                                      : _finished
-                                          ? _buildResult()
-                                          : _buildQuestion(),
+      body: switch (_vm.view) {
+        PlayView.loading => const Center(child: CircularProgressIndicator()),
+        PlayView.notAssigned => EmptyState(
+            icon: Icons.lock_outline,
+            title: l.exercisePlayNotAvailableTitle,
+            subtitle: l.exercisePlayNotAvailableSubtitle,
+          ),
+        PlayView.legacy => EmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: l.exercisePlayLegacyTitle,
+            subtitle: l.exercisePlayLegacySubtitle,
+          ),
+        PlayView.attemptUsed => EmptyState(
+            icon: Icons.task_alt,
+            title: l.exercisePlayAttemptUsedTitle,
+            subtitle: l.exercisePlayAttemptUsedSubtitle,
+          ),
+        PlayView.intro => _buildIntro(),
+        PlayView.loadFailed => EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: l.exercisePlayLoadFailedTitle,
+            subtitle: _loadError ?? '',
+          ),
+        PlayView.notFound => EmptyState(
+            icon: Icons.fitness_center_outlined,
+            title: l.exercisePlayNotFoundTitle,
+            subtitle: l.exercisePlayNotFoundSubtitle,
+          ),
+        PlayView.noQuestions => EmptyState(
+            icon: Icons.fitness_center_outlined,
+            title: l.exercisePlayNoQuestionsTitle,
+            subtitle: l.exercisePlayNoQuestionsSubtitle,
+          ),
+        PlayView.result => _buildResult(),
+        PlayView.question => _buildQuestion(),
+      },
       ),
     );
   }
@@ -721,23 +701,23 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   /// at 60% of the total), for an HSK simulation only.
   List<Widget> _hskMarks(PlayResult result) {
     final l = context.l10n;
-    if (_session?.category != ExerciseCategory.hskSimulation ||
-        result.bySkill.isEmpty) {
-      return const [];
-    }
-    final parts = <(String, SkillScore)>[
-      if (result.bySkill['listening'] case final s?)
-        (l.exercisePlayHskListening, s),
-      if (result.bySkill['reading'] case final s?)
-        (l.exercisePlayHskReading, s),
-      if (result.bySkill['typing'] case final s?)
-        (l.exercisePlayHskWriting, s),
+    final marks = HskMarks.of(_session?.category, result);
+    if (marks == null) return const [];
+    final parts = [
+      for (final (key, s) in marks.parts)
+        (
+          switch (key) {
+            'listening' => l.exercisePlayHskListening,
+            'reading' => l.exercisePlayHskReading,
+            _ => l.exercisePlayHskWriting,
+          },
+          s,
+        ),
     ];
-    if (parts.isEmpty) return const [];
-    final total = parts.fold<int>(0, (n, p) => n + p.$2.scaled);
-    final maxTotal = parts.length * 100;
-    final pass = (maxTotal * 0.6).round();
-    final passed = total >= pass;
+    final total = marks.total;
+    final maxTotal = marks.maxTotal;
+    final pass = marks.pass;
+    final passed = marks.passed;
     return [
       AppCard(
         child: Column(

@@ -1,0 +1,231 @@
+// The plain-HTML front page (2026-12-10, web/index.html): fills in what the
+// admin set on the Landing page (settings/landing: notices, hero texts,
+// class times, phone, address, Instagram) and the Price list
+// (settings/pricing). Both documents are public; they are read through the
+// Firestore REST API so no Firebase library loads here. The page shows the
+// built-in wording (or the copy saved from the last visit) until they arrive.
+// Mirrors lib/models/landing_content.dart and lib/models/pricing_settings.dart.
+(function () {
+  // tool/web_postbuild.mjs points this at the emulator for emulator bundles.
+  var FIRESTORE = 'https://firestore.googleapis.com/v1/projects/chinese-tracker/databases/(default)/documents/';
+  var CACHE_KEY = 'es.landing.v1';
+  var GREETING = 'Halo Easy Study, saya ingin bertanya tentang kursus Mandarin.';
+  var DEFAULTS = {
+    heroChip: 'HSK 1–6 · kids, teens and adults',
+    heroText: 'Face-to-face classes at our centre, exercises written to the HSK standard, and progress parents can see in the app.',
+    classTimes: 'Tue, Wed, Fri 15:00–16:30 · Sat 10:00–11:30 and 11:30–13:00.',
+    phone: '0823-3383-6362',
+    address: 'Jl. Manyar Tirtomoyo 7/11, Surabaya',
+    instagram: 'easystudy.sby'
+  };
+  var PRICE_DEFAULTS = { registration: 100000, package8: 2450000, package16: 3950000, book: 250000 };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // ── Firestore REST values → plain JS ──
+  function plain(v) {
+    if (!v || typeof v !== 'object') return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return Number(v.doubleValue);
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('nullValue' in v) return null;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(plain);
+    if ('mapValue' in v) return fields(v.mapValue.fields || {});
+    return null;
+  }
+  function fields(f) {
+    var o = {};
+    for (var k in f) o[k] = plain(f[k]);
+    return o;
+  }
+  function read(path) {
+    return fetch(FIRESTORE + path, { credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (doc) { return doc && doc.fields ? fields(doc.fields) : {}; })
+      .catch(function () { return null; });
+  }
+
+  // ── helpers ──
+  function text(v, d) { v = (v == null ? '' : String(v)).trim(); return v || d; }
+  function waNumber(phone) {
+    var d = String(phone).replace(/\D/g, '');
+    return d.charAt(0) === '0' ? '62' + d.slice(1) : d;
+  }
+  function rupiah(n) { return 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function jakartaToday() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    }
+  }
+  function day(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : iso;
+  }
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function icon(id) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var s = document.createElementNS(ns, 'svg');
+    s.setAttribute('class', 'i');
+    s.setAttribute('aria-hidden', 'true');
+    var u = document.createElementNS(ns, 'use');
+    u.setAttribute('href', '#i-' + id);
+    s.appendChild(u);
+    return s;
+  }
+
+  // ── content ──
+  function applyContent(c) {
+    c = c || {};
+    var set = {
+      heroChip: text(c.heroChip, DEFAULTS.heroChip),
+      heroText: text(c.heroText, DEFAULTS.heroText),
+      classTimes: text(c.classTimes, DEFAULTS.classTimes),
+      phone: text(c.phone, DEFAULTS.phone),
+      address: text(c.address, DEFAULTS.address),
+      instagram: text(String(c.instagram || '').replace(/^@+/, ''), DEFAULTS.instagram)
+    };
+    document.querySelectorAll('#landing [data-es]').forEach(function (n) {
+      n.textContent = set[n.getAttribute('data-es')];
+    });
+    var href = 'https://wa.me/' + waNumber(set.phone) + '?text=' + encodeURIComponent(GREETING);
+    document.querySelectorAll('#landing .js-wa').forEach(function (a) { a.href = href; });
+    renderNotices(Array.isArray(c.notices) ? c.notices : []);
+  }
+
+  function renderNotices(all) {
+    var today = jakartaToday();
+    var list = all.filter(function (n) {
+      if (!n || !String(n.title || '').trim()) return false;
+      var from = String(n.fromDate || ''), to = String(n.toDate || '');
+      return (!from || from <= today) && (!to || to >= today);
+    }).sort(function (a, b) { return String(b.fromDate || '') < String(a.fromDate || '') ? -1 : 1; });
+    var box = document.getElementById('notices');
+    var holder = document.getElementById('notice-list');
+    holder.textContent = '';
+    box.hidden = list.length === 0;
+    list.forEach(function (n) {
+      var tone = n.tone === 'holiday' || n.tone === 'important' ? n.tone : 'info';
+      var tag = tone === 'holiday' ? 'Holiday' : tone === 'important' ? 'Important' : 'Info';
+      var from = String(n.fromDate || ''), to = String(n.toDate || '');
+      var dates = !to ? (from ? 'From ' + day(from) : '')
+        : (from && from !== to ? day(from) + ' – ' + day(to) : day(to));
+      var card = el('article', 'notice ' + tone);
+      var big = el('span', 'nicon'); big.appendChild(icon(tone)); card.appendChild(big);
+      var col = el('div');
+      col.style.flex = '1';
+      var chips = el('div', 'nchips');
+      var small = el('span', 'nicon'); small.appendChild(icon(tone)); chips.appendChild(small);
+      chips.appendChild(el('span', 'nchip fill', tag));
+      if (dates) chips.appendChild(el('span', 'nchip', dates));
+      col.appendChild(chips);
+      col.appendChild(el('h3', 'display', String(n.title).trim()));
+      if (String(n.body || '').trim()) col.appendChild(el('p', null, String(n.body)));
+      card.appendChild(col);
+      holder.appendChild(card);
+    });
+  }
+
+  function applyPrices(p) {
+    var prices = Object.assign({}, PRICE_DEFAULTS);
+    p = p || {};
+    var items = Array.isArray(p.items) ? p.items.filter(function (i) { return i && i.id && i.price > 0; }) : [];
+    if (items.length) {
+      items.forEach(function (i) {
+        if (i.kind === 'registration' && prices._reg == null) prices._reg = prices.registration = i.price;
+        else if (i.kind === 'book' && prices._book == null) prices._book = prices.book = i.price;
+        else if ((i.kind || 'sessions') === 'sessions' && i.sessions === 8 && prices._p8 == null) prices._p8 = prices.package8 = i.price;
+        else if ((i.kind || 'sessions') === 'sessions' && i.sessions === 16 && prices._p16 == null) prices._p16 = prices.package16 = i.price;
+      });
+    } else {
+      ['registration', 'package8', 'package16', 'book'].forEach(function (k) {
+        if (typeof p[k] === 'number' && p[k] > 0) prices[k] = p[k];
+      });
+    }
+    document.querySelectorAll('#landing [data-price]').forEach(function (n) {
+      n.textContent = rupiah(prices[n.getAttribute('data-price')]);
+    });
+  }
+
+  function save(key, value) {
+    try {
+      var all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+      all[key] = value;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+  function cached() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) { return {}; }
+  }
+
+  // The app's code (about 2 MB), fetched once someone points at or taps a
+  // link into the app, so the next page opens faster. Visitors who only read
+  // the front page never download it.
+  var warmed = false;
+  function warmUpApp() {
+    if (warmed) return;
+    warmed = true;
+    var c = navigator.connection;
+    if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+    ['flutter_bootstrap.js', 'main.dart.js'].forEach(function (href) {
+      var l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.href = href;
+      document.head.appendChild(l);
+    });
+  }
+
+  window.esShowLanding = function () {
+    var memo = cached();
+    applyContent(memo.landing);
+    applyPrices(memo.pricing);
+    document.getElementById('year').textContent = String(new Date().getFullYear());
+    // The notices sit above the hero: on a first visit wait (briefly) for
+    // them and the fonts, so the page does not jump when they arrive.
+    // Later visits show the copy saved last time at once.
+    var shown = false;
+    function show() {
+      if (shown) return;
+      shown = true;
+      document.documentElement.classList.remove('es-pending');
+    }
+    if (memo.landing) show();
+    else setTimeout(show, 1500);
+
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : null;
+    Promise.all([
+      read('settings/landing').then(function (c) {
+        if (c != null) {
+          applyContent(c);
+          save('landing', c);
+        }
+      }),
+      fonts
+    ]).then(show, show);
+    read('settings/pricing').then(function (p) {
+      if (p == null) return;
+      applyPrices(p);
+      save('pricing', p);
+    });
+
+    var dlg = document.getElementById('ios-steps');
+    document.getElementById('ios-open').addEventListener('click', function () {
+      if (dlg && dlg.showModal) dlg.showModal();
+      else alert('Open this page in Safari, then tap Share → "Add to Home Screen".');
+    });
+
+    document.querySelectorAll('#landing a[href="/login"], #landing a[href="/register"], #landing a[href="/placement"]')
+      .forEach(function (a) {
+        ['pointerenter', 'touchstart', 'focus'].forEach(function (ev) {
+          a.addEventListener(ev, warmUpApp, { passive: true, once: true });
+        });
+      });
+  };
+})();

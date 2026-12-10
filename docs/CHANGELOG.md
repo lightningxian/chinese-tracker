@@ -6,6 +6,58 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-10 — Claude (BUILD chat): fast HTML front page, three more ViewModels (v0.1.71)
+
+**What changed**
+- **The front page is plain HTML now.** `web/index.html` draws the whole
+  public front page (same sections, texts and colours as the Flutter one)
+  and `web/landing.js` fills in the admin's notices, hero text, class
+  times, phone, address, Instagram and the Price list, read straight from
+  `settings/landing` and `settings/pricing` (public docs, Firestore REST, no
+  sign-in) and remembered for the next visit. The Flutter app starts only
+  when needed: on any other address (`/login`, `/register`, `/placement`,
+  `/student/...`), or on "/" for someone already signed in (checked in the
+  browser's saved Firebase sign-in). Pointing at Sign in / Sign up /
+  Placement test fetches the app code in the background so the next page
+  opens faster. Local Lighthouse: performance 92, accessibility 100, best
+  practices 100, SEO 100, 0.21 MB, no layout jump (the Flutter front page
+  scored 0 for performance at 7.2 MB). `landing.js` has `no-cache` on
+  hosting so text changes show at once.
+- **Tesseract loads on demand.** The OCR library (a CDN script that
+  blocked every page) is now injected the first time a scan needs it
+  (`window.chineseTrackerLoadTesseract`).
+- **Reading font downloaded once.** `tool/web_postbuild.mjs` (run by
+  `deploy_web.sh` and `run_emulator_web.sh` after the web build) drops the
+  second FontManifest entry of `Noto Sans SC Reading` (the weight-700
+  alias): Flutter web ignores the weight there and fetched the same file
+  twice. Android keeps the alias (pubspec unchanged). The script also
+  points `landing.js` at the Firestore emulator in emulator builds.
+- **Three more screens on ViewModels.** Teacher/admin Exercises tab →
+  `TeacherExercisesViewModel` (filters, search, sort, ticks, bulk publish
+  / draft / delete; after a bulk action or a delete the page now reads
+  itself again, before it showed the old status until a reload); the
+  question bank editor's rules → `QuestionBankDraft` (load, build, check,
+  save fields, unsaved-changes signature); the exercise player's screen
+  choice, HSK marks and recording switch → `PlayView`, `HskMarks`,
+  `PlayAudioTracker` in `exercise_play_view_model.dart`. 37 new tests.
+- **Fix:** saving a multiple-choice question whose marked answer lay past
+  the last choice (after switching from a 6-word matching bank) threw an
+  error; it now says the correct choice is empty.
+
+**Why**
+- Owner "all 3" (2026-12-10): fast front page, more ViewModels, font
+  downloaded twice.
+
+**For review**
+- The HTML front page must be kept in step with `lib/features/landing/`
+  and `LandingContent` (same defaults). The Flutter landing screen stays
+  for the app builds (Android) and as the fallback.
+- `/` with any query string (e.g. `?as=` on emulator bundles) boots
+  Flutter.
+- Checks: 321 Flutter tests pass + 3 skipped, analyze 16 infos.
+
+---
+
 ## 2026-12-10 — Claude (BUILD chat): error alerts, restore drill, lighter front page (v0.1.70)
 
 **What changed**

@@ -55,7 +55,7 @@
   }
 
   async function lineFinder() {
-    if (!window.Tesseract) throw new Error('Tesseract is not loaded.');
+    await window.chineseTrackerLoadTesseract();
     if (!lineWorker) {
       lineWorker = window.Tesseract.createWorker('chi_sim+eng', 1).then(async function (w) {
         await w.setParameters({tessedit_pageseg_mode: '6'});

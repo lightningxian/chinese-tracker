@@ -1,25 +1,19 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Replaced by `flutter build` with the --base-href value ("/"). -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Easy Study — Mandarin learning platform. Lessons, exercises, and progress for students, teachers, and centres.">
-  <meta name="theme-color" content="#1B2A4A">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Easy Study (易华文教中心), Surabaya: face-to-face Mandarin classes for HSK 1–6, exercises written to the HSK standard, and progress parents can see in the app.">
+  <meta name="theme-color" content="#F5B800">
+  <link rel="canonical" href="https://easy-study.id/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Easy Study · Mandarin made easy">
+  <meta property="og:description" content="Face-to-face Mandarin classes in Surabaya for HSK 1–6, with exercises and progress in the app.">
+  <meta property="og:url" content="https://easy-study.id/">
+  <meta property="og:image" content="https://easy-study.id/icons/Icon-512.png">
 
   <!-- iOS / PWA meta tags & icons (Add to Home Screen) -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -27,26 +21,550 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Easy Study">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>Easy Study</title>
   <link rel="manifest" href="manifest.json">
+
+  <title>Easy Study · Mandarin classes in Surabaya, HSK 1–6</title>
+
+  <!--
+    2026-12-10: the public front page is plain HTML (landing.js fills in the
+    admin's notices, texts and prices from settings/landing and
+    settings/pricing). The Flutter app starts only on its own pages, or at
+    "/" when this browser holds a signed-in account. The Flutter landing
+    screen (lib/features/landing/) stays for in-app navigation to "/";
+    keep the two in step when the wording changes.
+  -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var path = location.pathname.replace(/\/+$/, '');
+      var landing = path === '' && !location.search;
+      root.className = landing ? 'es-landing es-pending' : 'es-app';
+      window.esBootFlutter = function () {
+        if (window.esFlutterStarted) return;
+        window.esFlutterStarted = true;
+        root.className = 'es-app';
+        var page = document.getElementById('landing');
+        if (page) page.remove();
+        var s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js';
+        s.async = true;
+        document.body.appendChild(s);
+      };
+      // Firebase Auth (web) keeps the signed-in user in IndexedDB.
+      window.esSignedIn = function () {
+        return new Promise(function (resolve) {
+          var done = false;
+          function finish(v) { if (!done) { done = true; resolve(v); } }
+          setTimeout(function () { finish(false); }, 700);
+          try {
+            var rq = indexedDB.open('firebaseLocalStorageDb');
+            rq.onupgradeneeded = function () { rq.transaction.abort(); finish(false); };
+            rq.onerror = function () { finish(false); };
+            rq.onsuccess = function () {
+              var db = rq.result;
+              if (!db.objectStoreNames.contains('firebaseLocalStorage')) { db.close(); finish(false); return; }
+              var g = db.transaction('firebaseLocalStorage', 'readonly')
+                .objectStore('firebaseLocalStorage').getAllKeys();
+              g.onsuccess = function () {
+                db.close();
+                finish((g.result || []).some(function (k) { return String(k).indexOf('firebase:authUser:') === 0; }));
+              };
+              g.onerror = function () { db.close(); finish(false); };
+            };
+          } catch (e) { finish(false); }
+        });
+      };
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Lilita+One&display=swap">
+  <style>
+    @font-face {
+      font-family: 'ES Han';
+      src: url('assets/assets/fonts/NotoSansSC-Landing.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    html.es-app #landing { display: none; }
+    html.es-pending #landing { visibility: hidden; }
+    html.es-landing { scroll-behavior: smooth; }
+    html.es-landing body { margin: 0; background: #fff; }
+    #landing {
+      --yellow: #F5B800; --yellow-soft: #FFF4CC; --teal: #006B54; --teal-tint: #CFE7DE;
+      --green: #00A651; --ink: #16211C; --ink2: #4A5A52; --black: #0D0F0E;
+      font-family: Lexend, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink); font-size: 16px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    #landing * { box-sizing: border-box; }
+    #landing h1, #landing h2, #landing h3, #landing p { margin: 0; font-weight: inherit; }
+    #landing a { color: inherit; }
+    #landing .display { font-family: 'Lilita One', Lexend, system-ui, sans-serif; letter-spacing: .3px; color: var(--teal); line-height: .98; }
+    #landing .han { font-family: 'ES Han', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-weight: 700; line-height: 1.1; }
+    #landing .wrap { max-width: 1120px; margin: 0 auto; }
+    #landing section { padding: 64px 48px; scroll-margin-top: 75px; }
+    #landing .card { background: #fff; border: 3px solid var(--black); border-radius: 18px; box-shadow: 0 5px 0 var(--black); }
+    #landing svg.i { width: 1em; height: 1em; fill: currentColor; flex: none; }
+
+    /* top bar */
+    #landing .top { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 3px solid var(--black); }
+    #landing .top .wrap { height: 72px; display: flex; align-items: center; gap: 4px; padding: 0 48px; max-width: none; }
+    #landing .top img { height: 54px; width: auto; display: block; }
+    #landing .top .sp { flex: 1; }
+    #landing .nav { font-size: 15px; font-weight: 500; text-decoration: none; padding: 8px 12px; border-radius: 20px; }
+    #landing .nav:hover { background: rgba(0,107,84,.08); }
+    #landing .nav.sec { display: inline-block; }
+
+    /* buttons */
+    #landing .btn { display: inline-flex; align-items: center; gap: 9px; font-family: 'Lilita One', Lexend, sans-serif; font-size: 18px; line-height: 1.2;
+      padding: 11px 24px; border: 3px solid var(--black); border-radius: 999px; box-shadow: 0 4px 0 var(--black);
+      background: var(--teal); color: #fff; text-decoration: none; cursor: pointer; letter-spacing: .3px; }
+    #landing .btn:hover { filter: brightness(1.06); }
+    #landing .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--black); }
+    #landing .btn.white { background: #fff; color: var(--teal); }
+    #landing .btn.small { font-size: 15px; padding: 7px 16px; box-shadow: 0 3px 0 var(--black); }
+    #landing .btn svg.i { font-size: 20px; }
+    #landing .btn.white svg.i { color: var(--teal); }
+    #landing .wa { width: 20px; height: 20px; flex: none; display: block; }
+    #landing .row { display: flex; flex-wrap: wrap; gap: 14px; }
+
+    /* titles */
+    #landing .title { font-size: 40px; line-height: 1.05; }
+    #landing .sub { margin-top: 8px; max-width: 560px; color: var(--ink2); }
+    #landing .chip { display: inline-block; background: #fff; border: 2px solid var(--black); border-radius: 999px; padding: 5px 14px; font-size: 14px; font-weight: 500; line-height: 1.3; }
+
+    /* notices */
+    #landing .notices { background: var(--yellow-soft); border-bottom: 2px solid var(--black); padding: 40px 48px; }
+    #landing .notices[hidden] { display: none; }
+    #landing .bellrow { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+    #landing .bell { width: 52px; height: 52px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--black); display: grid; place-items: center; font-size: 28px; color: var(--black); }
+    #landing .notice { display: flex; gap: 22px; align-items: flex-start; padding: 28px; border: 2px solid var(--black); border-radius: 18px; box-shadow: 0 4px 0 var(--black); background: #fff; margin-bottom: 16px; }
+    #landing .notice.holiday { background: var(--teal-tint); }
+    #landing .notice.important { background: #FFE1D6; }
+    #landing .nicon { width: 64px; height: 64px; border-radius: 14px; background: #fff; border: 2px solid var(--black); display: grid; place-items: center; font-size: 34px; color: var(--black); flex: none; }
+    #landing .nchips { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+    #landing .nchips .nicon { display: none; }
+    #landing .nchip { border: 1.5px solid var(--black); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 700; line-height: 1.2; background: #fff; }
+    #landing .nchip.fill { background: var(--black); color: #fff; }
+    #landing .notice h3 { margin-top: 10px; font-size: 34px; color: var(--ink); line-height: 1.1; }
+    #landing .notice p { margin-top: 8px; font-size: 19px; white-space: pre-line; }
+
+    /* hero */
+    #landing .hero { background: var(--yellow); }
+    #landing .hero .wrap { display: grid; grid-template-columns: 11fr 9fr; gap: 24px; align-items: center; }
+    #landing .hero h1 { font-size: 64px; line-height: .95; margin-top: 18px; }
+    #landing .hero h1 .easy { color: #fff; -webkit-text-stroke: 3px var(--teal); paint-order: stroke fill; }
+    #landing .lead { margin-top: 16px; max-width: 440px; font-size: 17px; line-height: 1.55; }
+    #landing .hero .row { margin-top: 26px; }
+    /* ink2 on yellow is 4.1:1; this grey-green passes 4.5:1. */
+    #landing .note { margin-top: 14px; font-size: 13px; color: #34433B; }
+    #landing .art { position: relative; height: 420px; container-type: inline-size; }
+    /* Flutter: 62% of 78% of the art's height, shrunk to fit left of the pencil (30% of the height). */
+    #landing .art .big { position: absolute; left: 0; right: 126px; top: 0; bottom: 0; display: grid; place-items: center; color: var(--green); font-size: min(203px, (100cqw - 126px) / 2.04); line-height: 1; font-weight: 900; white-space: nowrap; }
+    /* Drawn from CSS: decoration, not text (contrast checks and screen readers skip it). */
+    #landing .art .big::before { content: attr(data-t); }
+    #landing .art .pencil { position: absolute; right: 2%; bottom: 0; height: 80%; width: auto; transform: rotate(8deg); }
+    #landing .bubble { position: absolute; top: 2%; left: 4%; padding: 8px 18px 6px; text-align: center; border-radius: 22px; box-shadow: 0 4px 0 var(--black); }
+    #landing .bubble .han { font-size: 30px; }
+    #landing .bubble small { display: block; font-size: 13px; color: var(--ink2); line-height: 1.2; }
+    #landing .bubble::after { content: ''; position: absolute; bottom: -11px; right: 24px; width: 20px; height: 20px; background: #fff;
+      border-right: 3px solid var(--black); border-bottom: 3px solid var(--black); transform: rotate(45deg); }
+    #landing .scallop { height: 26px; background: radial-gradient(circle at 17px 0, var(--yellow) 13px, transparent 13.5px) 0 0 / 34px 26px repeat-x, var(--teal); }
+
+    /* HSK ruler */
+    #landing .levels { background: var(--teal); padding-top: 56px; padding-bottom: 56px; }
+    #landing .levels .title { color: #fff; }
+    #landing .levels .sub { color: var(--teal-tint); }
+    #landing .ruler { margin-top: 30px; background: var(--yellow); border: 3px solid var(--black); border-radius: 10px; box-shadow: 0 6px 0 var(--black); overflow: hidden; }
+    #landing .ticks { height: 16px;
+      background: repeating-linear-gradient(90deg, rgba(13,15,14,.7) 0 2px, transparent 2px 70px) 7px 0 / auto 16px no-repeat,
+                  repeating-linear-gradient(90deg, rgba(13,15,14,.7) 0 2px, transparent 2px 14px) 7px 0 / auto 9px no-repeat; }
+    #landing .ruler ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+    #landing .ruler li { padding: 14px 14px 16px; border-left: 3px solid var(--black); }
+    #landing .ruler li:nth-child(6n+1) { border-left: 0; }
+    #landing .ruler li b { display: block; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 24px; line-height: 1.1; color: var(--teal); letter-spacing: .3px; }
+    #landing .ruler li span { font-size: 13px; line-height: 1.3; }
+
+    /* placement */
+    #landing .placement .wrap { display: flex; align-items: center; gap: 32px; }
+    #landing .placement .grow { flex: 1; }
+    #landing .placement .btn { margin-top: 20px; }
+    #landing .placement .han { font-size: 120px; color: var(--teal); }
+
+    /* about */
+    #landing .about .wrap { display: grid; grid-template-columns: 3fr 2fr; gap: 48px; align-items: start; }
+    #landing .kicker { display: flex; align-items: baseline; gap: 10px; }
+    #landing .kicker b { font-size: 12px; font-weight: 700; color: var(--teal); letter-spacing: 1.6px; }
+    #landing .kicker .han { font-size: 14px; color: var(--ink2); }
+    #landing .about h2 { margin-top: 12px; }
+    #landing .about p { margin-top: 14px; font-size: 17px; line-height: 1.6; }
+    #landing .about p + p { margin-top: 10px; color: var(--ink2); }
+    #landing .proof { background: var(--yellow-soft); box-shadow: 0 4px 0 var(--black); padding: 16px 20px 18px; margin-bottom: 14px; }
+    #landing .proof:last-child { margin-bottom: 0; }
+    #landing .proof b { display: block; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 26px; line-height: 1.1; color: var(--teal); letter-spacing: .3px; }
+    #landing .proof span { display: block; margin-top: 4px; font-size: 14px; color: var(--ink2); line-height: 1.4; }
+
+    /* grids and cards */
+    #landing .soft { background: var(--yellow-soft); }
+    #landing .grid { margin-top: 30px; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(max(220px, (100% - 54px) / 4), 1fr)); }
+    #landing .feat { padding: 20px; }
+    #landing .ficon { width: 48px; height: 48px; border-radius: 14px; background: var(--yellow); border: 2px solid var(--black); display: grid; place-items: center; color: var(--teal); font-size: 26px; }
+    #landing .feat h3 { margin-top: 12px; font-size: 22px; line-height: 1.1; }
+    #landing .feat p { margin-top: 6px; font-size: 14.5px; color: var(--ink2); }
+    #landing .role small { display: block; font-size: 12px; font-weight: 700; color: var(--ink2); letter-spacing: 1.2px; }
+    #landing .role h3 { margin-top: 4px; font-size: 28px; line-height: 1.05; }
+    #landing .role p { margin-top: 8px; }
+
+    /* prices */
+    #landing .prices .chip { margin-top: 16px; }
+    #landing .plans { margin-top: 26px; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(max(300px, (100% - 18px) / 2), 1fr)); }
+    #landing .plan { box-shadow: 0 6px 0 var(--black); overflow: hidden; }
+    #landing .plan header { display: flex; align-items: center; padding: 16px 22px 14px; border-bottom: 3px solid var(--black); background: #fff; }
+    #landing .plan.best header { background: var(--yellow); }
+    #landing .plan header h3 { flex: 1; font-size: 26px; line-height: 1.1; }
+    #landing .tag { background: var(--black); color: var(--yellow); border-radius: 999px; padding: 5px 12px; font-family: 'Lilita One', sans-serif; font-size: 13px; line-height: 1.2; letter-spacing: .3px; }
+    #landing .plan .body { padding: 20px 22px 22px; }
+    #landing .price { font-size: 40px; color: var(--ink); line-height: 1; }
+    #landing .per { margin-top: 4px; font-size: 14px; color: var(--ink2); }
+    #landing .plan ul { list-style: none; margin: 16px 0 0; padding: 0; }
+    #landing .plan li { display: flex; gap: 10px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.4; }
+    #landing .plan li svg.i { font-size: 20px; color: var(--teal); }
+    #landing .plan .pnote { margin-top: 8px; font-size: 14.5px; color: var(--ink2); }
+    #landing .plan .btn { margin-top: 18px; }
+    #landing .tiles { margin-top: 18px; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(max(250px, (100% - 36px) / 3), 1fr)); }
+    #landing .tile { display: flex; gap: 14px; padding: 18px; box-shadow: 0 4px 0 var(--black); }
+    #landing .tile .ficon { width: 40px; height: 40px; border-radius: 12px; font-size: 22px; flex: none; }
+    #landing .tile h3 { font-size: 18px; line-height: 1.15; }
+    #landing .tile p { margin-top: 4px; font-size: 14px; color: var(--ink2); line-height: 1.45; }
+
+    /* get the app */
+    #landing .getapp { padding-top: 48px; padding-bottom: 48px; }
+    #landing .getapp .card { padding: 32px; text-align: center; }
+    #landing .getapp h2 { font-size: 30px; line-height: 1.1; }
+    #landing .getapp p { margin-top: 8px; font-size: 15px; color: var(--ink2); }
+    #landing .getapp .row { margin-top: 22px; justify-content: center; }
+    #landing dialog { border: 3px solid var(--black); border-radius: 18px; box-shadow: 0 5px 0 var(--black); padding: 24px 24px 20px; max-width: 360px; font-family: inherit; color: var(--ink); }
+    #landing dialog::backdrop { background: rgba(13,15,14,.45); }
+    #landing dialog h2 { font-size: 22px; line-height: 1.1; margin-bottom: 16px; }
+    #landing dialog ol { margin: 0; padding-left: 22px; }
+    #landing dialog li { margin-bottom: 10px; font-size: 15px; }
+    #landing dialog .btn { margin-top: 8px; }
+
+    /* closing call */
+    #landing .cta { background: var(--yellow); border-top: 3px solid var(--black); padding-top: 44px; padding-bottom: 44px; }
+    #landing .cta .wrap { display: flex; align-items: center; gap: 28px; }
+    #landing .cta img { height: 150px; width: auto; transform: rotate(-8deg); }
+    #landing .cta h2 { font-size: 40px; line-height: 1.05; }
+    #landing .cta h2 .han { font-size: 44px; color: var(--green); }
+    #landing .cta .row { margin-top: 16px; }
+
+    /* footer */
+    #landing footer { background: var(--black); padding: 28px 48px; }
+    #landing footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 28px; }
+    #landing footer img { height: 32px; width: auto; }
+    #landing footer p { font-size: 13px; color: #E6ECE9; }
+    #landing footer p.dim { color: #B8C4BE; }
+    #landing footer a { font-size: 13px; color: #E6ECE9; display: inline-block; margin-top: 4px; }
+
+    /* WhatsApp button in the corner */
+    #landing .fab { position: fixed; right: 16px; bottom: 16px; z-index: 20; width: 60px; height: 60px; border-radius: 50%; background: #fff;
+      border: 3px solid var(--black); box-shadow: 0 4px 0 var(--black); display: grid; place-items: center; }
+    #landing .fab .wa { width: 34px; height: 34px; }
+    #landing :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
+    @media (max-width: 899px) {
+      #landing section, #landing .notices, #landing footer { padding-left: 20px; padding-right: 20px; }
+      #landing section { padding-top: 64px; padding-bottom: 64px; }
+      #landing .top .wrap { padding: 0 20px; }
+      #landing .title { font-size: 30px; }
+      #landing .notices { padding-top: 28px; padding-bottom: 28px; }
+      #landing .bell { width: 44px; height: 44px; font-size: 24px; }
+      #landing .bellrow { margin-bottom: 18px; }
+      #landing .notice { padding: 20px; }
+      #landing .notice > .nicon { display: none; }
+      #landing .nchips .nicon { display: grid; width: 34px; height: 34px; border-radius: 10px; font-size: 20px; }
+      #landing .notice h3 { font-size: 26px; }
+      #landing .notice p { font-size: 17px; }
+      #landing .hero { padding-top: 40px; padding-bottom: 40px; }
+      #landing .hero .wrap { grid-template-columns: 1fr; gap: 28px; }
+      #landing .hero h1 { font-size: 42px; }
+      #landing .art { height: 280px; }
+      #landing .art .big { right: 84px; font-size: min(135px, (100cqw - 84px) / 2.04); }
+      #landing .levels { padding-top: 44px; padding-bottom: 44px; }
+      #landing .ruler ol { grid-template-columns: repeat(3, 1fr); }
+      #landing .ruler li:nth-child(6n+1) { border-left: 3px solid var(--black); }
+      #landing .ruler li:nth-child(3n+1) { border-left: 0; }
+      #landing .ruler li:nth-child(n+4) { border-top: 3px solid var(--black); }
+      #landing .placement { padding-top: 44px; padding-bottom: 44px; }
+      #landing .placement .han { display: none; }
+      #landing .about .wrap { grid-template-columns: 1fr; gap: 28px; }
+    }
+    @media (max-width: 759px) { #landing .nav.sec { display: none; } }
+    @media (max-width: 599px) {
+      #landing .top img { height: 44px; }
+      #landing .cta h2 { font-size: 30px; }
+      #landing .cta h2 .han { font-size: 34px; }
+      #landing .cta img { height: 100px; }
+      #landing .fab { width: 46px; height: 46px; }
+      #landing .fab .wa { width: 26px; height: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html.es-landing { scroll-behavior: auto; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <!-- WhatsApp mark: green bubble with a tail and a white handset. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="wa" viewBox="0 0 24 24"><rect x="1.5" y="15.5" width="7" height="7" rx="1.2" fill="#25D366" transform="rotate(45 5 19)"/><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" transform="translate(5.3 5.3) scale(.56)" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M7.58 4.08 6.15 2.65C3.75 4.48 2.17 7.3 2.03 10.5h2a8.45 8.45 0 0 1 3.55-6.42zm12.39 6.42h2c-.15-3.2-1.73-6.02-4.12-7.85l-1.42 1.43a8.5 8.5 0 0 1 3.54 6.42zM18 11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2v-5zm-6 11a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2z"/></symbol>
+      <symbol id="i-important" viewBox="0 0 24 24"><path d="M12 3a2 2 0 0 0-2 2v8a2 2 0 0 0 4 0V5a2 2 0 0 0-2-2z"/><circle cx="12" cy="19" r="2"/></symbol>
+      <symbol id="i-holiday" viewBox="0 0 24 24"><path d="m13.13 14.56 1.43-1.43 6.44 6.44L19.57 21zm4.29-5.73 2.86-2.86c-3.95-3.95-10.35-3.96-14.3-.02 3.93-1.3 8.31-.25 11.44 2.88zM5.95 5.98c-3.94 3.95-3.93 10.35.02 14.3l2.86-2.86C5.7 14.29 4.65 9.91 5.95 5.98zm.02-.02c-.38 3.01 1.17 6.88 4.3 10.02l5.73-5.73c-3.13-3.13-7.01-4.68-10.03-4.29z"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39l1.2-1.6c-.99-.74-2.24-1.68-3.2-2.4l-1.2 1.61zM20.4 5.6 19.2 4c-.99.74-2.24 1.68-3.2 2.4l1.2 1.6c.96-.72 2.21-1.65 3.2-2.4zM4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></symbol>
+      <symbol id="i-store" viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="m3.5 18.49 6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></symbol>
+      <symbol id="i-card" viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-1.99 2L2 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+      <symbol id="i-event" viewBox="0 0 24 24"><path d="M16.53 11.06 15.47 10l-4.88 4.88-2.12-2.12-1.06 1.06L10.59 17l5.94-5.94zM19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-1.99 2L3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V8h14v11z"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M20 3h-1V1h-2v2H7V1H5v2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 18H4V8h16v13z"/></symbol>
+      <symbol id="i-people" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></symbol>
+      <symbol id="i-quiz" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></symbol>
+      <symbol id="i-android" viewBox="0 0 24 24"><path d="m17.6 9.48 1.84-3.18a.63.63 0 0 0-1.09-.63l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.64.64 0 0 0-1.09.63L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></symbol>
+      <symbol id="i-iphone" viewBox="0 0 24 24"><path d="M15.5 1h-8A2.5 2.5 0 0 0 5 3.5v17A2.5 2.5 0 0 0 7.5 23h8a2.5 2.5 0 0 0 2.5-2.5v-17A2.5 2.5 0 0 0 15.5 1zm-4 21a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5-4H7V4h9v14z"/></symbol>
+    </defs>
+  </svg>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="worksheet_ocr.js"></script>
-  <script src="paper_ocr_paddle.js"></script>
-  <script src="transcribe_whisper.js"></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <div id="landing">
+    <header class="top">
+      <div class="wrap">
+        <a href="/" aria-label="Easy Study, 易华文教中心"><img src="assets/assets/brand/logo_primary.png" alt="Easy Study 易华文教中心" width="145" height="54"></a>
+        <span class="sp"></span>
+        <nav aria-label="Sections" style="display:contents">
+          <a class="nav sec" href="#levels">HSK levels</a>
+          <a class="nav sec" href="#about">About</a>
+          <a class="nav sec" href="#classes">Classes</a>
+          <a class="nav sec" href="#parents">For parents</a>
+          <a class="nav sec" href="#prices">Prices</a>
+          <a class="nav" href="/login">Sign in</a>
+        </nav>
+        <a class="btn small" href="/register" style="margin-left:8px">Sign up</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="notices" id="notices" aria-labelledby="notices-title" hidden>
+        <div class="wrap">
+          <div class="bellrow">
+            <span class="bell"><svg class="i"><use href="#i-bell"/></svg></span>
+            <h2 class="display title" id="notices-title">Notification</h2>
+          </div>
+          <div id="notice-list"></div>
+        </div>
+      </section>
+
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <span class="chip" data-es="heroChip">HSK 1–6 · kids, teens and adults</span>
+            <h1 class="display">Mandarin<br>made <span class="easy">easy.</span></h1>
+            <p class="lead" data-es="heroText">Face-to-face classes at our centre, exercises written to the HSK standard, and progress parents can see in the app.</p>
+            <div class="row">
+              <a class="btn js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>WhatsApp us</a>
+              <a class="btn white" href="/placement"><svg class="i" aria-hidden="true"><use href="#i-quiz"/></svg>Placement test</a>
+            </div>
+            <p class="note">New here? Sign up with your name and WhatsApp number; the centre approves your account.</p>
+          </div>
+          <div class="art" aria-hidden="true">
+            <div class="big han" data-t="易华"></div>
+            <img class="pencil" src="assets/assets/brand/mascot_pencil.png" alt="" width="161" height="382">
+            <div class="bubble card"><span class="han">你好!</span><small>nǐ hǎo</small></div>
+          </div>
+        </div>
+      </section>
+      <div class="scallop" aria-hidden="true"></div>
+
+      <section class="levels" id="levels">
+        <div class="wrap">
+          <h2 class="display title">Measure your Mandarin</h2>
+          <p class="sub">Six HSK levels. Each one roughly doubles the words you know, and every lesson and exercise is tagged with its level.</p>
+          <div class="ruler">
+            <div class="ticks" aria-hidden="true"></div>
+            <ol>
+              <li><b>HSK 1</b><span>150 words</span></li>
+              <li><b>HSK 2</b><span>300 words</span></li>
+              <li><b>HSK 3</b><span>600 words</span></li>
+              <li><b>HSK 4</b><span>1,200 words</span></li>
+              <li><b>HSK 5</b><span>2,500 words</span></li>
+              <li><b>HSK 6</b><span>5,000 words</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="placement">
+        <div class="wrap">
+          <div class="grow">
+            <h2 class="display title">Not sure of your level?</h2>
+            <p class="sub">Take a short placement test at the centre. Your teacher gives you a token; you get your marks and a result code to register with.</p>
+            <a class="btn" href="/placement">Placement test</a>
+          </div>
+          <span class="han" aria-hidden="true">测</span>
+        </div>
+      </section>
+
+      <section class="about" id="about">
+        <div class="wrap">
+          <div>
+            <div class="kicker"><b>ABOUT EASY STUDY</b><span class="han">易华文教中心</span></div>
+            <h2 class="display title">Built around the HSK.</h2>
+            <p>Easy Study is a Mandarin learning centre that teaches to the HSK standard, from HSK 1 to HSK 6. Every lesson and exercise is written for the level it serves, and practice includes past exam questions taken directly from the test itself, so students meet the real thing long before exam day.</p>
+            <p>Classes are face-to-face at our centre, taught by our own teachers. The app keeps the homework, scores and attendance in one place for students and their parents.</p>
+          </div>
+          <div>
+            <div class="card proof"><b>HSK 1–6</b><span>Lessons and exercises written to each level</span></div>
+            <div class="card proof"><b>Real past papers</b><span>Practice with questions from actual HSK tests</span></div>
+            <div class="card proof"><b>At the centre</b><span>Face-to-face classes, attendance counted in the app</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="soft" id="classes">
+        <div class="wrap">
+          <h2 class="display title">Everything your class needs</h2>
+          <p class="sub">One place for lessons, homework, attendance and bills.</p>
+          <div class="grid">
+            <div class="card feat"><span class="ficon"><svg class="i"><use href="#i-store"/></svg></span><h3 class="display">Classes at the centre</h3><p>Face-to-face lessons with our teachers. Attendance is counted for you, session by session.</p></div>
+            <div class="card feat"><span class="ficon"><svg class="i"><use href="#i-edit"/></svg></span><h3 class="display">HSK practice</h3><p>Reading, listening, typing and speaking exercises, sorted by HSK level, including real past exam questions.</p></div>
+            <div class="card feat"><span class="ficon"><svg class="i"><use href="#i-chart"/></svg></span><h3 class="display">Progress and grades</h3><p>Scores, letter grades and teacher notes, all in one view.</p></div>
+            <div class="card feat"><span class="ficon"><svg class="i"><use href="#i-card"/></svg></span><h3 class="display">Pay online</h3><p>Card, bank transfer or installments through Midtrans. Sessions are added as soon as payment clears.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="parents">
+        <div class="wrap">
+          <h2 class="display title">One app for the whole family</h2>
+          <div class="grid">
+            <div class="card feat role"><small>STUDENTS</small><h3 class="display">Murid</h3><p>Classes, homework and your HSK progress.</p></div>
+            <div class="card feat role"><small>TEACHERS</small><h3 class="display">Guru</h3><p>Run classes, assign practice, record grades.</p></div>
+            <div class="card feat role"><small>PARENTS</small><h3 class="display">Orang Tua</h3><p>Attendance, grades and bills for your child.</p></div>
+            <div class="card feat role"><small>CENTRE</small><h3 class="display">Admin</h3><p>Users, vouchers, payments and reports.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="soft prices" id="prices">
+        <div class="wrap">
+          <h2 class="display title">Pick a term</h2>
+          <p class="sub">Face-to-face classes at our centre, 1.5 hours each, 6–8 students per class, for students aged 13 and above. Both terms are valid for 2 months.</p>
+          <span class="chip">One-time registration: <span data-price="registration">Rp 100.000</span></span>
+          <div class="plans">
+            <article class="card plan">
+              <header><h3 class="display">8 sessions</h3></header>
+              <div class="body">
+                <p class="display price" data-price="package8">Rp 2.450.000</p>
+                <p class="per">per term</p>
+                <ul>
+                  <li><svg class="i"><use href="#i-event"/></svg>8 meetings of 1.5 hours (12 hours in total)</li>
+                  <li><svg class="i"><use href="#i-calendar"/></svg>Valid for 2 months from the first class</li>
+                  <li><svg class="i"><use href="#i-people"/></svg>6–8 students per class</li>
+                </ul>
+                <p class="pnote">A good start for HSK 1–2, or for a busy schedule.</p>
+                <a class="btn white js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>Ask on WhatsApp</a>
+              </div>
+            </article>
+            <article class="card plan best">
+              <header><h3 class="display">16 sessions</h3><span class="tag">Best value</span></header>
+              <div class="body">
+                <p class="display price" data-price="package16">Rp 3.950.000</p>
+                <p class="per">per term</p>
+                <ul>
+                  <li><svg class="i"><use href="#i-event"/></svg>16 meetings of 1.5 hours (24 hours in total)</li>
+                  <li><svg class="i"><use href="#i-calendar"/></svg>Valid for 2 months from the first class</li>
+                  <li><svg class="i"><use href="#i-people"/></svg>6–8 students per class</li>
+                </ul>
+                <p class="pnote">Steady progress with two classes a week.</p>
+                <a class="btn js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>Ask on WhatsApp</a>
+              </div>
+            </article>
+          </div>
+          <div class="tiles">
+            <div class="card tile"><span class="ficon"><svg class="i"><use href="#i-book"/></svg></span><div><h3 class="display">HSK materials and book</h3><p><span data-price="book">Rp 250.000</span>.</p></div></div>
+            <div class="card tile"><span class="ficon"><svg class="i"><use href="#i-clock"/></svg></span><div><h3 class="display">Open class times (WIB)</h3><p data-es="classTimes">Tue, Wed, Fri 15:00–16:30 · Sat 10:00–11:30 and 11:30–13:00.</p></div></div>
+            <div class="card tile"><span class="ficon"><svg class="i"><use href="#i-card"/></svg></span><div><h3 class="display">Pay online</h3><p>Card, bank transfer or installments through Midtrans. Sessions are added to your term as soon as payment clears.</p></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="getapp">
+        <div class="wrap">
+          <div class="card">
+            <h2 class="display">Learn on your phone</h2>
+            <p>Install Easy Study on Android, or add it to your iPhone home screen from Safari.</p>
+            <div class="row">
+              <a class="btn" href="/downloads/easy-study.apk"><svg class="i" aria-hidden="true"><use href="#i-android"/></svg>Download for Android</a>
+              <button class="btn white" type="button" id="ios-open"><svg class="i" aria-hidden="true"><use href="#i-iphone"/></svg>Install on iPhone</button>
+            </div>
+          </div>
+        </div>
+        <dialog id="ios-steps" aria-labelledby="ios-title">
+          <h2 class="display" id="ios-title">Install on iPhone or iPad</h2>
+          <ol>
+            <li>Open this page in Safari.</li>
+            <li>Tap Share → "Add to Home Screen".</li>
+          </ol>
+          <form method="dialog"><button class="btn small white">Close</button></form>
+        </dialog>
+      </section>
+
+      <section class="cta">
+        <div class="wrap">
+          <img src="assets/assets/brand/mascot_pencil.png" alt="" width="161" height="382">
+          <div>
+            <h2 class="display">Ready for your first <span class="han">字</span>?</h2>
+            <div class="row">
+              <a class="btn js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>WhatsApp us</a>
+              <a class="btn white" href="/login">Sign in</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <img src="assets/assets/brand/mascot_writing.png" alt="易华文教中心" width="174" height="32">
+        <div>
+          <p><span data-es="address">Jl. Manyar Tirtomoyo 7/11, Surabaya</span> · Phone <span data-es="phone">0823-3383-6362</span> · Instagram @<span data-es="instagram">easystudy.sby</span></p>
+          <p class="dim">Mandarin Education Center &amp; China Education Consultant · © <span id="year">2026</span> Easy Study</p>
+          <a href="/privacy">Privacy Policy · Kebijakan Privasi</a>
+        </div>
+      </div>
+    </footer>
+
+    <a class="fab js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg></a>
+  </div>
+
+  <script src="landing.js"></script>
+  <script src="worksheet_ocr.js" defer></script>
+  <script src="paper_ocr_paddle.js" defer></script>
+  <script src="transcribe_whisper.js" defer></script>
+  <script>
+    // Not the front page (or a signed-in visitor at "/"): start the app.
+    (function () {
+      if (document.documentElement.className.indexOf('es-landing') < 0) {
+        window.esBootFlutter();
+        return;
+      }
+      window.esSignedIn().then(function (signedIn) {
+        if (signedIn) window.esBootFlutter();
+        else window.esShowLanding();
+      });
+    })();
+  </script>
 </body>
 </html>

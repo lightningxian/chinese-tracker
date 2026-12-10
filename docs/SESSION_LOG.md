@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (BUILD chat, PC): fast HTML front page, three more ViewModels (v0.1.71)
+
+- Owner's "all 3": the public front page is plain HTML (`web/index.html` + `web/landing.js`, admin texts and prices read from Firestore REST), Flutter starts only for other pages or a signed-in visitor; local Lighthouse 92/100/100/100 at 0.21 MB. Tesseract loads on first scan; the reading font downloads once (`tool/web_postbuild.mjs`). Exercises tab, question bank editor and the player's remaining logic on ViewModels (37 new tests, 321 pass).
+
 ### 2026-12-10 — Claude (BUILD chat, PC): error alerts, restore drill, lighter front page (v0.1.70)
 
 - Owner's "point 5-8": background jobs record each run and ring the admin bell when they fail (System health card on App errors, daily 08:00 check); `scripts/restore_drill.mjs` proves a backup loads (654 documents on the emulator); the front page skips 6.7 MB (bold Chinese font, PDF engine); 27 icon buttons labelled; Users tab on a ViewModel. 284 tests, 107 rules tests pass. Web, APK, rules and functions (86) deployed.

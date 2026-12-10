@@ -7,8 +7,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/exercise_authoring_platform.dart';
-import '../../core/paging/date_range.dart';
-import '../../core/paging/paged_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_data_table.dart';
@@ -20,15 +18,14 @@ import '../../l10n/l10n.dart';
 import '../../l10n/labels_exercises.dart';
 import '../../models/app_user.dart';
 import '../../models/exercise.dart';
-import '../../models/exercise_assignment.dart';
 import '../../models/exercise_category.dart';
 import '../../models/exercise_skill_category.dart';
 import '../../models/exercise_type.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
-import '../../services/list_pages_service.dart';
 import '../../core/widgets/exercise_category_chip.dart';
 import 'exercise_assign_dialog.dart';
+import 'teacher_exercises_view_model.dart';
 import '../../core/utils/load_errors.dart';
 
 /// Admin / teacher list of exercises as a table: one row per exercise with
@@ -46,163 +43,26 @@ class TeacherExercisesTab extends StatefulWidget {
 }
 
 class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
-  String? _levelFilter;
-  ExerciseSkillCategory? _skillFilter;
-  ExerciseCategory? _categoryFilter;
-  String _search = '';
-  String? _sortColumnId;
-  bool _sortAscending = true;
-
-  /// Exercise ids ticked in the table.
-  Set<String> _selected = {};
-  bool _busy = false;
-
   // Build 9 part 2: packages are read a page at a time (newest first, in
   // the date range); filters and search are queries on the list fields the
   // functions keep, and each page reads only its own assignments.
-  late final ListPagesService _lists =
-      ListPagesService(context.read<FirestoreService>());
-  Timer? _debounce;
-  late Future<int> _notIndexed = _lists.packagesNotIndexed();
-  late final PagedController<_ExerciseRow> _pages =
-      PagedController<_ExerciseRow>(
-    range: const DateRangeSel.all(),
-    build: (range) => MappedPageSource<(Exercise, String?), _ExerciseRow>(
-      FirestorePageSource(
-        _lists.packageQuery(
-          range,
-          level: _levelFilter,
-          skill: _skillFilter?.value,
-          category: _categoryFilter?.value,
-          search: _search,
-        ),
-        (d) => (Exercise.fromFirestore(d), d.data()?['listCategory'] as String?),
-      ),
-      _rowsOf,
-    ),
-  );
+  late final TeacherExercisesViewModel _vm = TeacherExercisesViewModel(
+      FirebaseExercisesSource(context.read<FirestoreService>()));
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _pages.dispose();
+    _vm.dispose();
     super.dispose();
-  }
-
-  void _reload() {
-    setState(() => _selected = {});
-    _pages.reload();
-  }
-
-  void _onSearch(String v) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      if (_search == v.trim()) return;
-      _search = v.trim();
-      _reload();
-    });
   }
 
   String get _base => GoRouterState.of(context).uri.path.startsWith('/admin')
       ? '/admin'
       : '/teacher';
 
-  void _onSort(String columnId) {
-    setState(() {
-      if (_sortColumnId == columnId) {
-        _sortAscending = !_sortAscending;
-      } else {
-        _sortColumnId = columnId;
-        _sortAscending = true;
-      }
-    });
-  }
-
-  /// Type of exercise of a package, from the stored list field (the first
-  /// worksheet's type; "unknown" when its worksheets were deleted).
-  static ExerciseCategory? _categoryOf(Exercise exercise, String? stored) {
-    if (!exercise.isPackage) return ExerciseCategory.exercise;
-    if (stored == null || stored == 'unknown') return null;
-    return ExerciseCategory.fromValue(stored);
-  }
-
-  /// One page of exercises with their assignment counts (the `done` stamp
-  /// on each assignment says whether the student has a result).
-  Future<List<_ExerciseRow>> _rowsOf(List<(Exercise, String?)> page) async {
-    final byExercise =
-        await _lists.assignmentsFor([for (final p in page) p.$1.id]);
-    return [
-      for (final (exercise, stored) in page)
-        _rowOf(exercise, _categoryOf(exercise, stored),
-            byExercise[exercise.id] ?? const []),
-    ];
-  }
-
-  static _ExerciseRow _rowOf(Exercise exercise, ExerciseCategory? category,
-      List<ExerciseAssignment> assignments) {
-    DateTime? nextDue;
-    var overdue = 0;
-    var completed = 0;
-    for (final a in assignments) {
-      if (a.done == true) {
-        completed++;
-        continue;
-      }
-      final due = a.dueDate;
-      if (due == null) continue;
-      if (a.isOverdue) overdue++;
-      if (nextDue == null || due.isBefore(nextDue)) nextDue = due;
-    }
-    return _ExerciseRow(
-      exercise: exercise,
-      category: category,
-      assignments: assignments,
-      completed: completed,
-      nextDue: nextDue,
-      overdue: overdue,
-    );
-  }
-
-  /// The page on screen in the order of the clicked column.
-  List<_ExerciseRow> _sorted(List<_ExerciseRow> page) {
-    final rows = [...page];
-    final col = _sortColumnId;
-    if (col != null) {
-      rows.sort((a, b) {
-        final cmp = switch (col) {
-          'title' => a.exercise.title
-              .toLowerCase()
-              .compareTo(b.exercise.title.toLowerCase()),
-          'category' =>
-            (a.category?.index ?? 99).compareTo(b.category?.index ?? 99),
-          'level' => (a.exercise.level ?? '').compareTo(b.exercise.level ?? ''),
-          'skill' => a.exercise.skillCategory.index
-              .compareTo(b.exercise.skillCategory.index),
-          'done' => a.assigned.length == b.assigned.length
-              ? a.completed.compareTo(b.completed)
-              : a.assigned.length.compareTo(b.assigned.length),
-          // No due date sorts last whichever way the arrow points.
-          'due' => a.nextDue == null && b.nextDue == null
-              ? 0
-              : a.nextDue == null
-                  ? (_sortAscending ? 1 : -1)
-                  : b.nextDue == null
-                      ? (_sortAscending ? -1 : 1)
-                      : a.nextDue!.compareTo(b.nextDue!),
-          'status' => (a.exercise.isPublished ? 1 : 0)
-              .compareTo(b.exercise.isPublished ? 1 : 0),
-          _ => 0,
-        };
-        return _sortAscending ? cmp : -cmp;
-      });
-    }
-    return rows;
-  }
-
   // A getter, not a static final: the locale is read when it is built.
   static DateFormat get _dueFormat => DateFormat('d MMM yyyy');
 
-  static List<Object?> _csvRow(AppLocalizations l, _ExerciseRow row) => [
+  static List<Object?> _csvRow(AppLocalizations l, ExerciseListRow row) => [
         row.exercise.title,
         row.category?.localized(l) ?? '',
         row.exercise.level ?? '',
@@ -228,48 +88,29 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
         l.teacherExStatus,
       ];
 
-  /// Ticked rows that are still in the table (a deleted or filtered-out
-  /// exercise keeps its id in [_selected] until Clear).
-  List<_ExerciseRow> _selectedRows(List<_ExerciseRow> rows) => [
-        for (final r in rows)
-          if (_selected.contains(r.exercise.id)) r
-      ];
-
-  Future<void> _runBulk(
-    List<_ExerciseRow> rows,
-    Future<void> Function(List<String> ids) action,
-    String done,
-  ) async {
-    final ids = [for (final r in rows) r.exercise.id];
-    if (ids.isEmpty) return;
-    setState(() => _busy = true);
+  Future<void> _runBulk(Future<void> Function() action, String done) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await action(ids);
+      await action();
       messenger.showSnackBar(SnackBar(content: Text(done)));
-      if (mounted) setState(() => _selected = {});
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
       );
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _bulkPublish(List<_ExerciseRow> rows, bool published) {
+  Future<void> _bulkPublish(List<ExerciseListRow> rows, bool published) {
     final l = context.l10n;
-    final firestore = context.read<FirestoreService>();
     return _runBulk(
-      rows,
-      (ids) => firestore.setExercisesPublished(ids, published),
+      () => _vm.bulkPublish(rows, published),
       published
           ? l.teacherExBulkPublished(rows.length)
           : l.teacherExBulkDraft(rows.length),
     );
   }
 
-  Future<void> _bulkDelete(List<_ExerciseRow> rows) async {
+  Future<void> _bulkDelete(List<ExerciseListRow> rows) async {
     final l = context.l10n;
     final n = rows.length;
     final confirm = await showDialog<bool>(
@@ -291,53 +132,42 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
       ),
     );
     if (confirm != true || !mounted) return;
-    final firestore = context.read<FirestoreService>();
-    await _runBulk(
-      rows,
-      (ids) async {
-        for (final id in ids) {
-          await firestore.deleteExercise(id);
-        }
-      },
-      l.teacherExBulkDeleted(n),
-    );
+    await _runBulk(() => _vm.bulkDelete(rows), l.teacherExBulkDeleted(n));
   }
 
   /// Admins edit every exercise; a teacher only the packages they created.
   bool _canEdit(AppUser? user, Exercise exercise) =>
       ExerciseAuthoringPlatform.canEditExercise(user, exercise);
 
-  Widget _selectionBar(bool canManage, List<_ExerciseRow> rows) {
+  Widget _selectionBar(bool canManage, List<ExerciseListRow> rows) {
     final l = context.l10n;
     final user = context.read<AuthService>().appUser;
     // Bulk actions only touch the rows this user may change.
-    final picked = [
-      for (final r in _selectedRows(rows))
-        if (_canEdit(user, r.exercise)) r,
-    ];
+    final picked =
+        _vm.selectedRows(rows, canEdit: (e) => _canEdit(user, e));
     return Padding(
       padding: EdgeInsets.zero,
       child: TableSelectionBar(
         count: picked.length,
         noun: l.teacherExSelected,
-        onClear: () => setState(() => _selected = {}),
+        onClear: _vm.clearSelection,
         actions: [
           if (canManage) ...[
             SelectionActionButton(
               label: l.teacherExPublish,
               icon: Icons.visibility_outlined,
-              onPressed: _busy ? null : () => _bulkPublish(picked, true),
+              onPressed: _vm.busy ? null : () => _bulkPublish(picked, true),
             ),
             SelectionActionButton(
               label: l.teacherExSetToDraft,
               icon: Icons.visibility_off_outlined,
-              onPressed: _busy ? null : () => _bulkPublish(picked, false),
+              onPressed: _vm.busy ? null : () => _bulkPublish(picked, false),
             ),
             SelectionActionButton(
               label: l.bankDelete,
               icon: Icons.delete_outline,
               destructive: true,
-              onPressed: _busy ? null : () => _bulkDelete(picked),
+              onPressed: _vm.busy ? null : () => _bulkDelete(picked),
             ),
           ],
         ],
@@ -431,7 +261,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     if (confirm != true || !mounted) return;
 
     try {
-      await context.read<FirestoreService>().deleteExercise(exercise.id);
+      await _vm.deleteOne(exercise);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l.teacherExDeleted)),
@@ -455,10 +285,10 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
 
   /// The names and scores are read when the dialog is opened (one
   /// exercise's results and the assigned students only).
-  Future<void> _showProgress(_ExerciseRow row) async {
+  Future<void> _showProgress(ExerciseListRow row) async {
     final ids = [for (final a in row.assignments) a.studentId];
-    final results = await _lists.resultsOfExercise(row.exercise.id);
-    final students = await _lists.usersById(ids);
+    final results = await _vm.source.resultsOf(row.exercise.id);
+    final students = await _vm.source.usersById(ids);
     if (!mounted) return;
     await showExerciseHomeworkProgressDialog(
       context: context,
@@ -512,7 +342,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
 
   /// Owner 2026-12-07: laid out like the Users page: search and the page
   /// buttons on the first line, the filters under it, full width.
-  Widget _toolbar(bool canManage, List<_ExerciseRow> rows, bool isWide) {
+  Widget _toolbar(bool canManage, List<ExerciseListRow> rows, bool isWide) {
     final l = context.l10n;
     final search = SizedBox(
       height: _fieldHeight,
@@ -521,32 +351,29 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
           hint: l.teacherExSearchExercises,
           prefix: const Icon(Icons.search, size: 20),
         ),
-        onChanged: _onSearch,
+        onChanged: _vm.setSearch,
       ),
     );
     final category = SizedBox(
       width: isWide ? 200 : null,
       height: _fieldHeight,
       child: DropdownButtonFormField<ExerciseCategory?>(
-        initialValue: _categoryFilter,
+        initialValue: _vm.filter.category,
         isExpanded: true,
         decoration: _fieldDeco(label: l.bankFiltersTypeOfExercise),
         items: [
           DropdownMenuItem(value: null, child: Text(l.bankFiltersAll)),
-          for (final c in ExerciseCategory.choices(_categoryFilter))
+          for (final c in ExerciseCategory.choices(_vm.filter.category))
             DropdownMenuItem(value: c, child: Text(c.localized(l))),
         ],
-        onChanged: (v) {
-          _categoryFilter = v;
-          _reload();
-        },
+        onChanged: _vm.setCategory,
       ),
     );
     final level = SizedBox(
       width: isWide ? 130 : null,
       height: _fieldHeight,
       child: DropdownButtonFormField<String?>(
-        initialValue: _levelFilter,
+        initialValue: _vm.filter.level,
         isExpanded: true,
         decoration: _fieldDeco(label: l.bankFiltersLevel),
         items: [
@@ -554,17 +381,14 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
           for (final level in AppConstants.hskLevels)
             DropdownMenuItem(value: level, child: Text(level)),
         ],
-        onChanged: (v) {
-          _levelFilter = v;
-          _reload();
-        },
+        onChanged: _vm.setLevel,
       ),
     );
     final skill = SizedBox(
       width: isWide ? 190 : null,
       height: _fieldHeight,
       child: DropdownButtonFormField<ExerciseSkillCategory?>(
-        initialValue: _skillFilter,
+        initialValue: _vm.filter.skill,
         isExpanded: true,
         decoration: _fieldDeco(label: l.bankEditorSkill),
         items: [
@@ -572,10 +396,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
           for (final c in ExerciseSkillCategory.values)
             DropdownMenuItem(value: c, child: Text(c.localized(l))),
         ],
-        onChanged: (v) {
-          _skillFilter = v;
-          _reload();
-        },
+        onChanged: _vm.setSkill,
       ),
     );
     final export = SizedBox(
@@ -587,8 +408,8 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
         // Build 9: the export follows the filters and the date range,
         // read in batches (up to 5,000 rows), not the page on screen.
         rows: () async {
-          final all = await fetchRowsForExport(context, _pages);
-          return [for (final r in all ?? const <_ExerciseRow>[]) _csvRow(l, r)];
+          final all = await fetchRowsForExport(context, _vm.pages);
+          return [for (final r in all ?? const <ExerciseListRow>[]) _csvRow(l, r)];
         },
       ),
     );
@@ -672,7 +493,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     );
   }
 
-  List<AppTableColumn<_ExerciseRow>> _columns({
+  List<AppTableColumn<ExerciseListRow>> _columns({
     required bool canManage,
     required AppUser? user,
   }) {
@@ -803,25 +624,20 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     final isWide = MediaQuery.sizeOf(context).width >= 720;
 
     return ListenableBuilder(
-      listenable: _pages,
+      listenable: Listenable.merge([_vm, _vm.pages]),
       builder: (context, _) {
-        final rows = _sorted(_pages.items);
+        final rows = _vm.rows;
         return Column(
           children: [
             _buildManageBanner(user),
             ListIndexBanner(
-              notIndexed: _notIndexed,
+              notIndexed: _vm.notIndexed,
               isAdmin: user?.isAdmin == true,
-              onRebuild: () async {
-                await _lists.rebuildListIndexes();
-                if (!mounted) return;
-                setState(() => _notIndexed = _lists.packagesNotIndexed());
-                _pages.reload();
-              },
+              onRebuild: _vm.rebuildIndexes,
             ),
             Expanded(
-              child: PagedListBody<_ExerciseRow>(
-                controller: _pages,
+              child: PagedListBody<ExerciseListRow>(
+                controller: _vm.pages,
                 padding: EdgeInsets.fromLTRB(
                     isWide ? 32 : 20, isWide ? 32 : 20, isWide ? 32 : 20, 80),
                 // Owner 2026-12-07: the table stays on screen when empty.
@@ -832,11 +648,8 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                     _toolbar(canManage, rows, isWide),
                     const SizedBox(height: 12),
                     DateRangeBar(
-                      value: _pages.range,
-                      onChanged: (r) {
-                        setState(() => _selected = {});
-                        _pages.setRange(r);
-                      },
+                      value: _vm.pages.range,
+                      onChanged: _vm.setRange,
                     ),
                     _selectionBar(canManage, rows),
                   ],
@@ -847,9 +660,9 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                     ? l.teacherExNoExercisesSubtitle
                     : l.teacherExNoExercisesSubtitleReadOnly,
                 itemBuilder: (_, __) => const SizedBox.shrink(),
-                body: AppDataTable<_ExerciseRow>(
+                body: AppDataTable<ExerciseListRow>(
                   rows: rows,
-                  empty: _pages.loading
+                  empty: _vm.pages.loading
                       ? null
                       : EmptyState(
                           icon: Icons.fitness_center_outlined,
@@ -858,13 +671,12 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                               ? l.teacherExNoExercisesSubtitle
                               : l.teacherExNoExercisesSubtitleReadOnly,
                         ),
-                  sortColumnId: _sortColumnId,
-                  sortAscending: _sortAscending,
-                  onSort: _onSort,
+                  sortColumnId: _vm.sortColumnId,
+                  sortAscending: _vm.sortAscending,
+                  onSort: _vm.sortBy,
                   rowKey: (row) => row.exercise.id,
-                  selectedKeys: _selected,
-                  onSelectionChanged: (keys) =>
-                      setState(() => _selected = keys),
+                  selectedKeys: _vm.selected,
+                  onSelectionChanged: _vm.setSelected,
                   onRowTap: canManage
                       ? (row) {
                           if (_canEdit(user, row.exercise)) {
@@ -894,41 +706,10 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
   }
 }
 
-/// One exercise with what the table needs next to it.
-class _ExerciseRow {
-  const _ExerciseRow({
-    required this.exercise,
-    required this.category,
-    required this.assignments,
-    required this.completed,
-    required this.nextDue,
-    required this.overdue,
-  });
-
-  final Exercise exercise;
-
-  /// Type of exercise from the bank; null when unknown.
-  final ExerciseCategory? category;
-
-  /// The exercise's assignments (one per student).
-  final List<ExerciseAssignment> assignments;
-
-  List<ExerciseAssignment> get assigned => assignments;
-
-  /// How many of [assigned] have a result.
-  final int completed;
-
-  /// Earliest due date among students who have not finished yet.
-  final DateTime? nextDue;
-
-  /// Students past their due date without a result.
-  final int overdue;
-}
-
 /// Next due date, red with the count when students are late.
 class _DueCell extends StatelessWidget {
   const _DueCell({required this.row});
-  final _ExerciseRow row;
+  final ExerciseListRow row;
 
   @override
   Widget build(BuildContext context) {
@@ -1002,7 +783,7 @@ class _RowActions extends StatelessWidget {
     required this.onDelete,
   });
 
-  final _ExerciseRow row;
+  final ExerciseListRow row;
   final bool canManage;
   final VoidCallback onAssign;
   final VoidCallback onEdit;
@@ -1097,7 +878,7 @@ class _ExerciseMobileCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  final _ExerciseRow row;
+  final ExerciseListRow row;
   final String contents;
   final bool canManage;
   final VoidCallback? onProgress;

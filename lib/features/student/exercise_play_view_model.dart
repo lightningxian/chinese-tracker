@@ -6,11 +6,70 @@ import 'package:flutter/foundation.dart';
 import '../../core/utils/load_errors.dart';
 import '../../models/app_user.dart';
 import '../../models/exercise.dart';
+import '../../models/exercise_category.dart';
 import '../../services/exercise_play_service.dart';
 import '../../services/firestore_service.dart';
 
 /// Where [ExercisePlayViewModel] gets its data. The app uses
 /// [FirebaseExercisePlaySource]; tests pass a fake.
+/// Which screen the player shows.
+enum PlayView {
+  loading,
+  notAssigned,
+  legacy,
+  attemptUsed,
+
+  /// The start screen of a one-attempt exam.
+  intro,
+  loadFailed,
+  notFound,
+  noQuestions,
+  result,
+  question,
+}
+
+/// HSK simulation marks per part: listening, reading, writing out of 100
+/// each, pass at 60% of the total.
+@immutable
+class HskMarks {
+  const HskMarks(this.parts);
+
+  /// (skill key, score) in HSK order: listening, reading, typing.
+  final List<(String, SkillScore)> parts;
+
+  int get total => parts.fold<int>(0, (n, p) => n + p.$2.scaled);
+  int get maxTotal => parts.length * 100;
+  int get pass => (maxTotal * 0.6).round();
+  bool get passed => total >= pass;
+
+  /// Null unless an HSK simulation result has marks per part.
+  static HskMarks? of(ExerciseCategory? category, PlayResult result) {
+    if (category != ExerciseCategory.hskSimulation) return null;
+    final parts = <(String, SkillScore)>[
+      for (final key in const ['listening', 'reading', 'typing'])
+        if (result.bySkill[key] case final s?) (key, s),
+    ];
+    return parts.isEmpty ? null : HskMarks(parts);
+  }
+}
+
+/// Which recordings to load when the question changes. The part recording
+/// is left alone while its URL stays the same, so it keeps playing across
+/// the questions of that part.
+class PlayAudioTracker {
+  String _section = '';
+  String _question = '';
+
+  /// The URLs to load now (null = leave that player alone; '' = stop it).
+  ({String? section, String? question}) next(PlayQuestion q) {
+    String? section;
+    String? question;
+    if (q.sectionAudioUrl != _section) section = _section = q.sectionAudioUrl;
+    if (q.audioUrl != _question) question = _question = q.audioUrl;
+    return (section: section, question: question);
+  }
+}
+
 abstract class ExercisePlaySource {
   Future<bool> canAccess(String exerciseId);
   Future<Exercise?> getExercise(String exerciseId);
@@ -131,6 +190,26 @@ class ExercisePlayViewModel extends ChangeNotifier {
   /// Answers live only on this page until they are sent: leaving asks first.
   bool get inProgress =>
       session != null && questions.isNotEmpty && !finished && answeredCount > 0;
+
+  /// Which screen to show, in the order the checks must run.
+  PlayView get view {
+    if (loading) return PlayView.loading;
+    if (notAssigned) return PlayView.notAssigned;
+    if (legacy) return PlayView.legacy;
+    if (attemptUsed) return PlayView.attemptUsed;
+    if (peek != null && session == null) return PlayView.intro;
+    if (loadError != null || hskSimulationInTests) return PlayView.loadFailed;
+    if (session == null) return PlayView.notFound;
+    if (questions.isEmpty) return PlayView.noQuestions;
+    if (finished) return PlayView.result;
+    return PlayView.question;
+  }
+
+  /// HSK marks of the result (null when not an HSK simulation).
+  HskMarks? get hskMarks {
+    final r = result;
+    return r == null ? null : HskMarks.of(session?.category, r);
+  }
 
   Duration get _elapsed => _elapsedOverride?.call() ?? _clock.elapsed;
 
