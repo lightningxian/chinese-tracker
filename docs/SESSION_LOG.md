@@ -15,7 +15,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ### 2026-12-10 — Claude (BUILD chat, PC): error alerts, restore drill, lighter front page (v0.1.70)
 
-- Owner's "point 5-8": background jobs record each run and ring the admin bell when they fail (System health card on App errors, daily 08:00 check); `scripts/restore_drill.mjs` proves a backup loads (654 documents on the emulator); the front page skips 6.7 MB (bold Chinese font, PDF engine); 27 icon buttons labelled; Users tab on a ViewModel. 284 tests, 107 rules tests pass. Web and APK deployed; functions and rules wait for the owner's yes.
+- Owner's "point 5-8": background jobs record each run and ring the admin bell when they fail (System health card on App errors, daily 08:00 check); `scripts/restore_drill.mjs` proves a backup loads (654 documents on the emulator); the front page skips 6.7 MB (bold Chinese font, PDF engine); 27 icon buttons labelled; Users tab on a ViewModel. 284 tests, 107 rules tests pass. Web, APK, rules and functions (86) deployed.
 
 ### 2026-12-10 — Claude (BUILD chat, PC): faster Reports tab, big screens split (v0.1.69)
 

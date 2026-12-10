@@ -44,9 +44,10 @@ edge cases, and any manual/deploy steps still required).
   unlabelled back button).
 
 **For review**
-- Functions and rules must be deployed (owner's yes) before the System
-  health card shows anything on live; until then it shows a plain
-  "could not load" line.
+- Deployed on the owner's yes the same day: rules (`system_health`) and
+  all functions (84 updated, `healthCheck` and `checkSystemHealth`
+  created, none deleted; 86 on live). Heartbeats appear as each job next
+  runs; a job with no record yet is "unknown", never an alarm.
 - The reading Chinese font is still fetched twice on the web (regular
   and the 700 alias); left so bold text never turns into fake-bold.
 - Email alerts (Cloud Monitoring) are optional owner steps; the bell is
