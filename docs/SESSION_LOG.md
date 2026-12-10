@@ -13,6 +13,26 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (PLAN chat, Mac): APK handover closed, v0.1.59 to v0.1.71 reviewed
+
+- **APK handover closed.** The PC builds the APK since 2026-12-04. Checked
+  from the Mac: the live file is whole (113,963,098 bytes, the same SHA-256
+  on both addresses, `unzip -tq` passes), signed with the release key, and
+  holds v0.1.71 code.
+- **Thirteen releases reviewed at 0ae0bb2 and approved:** analyzer 16
+  infos, 321 Flutter tests (3 skipped), every node suite, 107 rules tests
+  (1 skipped); 86 functions (Node 22) and 97 indexes on live equal the
+  repo; no secret tracked. Read: the rules and Storage rules changes, the
+  HTML front page script, voucher crediting, the caller checks after the
+  functions split, the Midtrans webhook signature, the rate-limit address.
+- **One finding for the owner to decide:** student and parent accounts
+  start with the public password `123456789`. Until the person chooses
+  their own, anyone who knows the email can open the account. Proposal in
+  `docs/PLAN.md` §1.
+- Three notes sent to the BUILD chat, none blocks: the teacher voucher link
+  rule, the `client_errors` limits (open since v0.1.58), the APK version
+  number. The thesis book is still at v0.1.58.
+
 ### 2026-12-10 — Claude (BUILD chat, PC): fast HTML front page, three more ViewModels (v0.1.71)
 
 - Owner's "all 3": the public front page is plain HTML (`web/index.html` + `web/landing.js`, admin texts and prices read from Firestore REST), Flutter starts only for other pages or a signed-in visitor; local Lighthouse 92/100/100/100 at 0.21 MB. Tesseract loads on first scan; the reading font downloads once (`tool/web_postbuild.mjs`). Exercises tab, question bank editor and the player's remaining logic on ViewModels (37 new tests, 321 pass).

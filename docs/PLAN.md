@@ -74,7 +74,33 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.58
+still answers), hosting at release v0.1.71
+(the PC 2026-12-04 to 2026-12-10, v0.1.59 to v0.1.71: exercises laid out like a sheet of paper,
+registration with a name and a phone, the admin Landing page (`settings/landing`, public read),
+a starting password with a forced change, classes bookable for today and tomorrow only
+(`too_early` on the server), the UX and the professional review fixes, ViewModels for Payments,
+the calendar, Reports, Users, Exercises, the bank editor and the player, error alerts
+(`system_health`, `checkSystemHealth`, `healthCheck`), a restore drill, the plain-HTML front page
+(`web/index.html`, `web/landing.js`), functions split into `functions/handlers/`; 86 functions on
+live; checked from the Mac 2026-12-10 at 0ae0bb2: analyzer 16 infos, 321 Flutter tests with 3
+skipped, every node suite, 107 rules tests with 1 skipped, 86 functions (Node 22) and 97 indexes
+on live equal to the repo, no secret tracked. **Android APK: built on the PC since 2026-12-04**;
+the live file on 2026-12-10 is 113,963,098 bytes, the same SHA-256 on both addresses, `unzip -tq`
+passes, release signer (certificate 40f4a77a…58c5), and it holds v0.1.71 code. Read: the rules
+changes of 2026-12-09 only tighten (teacher notices, teacher vouchers, own Storage folders,
+approved readers); `web/landing.js` writes remote text with `textContent` only;
+`creditPaidInvoice` ignores a voucher of another student; every callable kept its caller check
+after the split; the Midtrans webhook still checks its signature; rate limits take the rightmost
+address Google wrote. **Open, the owner decides:** student and parent accounts start with the
+public password `123456789` (the repository is public and the sign-up page prints it). An account
+that never chose its own password can be opened by anyone who knows its email, and an admin-made
+one stays so until its first sign-in. Proposal: a random one-time password for every new account
+(built for staff in v0.1.67), kept in memory at sign-up so the Choose your password page still
+follows. Notes that do not block: a teacher may link their unpaid voucher to any existing invoice
+(the rule should ask that the invoice names this voucher and the same student); `client_errors`
+still has no limit on `email`, `type`, `page`, `platform`; every APK is version 1.0.0+1, so a
+phone cannot tell releases apart. **The thesis book is at v0.1.58 and needs a new sync.**).
+v0.1.58
 (owner requests from the PC 2026-11-26 to 2026-12-02, v0.1.47 to v0.1.58: answer sheet PDF on a
 worksheet, Noto Sans fonts, Sepia and Kertas colours, a photo for every cash or transfer payment,
 one voucher per paid invoice, voucher and invoice deleted together, voucher codes from a monthly
