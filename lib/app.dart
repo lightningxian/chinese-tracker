@@ -5,21 +5,15 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/constants/build_flags.dart';
-import 'l10n/l10n.dart';
+import 'l10n/two_language_delegates.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
-import 'services/worksheet_import_service.dart';
-import 'services/worksheet_ai_import_service.dart';
 import 'services/saved_accounts_service.dart';
-import 'services/student_report_service.dart';
-import 'services/cohort_report_service.dart';
-import 'services/admin_report_export_service.dart';
 import 'services/notification_service.dart';
 import 'services/payment_service.dart';
 import 'services/push_service.dart';
 import 'services/materials_storage_service.dart';
 import 'services/question_bank_media_service.dart';
-import 'services/answer_sheet_service.dart';
 import 'services/locale_controller.dart';
 import 'services/theme_controller.dart';
 import 'core/utils/load_errors.dart';
@@ -33,18 +27,16 @@ class ChineseTrackerApp extends StatefulWidget {
 
 class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
   late final AuthService _authService;
+  // Build 10: the report, scan and answer-sheet services are created by
+  // the staff screens that use them, so their PDF and image libraries are
+  // not part of the first download on the web.
   late final FirestoreService _firestoreService;
   late final SavedAccountsService _savedAccountsService;
-  late final WorksheetImportService _worksheetImportService;
-  late final StudentReportService _studentReportService;
-  late final CohortReportService _cohortReportService;
-  late final AdminReportExportService _adminReportExportService;
   late final NotificationService _notificationService;
   late final PaymentService _paymentService;
   late final PushService _pushService;
   late final MaterialsStorageService _materialsStorageService;
   late final QuestionBankMediaService _questionBankMediaService;
-  late final WorksheetAiImportService _worksheetAiImportService;
   late final LocaleController _localeController;
   late final ThemeController _themeController;
 
@@ -84,11 +76,6 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
     _authService = AuthService();
     _firestoreService = FirestoreService();
     _savedAccountsService = SavedAccountsService();
-    _worksheetImportService = WorksheetImportService();
-    _studentReportService = StudentReportService(firestore: _firestoreService);
-    _cohortReportService = CohortReportService(firestore: _firestoreService);
-    _adminReportExportService =
-        AdminReportExportService(firestore: _firestoreService);
     _notificationService = NotificationService(firestore: _firestoreService);
     _paymentService = PaymentService();
     _pushService = PushService();
@@ -96,7 +83,6 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
     _pushService.init();
     _materialsStorageService = MaterialsStorageService();
     _questionBankMediaService = QuestionBankMediaService();
-    _worksheetAiImportService = WorksheetAiImportService();
     _localeController = LocaleController();
     _themeController = ThemeController();
     // Owner 2026-11-26: admins work in the Sepia colours, everyone else in
@@ -123,14 +109,6 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
           value: _themeController,
         ),
         Provider<FirestoreService>.value(value: _firestoreService),
-        Provider<WorksheetImportService>.value(value: _worksheetImportService),
-        Provider<WorksheetAiImportService>.value(
-            value: _worksheetAiImportService),
-        Provider<StudentReportService>.value(value: _studentReportService),
-        Provider<CohortReportService>.value(value: _cohortReportService),
-        Provider<AdminReportExportService>.value(
-          value: _adminReportExportService,
-        ),
         Provider<NotificationService>.value(value: _notificationService),
         Provider<PaymentService>.value(value: _paymentService),
         ChangeNotifierProvider<PushService>.value(value: _pushService),
@@ -140,8 +118,6 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
         Provider<QuestionBankMediaService>.value(
           value: _questionBankMediaService,
         ),
-        // Owner 2026-11-26: the worksheet's answer-sheet PDF.
-        Provider<AnswerSheetService>(create: (_) => AnswerSheetService()),
       ],
       child: Builder(
         builder: (context) {
@@ -162,7 +138,8 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
               // and sign-in screens are translated; admin/teacher stay English.
               locale: localeController.locale,
               supportedLocales: LocaleController.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              // Build 10: English and Indonesian only (lib/l10n/two_language_delegates.dart).
+              localizationsDelegates: appLocalizationsDelegates,
               routerConfig: router,
               debugShowCheckedModeBanner: false,
               builder: (context, child) {

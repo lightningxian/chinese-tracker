@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (BUILD chat, PC): signed-in app loads in pieces (v0.1.72)
+
+- Owner's "poin 4, improve it": the web app is split into seven role pieces loaded on demand (`DeferredPage`), only English/Indonesian Material texts, report/scan services made where used, reading font loaded after start. `main.dart.js` 7.7 → 4.0 MB; `/login` needs no extra piece. 326 tests pass. Owner decided Midtrans stays sandbox-only (thesis only).
+
 ### 2026-12-10 — Claude (PLAN chat, Mac): APK handover closed, v0.1.59 to v0.1.71 reviewed
 
 - **APK handover closed.** The PC builds the APK since 2026-12-04. Checked

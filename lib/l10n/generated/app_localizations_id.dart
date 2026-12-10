@@ -9787,4 +9787,8 @@ class AppLocalizationsId extends AppLocalizations {
   String systemHealthFailed(String time, String error) {
     return 'Gagal $time: $error';
   }
+
+  @override
+  String get pageLoadFailed =>
+      'Halaman ini tidak bisa dimuat. Periksa koneksi lalu coba lagi.';
 }

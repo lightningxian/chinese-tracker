@@ -7,6 +7,10 @@
 //    reading font twice (regular and a weight-700 alias, so Android never
 //    draws fake-bold Chinese). The web engine ignores the weight and
 //    downloaded the same 1.3 MB file twice; one entry draws the same.
+//    The same reading font is then taken out of the list on the web
+//    (Build 10): the engine waits for every listed font before it draws
+//    the first frame, and this one is 1.3 MB. lib/main.dart loads it with
+//    a FontLoader instead, alongside the Firebase start. Android keeps it.
 // 2. --emulator: the plain-HTML front page (web/landing.js) reads
 //    settings/landing and settings/pricing from the local emulator instead
 //    of the live database.
@@ -32,8 +36,14 @@ if (existsSync(manifestPath)) {
       return true;
     });
   }
-  writeFileSync(manifestPath, JSON.stringify(families));
-  console.log(`▶ FontManifest: ${removed} duplicate font download(s) removed`);
+  const LAZY = "Noto Sans SC Reading";
+  const kept = families.filter((f) => f.family !== LAZY);
+  if (kept.length !== families.length - 1) {
+    console.error(`✖ FontManifest has no "${LAZY}" family to take out`);
+    process.exit(1);
+  }
+  writeFileSync(manifestPath, JSON.stringify(kept));
+  console.log(`▶ FontManifest: ${removed} duplicate font download(s) removed; "${LAZY}" loads after start`);
 }
 
 const LIVE = "https://firestore.googleapis.com/v1/";

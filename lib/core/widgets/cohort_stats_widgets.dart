@@ -587,7 +587,7 @@ class CohortExportActions extends StatelessWidget {
   Future<void> _exportPdf(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await context.read<CohortReportService>().previewCohortSummary();
+      await CohortReportService(firestore: context.read<FirestoreService>()).previewCohortSummary();
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
@@ -602,7 +602,7 @@ class CohortExportActions extends StatelessWidget {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final service = context.read<CohortReportService>();
+      final service = CohortReportService(firestore: context.read<FirestoreService>());
       final data = await service.buildCohortSummary();
       final csv = service.buildCohortCsv(data);
       final filename =

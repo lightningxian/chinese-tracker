@@ -63,7 +63,7 @@ Future<List<String>?> runQuestionBankAiImport(
   List<QuestionBankItem> items;
   AiImportSummary summary;
   try {
-    final service = context.read<WorksheetAiImportService>();
+    final service = WorksheetAiImportService();
     final media = context.read<QuestionBankMediaService>();
     progress.value =
         WorksheetImportStage.reading(0.15, detail: l.aiImportReading);

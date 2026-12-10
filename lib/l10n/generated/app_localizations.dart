@@ -16121,6 +16121,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed {time}: {error}'**
   String systemHealthFailed(String time, String error);
+
+  /// No description provided for @pageLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This page could not be loaded. Check your connection and try again.'**
+  String get pageLoadFailed;
 }
 
 class _AppLocalizationsDelegate

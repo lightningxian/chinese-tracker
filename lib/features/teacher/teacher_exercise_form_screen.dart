@@ -513,7 +513,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
 
     try {
       final text =
-          await context.read<WorksheetImportService>().extractTextFromWorksheet(
+          await WorksheetImportService().extractTextFromWorksheet(
                 bytes: bytes,
                 fileName: fileName,
                 onProgress: (stage) => progress.value = stage,

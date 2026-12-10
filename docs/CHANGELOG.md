@@ -6,6 +6,50 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-10 — Claude (BUILD chat): signed-in app loads in pieces (v0.1.72)
+
+**What changed**
+- **The web app is split by role.** The screens are grouped into seven
+  pieces (`lib/core/router/pages/`: landing, placement, common, student,
+  parent, tests, staff) that `app_router.dart` imports `deferred`. Every
+  route is wrapped by `_deferAll`, which puts the page inside a
+  `DeferredPage` (`lib/core/router/deferred_page.dart`): the page shows a
+  spinner until its pieces are in, or "This page could not be loaded" with
+  Try again (`pageLoadFailed`). The sign-in, sign-up, waiting and privacy
+  pages stay in the first download, so `/login` needs no extra piece. When
+  someone signs in, their own role's pieces start downloading at once.
+  Android is unchanged (a deferred import there loads at once).
+- **Only English and Indonesian Material texts.** `appLocalizationsDelegates`
+  (`lib/l10n/two_language_delegates.dart`) replaces Flutter's all-language
+  delegates (about 80 languages, ~390 KB); a test checks they give the same
+  texts and date formats as Flutter's own.
+- **Report, scan and answer-sheet services are made where used** (no longer
+  at start-up in `app.dart`), so their PDF and image libraries stay out of
+  the first download.
+- **The Chinese reading font no longer holds the first frame.** It is taken
+  out of the web font list by `tool/web_postbuild.mjs` and loaded by a
+  `FontLoader` in `main.dart` next to the Firebase start (web only).
+- The two mascot pictures on the HTML front page load lazily; the
+  `main.dart.js_N.part.js` files get `no-cache` on hosting (their names do
+  not change between builds).
+
+**Why**
+- Owner 2026-12-10, "poin 4, improve it": the signed-in app took ~10 s to
+  show on a phone. Measured on the build: `main.dart.js` 7.7 MB → 4.0 MB
+  unpacked (≈1.6 → 1.1 MB compressed), plus the 1.3 MB font no longer
+  waited for. A student never downloads the staff piece (~1.4 MB).
+
+**For review**
+- 326 Flutter tests pass (+5), analyzer 16 infos. Checked on the emulator:
+  front page, `/login` (0 pieces), `/placement`, student home, admin
+  dashboard and Reports (PDF built), teacher schedule deep link, parent home.
+- A new screen goes into one of the `pages/*.dart` groups and its route is
+  prefixed with that group (`staff.X(...)`, no `const`).
+- **Midtrans stays sandbox-only (owner 2026-12-10):** the centre will not
+  take real payments through Midtrans; it is there for the thesis only.
+
+---
+
 ## 2026-12-10 — Claude (BUILD chat): fast HTML front page, three more ViewModels (v0.1.71)
 
 **What changed**

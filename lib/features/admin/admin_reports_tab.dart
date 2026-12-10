@@ -73,7 +73,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final export = context.read<AdminReportExportService>();
+    final export = AdminReportExportService(firestore: context.read<FirestoreService>());
     final report = _vm.report;
     final ops = _vm.ops;
     final periodText =

@@ -59,8 +59,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   Future<void> _exportReport(AppUser student) async {
     setState(() => _exporting = true);
     try {
-      await context
-          .read<StudentReportService>()
+      await StudentReportService(firestore: context.read<FirestoreService>())
           .previewReport(widget.studentId);
     } catch (e) {
       if (mounted) {

@@ -109,6 +109,15 @@
         ]
       },
       {
+        "regex": "^/main\\.dart\\.js_.*\\.part\\.js$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/main.dart.js",
         "headers": [
           {

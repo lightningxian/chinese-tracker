@@ -9852,4 +9852,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String systemHealthFailed(String time, String error) {
     return 'Failed $time: $error';
   }
+
+  @override
+  String get pageLoadFailed =>
+      'This page could not be loaded. Check your connection and try again.';
 }

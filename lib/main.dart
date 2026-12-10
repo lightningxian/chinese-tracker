@@ -9,6 +9,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -62,6 +63,16 @@ Future<void> _activateAppCheck() async {
   }
 }
 
+Future<void> _loadReadingFont() async {
+  try {
+    await (FontLoader('Noto Sans SC Reading')
+          ..addFont(rootBundle.load('assets/fonts/NotoSansSC-Reading.ttf')))
+        .load();
+  } catch (e) {
+    debugPrint('reading font: $e');
+  }
+}
+
 Future<void> main() async {
   await runZonedGuarded(() async {
     // Clean web addresses (/login, not /#/login). Hosting rewrites every
@@ -73,6 +84,11 @@ Future<void> main() async {
     // tree only after a screen reader presses a hidden button, so screen
     // readers and browser tools saw an empty page. Keep it always on.
     if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+    // Build 10: on the web the Chinese reading font is not in the font list
+    // (tool/web_postbuild.mjs), because the engine waits for every listed
+    // font before the first frame. It loads here, next to the Firebase
+    // start; text drawn before it arrives is redrawn when it does.
+    if (kIsWeb) unawaited(_loadReadingFont());
 
     FlutterError.onError = (details) {
       FlutterError.presentError(details);

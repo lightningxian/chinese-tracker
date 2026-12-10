@@ -96,7 +96,7 @@ class AnswerSheetCard extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final l = context.l10n;
     try {
-      final bytes = await context.read<AnswerSheetService>().download(file.path);
+      final bytes = await AnswerSheetService().download(file.path);
       file_download.openBytesInNewTab(bytes, 'application/pdf');
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l.answerSheetReadFailed(friendlyError(e)))));
@@ -126,7 +126,7 @@ class AnswerSheetCard extends StatelessWidget {
         .read<FirestoreService>()
         .setQuestionBankAnswerSheet(sheet.items.map((i) => i.id), null);
     if (!context.mounted) return;
-    await context.read<AnswerSheetService>().delete(file.path);
+    await AnswerSheetService().delete(file.path);
     messenger.showSnackBar(SnackBar(content: Text(l.answerSheetRemoved)));
   }
 }
@@ -139,7 +139,7 @@ Future<void> checkAnswerSheet(
   AnswerSheetFile? stored,
 }) async {
   final l = context.l10n;
-  final service = context.read<AnswerSheetService>();
+  final service = AnswerSheetService();
   final user = context.read<AuthService>().appUser;
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -429,7 +429,7 @@ class _AnswerSheetCheckScreenState extends State<AnswerSheetCheckScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final firestore = context.read<FirestoreService>();
-    final service = context.read<AnswerSheetService>();
+    final service = AnswerSheetService();
     final user = context.read<AuthService>().appUser;
     setState(() => _saving = true);
     try {

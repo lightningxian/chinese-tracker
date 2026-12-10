@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../models/progress_summary.dart';
 import '../../models/test_track.dart';
+import '../../services/firestore_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/progress_service.dart';
 import '../../services/student_report_service.dart';
@@ -83,7 +84,7 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _printing = true);
     try {
-      await context.read<StudentReportService>().previewReport(widget.studentId);
+      await StudentReportService(firestore: context.read<FirestoreService>()).previewReport(widget.studentId);
     } catch (e) {
       messenger.showSnackBar(SnackBar(
         content: Text(l.progressPrintFailed(friendlyError(e))),

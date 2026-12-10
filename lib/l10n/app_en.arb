@@ -3557,5 +3557,6 @@
   "@systemHealthLastOk": {"placeholders": {"time": {"type": "String"}}},
   "systemHealthNoRun": "No run recorded yet",
   "systemHealthFailed": "Failed {time}: {error}",
-  "@systemHealthFailed": {"placeholders": {"time": {"type": "String"}, "error": {"type": "String"}}}
+  "@systemHealthFailed": {"placeholders": {"time": {"type": "String"}, "error": {"type": "String"}}},
+  "pageLoadFailed": "This page could not be loaded. Check your connection and try again."
 }

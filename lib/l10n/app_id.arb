@@ -2700,5 +2700,6 @@
   "systemHealthChecked": "Pemeriksaan terakhir {time}",
   "systemHealthLastOk": "Terakhir berhasil {time}",
   "systemHealthNoRun": "Belum ada catatan",
-  "systemHealthFailed": "Gagal {time}: {error}"
+  "systemHealthFailed": "Gagal {time}: {error}",
+  "pageLoadFailed": "Halaman ini tidak bisa dimuat. Periksa koneksi lalu coba lagi."
 }

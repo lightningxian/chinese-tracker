@@ -4,61 +4,16 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/auth/first_password_screen.dart';
-import '../../features/landing/landing_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/auth/test_login_screen.dart';
 import '../../features/auth/complete_profile_screen.dart';
 import '../../features/auth/waiting_approval_screen.dart';
 import '../../features/legal/privacy_policy_page.dart';
-import '../../features/admin/registration_approval_view.dart';
-import '../../features/placement/placement_pages.dart';
-import '../../features/progress/student_progress_report_screen.dart';
-import '../../features/timetable/admin_timetable_screen.dart';
-import '../../features/teaching/teacher_schedule_screen.dart';
 import '../../models/placement.dart';
-import '../../features/student/exercise_screen.dart';
-import '../../features/student/lesson_detail_screen.dart';
-import '../../features/student/student_class_detail_screen.dart';
-import '../../features/student/student_shell.dart';
-import '../../features/admin/admin_dashboard_stat_detail_screen.dart';
-import '../../features/admin/admin_create_user_screen.dart';
-import '../../features/admin/admin_edit_user_screen.dart';
-import '../../features/admin/admin_voucher_form_screen.dart';
-import '../../features/admin/admin_shell.dart';
-import '../../features/admin/audit_logs_screen.dart';
-import '../../features/admin/client_errors_screen.dart';
-import '../../features/admin/admin_price_list_screen.dart';
-import '../../features/admin/org_settings_screen.dart';
-import '../../features/calendar/class_calendar_screen.dart';
-import '../../features/grades/transcript_view.dart';
-import '../../features/materials/materials_screen.dart';
-import '../../features/parent/parent_shell.dart';
-import '../../features/question_bank/question_bank_screen.dart';
-import '../../features/teacher/exercise_levels_screen.dart';
-import '../../features/teacher/exercise_level_editor_screen.dart';
-import '../../features/teacher/teacher_dashboard_stat_detail_screen.dart';
-import '../../features/teacher/teacher_grades_tab.dart';
-import '../../features/teacher/teacher_shell.dart';
-import '../../features/teacher/exercise_package_form_screen.dart';
-import '../../features/teacher/teacher_exercise_form_screen.dart';
-import '../../features/teacher/student_detail_screen.dart';
-import '../../features/teaching/class_detail_page.dart';
-import '../../features/admin/user_profile_pages.dart';
-import '../../features/teacher/teacher_session_form_screen.dart';
-import '../../features/tests/leaderboard_screen.dart';
-import '../../features/tests/marking_screen.dart';
-import '../../features/tests/promotion_screen.dart';
-import '../../features/tests/test_codes_screen.dart';
-import '../../features/tests/test_formats_screen.dart';
-import '../../features/tests/test_player_screen.dart';
-import '../../features/tests/test_results_screen.dart';
-import '../../features/tests/test_review_screen.dart';
-import '../../features/tests/test_supervision_screen.dart';
 import '../../models/admin_dashboard_stat_kind.dart';
 import '../../models/class_session.dart';
 import '../../models/app_user.dart';
-import '../../features/progress/progress_attention_list.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/shell_nested_page.dart';
 import '../../models/dashboard_stat_routes.dart';
@@ -68,11 +23,39 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import 'deferred_page.dart';
 import 'route_guard.dart';
+import 'pages/common.dart' deferred as common;
+import 'pages/landing.dart' deferred as landing;
+import 'pages/parent.dart' deferred as parent;
+import 'pages/placement.dart' deferred as placement;
+import 'pages/staff.dart' deferred as staff;
+import 'pages/student.dart' deferred as student;
+import 'pages/tests.dart' deferred as tests;
 
 class AppRouter {
+  static VoidCallback? _preload;
+
   static GoRouter create(BuildContext context) {
     final auth = context.read<AuthService>();
+    // Start downloading the signed-in person's own pages at once, so they
+    // are usually in before the first page asks for them.
+    void preload() {
+      final user = auth.appUser;
+      if (user == null) return;
+      final home = switch (user.role) {
+        AppConstants.roleAdmin => '/admin',
+        AppConstants.roleTeacher => '/teacher',
+        AppConstants.roleParent => '/parent',
+        _ => '/student',
+      };
+      DeferredLibraries.load(_libsFor(home)).catchError((Object _) {});
+    }
+
+    if (_preload != null) auth.removeListener(_preload!);
+    _preload = preload;
+    auth.addListener(preload);
+    preload();
 
     return GoRouter(
       initialLocation: '/',
@@ -89,10 +72,10 @@ class AppRouter {
         mustChangePassword: auth.mustChangePassword,
         debugMode: kDebugMode,
       ),
-      routes: [
+      routes: _deferAll([
         GoRoute(
           path: '/',
-          builder: (_, __) => const LandingScreen(),
+          builder: (_, __) => landing.LandingScreen(),
         ),
         GoRoute(
           path: '/splash',
@@ -125,21 +108,17 @@ class AppRouter {
         // Build 3: the public placement test (no account).
         GoRoute(
           path: '/placement',
-          builder: (_, state) => PlacementHomePage(
+          builder: (_, state) => placement.PlacementHomePage(
             initialToken: state.uri.queryParameters['token'],
           ),
         ),
         GoRoute(
           path: '/placement/test',
-          builder: (_, state) => PlacementTestPage(
-            start: state.extra is PlacementStart
-                ? state.extra! as PlacementStart
-                : null,
-          ),
+          builder: (_, state) => placement.placementTestPage(state.extra),
         ),
         GoRoute(
           path: '/placement/result',
-          builder: (_, state) => PlacementResultPage(
+          builder: (_, state) => placement.PlacementResultPage(
             result: state.extra is VisitorResult
                 ? state.extra! as VisitorResult
                 : null,
@@ -155,7 +134,7 @@ class AppRouter {
           builder: (_, __) => const CompleteProfileScreen(),
         ),
         ShellRoute(
-          builder: (context, state, child) => AdminShell(child: child),
+          builder: (context, state, child) => staff.AdminShell(child: child),
           routes: [
             GoRoute(
               path: '/admin',
@@ -168,7 +147,7 @@ class AppRouter {
                     final adminKind =
                         AdminDashboardStatKind.fromRouteSlug(slug);
                     if (adminKind != null) {
-                      return AdminDashboardStatDetailScreen(
+                      return staff.AdminDashboardStatDetailScreen(
                         kind: adminKind,
                         embedded: true,
                       );
@@ -176,7 +155,7 @@ class AppRouter {
                     final centreKind =
                         TeacherDashboardStatKind.fromRouteSlug(slug);
                     if (centreKind != null) {
-                      return TeacherDashboardStatDetailScreen(
+                      return staff.TeacherDashboardStatDetailScreen(
                         kind: centreKind,
                         embedded: true,
                         routes: DashboardStatRoutes.admin,
@@ -190,11 +169,11 @@ class AppRouter {
                 GoRoute(
                   path: 'users/new',
                   builder: (_, __) =>
-                      const AdminCreateUserScreen(embedded: true),
+                      staff.AdminCreateUserScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'timetable',
-                  builder: (_, state) => AdminTimetableScreen(
+                  builder: (_, state) => staff.AdminTimetableScreen(
                     embedded: true,
                     initialView:
                         state.uri.queryParameters['view'] == 'followup' ? 3 : 0,
@@ -210,7 +189,7 @@ class AppRouter {
                       builder: (context, t) => ListView(
                         padding: const EdgeInsets.all(16),
                         children: [
-                          ProgressAttentionList(teachers: t.data ?? const []),
+                          staff.ProgressAttentionList(teachers: t.data ?? const []),
                         ],
                       ),
                     ),
@@ -219,11 +198,11 @@ class AppRouter {
                 GoRoute(
                   path: 'users/approval',
                   builder: (_, __) =>
-                      const RegistrationApprovalPage(embedded: true),
+                      staff.RegistrationApprovalPage(embedded: true),
                 ),
                 GoRoute(
                   path: 'users/:id/edit',
-                  builder: (_, state) => AdminEditUserScreen(
+                  builder: (_, state) => staff.AdminEditUserScreen(
                     userId: state.pathParameters['id']!,
                     embedded: true,
                   ),
@@ -232,7 +211,7 @@ class AppRouter {
                 // attendance, evaluations, practice results, progress.
                 GoRoute(
                   path: 'users/:id/progress',
-                  builder: (_, state) => StudentProgressReportScreen(
+                  builder: (_, state) => common.StudentProgressReportScreen(
                     studentId: state.pathParameters['id']!,
                     embedded: true,
                     page: true,
@@ -240,7 +219,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'users/:id',
-                  builder: (_, state) => UserProfileRoute(
+                  builder: (_, state) => staff.UserProfileRoute(
                     userId: state.pathParameters['id']!,
                     embedded: true,
                   ),
@@ -248,11 +227,11 @@ class AppRouter {
                 GoRoute(
                   path: 'vouchers/new',
                   builder: (_, __) =>
-                      const AdminVoucherFormScreen(embedded: true),
+                      staff.AdminVoucherFormScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'vouchers/:id/edit',
-                  builder: (_, state) => AdminVoucherFormScreen(
+                  builder: (_, state) => staff.AdminVoucherFormScreen(
                     termId: state.pathParameters['id'],
                     embedded: true,
                   ),
@@ -264,7 +243,7 @@ class AppRouter {
                     final extra = state.extra;
                     // New exercises are packages built from the bank. A
                     // worksheet just scanned arrives as its sheet codes.
-                    return ExercisePackageFormScreen(
+                    return staff.ExercisePackageFormScreen(
                       teacherId: AppConstants.contentTeacherId(user),
                       embedded: true,
                       initialSheets:
@@ -278,7 +257,7 @@ class AppRouter {
                     final user = auth.appUser!;
                     final exercise = state.extra as Exercise?;
                     if (exercise != null && exercise.isPackage) {
-                      return ExercisePackageFormScreen(
+                      return staff.ExercisePackageFormScreen(
                         teacherId: AppConstants.contentTeacherId(user),
                         exercise: exercise,
                         embedded: true,
@@ -286,7 +265,7 @@ class AppRouter {
                     }
                     // Older exercises keep their questions inside the
                     // document and the original editor.
-                    return TeacherExerciseFormScreen(
+                    return staff.TeacherExerciseFormScreen(
                       teacherId: AppConstants.contentTeacherId(user),
                       exercise: exercise,
                       embedded: true,
@@ -297,7 +276,7 @@ class AppRouter {
                   path: 'session/new',
                   builder: (context, state) {
                     final user = auth.appUser!;
-                    return TeacherSessionFormScreen(
+                    return staff.TeacherSessionFormScreen(
                       teacherId: AppConstants.contentTeacherId(user),
                       initialDate: DateTime.tryParse(
                         state.uri.queryParameters['date'] ?? '',
@@ -308,28 +287,28 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'session/:id',
-                  builder: (context, state) => ClassDetailPage(
+                  builder: (context, state) => staff.ClassDetailPage(
                     sessionId: state.pathParameters['id']!,
                     embedded: true,
                   ),
                 ),
                 GoRoute(
                   path: 'question-bank',
-                  builder: (_, __) => const QuestionBankScreen(embedded: true),
+                  builder: (_, __) => staff.QuestionBankScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'levels',
                   builder: (_, __) =>
-                      const ExerciseLevelsScreen(embedded: true),
+                      staff.ExerciseLevelsScreen(embedded: true),
                   routes: [
                     GoRoute(
                       path: 'new',
                       builder: (_, __) =>
-                          const ExerciseLevelEditorScreen(embedded: true),
+                          staff.ExerciseLevelEditorScreen(embedded: true),
                     ),
                     GoRoute(
                       path: ':id/edit',
-                      builder: (_, state) => ExerciseLevelEditorScreen(
+                      builder: (_, state) => staff.ExerciseLevelEditorScreen(
                         embedded: true,
                         levelId: state.pathParameters['id'],
                       ),
@@ -338,48 +317,48 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'settings',
-                  builder: (_, __) => const OrgSettingsScreen(embedded: true),
+                  builder: (_, __) => staff.OrgSettingsScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'price-list',
                   builder: (_, __) =>
-                      const AdminPriceListScreen(embedded: true),
+                      staff.AdminPriceListScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'audit-logs',
-                  builder: (_, __) => const AuditLogsScreen(embedded: true),
+                  builder: (_, __) => staff.AuditLogsScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'app-errors',
-                  builder: (_, __) => const ClientErrorsScreen(embedded: true),
+                  builder: (_, __) => staff.ClientErrorsScreen(embedded: true),
                 ),
                 // Supervised tests (Build 1).
                 GoRoute(
                   path: 'tests/formats',
                   builder: (_, __) =>
-                      const TestFormatsScreen(embedded: true),
+                      tests.TestFormatsScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'tests/codes',
-                  builder: (_, __) => const TestCodesScreen(embedded: true),
+                  builder: (_, __) => tests.TestCodesScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'tests/codes/new',
-                  builder: (_, state) => TestCodeFormScreen(
+                  builder: (_, state) => tests.TestCodeFormScreen(
                     initialSheet: state.uri.queryParameters['sheet'],
                     embedded: true,
                   ),
                 ),
                 GoRoute(
                   path: 'tests/codes/:id/edit',
-                  builder: (_, state) => TestCodeFormScreen(
+                  builder: (_, state) => tests.TestCodeFormScreen(
                     editId: state.pathParameters['id']!,
                     embedded: true,
                   ),
                 ),
                 GoRoute(
                   path: 'tests/supervise/:id',
-                  builder: (_, state) => TestSupervisionScreen(
+                  builder: (_, state) => tests.TestSupervisionScreen(
                     sessionId: state.pathParameters['id']!,
                     basePath: '/admin/tests',
                     embedded: true,
@@ -388,16 +367,16 @@ class AppRouter {
                 GoRoute(
                   path: 'tests/marking',
                   builder: (context, _) =>
-                      MarkingScreen(user: auth.appUser!, embedded: true),
+                      tests.MarkingScreen(user: auth.appUser!, embedded: true),
                 ),
                 // Build 2B: promotion recommendations and leaderboards.
                 GoRoute(
                   path: 'tests/promotion',
-                  builder: (_, __) => const PromotionScreen(embedded: true),
+                  builder: (_, __) => tests.PromotionScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'tests/leaderboard/:codeId',
-                  builder: (_, state) => LeaderboardScreen(
+                  builder: (_, state) => tests.LeaderboardScreen(
                     codeId: state.pathParameters['codeId']!,
                     staff: true,
                     embedded: true,
@@ -405,7 +384,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'tests/results',
-                  builder: (_, state) => TestResultsScreen(
+                  builder: (_, state) => tests.TestResultsScreen(
                     basePath: '/admin/tests',
                     codeId: state.uri.queryParameters['code'],
                     embedded: true,
@@ -413,7 +392,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'tests/result/:id',
-                  builder: (_, state) => TestResultScreen(
+                  builder: (_, state) => tests.TestResultScreen(
                     resultId: state.pathParameters['id']!,
                     staff: true,
                     embedded: true,
@@ -423,7 +402,7 @@ class AppRouter {
                   path: 'materials',
                   builder: (context, _) {
                     final user = auth.appUser!;
-                    return MaterialsScreen(
+                    return common.MaterialsScreen(
                       ownerId: AppConstants.contentOwnerFor(user),
                       embedded: true,
                     );
@@ -434,7 +413,7 @@ class AppRouter {
           ],
         ),
         ShellRoute(
-          builder: (context, state, child) => TeacherShell(child: child),
+          builder: (context, state, child) => staff.TeacherShell(child: child),
           routes: [
             GoRoute(
               path: '/teacher',
@@ -442,7 +421,7 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: 'student/:id/progress',
-                  builder: (_, state) => StudentProgressReportScreen(
+                  builder: (_, state) => common.StudentProgressReportScreen(
                     studentId: state.pathParameters['id']!,
                     embedded: true,
                     page: true,
@@ -450,7 +429,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'student/:id',
-                  builder: (_, state) => StudentDetailScreen(
+                  builder: (_, state) => staff.StudentDetailScreen(
                     studentId: state.pathParameters['id']!,
                     embedded: true,
                   ),
@@ -466,7 +445,7 @@ class AppRouter {
                         body: Center(child: Text('Unknown dashboard stat')),
                       );
                     }
-                    return TeacherDashboardStatDetailScreen(
+                    return staff.TeacherDashboardStatDetailScreen(
                       kind: kind,
                       embedded: true,
                     );
@@ -474,7 +453,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'exercise/new',
-                  builder: (context, _) => ExercisePackageFormScreen(
+                  builder: (context, _) => staff.ExercisePackageFormScreen(
                     teacherId: auth.appUser!.uid,
                     embedded: true,
                   ),
@@ -484,13 +463,13 @@ class AppRouter {
                   builder: (context, state) {
                     final exercise = state.extra as Exercise?;
                     if (exercise != null && exercise.isPackage) {
-                      return ExercisePackageFormScreen(
+                      return staff.ExercisePackageFormScreen(
                         teacherId: auth.appUser!.uid,
                         exercise: exercise,
                         embedded: true,
                       );
                     }
-                    return TeacherExerciseFormScreen(
+                    return staff.TeacherExerciseFormScreen(
                       teacherId: auth.appUser!.uid,
                       exercise: exercise,
                       embedded: true,
@@ -499,7 +478,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'session/new',
-                  builder: (context, state) => TeacherSessionFormScreen(
+                  builder: (context, state) => staff.TeacherSessionFormScreen(
                     teacherId: auth.appUser!.uid,
                     initialDate: DateTime.tryParse(
                       state.uri.queryParameters['date'] ?? '',
@@ -509,7 +488,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'session/:id/edit',
-                  builder: (context, state) => TeacherSessionFormScreen(
+                  builder: (context, state) => staff.TeacherSessionFormScreen(
                     teacherId: auth.appUser!.uid,
                     session: state.extra as ClassSession?,
                     embedded: true,
@@ -517,21 +496,21 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'session/:id',
-                  builder: (context, state) => ClassDetailPage(
+                  builder: (context, state) => staff.ClassDetailPage(
                     sessionId: state.pathParameters['id']!,
                     embedded: true,
                   ),
                 ),
                 GoRoute(
                   path: 'schedule',
-                  builder: (_, __) => const TeacherScheduleScreen(),
+                  builder: (_, __) => staff.TeacherScheduleScreen(),
                 ),
                 GoRoute(
                   path: 'calendar',
                   builder: (context, _) {
                     final user = auth.appUser!;
                     final firestore = context.read<FirestoreService>();
-                    return ClassCalendarScreen(
+                    return common.ClassCalendarScreen(
                       title: 'Calendar',
                       showAppBar: false,
                       sessions: firestore.watchTeacherSessions(user.uid),
@@ -542,25 +521,25 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'grades',
-                  builder: (_, __) => const TeacherGradesTab(),
+                  builder: (_, __) => staff.TeacherGradesTab(),
                 ),
                 GoRoute(
                   path: 'question-bank',
-                  builder: (_, __) => const QuestionBankScreen(embedded: true),
+                  builder: (_, __) => staff.QuestionBankScreen(embedded: true),
                 ),
                 GoRoute(
                   path: 'levels',
                   builder: (_, __) =>
-                      const ExerciseLevelsScreen(embedded: true),
+                      staff.ExerciseLevelsScreen(embedded: true),
                   routes: [
                     GoRoute(
                       path: 'new',
                       builder: (_, __) =>
-                          const ExerciseLevelEditorScreen(embedded: true),
+                          staff.ExerciseLevelEditorScreen(embedded: true),
                     ),
                     GoRoute(
                       path: ':id/edit',
-                      builder: (_, state) => ExerciseLevelEditorScreen(
+                      builder: (_, state) => staff.ExerciseLevelEditorScreen(
                         embedded: true,
                         levelId: state.pathParameters['id'],
                       ),
@@ -571,7 +550,7 @@ class AppRouter {
                   path: 'materials',
                   builder: (context, _) {
                     final user = auth.appUser!;
-                    return MaterialsScreen(
+                    return common.MaterialsScreen(
                       ownerId: AppConstants.contentOwnerFor(user),
                       embedded: true,
                     );
@@ -580,7 +559,7 @@ class AppRouter {
                 // Supervised tests (Build 1).
                 GoRoute(
                   path: 'tests/supervise/:id',
-                  builder: (_, state) => TestSupervisionScreen(
+                  builder: (_, state) => tests.TestSupervisionScreen(
                     sessionId: state.pathParameters['id']!,
                     basePath: '/teacher/tests',
                     embedded: true,
@@ -589,11 +568,11 @@ class AppRouter {
                 GoRoute(
                   path: 'tests/marking',
                   builder: (context, _) =>
-                      MarkingScreen(user: auth.appUser!, embedded: true),
+                      tests.MarkingScreen(user: auth.appUser!, embedded: true),
                 ),
                 GoRoute(
                   path: 'tests/leaderboard/:codeId',
-                  builder: (_, state) => LeaderboardScreen(
+                  builder: (_, state) => tests.LeaderboardScreen(
                     codeId: state.pathParameters['codeId']!,
                     staff: true,
                     embedded: true,
@@ -601,7 +580,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'tests/results',
-                  builder: (_, state) => TestResultsScreen(
+                  builder: (_, state) => tests.TestResultsScreen(
                     basePath: '/teacher/tests',
                     codeId: state.uri.queryParameters['code'],
                     embedded: true,
@@ -609,7 +588,7 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'tests/result/:id',
-                  builder: (_, state) => TestResultScreen(
+                  builder: (_, state) => tests.TestResultScreen(
                     resultId: state.pathParameters['id']!,
                     staff: true,
                     embedded: true,
@@ -621,51 +600,51 @@ class AppRouter {
         ),
         GoRoute(
           path: '/student',
-          builder: (_, __) => const StudentShell(),
+          builder: (_, __) => student.StudentShell(),
           routes: [
             GoRoute(
               path: 'class/:sessionId',
-              builder: (context, state) => StudentClassDetailScreen(
+              builder: (context, state) => student.StudentClassDetailScreen(
                 sessionId: state.pathParameters['sessionId']!,
                 student: auth.appUser!,
               ),
             ),
             GoRoute(
               path: 'exercise/:id',
-              builder: (_, state) => ExerciseScreen(
+              builder: (_, state) => student.ExerciseScreen(
                 exerciseId: state.pathParameters['id']!,
               ),
             ),
             // Supervised tests (Build 1).
             GoRoute(
               path: 'test',
-              builder: (_, state) => TestPlayerScreen(
+              builder: (_, state) => tests.TestPlayerScreen(
                 token: state.uri.queryParameters['token'],
                 codeId: state.uri.queryParameters['code'],
               ),
             ),
             GoRoute(
               path: 'test-result/:id',
-              builder: (_, state) => TestResultScreen(
+              builder: (_, state) => tests.TestResultScreen(
                 resultId: state.pathParameters['id']!,
               ),
             ),
             GoRoute(
               path: 'test-leaderboard/:codeId',
-              builder: (_, state) => LeaderboardScreen(
+              builder: (_, state) => tests.LeaderboardScreen(
                 codeId: state.pathParameters['codeId']!,
               ),
             ),
             GoRoute(
               path: 'test-review/:codeId',
-              builder: (_, state) => TestReviewScreen(
+              builder: (_, state) => tests.TestReviewScreen(
                 codeId: state.pathParameters['codeId']!,
                 resultId: state.uri.queryParameters['result'],
               ),
             ),
             GoRoute(
               path: 'lesson/:id',
-              builder: (_, state) => LessonDetailScreen(
+              builder: (_, state) => student.LessonDetailScreen(
                 lessonId: state.pathParameters['id']!,
               ),
             ),
@@ -675,7 +654,7 @@ class AppRouter {
                 final user = auth.appUser!;
                 final firestore = context.read<FirestoreService>();
                 final ownerId = AppConstants.contentOwnerFor(user);
-                return ClassCalendarScreen(
+                return common.ClassCalendarScreen(
                   title: 'Calendar',
                   sessions: firestore.watchTeacherSessions(ownerId),
                   onTapSession: (s) => context.push('/student/class/${s.id}'),
@@ -695,14 +674,14 @@ class AppRouter {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                body: TranscriptView(studentId: auth.appUser!.uid),
+                body: common.TranscriptView(studentId: auth.appUser!.uid),
               ),
             ),
             GoRoute(
               path: 'materials',
               builder: (context, _) {
                 final user = auth.appUser!;
-                return MaterialsScreen(
+                return common.MaterialsScreen(
                   ownerId: AppConstants.contentOwnerFor(user),
                   readOnly: true,
                 );
@@ -712,7 +691,7 @@ class AppRouter {
         ),
         GoRoute(
           path: '/parent',
-          builder: (_, __) => const ParentShell(),
+          builder: (_, __) => parent.ParentShell(),
           routes: [
             GoRoute(
               path: 'calendar/:childId',
@@ -722,12 +701,12 @@ class AppRouter {
                 final childId = state.pathParameters['childId'];
                 // A parent may only open a calendar for a linked child.
                 if (childId == null || !parent.studentIds.contains(childId)) {
-                  return ClassCalendarScreen(
+                  return common.ClassCalendarScreen(
                     title: 'Calendar',
                     sessions: Stream.value(const []),
                   );
                 }
-                return ClassCalendarScreen(
+                return common.ClassCalendarScreen(
                   title: 'Calendar',
                   sessions: _parentChildSessions(context, firestore, childId),
                 );
@@ -755,7 +734,7 @@ class AppRouter {
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  body: TranscriptView(studentId: childId),
+                  body: common.TranscriptView(studentId: childId),
                 );
               },
             ),
@@ -784,7 +763,7 @@ class AppRouter {
                         body: Center(child: Text('Not available.')),
                       );
                     }
-                    return MaterialsScreen(
+                    return common.MaterialsScreen(
                       ownerId: AppConstants.contentOwnerFor(child),
                       readOnly: true,
                     );
@@ -794,9 +773,80 @@ class AppRouter {
             ),
           ],
         ),
-      ],
+      ], ''),
     );
   }
+
+  /// The page groups an address needs (Build 10: each is its own download
+  /// on the web; the sign-in, sign-up and waiting pages are in the first).
+  static Map<String, Future<void> Function()> _libsFor(String path) {
+    bool under(String root) => path == root || path.startsWith('$root/');
+    if (path == '/') return {'landing': () => landing.loadLibrary()};
+    if (under('/placement')) {
+      return {'placement': () => placement.loadLibrary()};
+    }
+    if (under('/admin') || under('/teacher')) {
+      return {
+        'staff': () => staff.loadLibrary(),
+        'tests': () => tests.loadLibrary(),
+        'common': () => common.loadLibrary(),
+      };
+    }
+    if (under('/student')) {
+      return {
+        'student': () => student.loadLibrary(),
+        'tests': () => tests.loadLibrary(),
+        'common': () => common.loadLibrary(),
+      };
+    }
+    if (under('/parent')) {
+      return {
+        'parent': () => parent.loadLibrary(),
+        'common': () => common.loadLibrary(),
+      };
+    }
+    return const {};
+  }
+
+  /// Wraps every page builder so its groups are loaded before it runs.
+  static List<RouteBase> _deferAll(List<RouteBase> routes, String parent) => [
+        for (final r in routes)
+          if (r is GoRoute)
+            () {
+              final full = r.path.startsWith('/')
+                  ? r.path
+                  : parent == '/'
+                      ? '/${r.path}'
+                      : '$parent/${r.path}';
+              final libs = _libsFor(full);
+              final builder = r.builder!;
+              return GoRoute(
+                path: r.path,
+                builder: libs.isEmpty
+                    ? builder
+                    : (context, state) => DeferredPage(
+                          libs: libs,
+                          builder: (context) => builder(context, state),
+                        ),
+                routes: _deferAll(r.routes, full),
+              );
+            }()
+          else if (r is ShellRoute)
+            () {
+              final first = r.routes.whereType<GoRoute>().first.path;
+              final libs = _libsFor(first);
+              final builder = r.builder!;
+              return ShellRoute(
+                builder: (context, state, child) => DeferredPage(
+                  libs: libs,
+                  builder: (context) => builder(context, state, child),
+                ),
+                routes: _deferAll(r.routes, parent),
+              );
+            }()
+          else
+            r,
+      ];
 
   static Stream<List<ClassSession>> _parentChildSessions(
     BuildContext context,

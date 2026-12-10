@@ -66,7 +66,7 @@ Future<WorksheetImportReviewResult?> reviewWorksheetFile(
 
   try {
     final text =
-        await context.read<WorksheetImportService>().extractTextFromWorksheet(
+        await WorksheetImportService().extractTextFromWorksheet(
               bytes: bytes,
               fileName: fileName,
               onProgress: (s) => progress.value = s,
