@@ -65,3 +65,9 @@ flutter:
         - asset: assets/fonts/NotoSansSC-Reading.ttf
         - asset: assets/fonts/NotoSansSC-Reading.ttf
           weight: 700
+    # Landing page only: the few bold Chinese characters it draws, cut from
+    # NotoSansSC-Bold by tool/subset_landing_font.py (~9 KB instead of 4.9 MB).
+    - family: Noto Sans SC Landing
+      fonts:
+        - asset: assets/fonts/NotoSansSC-Landing.ttf
+          weight: 700

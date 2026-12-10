@@ -178,6 +178,7 @@ class _FormPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final backButton = IconButton(
       onPressed: onBack,
+      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       icon: const Icon(Icons.arrow_back),
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(),

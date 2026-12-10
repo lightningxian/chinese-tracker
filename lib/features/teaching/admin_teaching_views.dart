@@ -254,10 +254,12 @@ class _TeacherRecapViewState extends State<TeacherRecapView> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 IconButton(
+                    tooltip: context.l10n.a11yPreviousMonth,
                     onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
                 Text(DateFormat('MMMM yyyy').format(_month),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 IconButton(
+                    tooltip: context.l10n.a11yNextMonth,
                     onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
                 OutlinedButton.icon(
                   onPressed: rows.isEmpty ? null : () => _csv(rows),

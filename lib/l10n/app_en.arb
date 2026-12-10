@@ -3534,5 +3534,15 @@
   "errorNetwork": "No connection to the server. Check the internet and try again.",
   "errorNotFound": "This item no longer exists. Refresh the page.",
   "errorBusy": "Too many tries for now. Wait a few minutes and try again.",
-  "errorPrecondition": "This can't be done right now (the data changed or is still being prepared). Refresh and try again."
+  "errorPrecondition": "This can't be done right now (the data changed or is still being prepared). Refresh and try again.",
+  "a11yShowPassword": "Show password",
+  "a11yHidePassword": "Hide password",
+  "a11yPlay": "Play",
+  "a11yPause": "Pause",
+  "a11yRateStars": "{count} stars",
+  "@a11yRateStars": {"placeholders": {"count": {"type": "int"}}},
+  "a11yRemovePicture": "Remove picture",
+  "a11yPreviousMonth": "Previous month",
+  "a11yNextMonth": "Next month",
+  "a11yAddDayOff": "Add day off"
 }

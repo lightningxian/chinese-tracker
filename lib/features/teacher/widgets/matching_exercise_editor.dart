@@ -146,6 +146,7 @@ class MatchingExerciseEditor extends StatelessWidget {
                       const Spacer(),
                       if (questions.length > 1)
                         IconButton(
+                          tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                           icon: Icon(
                             Icons.delete_outline,
                             color: AppColors.error,

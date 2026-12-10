@@ -195,6 +195,7 @@ class _TeacherSessionDetailScreenState
                         .allowTeacherReschedule;
                 if (!canReschedule) return const SizedBox.shrink();
                 return IconButton(
+                  tooltip: context.l10n.teacherSessionEditTitle,
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: busy
                       ? null

@@ -67,6 +67,7 @@ class ShellNestedPage extends StatelessWidget {
         foregroundColor: AppColors.navy,
         elevation: 0,
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
           // maybePop: an editor's DiscardGuard may ask first.
           onPressed: () => Navigator.maybePop(context),

@@ -2682,5 +2682,14 @@
   "errorNetwork": "Tidak ada koneksi ke server. Periksa internet lalu coba lagi.",
   "errorNotFound": "Data ini sudah tidak ada. Muat ulang halaman.",
   "errorBusy": "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
-  "errorPrecondition": "Ini belum bisa dilakukan (data berubah atau masih disiapkan). Muat ulang lalu coba lagi."
+  "errorPrecondition": "Ini belum bisa dilakukan (data berubah atau masih disiapkan). Muat ulang lalu coba lagi.",
+  "a11yShowPassword": "Tampilkan kata sandi",
+  "a11yHidePassword": "Sembunyikan kata sandi",
+  "a11yPlay": "Putar",
+  "a11yPause": "Jeda",
+  "a11yRateStars": "{count} bintang",
+  "a11yRemovePicture": "Hapus gambar",
+  "a11yPreviousMonth": "Bulan sebelumnya",
+  "a11yNextMonth": "Bulan berikutnya",
+  "a11yAddDayOff": "Tambah hari libur"
 }

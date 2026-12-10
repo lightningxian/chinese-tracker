@@ -460,6 +460,7 @@ class _PlayerViewState extends State<_PlayerView> {
                 vm.phase == TestPlayerPhase.submitting
             ? null
             : IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => context.canPop()
                     ? context.pop()
@@ -898,6 +899,7 @@ class _RecordingBar extends StatelessWidget {
             ),
           if (free)
             IconButton.filled(
+              tooltip: vm.recordingPlaying ? context.l10n.a11yPause : context.l10n.a11yPlay,
               onPressed: () async {
                 if (vm.recordingPlaying) {
                   await vm.player.pause();

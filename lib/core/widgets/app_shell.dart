@@ -849,6 +849,7 @@ class _NotificationBellButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         IconButton(
+          tooltip: context.l10n.notificationsTitle,
           onPressed: onPressed,
           icon: Icon(Icons.notifications_none,
               color: iconColor ?? AppColors.textSecondary),

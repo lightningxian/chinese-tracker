@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../core/utils/pdf_engine.dart';
+
 import '../core/constants/worksheet_import_platform.dart';
 import '../models/app_user.dart';
 import 'hsk_paper/hsk_paper_reader.dart';
@@ -65,7 +67,7 @@ class AnswerSheetService {
     void Function(int page, int pages)? onPage,
   }) async {
     WorksheetImportPlatform.ensureSupportedFor(user);
-    final doc = await PdfDocument.openData(bytes);
+    final doc = await openPdfData(bytes);
     final pages = <String>[];
     try {
       final count = doc.pages.length;

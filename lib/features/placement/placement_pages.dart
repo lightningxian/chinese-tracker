@@ -43,6 +43,7 @@ class _PublicPage extends StatelessWidget {
         foregroundColor: AppColors.navy,
         automaticallyImplyLeading: false,
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),

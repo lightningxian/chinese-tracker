@@ -163,6 +163,7 @@ class _WorksheetImportReviewScreenState
       appBar: AppBar(
         title: Text(l.worksheetReviewTitle),
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           icon: const Icon(Icons.close),
           onPressed: () => _pop(WorksheetImportReviewAction.cancel),
         ),

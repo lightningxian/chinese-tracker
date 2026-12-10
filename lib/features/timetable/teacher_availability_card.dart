@@ -134,6 +134,7 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
                     title: Text(o.date),
                     subtitle: o.reason.isEmpty ? null : Text(o.reason),
                     trailing: IconButton(
+                      tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _service.deleteDayOff(o.id),
                     ),
@@ -158,6 +159,7 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
                 ),
               ),
               IconButton(
+                tooltip: context.l10n.a11yAddDayOff,
                 icon: const Icon(Icons.add),
                 onPressed: () {
                   final date = _offDate.text.trim();

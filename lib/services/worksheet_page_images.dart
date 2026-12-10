@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../core/utils/pdf_engine.dart';
+
 import '../models/ai_worksheet.dart';
 
 /// The pages of a scanned paper as bitmaps, to cut the pictures the AI
@@ -24,7 +26,7 @@ class WorksheetPageImages {
     required bool isPdf,
   }) async {
     if (isPdf) {
-      return WorksheetPageImages._(await PdfDocument.openData(bytes), null);
+      return WorksheetPageImages._(await openPdfData(bytes), null);
     }
     final decoded = img.decodeImage(bytes);
     if (decoded == null) throw StateError('Could not decode the image.');

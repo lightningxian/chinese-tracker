@@ -9781,4 +9781,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorPrecondition =>
       'This can\'t be done right now (the data changed or is still being prepared). Refresh and try again.';
+
+  @override
+  String get a11yShowPassword => 'Show password';
+
+  @override
+  String get a11yHidePassword => 'Hide password';
+
+  @override
+  String get a11yPlay => 'Play';
+
+  @override
+  String get a11yPause => 'Pause';
+
+  @override
+  String a11yRateStars(int count) {
+    return '$count stars';
+  }
+
+  @override
+  String get a11yRemovePicture => 'Remove picture';
+
+  @override
+  String get a11yPreviousMonth => 'Previous month';
+
+  @override
+  String get a11yNextMonth => 'Next month';
+
+  @override
+  String get a11yAddDayOff => 'Add day off';
 }

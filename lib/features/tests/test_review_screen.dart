@@ -209,6 +209,7 @@ class _TestReviewScreenState extends State<TestReviewScreen> {
                         ),
                         if (q.audioUrl.isNotEmpty)
                           IconButton(
+                            tooltip: context.l10n.a11yPlay,
                             onPressed: () => _play(q.audioUrl),
                             icon: const Icon(Icons.volume_up_outlined),
                           ),

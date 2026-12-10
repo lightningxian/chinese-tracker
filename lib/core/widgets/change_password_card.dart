@@ -112,6 +112,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     InputDecoration deco(String label) => InputDecoration(
           labelText: label,
           suffixIcon: IconButton(
+            tooltip: _show ? context.l10n.a11yHidePassword : context.l10n.a11yShowPassword,
             icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
             onPressed: () => setState(() => _show = !_show),
           ),

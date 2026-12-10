@@ -1049,6 +1049,7 @@ class _AudioBar extends StatelessWidget {
           return Row(
             children: [
               IconButton.filled(
+                tooltip: playing ? context.l10n.a11yPause : context.l10n.a11yPlay,
                 onPressed: loading
                     ? null
                     : () async {

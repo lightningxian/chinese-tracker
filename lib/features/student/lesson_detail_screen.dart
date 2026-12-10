@@ -34,6 +34,7 @@ class LessonDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(l.lessonDetailTitle),
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),

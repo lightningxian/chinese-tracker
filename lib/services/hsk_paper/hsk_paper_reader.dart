@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
-import 'package:pdfrx/pdfrx.dart';
+
+import '../../core/utils/pdf_engine.dart';
 
 import 'paper_image_ops.dart';
 import 'paper_ocr.dart';
@@ -81,7 +82,7 @@ class HskPaperReader {
     Uint8List bytes, {
     PaperReadProgress? onProgress,
   }) async {
-    final doc = await PdfDocument.openData(bytes);
+    final doc = await openPdfData(bytes);
     try {
       final count = doc.pages.length;
       if (count > maxPages) {
@@ -136,7 +137,7 @@ class HskPaperReader {
     required Map<int, List<PixelBox>> boxes,
     void Function(int page, int count)? onPage,
   }) async {
-    final doc = await PdfDocument.openData(bytes);
+    final doc = await openPdfData(bytes);
     try {
       final count = doc.pages.length;
       final out = <PaperPage>[];

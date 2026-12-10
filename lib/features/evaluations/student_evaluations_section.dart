@@ -345,6 +345,7 @@ class _EvaluationEditorSheetState extends State<_EvaluationEditorSheet> {
                   const SizedBox(width: 12),
                   for (var i = 1; i <= 5; i++)
                     IconButton(
+                      tooltip: context.l10n.a11yRateStars(i),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(
                         () => _rating = _rating == i ? null : i,

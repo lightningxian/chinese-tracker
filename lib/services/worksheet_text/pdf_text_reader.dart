@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/utils/pdf_engine.dart';
+
 import '../worksheet_import_service.dart';
 import 'ocr_reader_stub.dart'
     if (dart.library.js_interop) 'ocr_reader_web.dart';
@@ -15,7 +17,7 @@ abstract final class PdfTextReader {
     ReadProgress? onProgress,
   }) async {
     onProgress?.call(0.02, 'Opening the PDF…');
-    final doc = await PdfDocument.openData(bytes);
+    final doc = await openPdfData(bytes);
     try {
       final textBuffer = StringBuffer();
       final pageCount = doc.pages.length;

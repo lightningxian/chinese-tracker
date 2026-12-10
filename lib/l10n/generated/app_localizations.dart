@@ -16013,6 +16013,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This can\'t be done right now (the data changed or is still being prepared). Refresh and try again.'**
   String get errorPrecondition;
+
+  /// No description provided for @a11yShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get a11yShowPassword;
+
+  /// No description provided for @a11yHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get a11yHidePassword;
+
+  /// No description provided for @a11yPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get a11yPlay;
+
+  /// No description provided for @a11yPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get a11yPause;
+
+  /// No description provided for @a11yRateStars.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} stars'**
+  String a11yRateStars(int count);
+
+  /// No description provided for @a11yRemovePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove picture'**
+  String get a11yRemovePicture;
+
+  /// No description provided for @a11yPreviousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get a11yPreviousMonth;
+
+  /// No description provided for @a11yNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get a11yNextMonth;
+
+  /// No description provided for @a11yAddDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Add day off'**
+  String get a11yAddDayOff;
 }
 
 class _AppLocalizationsDelegate

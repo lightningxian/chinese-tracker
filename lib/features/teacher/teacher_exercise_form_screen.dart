@@ -1312,6 +1312,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
                 const Spacer(),
                 if (_mcQuestions.length > 1)
                   IconButton(
+                    tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                     icon: Icon(
                       Icons.delete_outline,
                       color: AppColors.error,
@@ -1403,6 +1404,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
                 ),
                 const Spacer(),
                 IconButton(
+                  tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                   icon: Icon(
                     Icons.delete_outline,
                     color: AppColors.error,
@@ -1538,6 +1540,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
                 const Spacer(),
                 if (_composeQuestions.length > 1)
                   IconButton(
+                    tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                     icon: Icon(
                       Icons.delete_outline,
                       color: AppColors.error,
@@ -1589,6 +1592,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Move up',
                       icon: const Icon(Icons.arrow_upward, size: 20),
                       onPressed: segmentIndex == 0
                           ? null
@@ -1597,6 +1601,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
                               ),
                     ),
                     IconButton(
+                      tooltip: 'Move down',
                       icon: const Icon(Icons.arrow_downward, size: 20),
                       onPressed:
                           segmentIndex >= draft.segmentControllers.length - 1
@@ -1619,6 +1624,7 @@ class _TeacherExerciseFormScreenState extends State<TeacherExerciseFormScreen> {
                     ),
                     if (draft.segmentControllers.length > 2)
                       IconButton(
+                        tooltip: 'Remove',
                         icon: Icon(
                           Icons.remove_circle_outline,
                           color: AppColors.error,

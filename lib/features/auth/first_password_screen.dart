@@ -91,6 +91,7 @@ class _FirstPasswordScreenState extends State<FirstPasswordScreen> {
           labelText: label,
           prefixIcon: const Icon(Icons.lock_outline),
           suffixIcon: IconButton(
+            tooltip: _show ? context.l10n.a11yHidePassword : context.l10n.a11yShowPassword,
             icon: Icon(_show
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined),

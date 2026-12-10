@@ -9716,4 +9716,33 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get errorPrecondition =>
       'Ini belum bisa dilakukan (data berubah atau masih disiapkan). Muat ulang lalu coba lagi.';
+
+  @override
+  String get a11yShowPassword => 'Tampilkan kata sandi';
+
+  @override
+  String get a11yHidePassword => 'Sembunyikan kata sandi';
+
+  @override
+  String get a11yPlay => 'Putar';
+
+  @override
+  String get a11yPause => 'Jeda';
+
+  @override
+  String a11yRateStars(int count) {
+    return '$count bintang';
+  }
+
+  @override
+  String get a11yRemovePicture => 'Hapus gambar';
+
+  @override
+  String get a11yPreviousMonth => 'Bulan sebelumnya';
+
+  @override
+  String get a11yNextMonth => 'Bulan berikutnya';
+
+  @override
+  String get a11yAddDayOff => 'Tambah hari libur';
 }

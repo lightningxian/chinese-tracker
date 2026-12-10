@@ -940,6 +940,7 @@ class _MediaRow extends StatelessWidget {
             ),
             if (imageUrl.isNotEmpty)
               IconButton(
+                tooltip: context.l10n.a11yRemovePicture,
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: onClearImage,
               ),
@@ -952,6 +953,7 @@ class _MediaRow extends StatelessWidget {
             ),
             if (audioUrl.isNotEmpty)
               IconButton(
+                tooltip: context.l10n.bankSheetRemoveAudio,
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: onClearAudio,
               ),

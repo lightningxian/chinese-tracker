@@ -44,9 +44,12 @@ abstract final class LandingBrand {
         height: height,
       );
 
-  /// Chinese characters (headline accents, speech bubble).
-  static TextStyle han({double size = 28, Color color = ink}) =>
-      GoogleFonts.notoSansSc(
+  /// Chinese characters (headline accents, speech bubble). A small bundled
+  /// cut of Noto Sans SC Bold with only these characters
+  /// (tool/subset_landing_font.py); google_fonts used to load the full
+  /// 4.9 MB bold file for them.
+  static TextStyle han({double size = 28, Color color = ink}) => TextStyle(
+        fontFamily: 'Noto Sans SC Landing',
         fontSize: size,
         color: color,
         fontWeight: FontWeight.w700,

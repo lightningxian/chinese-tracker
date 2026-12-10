@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/utils/pdf_engine.dart';
+
 import '../../core/constants/worksheet_import_platform.dart';
 import '../../core/utils/question_import_utils.dart';
 import '../../features/question_bank/question_bank_ai_import_utils.dart';
@@ -217,7 +219,7 @@ class ColourPageCutter {
   final Map<int, img.Image> _pages = {};
 
   static Future<ColourPageCutter> open(Uint8List bytes) async =>
-      ColourPageCutter._(await PdfDocument.openData(bytes));
+      ColourPageCutter._(await openPdfData(bytes));
 
   Future<img.Image> _page(int number) async {
     final cached = _pages[number];
