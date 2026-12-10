@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (BUILD chat, PC): two rules fixes deployed (v0.1.74)
+
+- Owner "Yes, both": a teacher links a voucher only to the invoice recorded for that voucher and student; app-error reports have size limits on every field. Rules tests 107 pass. Firestore rules deployed.
+
 ### 2026-12-10 — Claude (BUILD chat, PC): own passwords, staging A/B/C (v0.1.73)
 
 - Owner: students choose their own password. Sign-up has a password box (8+ characters, easy ones refused); admin-made accounts of every role get a one-time password and choose their own at first sign-in; old `123456789` accounts are still forced to change. No rules/functions change. 330 tests pass.

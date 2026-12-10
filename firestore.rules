@@ -78,6 +78,15 @@ service cloud.firestore {
     }
 
     // The voucher an invoice is linked to must belong to the invoiced student.
+    // The invoice exists, was recorded for this voucher (classTermId) and
+    // is the same student's.
+    function invoiceForTerm(invoiceId, termId, studentId) {
+      let path = /databases/$(database)/documents/invoices/$(invoiceId);
+      return exists(path) &&
+        get(path).data.get('classTermId', '') == termId &&
+        get(path).data.get('studentId', '') == studentId;
+    }
+
     function termBelongsTo(termId, studentId) {
       return exists(/databases/$(database)/documents/student_class_terms/$(termId)) &&
         get(/databases/$(database)/documents/student_class_terms/$(termId)).data.get('studentId', '') == studentId;
@@ -530,6 +539,16 @@ service cloud.firestore {
         request.resource.data.message.size() <= 500 &&
         request.resource.data.get('stack', '').size() <= 2000 &&
         request.resource.data.get('where', '').size() <= 300 &&
+        // 2026-12-10 (PLAN review, owner yes): every text field bounded,
+        // the same cuts ErrorReporter makes.
+        request.resource.data.get('email', '') is string &&
+        request.resource.data.get('email', '').size() <= 200 &&
+        request.resource.data.get('type', '') is string &&
+        request.resource.data.get('type', '').size() <= 80 &&
+        request.resource.data.get('page', '') is string &&
+        request.resource.data.get('page', '').size() <= 200 &&
+        request.resource.data.get('platform', '') is string &&
+        request.resource.data.get('platform', '').size() <= 20 &&
         request.resource.data.createdAt == request.time;
       allow read, delete: if isAdmin();
       allow update: if false;
@@ -651,7 +670,10 @@ service cloud.firestore {
         resource.data.get('sourceInvoiceId', '') == '' &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['sourceInvoiceId']) &&
-        exists(/databases/$(database)/documents/invoices/$(request.resource.data.sourceInvoiceId))
+        // 2026-12-10 (PLAN review, owner yes): the invoice must be the one
+        // recorded for THIS voucher and the same student, not any invoice.
+        invoiceForTerm(request.resource.data.sourceInvoiceId, termId,
+          resource.data.get('studentId', ''))
       );
       // Owner 2026-12-01: only through the deleteVoucher / discardInvoice
       // functions, which discard the linked invoice and refuse a used voucher.

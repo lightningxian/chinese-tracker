@@ -976,6 +976,12 @@ describe("app errors, voucher delete, voucher counter (2026-12-01)", () => {
     await assertFails(setDoc(doc(as("student1"), "client_errors", "e2"), err("student2")));
     await assertFails(setDoc(doc(as("student1"), "client_errors", "e3"), err("student1", { extra: 1 })));
     await assertFails(setDoc(doc(as("student1"), "client_errors", "e4"), err("student1", { message: "x".repeat(501) })));
+    // 2026-12-10: every text field has a size limit.
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e6"), err("student1", { email: "x".repeat(201) })));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e7"), err("student1", { type: "x".repeat(81) })));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e8"), err("student1", { page: "x".repeat(201) })));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e9"), err("student1", { platform: "x".repeat(21) })));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e10"), err("student1", { page: 5 })));
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), "client_errors", "e5"), err("nobody")));
     await assertFails(getDoc(doc(as("student1"), "client_errors", "e1")));
     await assertFails(getDoc(doc(as("teacher1"), "client_errors", "e1")));
@@ -1015,8 +1021,13 @@ describe("review hardening (2026-12-09)", () => {
   it("a teacher links an invoice once and cannot change sessions or dates", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), "student_class_terms", "t1"), term());
-      await setDoc(doc(ctx.firestore(), "invoices", "inv_1"), { studentId: "student1", amount: 1, status: "pending" });
+      await setDoc(doc(ctx.firestore(), "invoices", "inv_1"), { studentId: "student1", amount: 1, status: "pending", classTermId: "t1" });
+      // 2026-12-10: an invoice of another voucher, and one of another student.
+      await setDoc(doc(ctx.firestore(), "invoices", "inv_other_term"), { studentId: "student1", amount: 1, status: "pending", classTermId: "t9" });
+      await setDoc(doc(ctx.firestore(), "invoices", "inv_other_student"), { studentId: "student2", amount: 1, status: "pending", classTermId: "t1" });
     });
+    await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sourceInvoiceId: "inv_other_term" }));
+    await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sourceInvoiceId: "inv_other_student" }));
     await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sessionsRemaining: 16 }));
     await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { deadlineDate: "2030-01-01" }));
     await assertFails(updateDoc(doc(as("teacher1"), "student_class_terms", "t1"), { sourceInvoiceId: "missing" }));

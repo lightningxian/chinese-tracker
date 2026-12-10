@@ -6,6 +6,29 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-10 — Claude (BUILD chat): two rules fixes from the PLAN review (v0.1.74)
+
+**What changed**
+- **A teacher links a voucher only to its own invoice.** The
+  `student_class_terms` teacher update (setting `sourceInvoiceId` once) now
+  needs the invoice to carry `classTermId` = this voucher and the same
+  `studentId` (`invoiceForTerm` in `firestore.rules`); before, any existing
+  invoice id passed. The app's flow (student page → add a term → pending
+  invoice with `classTermId` → link) already writes both.
+- **`client_errors` bounds every text field:** `email` ≤ 200, `type` ≤ 80,
+  `page` ≤ 200, `platform` ≤ 20 characters, all strings (message, stack and
+  where were bounded already). The same cuts `ErrorReporter` makes.
+
+**Why**
+- PLAN chat review notes 1 and 2; owner: "Yes, both" (2026-12-10).
+
+**For review**
+- Rules only; no app or functions change. Rules tests: 107 pass, 1 skipped
+  (new checks: an invoice of another voucher or another student is
+  refused; each oversize error field is refused). Deployed with
+  `firebase deploy --only firestore:rules`.
+
+
 ## 2026-12-10 — Claude (BUILD chat): everyone chooses their own password; staging A, B, C (v0.1.73)
 
 **What changed**
