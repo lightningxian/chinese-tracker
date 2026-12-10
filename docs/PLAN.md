@@ -74,7 +74,26 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.72
+still answers), hosting at release v0.1.73, rules at v0.1.74
+(v0.1.73 and v0.1.74, the PC 2026-12-10: sign-up asks for the person's own password
+(`PasswordRules`: 8 characters or more, easy ones refused), every account an admin makes gets a
+one-time password with a forced change; `docs/STAGING.md` with a preview-link script and a
+staging-project script that waits for the owner's console steps; rules only in v0.1.74: a teacher
+links a voucher only to the invoice recorded for it and the same student (`invoiceForTerm`), and
+`client_errors` bounds `email`, `type`, `page`, `platform`. Checked from the Mac the same day at
+420949c: analyzer 16 infos, 330 Flutter tests with 3 skipped, 107 rules tests with 1 skipped; the
+live Firestore rules equal the repo file (only Windows line ends differ) and the Storage rules
+are equal; functions and indexes untouched; live `main.dart.js` is 4,066,278 bytes, the same on
+both addresses, with no key and no staging project inside; live APK 113,324,122 bytes, the same
+SHA-256 on both addresses, `unzip -tq` passes, release signer, holds `PasswordRules`; no secret
+tracked; the app's teacher voucher flow writes an invoice the new rule accepts. Notes that do not
+block: `staging/` is not git-ignored (its web config is public; decide and write it down);
+`client_errors.stack` and `.where` have a size limit but no `is string`; functions on a staging
+project need their own Midtrans notification address; the trial seed has two students with the
+Chinese name 张婷婷 (Gambar 6.6 and 6.12); the timetable page highlights Dasbor in the sidebar and
+the sidebar's last item sits behind Keluar on a low window. **The thesis book follows v0.1.74
+since 2026-12-10** (text, tables, five diagrams, code excerpts, 37 screenshots, demo video).)
+v0.1.72
 (v0.1.72, the PC 2026-12-10: the signed-in web app loads in pieces by role, `deferred as` imports
 in `lib/core/router/app_router.dart` with `DeferredPage`; Material texts cut to en and id; the
 reading font loads after start; part files answer `no-cache`. Checked from the Mac the same day
@@ -100,18 +119,17 @@ changes of 2026-12-09 only tighten (teacher notices, teacher vouchers, own Stora
 approved readers); `web/landing.js` writes remote text with `textContent` only;
 `creditPaidInvoice` ignores a voucher of another student; every callable kept its caller check
 after the split; the Midtrans webhook still checks its signature; rate limits take the rightmost
-address Google wrote. **Decided by the owner (2026-12-04, confirmed 2026-12-10), do not re-ask:**
-student and parent accounts start with the public password `123456789` and must choose their own
-at the first sign-in; he accepted that such an account is open to anyone who knows its email until
-then (recorded in `CLAUDE.md`). The PLAN chat's proposal of a random one-time password for every
-role was raised late and is not taken. **Owner 2026-12-10, in the PLAN chat:** yes to the rules
-deploy for the two notes below (teacher voucher link, `client_errors` limits; the BUILD chat builds
-and deploys them, from the PC); the stray live sign-in `adminmade1@test.chinesetracker` (made by
-mistake 2026-12-04, never used, no profile) was deleted from the Mac that day, one account by its
-exact email. Notes that do not block: a teacher may link their unpaid voucher to any existing invoice
+address Google wrote. **Starting password, closed 2026-12-10:** these releases gave student and
+parent accounts the public password `123456789` with a forced change (the owner's decision of
+2026-12-04). The same day the owner told the BUILD chat that people choose their own password,
+and v0.1.73 built it (see above); a sign-in with the old `123456789` is still sent to Choose your
+password. **Owner 2026-12-10, in the PLAN chat:** yes to the rules deploy for the first two notes
+below (done in v0.1.74); the stray live sign-in `adminmade1@test.chinesetracker` (made by mistake
+2026-12-04, never used, no profile) was deleted from the Mac that day, one account by its exact
+email. Notes that did not block: a teacher may link their unpaid voucher to any existing invoice
 (the rule should ask that the invoice names this voucher and the same student); `client_errors`
 still has no limit on `email`, `type`, `page`, `platform`; every APK is version 1.0.0+1, so a
-phone cannot tell releases apart. **The thesis book is at v0.1.58 and needs a new sync.**).
+phone cannot tell releases apart (still open).).
 v0.1.58
 (owner requests from the PC 2026-11-26 to 2026-12-02, v0.1.47 to v0.1.58: answer sheet PDF on a
 worksheet, Noto Sans fonts, Sepia and Kertas colours, a photo for every cash or transfer payment,

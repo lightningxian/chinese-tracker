@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (PLAN chat, Mac): thesis book at v0.1.74, v0.1.73 and v0.1.74 reviewed
+
+- Owner's four answers: the starting password is settled with the BUILD chat (later that day: own passwords, v0.1.73); yes to the two rule fixes (passed on, deployed as v0.1.74); the stray live sign-in `adminmade1@test.chinesetracker` deleted (looked up first: one match, made 2026-12-04, never used again, no profile; 0 matches after); "update it" for the thesis book.
+- **Thesis book follows v0.1.74.** Bab IV, V, VI: sign-up with name, WhatsApp, email and an own password; one-time passwords for admin-made accounts; booking for today and tomorrow (new line 05 in Algoritma 5.2); the admin Landing page; error alerts (`system_health`, `scheduledJob`, `healthCheck`); the HTML front page and loading in pieces. Tables: 86 functions, `system_health`, rule rows, 107 rules tests, Tabel 6.2 with `functions/handlers/`. Segmen Program 6.3 and 6.6 no longer matched the code after the split into handler files and are fixed; all six excerpts are checked line by line against their source. Gambar 5.8, 5.9, 5.13, 5.14, 5.25 redrawn.
+- **Pictures and film:** the 37 Bab VI screenshots and the twelve book figures retaken on the emulator (v0.1.72 look; the sign-up page at v0.1.74), now 1280 × 776; the demo video re-filmed (6 min 26 s, 32 MB, with a 540p copy), in git-ignored `docs/thesis/local/video/`. The tools follow the new app (`docs/thesis/tools/`, shared `page_labels.mjs`).
+- **Both Word books rebuilt** (64 figures, 28 tables). The public book has no private data (26 strings from the private file checked; the only hit is the centre's public street address in Bab I and III), the placeholder photo, no AI-tool word; the private book is in `docs/thesis/local/`.
+- **Review of v0.1.73 and v0.1.74 at 420949c: approved.** Analyzer 16 infos; 330 Flutter tests + 3 skipped; rules tests 107 pass, 1 skipped; live Firestore rules equal the repo (only CRLF differs), Storage rules equal; live web bundle the same on both addresses, no key inside; live APK 113,324,122 bytes, same SHA-256 on both addresses, zip whole, release signer, holds `PasswordRules`; no secret tracked. Notes that do not block are in `docs/PLAN.md` §1.
+
 ### 2026-12-10 — Claude (BUILD chat, PC): two rules fixes deployed (v0.1.74)
 
 - Owner "Yes, both": a teacher links a voucher only to the invoice recorded for that voucher and student; app-error reports have size limits on every field. Rules tests 107 pass. Firestore rules deployed.
