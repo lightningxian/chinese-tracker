@@ -293,6 +293,31 @@ extension FirestoreServiceClassesData on FirestoreService {
     );
   }
 
+  /// Attendance from [day] (yyyy-MM-dd) onwards, read once. The Reports tab
+  /// uses this instead of watching the whole collection.
+  Future<List<AttendanceRecord>> attendanceSince(String day) async {
+    final snap = await _db
+        .collection(AppConstants.attendanceCollection)
+        .where('sessionDate', isGreaterThanOrEqualTo: day)
+        .get();
+    return snap.docs.map(AttendanceRecord.fromFirestore).toList();
+  }
+
+  /// Class sessions from [day] (yyyy-MM-dd) onwards, newest first, read once.
+  Future<List<ClassSession>> classSessionsSince(String day) async {
+    final snap = await _db
+        .collection(AppConstants.classSessionsCollection)
+        .where('sessionDate', isGreaterThanOrEqualTo: day)
+        .get();
+    final sessions = snap.docs.map(ClassSession.fromFirestore).toList();
+    sessions.sort((a, b) {
+      final byDate = b.sessionDate.compareTo(a.sessionDate);
+      if (byDate != 0) return byDate;
+      return a.startMinutes.compareTo(b.startMinutes);
+    });
+    return sessions;
+  }
+
   Future<int> getSessionJoinedCount(String sessionId) async {
     final snap = await _db
         .collection(AppConstants.attendanceCollection)

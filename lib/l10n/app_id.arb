@@ -408,6 +408,7 @@
   "adminDashPaymentsShowHint": "Pembayaran muncul di sini setelah tagihan ditandai lunas di Pembayaran.",
   "adminDashPaymentCount": "{count, plural, other{{count} pembayaran}}",
   "adminReportsTitle": "Laporan",
+  "adminReportsAsOf": "Angka per {time}",
   "adminReportsLoadFailed": "Data laporan tidak dapat dimuat: {error}",
   "adminReportsSubtitle": "Angka terkini untuk {month}. Setiap PDF mencakup 6 bulan terakhir.",
   "adminReportsSectionClasses": "Kelas & guru",

@@ -1420,6 +1420,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get adminReportsTitle => 'Laporan';
 
   @override
+  String adminReportsAsOf(String time) {
+    return 'Angka per $time';
+  }
+
+  @override
   String adminReportsLoadFailed(String error) {
     return 'Data laporan tidak dapat dimuat: $error';
   }

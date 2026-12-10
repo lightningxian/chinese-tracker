@@ -2396,6 +2396,12 @@ abstract class AppLocalizations {
   /// **'Reports'**
   String get adminReportsTitle;
 
+  /// No description provided for @adminReportsAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers as of {time}'**
+  String adminReportsAsOf(String time);
+
   /// No description provided for @adminReportsLoadFailed.
   ///
   /// In en, this message translates to:

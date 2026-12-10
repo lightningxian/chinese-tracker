@@ -6,6 +6,44 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-10 — Claude (BUILD chat): faster Reports tab, big screens split (v0.1.69)
+
+**What changed**
+- Admin Reports reads its data once instead of keeping eight whole
+  collections open live. Attendance and classes are read only from the
+  period's first day (or 30 days back for retention, whichever is
+  earlier); a later period reuses what was read, an earlier one reads
+  again. "Numbers as of …" and a Refresh button show how fresh the
+  figures are. `AdminReportsViewModel` (`ReportsSource`,
+  `FirebaseReportsSource`), 5 unit tests; new reads
+  `attendanceSince` / `classSessionsSince` (single-field range on
+  `sessionDate`, no new index). A failed load shows a plain sentence and
+  a Refresh button.
+- Code split by moving only (Dart `part` files, every line checked to be
+  the same before and after): the HSK paper proofreading screen
+  (2,175 lines → 372 + view model, pages, slot editor, answers) and the
+  landing page (1,847 → 294 + widgets, hero, sections, notices).
+
+**Why**
+- Owner asked for both after the professional review: the Reports tab
+  downloaded every attendance record and class ever on each visit and
+  re-rendered on every change anywhere in the centre; the two biggest
+  screens were hard to change safely.
+
+**For review**
+- Invoices, users, exercises, terms, assignments and results are still
+  read whole (once). Results could later come from the assignment stamps
+  (`done` / `bestScore`) instead.
+- Still over 800 lines, each with one big block that needs real
+  restructuring (ViewModels), not moving: the teacher exercise form, the
+  question import and HSK paper readers, the invoices, users and
+  exercises tabs, the exercise player screen and the question bank editor.
+- Checked in the emulator app (Reports this month and this year, the
+  landing page end to end). Web and APK deployed; no rules or functions
+  change.
+
+---
+
 ## 2026-12-09 — Claude (BUILD chat): invoices and Classes calendar ViewModels (v0.1.68)
 
 **What changed**

@@ -1427,6 +1427,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminReportsTitle => 'Reports';
 
   @override
+  String adminReportsAsOf(String time) {
+    return 'Numbers as of $time';
+  }
+
+  @override
   String adminReportsLoadFailed(String error) {
     return 'Could not load report data: $error';
   }

@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (BUILD chat, PC): faster Reports tab, big screens split (v0.1.69)
+
+- Reports reads once and only the period's attendance and classes (`AdminReportsViewModel`, Refresh button); the proofreading screen and the landing page are split into part files (lines only moved). 278 tests pass. Web and APK deployed.
+
 ### 2026-12-09 — Claude (BUILD chat, PC): invoices and calendar ViewModels (v0.1.68)
 
 - Admin Payments and the Classes calendar now run on ViewModels (`AdminInvoicesViewModel`, `ClassCalendarViewModel`, `ClassCardStats`) with 10 unit tests; a lesson with a numeric unit no longer breaks the teacher home's lesson list. Web and APK deployed.

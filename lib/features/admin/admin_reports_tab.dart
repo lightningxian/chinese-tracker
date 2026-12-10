@@ -1,27 +1,19 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/paging/date_range.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_dates.dart';
+import '../../core/utils/load_errors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../core/utils/money_format.dart';
 import '../../core/widgets/responsive_card_grid.dart';
 import '../../l10n/l10n.dart';
-import '../../models/app_user.dart';
-import '../../models/attendance_record.dart';
-import '../../models/class_session.dart';
-import '../../models/exercise.dart';
-import '../../models/exercise_assignment.dart';
-import '../../models/exercise_result.dart';
-import '../../models/invoice.dart';
-import '../../models/student_class_term.dart';
 import '../../services/admin_ops_report_service.dart';
-import '../../services/admin_report_export_service.dart';
 import '../../services/admin_report_service.dart';
+import '../../services/admin_report_export_service.dart';
 import '../../services/firestore_service.dart';
+import 'admin_reports_view_model.dart';
 import 'monthly_report_card.dart';
 
 /// Admin → Reports. Eight operational reports (attendance, balances, revenue,
@@ -36,103 +28,57 @@ class AdminReportsTab extends StatefulWidget {
 }
 
 class _AdminReportsTabState extends State<AdminReportsTab> {
-  final _subs = <StreamSubscription<dynamic>>[];
-  List<AppUser>? _users;
-  List<Exercise>? _exercises;
-  List<StudentClassTerm>? _terms;
-  List<AttendanceRecord>? _attendance;
-  List<ClassSession>? _sessions;
-  List<Invoice>? _invoices;
-  List<ExerciseAssignment>? _assignments;
-  List<ExerciseResult>? _results;
-  Object? _error;
+  late final AdminReportsViewModel _vm =
+      AdminReportsViewModel(FirebaseReportsSource(context.read<FirestoreService>()));
 
-  /// Build 9B: one period for the whole tab; default this month.
-  MonthPeriod _period = MonthPeriod.thisMonth();
-
-  List<ReportMonth> get _months =>
-      ReportMonth.range(_period.from, _period.to);
-
-  bool get _ready =>
-      _users != null &&
-      _exercises != null &&
-      _terms != null &&
-      _attendance != null &&
-      _sessions != null &&
-      _invoices != null &&
-      _assignments != null &&
-      _results != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final f = context.read<FirestoreService>();
-    _listen(f.watchAllUsers(), (v) => _users = v);
-    _listen(f.watchAllExercises(), (v) => _exercises = v);
-    _listen(f.watchAllClassTerms(), (v) => _terms = v);
-    _listen(f.watchAllAttendance(), (v) => _attendance = v);
-    _listen(f.watchAllClassSessions(), (v) => _sessions = v);
-    _listen(f.watchAllInvoices(), (v) => _invoices = v);
-    _listen(f.watchAllExerciseAssignments(), (v) => _assignments = v);
-    _listen(f.watchAllExerciseResults(), (v) => _results = v);
-  }
-
-  void _listen<T>(Stream<List<T>> stream, void Function(List<T>) set) {
-    _subs.add(
-      stream.listen(
-        (v) => setState(() => set(v)),
-        onError: (Object e) => setState(() => _error = e),
-      ),
-    );
-  }
+  List<ReportMonth> get _months => _vm.months;
 
   @override
   void dispose() {
-    for (final s in _subs) {
-      s.cancel();
-    }
+    _vm.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(listenable: _vm, builder: (context, _) => _body(context));
+  }
+
+  Widget _body(BuildContext context) {
     final l = context.l10n;
-    if (_error != null) {
+    if (_vm.error != null && !_vm.ready) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            l.adminReportsLoadFailed('$_error'),
-            style: TextStyle(color: AppColors.error),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l.adminReportsLoadFailed(friendlyError(_vm.error)),
+                style: TextStyle(color: AppColors.error),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _vm.refresh,
+                icon: const Icon(Icons.refresh),
+                label: Text(l.pagingRefresh),
+              ),
+            ],
           ),
         ),
       );
     }
-    if (!_ready) {
+    if (!_vm.ready) {
       return const Center(child: CircularProgressIndicator());
     }
 
     final export = context.read<AdminReportExportService>();
-    final months = _months;
-    final report = AdminReportService.build(
-      users: _users!,
-      exercises: _exercises!,
-      classTerms: _terms!,
-      months: months,
-    );
-    final ops = AdminOpsReportService.build(
-      users: _users!,
-      exercises: _exercises!,
-      classTerms: _terms!,
-      attendance: _attendance!,
-      sessions: _sessions!,
-      invoices: _invoices!,
-      assignments: _assignments!,
-      results: _results!,
-      months: months,
-    );
+    final report = _vm.report;
+    final ops = _vm.ops;
     final periodText =
-        _period.describe(Localizations.localeOf(context).toLanguageTag());
+        _vm.period.describe(Localizations.localeOf(context).toLanguageTag());
+    final loadedAt = _vm.loadedAt;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -176,13 +122,43 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
             ),
             const SizedBox(height: 14),
             MonthPeriodBar(
-              value: _period,
-              onChanged: (p) => setState(() => _period = p),
+              value: _vm.period,
+              onChanged: _vm.setPeriod,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (loadedAt != null)
+                  Expanded(
+                    child: Text(
+                      l.adminReportsAsOf(AppDates.dayTime(loadedAt)),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                if (_vm.loading)
+                  const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  TextButton.icon(
+                    onPressed: _vm.refresh,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(l.pagingRefresh),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
             // Build 8: the monthly centre report (reports/{yyyyMM});
             // Build 9B: merged over the period.
-            MonthlyReportCard(period: _period),
+            MonthlyReportCard(period: _vm.period),
             const SizedBox(height: 24),
             section(l.cohortStudents, _studentTiles(l, ops, export)),
             section(l.adminReportsSectionClasses, _classTiles(l, ops, export)),
@@ -397,7 +373,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
         title: l.adminReportsVouchersTitle,
         description: l.adminReportsVouchersDesc,
         stats: [
-          (l.adminReportsPackages, '${_terms!.length}'),
+          (l.adminReportsPackages, '${_vm.termCount}'),
           (l.adminReportsLowBalance, '${report.lowVouchers}'),
           (l.adminReportsIssuedInPeriod, '$vouchersInPeriod'),
         ],
