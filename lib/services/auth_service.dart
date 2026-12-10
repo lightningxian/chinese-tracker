@@ -150,6 +150,7 @@ class AuthService extends ChangeNotifier {
   Future<AppUser> register({
     required String nameIndonesian,
     required String email,
+    required String password,
     required int termSize,
     required String linkCode,
     required RegistrationChoice choice,
@@ -163,12 +164,13 @@ class AuthService extends ChangeNotifier {
     // and the email can no longer be re-registered.
     final teacherId = await _optionalTeacher(linkCode);
 
+    // Owner 2026-12-10: the student typed their own password on the form.
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
-      password: AppConstants.defaultPassword,
+      password: password,
     );
     final uid = credential.user!.uid;
-    await _setMustChange(uid, true);
+    await _setMustChange(uid, false);
     final indonesian = nameIndonesian.trim();
 
     final profile = AppUser(
@@ -208,6 +210,7 @@ class AuthService extends ChangeNotifier {
     required String nameIndonesian,
     required String email,
     required String childCode,
+    required String password,
     String? nameChinese,
     String? whatsapp,
   }) async {
@@ -216,10 +219,10 @@ class AuthService extends ChangeNotifier {
 
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
-      password: AppConstants.defaultPassword,
+      password: password,
     );
     final uid = credential.user!.uid;
-    await _setMustChange(uid, true);
+    await _setMustChange(uid, false);
     final indonesian = nameIndonesian.trim();
 
     // Create the parent profile with NO linked children — rules forbid clients
@@ -250,9 +253,10 @@ class AuthService extends ChangeNotifier {
   }
 
   /// Creates a Firebase Auth account without signing out the current admin.
-  /// Owner 2026-12-04: the account starts with
-  /// [AppConstants.defaultPassword]; the person chooses their own at the
-  /// first sign-in.
+  /// Owner 2026-12-10: every account (any role) starts with a random
+  /// one-time password, shown once to the admin ([lastCreatedPassword]);
+  /// the person chooses their own at the first sign-in
+  /// (`mustChangePassword` on the profile).
   Future<AppUser> createUserByAdmin({
     required String nameIndonesian,
     required String email,
@@ -288,14 +292,10 @@ class AuthService extends ChangeNotifier {
       if (BuildFlags.useEmulators) {
         await secondaryAuth.useAuthEmulator('localhost', 9099);
       }
-      // 2026-12-09 (review): teacher and admin accounts read every
-      // student's data, so they start with a random one-time password
-      // instead of the public default.
-      final isStaffRole =
-          role == AppConstants.roleTeacher || role == AppConstants.roleAdmin;
-      final password =
-          isStaffRole ? _oneTimePassword() : AppConstants.defaultPassword;
-      _lastCreatedPassword = isStaffRole ? password : null;
+      // 2026-12-09 (review) for staff, owner 2026-12-10 for everyone: a
+      // random one-time password instead of the public default.
+      final password = _oneTimePassword();
+      _lastCreatedPassword = password;
       final credential = await secondaryAuth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
@@ -327,7 +327,7 @@ class AuthService extends ChangeNotifier {
       if (isParentRole && teacherIds.isNotEmpty) {
         data['teacherIds'] = teacherIds;
       }
-      if (isStaffRole) data['mustChangePassword'] = true;
+      data['mustChangePassword'] = true;
 
       await _firestore
           .collection(AppConstants.usersCollection)

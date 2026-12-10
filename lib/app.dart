@@ -5,6 +5,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
 import 'core/constants/build_flags.dart';
+import 'firebase_options_staging.dart';
 import 'l10n/two_language_delegates.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
@@ -168,12 +169,25 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
                     child: scaled,
                   );
                 }
+                // Staging (docs/STAGING.md, option B): its own database.
+                if (StagingFirebase.isStaging) {
+                  return Banner(
+                    message: 'STAGING',
+                    location: BannerLocation.topStart,
+                    color: const Color(0xFF2E6B8A),
+                    child: scaled,
+                  );
+                }
                 // The opposite mistake: a live bundle served from a local dev
                 // server (flutter run, or build/web rebuilt by the deploy
                 // script under a running web-server) talks to the LIVE
-                // database. Say so.
+                // database. Say so. A preview link (docs/STAGING.md, option
+                // A: chinese-tracker--<channel>-<id>.web.app) is the same
+                // live database.
                 final host = Uri.base.host;
-                if (host == 'localhost' || host == '127.0.0.1') {
+                if (host == 'localhost' ||
+                    host == '127.0.0.1' ||
+                    host.contains('--')) {
                   return Banner(
                     message: 'LIVE DATA',
                     location: BannerLocation.topStart,

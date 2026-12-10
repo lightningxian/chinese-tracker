@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../l10n/labels_password.dart';
 import '../../services/auth_service.dart';
 import '../../services/saved_accounts_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/password_rules.dart';
 import 'app_card.dart';
 
 /// Owner 2026-11-23: every role changes their own password from the
@@ -67,16 +69,12 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       setState(() => _error = l.passwordCurrentMissing);
       return;
     }
-    if (_next.text.length < 8) {
-      setState(() => _error = l.passwordTooShort);
-      return;
-    }
-    if (_next.text != _again.text) {
-      setState(() => _error = l.passwordMismatch);
-      return;
-    }
-    if (_next.text == _current.text) {
-      setState(() => _error = l.passwordSameAsOld);
+    final issue = PasswordRules.check(_next.text, _again.text,
+        notAllowed: [_current.text]);
+    if (issue != null) {
+      setState(() => _error = issue == NewPasswordIssue.reused
+          ? l.passwordSameAsOld
+          : passwordIssueText(l, issue));
       return;
     }
     setState(() {

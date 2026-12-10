@@ -2475,7 +2475,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminUserFormIntro =>
-      'Pengguna baru masuk dengan email ini dan kata sandi awal, lalu memilih kata sandinya sendiri. Anda tetap masuk sebagai admin.';
+      'Pengguna baru masuk dengan email ini dan kata sandi sekali pakai (ditampilkan setelah Anda menekan Buat), lalu memilih kata sandinya sendiri. Anda tetap masuk sebagai admin.';
 
   @override
   String get adminUserFormRoleParentShort => 'Ortu';
@@ -9572,14 +9572,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get landingAdminClosePreview => 'Tutup pratinjau';
 
   @override
-  String firstPasswordRegisterNote(String password) {
-    return 'Tidak perlu mengetik kata sandi sekarang: kata sandi pertamamu $password. Setelah mendaftar kamu langsung membuat kata sandi sendiri.';
-  }
+  String get registerPasswordHelper =>
+      'Minimal 8 karakter. Dipakai untuk masuk.';
 
   @override
-  String firstPasswordAdminNote(String password) {
-    return 'Akun dimulai dengan kata sandi $password. Beri tahu orangnya: saat pertama masuk mereka membuat kata sandi sendiri.';
-  }
+  String get registerPasswordAgain => 'Ulangi kata sandi';
+
+  @override
+  String get passwordTooEasy =>
+      'Kata sandi ini terlalu mudah ditebak. Pilih yang lain.';
 
   @override
   String get firstPasswordTitle => 'Buat kata sandimu';
@@ -9680,7 +9681,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminStaffPasswordNote =>
-      'Akun guru dan admin mendapat kata sandi sekali pakai yang acak, ditampilkan sekali setelah Anda menekan Buat. Saat pertama masuk mereka membuat kata sandi sendiri.';
+      'Setiap akun baru mendapat kata sandi sekali pakai yang acak, ditampilkan sekali setelah Anda menekan Buat. Berikan kepada orangnya; saat pertama masuk mereka membuat kata sandi sendiri.';
 
   @override
   String get adminStaffPasswordTitle => 'Kata sandi sekali pakai';

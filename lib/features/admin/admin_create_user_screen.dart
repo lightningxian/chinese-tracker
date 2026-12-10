@@ -56,10 +56,9 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
 
   bool get _isStudent => _role == AppConstants.roleStudent;
   bool get _isParent => _role == AppConstants.roleParent;
-  bool get _isStaffRole =>
-      _role == AppConstants.roleTeacher || _role == AppConstants.roleAdmin;
 
-  /// 2026-12-09 (review): shows a staff account's one-time password once.
+  /// Shows the new account's one-time password once (staff 2026-12-09,
+  /// every role 2026-12-10).
   Future<void> _showOneTimePassword(String email, String password) {
     final l = context.l10n;
     return showDialog<void>(
@@ -286,14 +285,9 @@ class _AdminCreateUserScreenState extends State<AdminCreateUserScreen> {
                           parentPhoneController: _parentPhoneController,
                         ),
                         const SizedBox(height: 16),
-                        // Owner 2026-12-04: no password box; the account
-                        // starts with the default and asks for a new one.
-                        DefaultPasswordNote(
-                          text: _isStaffRole
-                              ? l.adminStaffPasswordNote
-                              : l.firstPasswordAdminNote(
-                                  AppConstants.defaultPassword),
-                        ),
+                        // Owner 2026-12-10: every account gets a random
+                        // one-time password, shown once after Create.
+                        DefaultPasswordNote(text: l.adminStaffPasswordNote),
                         if (_isParent) ...[
                           const SizedBox(height: 16),
                           _ChildPicker(

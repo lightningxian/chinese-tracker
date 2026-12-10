@@ -13,6 +13,11 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-10 — Claude (BUILD chat, PC): own passwords, staging A/B/C (v0.1.73)
+
+- Owner: students choose their own password. Sign-up has a password box (8+ characters, easy ones refused); admin-made accounts of every role get a one-time password and choose their own at first sign-in; old `123456789` accounts are still forced to change. No rules/functions change. 330 tests pass.
+- Owner: "staging all of them". `docs/STAGING.md`: A preview link (`scripts/deploy_preview.sh`, live data), B second project (`scripts/deploy_staging.sh`, waits for the owner's console steps), C emulator.
+
 ### 2026-12-10 — Claude (BUILD chat, PC): signed-in app loads in pieces (v0.1.72)
 
 - Owner's "poin 4, improve it": the web app is split into seven role pieces loaded on demand (`DeferredPage`), only English/Indonesian Material texts, report/scan services made where used, reading font loaded after start. `main.dart.js` 7.7 → 4.0 MB; `/login` needs no extra piece. 326 tests pass. Owner decided Midtrans stays sandbox-only (thesis only).

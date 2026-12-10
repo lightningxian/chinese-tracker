@@ -4061,13 +4061,13 @@ abstract class AppLocalizations {
   /// No description provided for @adminUserFormIntro.
   ///
   /// In en, this message translates to:
-  /// **'The new user signs in with this email and the starting password, then chooses their own. You stay signed in as admin.'**
+  /// **'The new user signs in with this email and a one-time password (shown after you press Create), then chooses their own. You stay signed in as admin.'**
   String get adminUserFormIntro;
 
   /// No description provided for @adminUserFormRoleParentShort.
   ///
   /// In en, this message translates to:
-  /// **'Ortu'**
+  /// **'Parent'**
   String get adminUserFormRoleParentShort;
 
   /// No description provided for @adminUserFormSelectChild.
@@ -15816,17 +15816,23 @@ abstract class AppLocalizations {
   /// **'Close preview'**
   String get landingAdminClosePreview;
 
-  /// No description provided for @firstPasswordRegisterNote.
+  /// No description provided for @registerPasswordHelper.
   ///
   /// In en, this message translates to:
-  /// **'No password to type now: your first password is {password}. Right after signing up you choose your own.'**
-  String firstPasswordRegisterNote(String password);
+  /// **'At least 8 characters. You use it to sign in.'**
+  String get registerPasswordHelper;
 
-  /// No description provided for @firstPasswordAdminNote.
+  /// No description provided for @registerPasswordAgain.
   ///
   /// In en, this message translates to:
-  /// **'The account starts with the password {password}. Tell the person: at their first sign-in they choose their own.'**
-  String firstPasswordAdminNote(String password);
+  /// **'Password again'**
+  String get registerPasswordAgain;
+
+  /// No description provided for @passwordTooEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'This password is too easy to guess. Choose another one.'**
+  String get passwordTooEasy;
 
   /// No description provided for @firstPasswordTitle.
   ///
@@ -15837,7 +15843,7 @@ abstract class AppLocalizations {
   /// No description provided for @firstPasswordSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'You signed in with the starting password. Choose your own to keep your account safe.'**
+  /// **'You signed in with a one-time or old starting password. Choose your own to keep your account safe.'**
   String get firstPasswordSubtitle;
 
   /// No description provided for @firstPasswordSave.
@@ -15957,7 +15963,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminStaffPasswordNote.
   ///
   /// In en, this message translates to:
-  /// **'Teacher and admin accounts get a random one-time password, shown once after you press Create. At their first sign-in they choose their own.'**
+  /// **'Every new account gets a random one-time password, shown once after you press Create. Give it to the person; at their first sign-in they choose their own.'**
   String get adminStaffPasswordNote;
 
   /// No description provided for @adminStaffPasswordTitle.

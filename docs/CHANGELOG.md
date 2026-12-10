@@ -6,6 +6,52 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-10 — Claude (BUILD chat): everyone chooses their own password; staging A, B, C (v0.1.73)
+
+**What changed**
+- **Sign-up asks for a password** (student and parent): two boxes, at least
+  8 characters, not an easy one (`PasswordRules` in
+  `lib/core/utils/password_rules.dart`: `123456789`, `12345678`, `password`
+  and a few more are refused). The account no longer starts with the
+  shared `123456789`, and sign-up goes straight on (no Choose your password
+  page).
+- **The admin New user form gives every role a random one-time password**
+  (students and parents too, not only staff), shown once after Create, with
+  `mustChangePassword` on the profile; the first sign-in with it opens
+  Choose your password. The form's note and intro say so.
+- **Old accounts still on `123456789`** are caught as before: a sign-in with
+  it opens Choose your password, and the new one cannot be `123456789`.
+- The profile tab's Change password and the Choose your password page use
+  the same rule. English admin form: the parent chip read "Ortu", now
+  "Parent".
+- **Staging (docs/STAGING.md):** A `scripts/deploy_preview.sh` puts the code
+  on a Firebase preview link of the live project (live data; `LIVE DATA`
+  ribbon on `--` hosts); B `scripts/deploy_staging.sh` builds against a
+  second project from `staging/firebase-web-config.json`
+  (`--dart-define-from-file`, `StagingFirebase` in
+  `lib/firebase_options_staging.dart`, blue `STAGING` ribbon;
+  `web_postbuild.mjs --firebase-config` points the front page and the push
+  worker at it; refuses `chinese-tracker`); C the emulator, unchanged.
+
+**Why**
+- Owner 2026-12-10: "starting password making it the student can do it by
+  themself" (the PLAN chat found the shared password was public in this
+  public repository and on the sign-up page) and "staging all of them".
+
+**For review**
+- No rules or functions change: `createUserByAdmin` and sign-up run in the
+  app; the rules already let a student or parent clear their own
+  `mustChangePassword`.
+- Checked on the emulator: sign-up refused `123456789` ("too easy"),
+  accepted an own password and went to the waiting page (the old default
+  no longer signs in); admin New user (student) showed a one-time password;
+  signing in with it opened Choose your password; after saving, the student
+  home opened and the flag was gone. `flutter analyze` 16 infos; 330 tests
+  pass (+4 `password_rules_test.dart`), 3 skipped. A test staging build
+  carries the staging project id; the live build does not.
+- Option B waits for the owner's console steps (docs/STAGING.md part B).
+
+
 ## 2026-12-10 — Claude (BUILD chat): signed-in app loads in pieces (v0.1.72)
 
 **What changed**

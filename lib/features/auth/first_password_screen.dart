@@ -2,11 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/constants/app_constants.dart';
+import '../../core/utils/password_rules.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/auth_scaffold.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/labels_password.dart';
 import '../../services/auth_service.dart';
 import '../../services/saved_accounts_service.dart';
 
@@ -37,17 +38,12 @@ class _FirstPasswordScreenState extends State<FirstPasswordScreen> {
   Future<void> _submit() async {
     final l = context.l10n;
     final next = _next.text;
-    if (next.length < 8) {
-      setState(() => _error = l.passwordTooShort);
-      return;
-    }
-    if (next == AppConstants.defaultPassword ||
-        next == context.read<AuthService>().firstSignInPassword) {
-      setState(() => _error = l.firstPasswordNotDefault);
-      return;
-    }
-    if (next != _again.text) {
-      setState(() => _error = l.passwordMismatch);
+    final issue = PasswordRules.check(next, _again.text,
+        notAllowed: [context.read<AuthService>().firstSignInPassword]);
+    if (issue != null) {
+      setState(() => _error = issue == NewPasswordIssue.reused
+          ? l.firstPasswordNotDefault
+          : passwordIssueText(l, issue));
       return;
     }
     setState(() {

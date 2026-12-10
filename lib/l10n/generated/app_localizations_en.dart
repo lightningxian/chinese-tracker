@@ -2487,10 +2487,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUserFormIntro =>
-      'The new user signs in with this email and the starting password, then chooses their own. You stay signed in as admin.';
+      'The new user signs in with this email and a one-time password (shown after you press Create), then chooses their own. You stay signed in as admin.';
 
   @override
-  String get adminUserFormRoleParentShort => 'Ortu';
+  String get adminUserFormRoleParentShort => 'Parent';
 
   @override
   String get adminUserFormSelectChild =>
@@ -9628,21 +9628,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get landingAdminClosePreview => 'Close preview';
 
   @override
-  String firstPasswordRegisterNote(String password) {
-    return 'No password to type now: your first password is $password. Right after signing up you choose your own.';
-  }
+  String get registerPasswordHelper =>
+      'At least 8 characters. You use it to sign in.';
 
   @override
-  String firstPasswordAdminNote(String password) {
-    return 'The account starts with the password $password. Tell the person: at their first sign-in they choose their own.';
-  }
+  String get registerPasswordAgain => 'Password again';
+
+  @override
+  String get passwordTooEasy =>
+      'This password is too easy to guess. Choose another one.';
 
   @override
   String get firstPasswordTitle => 'Choose your password';
 
   @override
   String get firstPasswordSubtitle =>
-      'You signed in with the starting password. Choose your own to keep your account safe.';
+      'You signed in with a one-time or old starting password. Choose your own to keep your account safe.';
 
   @override
   String get firstPasswordSave => 'Save my password';
@@ -9745,7 +9746,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminStaffPasswordNote =>
-      'Teacher and admin accounts get a random one-time password, shown once after you press Create. At their first sign-in they choose their own.';
+      'Every new account gets a random one-time password, shown once after you press Create. Give it to the person; at their first sign-in they choose their own.';
 
   @override
   String get adminStaffPasswordTitle => 'One-time password';

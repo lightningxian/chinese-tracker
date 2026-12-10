@@ -19,7 +19,7 @@ import 'core/constants/test_accounts.dart';
 import 'core/utils/launch_params.dart';
 import 'core/utils/emulator_guard.dart';
 import 'services/error_reporter.dart';
-import 'firebase_options.dart';
+import 'firebase_options_staging.dart';
 
 /// `flutter run --dart-define=USE_EMULATORS=true` points the app at the local
 /// Firebase Emulator Suite (ports from firebase.json) instead of the live
@@ -115,8 +115,10 @@ Future<void> main() async {
     // Month and weekday names for Indonesian dates (LocaleController sets
     // Intl.defaultLocale); English is built in.
     await initializeDateFormatting('id');
+    // Live project, or the staging project in a staging build
+    // (docs/STAGING.md).
     await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
+      options: StagingFirebase.current,
     );
     await _activateAppCheck();
     if (BuildFlags.useEmulators) {

@@ -6,11 +6,12 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/auth_scaffold.dart';
-import '../../core/widgets/default_password_note.dart';
+import '../../core/utils/password_rules.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../core/widgets/placement_choice_fields.dart';
 import '../../core/widgets/registration_identity_fields.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/labels_password.dart';
 import '../../services/auth_service.dart';
 import '../../services/child_link_service.dart';
 import '../../models/app_user.dart';
@@ -38,6 +39,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _linkCodeController = TextEditingController();
   final _childCodeController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _passwordAgainController = TextEditingController();
+  bool _showPassword = false;
 
   String _role = AppConstants.roleStudent;
   bool _loading = false;
@@ -63,6 +67,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _linkCodeController.dispose();
     _childCodeController.dispose();
+    _passwordController.dispose();
+    _passwordAgainController.dispose();
     super.dispose();
   }
 
@@ -101,6 +107,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           whatsapp: _whatsappController.text,
           email: _emailController.text,
           childCode: _childCodeController.text,
+          password: _passwordController.text,
         );
       } else {
         await auth.register(
@@ -110,6 +117,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           parentName: _parentNameController.text,
           parentPhone: _parentPhoneController.text,
           email: _emailController.text,
+          password: _passwordController.text,
           termSize: _termSize,
           linkCode: _linkCodeController.text,
           choice: _choice,
@@ -233,11 +241,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   parentPhoneController: _parentPhoneController,
                 ),
                 const SizedBox(height: 16),
-                // Owner 2026-12-04: no password box; every new account
-                // starts with the default and chooses its own at once.
-                DefaultPasswordNote(
-                  text: l.firstPasswordRegisterNote(
-                      AppConstants.defaultPassword),
+                // Owner 2026-12-10: the person chooses their own password
+                // here (the shared starting password is gone).
+                AutofillGroup(
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: !_showPassword,
+                        enabled: !_loading,
+                        autofillHints: const [AutofillHints.newPassword],
+                        decoration: InputDecoration(
+                          labelText: l.commonPassword,
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          helperText: l.registerPasswordHelper,
+                          helperMaxLines: 2,
+                          suffixIcon: IconButton(
+                            tooltip: _showPassword
+                                ? l.a11yHidePassword
+                                : l.a11yShowPassword,
+                            icon: Icon(_showPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined),
+                            onPressed: () => setState(
+                                () => _showPassword = !_showPassword),
+                          ),
+                        ),
+                        validator: (v) =>
+                            passwordIssueText(l, PasswordRules.issue(v ?? '')),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _passwordAgainController,
+                        obscureText: !_showPassword,
+                        enabled: !_loading,
+                        autofillHints: const [AutofillHints.newPassword],
+                        decoration: InputDecoration(
+                          labelText: l.registerPasswordAgain,
+                          prefixIcon: const Icon(Icons.lock_outline),
+                        ),
+                        validator: (v) => v == _passwordController.text
+                            ? null
+                            : passwordIssueText(
+                                l, NewPasswordIssue.mismatch),
+                      ),
+                    ],
+                  ),
                 ),
                 if (_isParent) ...[
                   const SizedBox(height: 16),

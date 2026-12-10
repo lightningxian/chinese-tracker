@@ -2,6 +2,7 @@
 // scripts/run_emulator_web.sh, 2026-12-10).
 //
 //   node tool/web_postbuild.mjs <build dir> [--emulator]
+//                               [--firebase-config staging/firebase-web-config.json]
 //
 // 1. FontManifest.json: one entry per font file. pubspec lists the Chinese
 //    reading font twice (regular and a weight-700 alias, so Android never
@@ -14,11 +15,15 @@
 // 2. --emulator: the plain-HTML front page (web/landing.js) reads
 //    settings/landing and settings/pricing from the local emulator instead
 //    of the live database.
+// 3. --firebase-config <file> (staging, docs/STAGING.md): the front page and
+//    the push service worker use that project instead of chinese-tracker.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const dir = process.argv[2];
 const emulator = process.argv.includes("--emulator");
+const cfgAt = process.argv.indexOf("--firebase-config");
+const cfgFile = cfgAt > 0 ? process.argv[cfgAt + 1] : null;
 if (!dir || !existsSync(join(dir, "index.html"))) {
   console.error("Usage: node tool/web_postbuild.mjs <build dir> [--emulator]");
   process.exit(1);
@@ -58,4 +63,38 @@ if (existsSync(landingPath)) {
     writeFileSync(landingPath, js.replace(LIVE, "http://127.0.0.1:8080/v1/"));
     console.log("▶ landing.js reads the Firestore emulator");
   }
+}
+
+// Staging: another project's public web config (the FB_* defines).
+if (cfgFile) {
+  const cfg = JSON.parse(readFileSync(cfgFile, "utf8"));
+  const pid = cfg.FB_PROJECT_ID;
+  if (!pid || pid === "chinese-tracker") {
+    console.error(`✖ ${cfgFile}: FB_PROJECT_ID must be the staging project, not "${pid}"`);
+    process.exit(1);
+  }
+  const LIVE_PATH = "/projects/chinese-tracker/databases/";
+  const landing = readFileSync(landingPath, "utf8");
+  if (!landing.includes(LIVE_PATH)) {
+    console.error("✖ landing.js has no project path to set");
+    process.exit(1);
+  }
+  writeFileSync(landingPath, landing.replace(LIVE_PATH, `/projects/${pid}/databases/`));
+  const swPath = join(dir, "firebase-messaging-sw.js");
+  const sw = readFileSync(swPath, "utf8");
+  const block = /firebase\.initializeApp\(\{[\s\S]*?\}\);/;
+  if (!block.test(sw)) {
+    console.error("✖ firebase-messaging-sw.js has no initializeApp block to set");
+    process.exit(1);
+  }
+  const conf = {
+    apiKey: cfg.FB_API_KEY,
+    appId: cfg.FB_APP_ID,
+    messagingSenderId: cfg.FB_MESSAGING_SENDER_ID,
+    projectId: pid,
+    authDomain: cfg.FB_AUTH_DOMAIN,
+    storageBucket: cfg.FB_STORAGE_BUCKET,
+  };
+  writeFileSync(swPath, sw.replace(block, `firebase.initializeApp(${JSON.stringify(conf, null, 2)});`));
+  console.log(`▶ front page and push worker use the staging project ${pid}`);
 }
