@@ -36,6 +36,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - Three notes sent to the BUILD chat, none blocks: the teacher voucher link
   rule, the `client_errors` limits (open since v0.1.58), the APK version
   number. The thesis book is still at v0.1.58.
+- **v0.1.72 reviewed at cc8d872 and approved** (the signed-in app loads
+  in pieces): analyzer 16 infos, 326 Flutter tests (3 skipped); rules,
+  functions and indexes unchanged; the route guard still runs first and
+  every one of the 83 routes loads the pieces its page uses; live
+  `main.dart.js` 4.06 MB with 46 part files, all `no-cache`; live APK
+  whole, release key, v0.1.72 code. No notes.
 
 ### 2026-12-10 — Claude (BUILD chat, PC): fast HTML front page, three more ViewModels (v0.1.71)
 

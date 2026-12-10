@@ -74,7 +74,16 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.71
+still answers), hosting at release v0.1.72
+(v0.1.72, the PC 2026-12-10: the signed-in web app loads in pieces by role, `deferred as` imports
+in `lib/core/router/app_router.dart` with `DeferredPage`; Material texts cut to en and id; the
+reading font loads after start; part files answer `no-cache`. Checked from the Mac the same day
+at cc8d872: analyzer 16 infos, 326 Flutter tests with 3 skipped; rules, functions and indexes
+unchanged; the route guard is unchanged and runs before any piece loads; all 83 routes load the
+pieces their page uses; live `main.dart.js` is 4,064,730 bytes with 46 part files; live APK
+113,324,122 bytes, the same SHA-256 on both addresses, `unzip -tq` passes, release signer, holds
+the v0.1.72 code; no secret tracked. Owner 2026-12-10: Midtrans stays in sandbox for good.)
+v0.1.71
 (the PC 2026-12-04 to 2026-12-10, v0.1.59 to v0.1.71: exercises laid out like a sheet of paper,
 registration with a name and a phone, the admin Landing page (`settings/landing`, public read),
 a starting password with a forced change, classes bookable for today and tomorrow only
