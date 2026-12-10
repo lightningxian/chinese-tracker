@@ -35,12 +35,13 @@ diperlihatkan pada video demonstrasi
 
 Halaman yang dapat dibuka tanpa masuk adalah halaman depan, halaman masuk,
 pendaftaran murid, dan tes penempatan dengan token dari guru. Formulir
-pendaftaran hanya mewajibkan email, nama, dan nomor WhatsApp; nama Mandarin
-dan data orang tua boleh dikosongkan. Formulir tidak meminta kata sandi:
-akun dibuat dengan kata sandi awal, dan pada kesempatan masuk pertama
-pengguna diwajibkan memilih kata sandinya sendiri sebelum dapat membuka
-halaman lain. Akun yang mendaftar sendiri baru aktif setelah disetujui
-admin.
+pendaftaran hanya mewajibkan email, nama, nomor WhatsApp, dan kata sandi
+yang dipilih sendiri (paling sedikit delapan karakter; kata sandi yang
+mudah ditebak ditolak); nama Mandarin dan data orang tua boleh dikosongkan.
+Akun yang mendaftar sendiri baru aktif setelah disetujui admin. Akun yang
+dibuat admin memperoleh kata sandi sekali pakai, dan pemiliknya diwajibkan
+memilih kata sandinya sendiri pada kesempatan masuk pertama sebelum dapat
+membuka halaman lain.
 
 ### 6.1.2 Halaman Admin
 

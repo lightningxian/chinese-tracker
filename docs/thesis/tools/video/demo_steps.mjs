@@ -94,7 +94,9 @@ export const SCENES = [
       {click: {text: "Tutup sesi", exact: true, role: "button"}, caption: "Saat menutup sesi, guru mengisi absensi: hadir, izin, atau alpa.", wait: 3500},
       {click: {text: "Izin", exact: true, nth: 1}, wait: 1300},
       {click: {text: "Alpa", exact: true, nth: 2}, wait: 1300},
-      {click: {text: "Tanda tangan di papan", nth: 0}, dx: -150, caption: "Absensi dibandingkan dengan papan tanda tangan; perbedaannya ditandai.", wait: 4000},
+      // The tick box sits at the left end of the student's row (the row is one 560-wide element): a click
+      // on the name next to it no longer ticks it.
+      {click: {text: "Tanda tangan di papan", nth: 0}, dx: -255, caption: "Absensi dibandingkan dengan papan tanda tangan; perbedaannya ditandai.", wait: 4000},
       {click: {text: "Tutup kelas", exact: true, role: "button"}, caption: "Hadir dan alpa memotong satu sesi voucher dalam satu transaksi.", wait: 5500},
       {caption: "Sesi berstatus selesai; menutup ulang tidak memotong voucher dua kali.", wait: 4000},
 
@@ -122,7 +124,8 @@ export const SCENES = [
       }
     },
     steps: [
-      {caption: "Beranda murid: sisa sesi voucher dan sesi kelas empat belas hari ke depan.", wait: 5000},
+      // The home page lists the classes of today and tomorrow only (owner 2026-12-04).
+      {caption: "Beranda murid: sisa sesi voucher dan sesi kelas hari ini dan besok.", wait: 5000},
       {click: {text: "Daftar", exact: true, nth: 0}, caption: "Murid memesan sesi; satu sesi voucher dicadangkan untuk pesanan itu.", wait: 4500},
 
       {go: "/student/exercise/pkg_typing", hidden: true, wait: 4000},

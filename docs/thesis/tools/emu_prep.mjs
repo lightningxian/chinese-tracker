@@ -55,6 +55,18 @@ export async function ensureRunningClass({teacher = `teacher${D}`, want = 4, min
   const users = await query("users");
   const teacherUid = (users.find((u) => u.email === teacher) || {}).id;
   if (!teacherUid) throw new Error("Seed the emulator first (seed_trial.py).");
+  // The trial seed gives its empty "late check-in" class of today to the teacher whose id sorts first,
+  // and the ids are new on every seed: about one seed in four it is this account. It would head the
+  // teacher's day list, and the film's click on "Tutup sesi" would open that class instead of the demo
+  // class. It goes to another teacher (seed data only; the admin's dashboard counts it all the same).
+  if ((await query("class_sessions", "teacherId", teacherUid)).some((x) => x.id === "trial_late_today")) {
+    const other = users.find((u) => u.role === "teacher" && u.id !== teacherUid);
+    if (other) {
+      await fetch(`${FS}/class_sessions/trial_late_today?updateMask.fieldPaths=teacherId`, {
+        method: "PATCH", headers: {"Content-Type": "application/json", Authorization: "Bearer owner"},
+        body: JSON.stringify({fields: {teacherId: {stringValue: other.id}}})});
+    }
+  }
   const now = jakarta();
   const today = now.toISOString().slice(0, 10);
   const weekday = now.getUTCDay() === 0 ? 7 : now.getUTCDay();          // Monday = 1 … Sunday = 7

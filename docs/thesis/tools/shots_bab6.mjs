@@ -12,18 +12,23 @@
 //   node docs/thesis/tools/shots_bab6.mjs [--base http://127.0.0.1:5181] [--only 6,12]
 //   node docs/thesis/tools/clean_shots.mjs
 //
-// Every shot: a fresh browser context, Indonesian, light, 1280 x 800. The
+// Every shot: a fresh browser context, Indonesian, light, 1280 x 776. The
 // emulator bundle signs in with ?as=<email> (emulator-only password) and
 // opens a tab with ?tab=N. Never point it at the live site: ?as= exists
 // only in the emulator bundle. Ids that depend on the seed (today's
 // session, a booked class) are looked up on the Firestore emulator.
+// The Auth emulator's warning bar is hidden, so the picture is the whole
+// page: until 2026-12-10 the shots were 800 high and clean_shots.mjs cut the
+// bar off, which also cut the buttons a page pins to its bottom edge (the
+// exercise player of v0.1.72).
 import {spawn} from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {BOOK} from "./bab6_book.mjs";
-import {ensureRunningClass} from "./emu_prep.mjs";
+import {call, ensureRunningClass} from "./emu_prep.mjs";
+import {LABELS_EXPRESSION, pickLabel} from "./page_labels.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "..", "..");
@@ -32,10 +37,9 @@ const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const BASE = opt("--base", "http://127.0.0.1:5181").replace(/\/$/, "");
 const ONLY = (opt("--only", "") || "").split(",").filter(Boolean).map(Number);
-const FN = "http://127.0.0.1:5001/chinese-tracker/us-central1";
-const AUTH = "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1";
 const FS = "http://127.0.0.1:8080/v1/projects/chinese-tracker/databases/(default)/documents";
 const D = "@test.chinesetracker";
+const WIDTH = 1280, HEIGHT = 776;
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE)) {
   console.error("Emulator bundle on localhost only.");
   process.exit(2);
@@ -62,7 +66,12 @@ const users = await runQuery("users");
 const uidOf = (email) => (users.find((u) => u.email === email) || {}).id;
 const teacherUid = uidOf(`teacher${D}`);
 const student1Uid = uidOf(`student1${D}`);
-if (!teacherUid || !student1Uid) throw new Error("Seed the emulator first (seed_trial.py).");
+// The progress report is shown for the seed's "healthy" student of the teacher account: twelve weeks of
+// practice, tests, attendance and a teacher's note. The report of v0.1.72 draws its chart only from three
+// weeks of practice on; student1 has one week and would show a line of text instead.
+const reportStudent = `student13${D}`;
+const reportUid = uidOf(reportStudent);
+if (!teacherUid || !student1Uid || !reportUid) throw new Error("Seed the emulator first (seed_trial.py).");
 const today = jakartaToday();
 const teacherSessions = (await runQuery("class_sessions", eq("teacherId", teacherUid)))
     .filter((s) => s.sessionDate >= today && s.status !== "cancelled")
@@ -87,8 +96,10 @@ console.log(`teacher ${teacherUid} · student1 ${student1Uid} · today ${today} 
   `session ${todaySession || "-"} · booked ${bookedSession || "-"}`);
 
 // [number, account (null = signed out), start path, tab, deep route, caption, click]
-// click = [x, y], or a list of points pressed one after the other, after the page
+// click = one target or a list of targets pressed one after the other, after the page
 // is up (the teacher shell has no ?tab=, and a dialog shows more than an empty list).
+// A target is a point [x, y] or a label: "text" or {text, exact, role, nth} (page_labels.mjs);
+// {scroll: pixels} turns the mouse wheel over the middle of the page instead.
 // The caption is the Indonesian figure title used in BAB_VI_IMPLEMENTASI.md.
 const SHOTS = [
   [1, null, "/", null, null, "Halaman depan"],
@@ -110,8 +121,9 @@ const SHOTS = [
   [17, `admin${D}`, "/", 6, null, "Daftar tagihan dan pembayaran"],
   [18, `admin${D}`, "/", null, "/admin/tests/promotion", "Verifikasi kenaikan tingkat"],
   // Period "3 bulan terakhir", then Hitung ulang on each month, last month first (a fresh seed
-  // has no report yet; the red notice above the table moves the rows down by 26 px while one is missing).
-  [19, `admin${D}`, "/", 7, null, "Laporan bulanan", [[471, 190], [332, 450], [332, 410], [332, 370]]],
+  // has no report yet). By label: the red notice above the table moves the rows while a month is missing.
+  [19, `admin${D}`, "/", 7, null, "Laporan bulanan", ["3 bulan terakhir",
+    {text: "Hitung ulang", nth: 2}, {text: "Hitung ulang", nth: 1}, {text: "Hitung ulang", nth: 0}]],
   [20, `admin${D}`, "/", 9, null, "Pengumuman", [940, 141]],      // Pengumuman baru (the header wraps since v0.1.54)
   [21, `teacher${D}`, "/", 0, null, "Dashboard guru"],
   [22, `teacher${D}`, "/", null, "/teacher/schedule", "Jadwal mengajar guru"],
@@ -120,9 +132,10 @@ const SHOTS = [
     "Halaman sesi dan absensi", [531, 353]],
   [24, `teacher${D}`, "/", null, null, "Paket latihan guru", [84, 285]],
   [25, `teacher${D}`, "/", null, null, "Tes di sisi guru", [66, 435]],
-  [26, `teacher${D}`, "/", null, "SUPERVISE", "Pengawasan sesi tes"],
+  // Scrolled a little, so the token and the students under it are in one picture.
+  [26, `teacher${D}`, "/", null, "SUPERVISE", "Pengawasan sesi tes", {scroll: 88}],
   [27, `teacher${D}`, "/", null, "/teacher/tests/marking", "Antrean penilaian"],
-  [28, `teacher${D}`, "/", null, `/teacher/student/${student1Uid}/progress`, "Laporan progress murid di sisi guru"],
+  [28, `teacher${D}`, "/", null, `/teacher/student/${reportUid}/progress`, "Laporan progress murid di sisi guru"],
   [29, `student1${D}`, "/", 0, null, "Beranda murid dan pemesanan sesi"],
   [30, `student1${D}`, "/", 1, null, "Riwayat kelas dan voucher murid"],
   [31, `student1${D}`, "/", null, bookedSession ? `/student/class/${bookedSession}` : null,
@@ -132,7 +145,7 @@ const SHOTS = [
   [34, `student1${D}`, "/", 4, null, "Tes: memasukkan token"],
   [35, `student1${D}`, "/", null, "/student/test-leaderboard/H3BOARD", "Leaderboard kode tes"],   // the seed's board of 28 students
   [36, `student1${D}`, "/", 5, null, "Voucher dan pembayaran murid"],
-  [37, `student1${D}`, "/", 3, null, "Laporan progress murid"],
+  [37, reportStudent, "/", 3, null, "Laporan progress murid"],
 ];
 
 const chrome = [process.env.CHROME,
@@ -142,23 +155,26 @@ const chrome = [process.env.CHROME,
     .filter(Boolean).find((c) => fs.existsSync(c));
 if (!chrome) throw new Error("Chrome not found (set CHROME)");
 
+// The teacher opens a session of the seed's code; two students join with its token and one of them hands
+// in the first part, so the list under the token shows who is on which part. On a fresh seed only: a
+// student who sat the code before stays with the earlier session and the list is empty.
 async function openSupervision() {
-  const r = await fetch(`${AUTH}/accounts:signInWithPassword?key=fake`, {method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({email: `teacher${D}`, password: "emulator-only-7", returnSecureToken: true})});
-  const {idToken} = await r.json();
-  const s = await fetch(`${FN}/openTestSession`, {method: "POST",
-    headers: {"Content-Type": "application/json", Authorization: `Bearer ${idToken}`},
-    body: JSON.stringify({data: {codeId: "H3DEMO1"}})});
-  const j = await s.json();
-  if (!j.result) throw new Error(`openTestSession: ${JSON.stringify(j.error)}`);
-  return `/teacher/tests/supervise/${j.result.sessionId}`;
+  const code = "H3DEMO1";
+  const session = await call(`teacher${D}`, "openTestSession", {codeId: code});
+  try {
+    await call(`student2${D}`, "startTest", {token: session.token});
+    await call(`student3${D}`, "startTest", {token: session.token});
+    await call(`student3${D}`, "submitTestPart", {codeId: code, partIndex: 0, answers: {}});
+  } catch (err) {
+    console.log(`  (the students under the token are missing, seed again for them: ${err.message})`);
+  }
+  return `/teacher/tests/supervise/${session.sessionId}`;
 }
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "shots-chrome-"));
 const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-first-run",
   "--no-default-browser-check", `--user-data-dir=${profile}`, "--remote-debugging-port=0",
-  "--force-color-profile=srgb", "about:blank"], {stdio: "ignore"});
+  "--force-color-profile=srgb", "--hide-scrollbars", "about:blank"], {stdio: "ignore"});
 const portFile = path.join(profile, "DevToolsActivePort");
 const t0 = Date.now();
 while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, "utf8").includes("\n")) {
@@ -190,7 +206,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const sheet = ["# Bab VI screenshots", "",
   "Made by `docs/thesis/tools/shots_bab6.mjs` on the emulator bundle with the trial seed",
-  `(${new Date().toISOString().slice(0, 10)}), Indonesian, light, 1280 x 800.`, "",
+  `(${new Date().toISOString().slice(0, 10)}), Indonesian, light, ${WIDTH} x ${HEIGHT}.`, "",
   "All shots are in `docs/thesis/word/bab6_lengkap/`. The book shows the twelve with a figure",
   "number (`bab6_book.mjs`); `clean_shots.mjs` copies them to `docs/thesis/word/fig_6_<n>.png`.", "",
   "| Tangkapan | Gambar di buku | Halaman |", "|---|---|---|"];
@@ -209,11 +225,14 @@ for (const [n, who, start, tab, deep, caption, click] of SHOTS) {
     const {sessionId} = await send("Target.attachToTarget", {targetId, flatten: true});
     await send("Page.enable", {}, sessionId);
     await send("Emulation.setDeviceMetricsOverride",
-        {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false}, sessionId);
+        {width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false}, sessionId);
     await send("Emulation.setEmulatedMedia",
         {features: [{name: "prefers-color-scheme", value: "light"}]}, sessionId);
     await send("Page.addScriptToEvaluateOnNewDocument", {source:
-      "try { localStorage.setItem('flutter.app_locale', '\"id\"'); } catch (e) {}"}, sessionId);
+      "try { localStorage.setItem('flutter.app_locale', '\"id\"'); } catch (e) {}\n" +
+      // The Auth emulator's warning bar says nothing about the system (the demo video hides it the same way).
+      "(() => { const add = () => { const st = document.createElement('style'); st.textContent = '.firebase-emulator-warning{display:none!important}'; (document.head || document.documentElement).appendChild(st); }; if (document.documentElement) add(); else addEventListener('DOMContentLoaded', add); })();"},
+    sessionId);
     const q = new URLSearchParams();
     if (who) q.set("as", who);
     if (tab !== null) q.set("tab", String(tab));
@@ -235,14 +254,27 @@ for (const [n, who, start, tab, deep, caption, click] of SHOTS) {
       await evaluate(`history.pushState({}, '', ${JSON.stringify(route)}); ` +
         "dispatchEvent(new PopStateEvent('popstate')); true");
     }
-    for (const [x, y] of click ? (Array.isArray(click[0]) ? click : [click]) : []) {
+    const isPoint = (c) => Array.isArray(c) && c.length === 2 && c.every((v) => typeof v === "number");
+    for (const target of click ? (Array.isArray(click) && !isPoint(click) ? click : [click]) : []) {
       await sleep(4000);
+      if (target.scroll) {
+        await send("Input.dispatchMouseEvent", {type: "mouseWheel", x: 730, y: 400, deltaX: 0, deltaY: target.scroll}, sessionId);
+        continue;
+      }
+      let point = isPoint(target) ? target : null;
+      for (const until = Date.now() + 12000; !point;) {
+        const hit = pickLabel((await evaluate(LABELS_EXPRESSION)) || [], target, WIDTH, HEIGHT);
+        if (hit) point = [hit.x, hit.y];
+        else if (Date.now() > until) throw new Error(`no element ${JSON.stringify(target)}`);
+        else await sleep(400);
+      }
+      const [x, y] = point;
       await send("Input.dispatchMouseEvent", {type: "mouseMoved", x, y}, sessionId);
       await send("Input.dispatchMouseEvent", {type: "mousePressed", x, y, button: "left", clickCount: 1}, sessionId);
       await send("Input.dispatchMouseEvent", {type: "mouseReleased", x, y, button: "left", clickCount: 1}, sessionId);
     }
     // The pointer leaves the last button, so its tooltip is not in the picture.
-    if (click) await send("Input.dispatchMouseEvent", {type: "mouseMoved", x: 1276, y: 400}, sessionId);
+    if (click) await send("Input.dispatchMouseEvent", {type: "mouseMoved", x: WIDTH - 4, y: 400}, sessionId);
     await sleep(deep || click ? 7000 : 5000);
     const {data} = await send("Page.captureScreenshot", {format: "png"}, sessionId);
     fs.writeFileSync(path.join(OUT, file), Buffer.from(data, "base64"));

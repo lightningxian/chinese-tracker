@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Cleans the Bab VI screenshots for the book: the emulator bundle paints a
 // red "EMULATOR" ribbon in the top-left corner (Flutter Banner, topStart:
-// the band between x + y = 28·√2 and 40·√2 plus its shadow) and the Auth
-// emulator adds a warning bar at the bottom. Both say nothing about the
-// system, so the ribbon is painted over with the colours next to it and the
-// bottom bar is cropped away (1280 × 800 → 1280 × 776). Pixels are handled
-// in headless Chrome (canvas 2D), so no image library is needed.
+// the band between x + y = 28·√2 and 40·√2 plus its shadow). It says nothing
+// about the system, so it is painted over with the colours next to it. A
+// picture without the ribbon (the front page is plain HTML since v0.1.71)
+// is left as it is. shots_bab6.mjs hides the Auth emulator's warning bar and
+// takes 1280 × 776 pictures; an older 800-high shot is still cropped to 776.
+// Pixels are handled in headless Chrome (canvas 2D), so no image library is
+// needed.
 // Afterwards the twelve shots the book shows are copied from
 // word/bab6_lengkap/ to word/fig_6_<figure>.png (mapping in bab6_book.mjs).
 //
@@ -77,13 +79,20 @@ const CLEAN = `(async (dataUrl, height) => {
   const px = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; };
   const rgb = (p) => 'rgb(' + p.join(',') + ')';
   // The whole corner up to the band's outer edge plus its shadow (x + y <= 66) is
-  // painted row by row: the colour of the bar across the top for the first 56
-  // rows (sampled at the right edge, where no icon sits), then the colour of
-  // the column under the ribbon. A page without a side menu (the exercise
-  // player, the leaderboard) has a white bar over a beige page, so one colour
-  // for the whole corner would leave a wedge.
-  const head = px(c.width - 6, 20), side = px(2, 72);
-  for (let y = 0; y < 66; y++) { g.fillStyle = rgb(y < 56 ? head : side); g.fillRect(0, y, 66 - y, 1); }
+  // painted row by row: the colour just right of the ribbon in the top rows
+  // for the first 56 rows (above every icon and logo; not the right edge of
+  // the picture, which is another colour on the sign-in pages with their
+  // green left half), then the colour of the column under the ribbon. A page
+  // without a side menu (the exercise player, the leaderboard) has a white bar
+  // over a beige page, so one colour for the whole corner would leave a wedge.
+  // Is the ribbon there? Points along both edges of its band (x + y = 41 and 55, clear of the white
+  // letters in the middle): the band is red on any page colour.
+  let red = 0;
+  for (const sum of [41, 55]) for (let x = 3; x <= 38; x += 5) { const p = px(x, sum - x); if (p[0] > p[1] + 70 && p[0] > p[2] + 70 && p[1] < 140) red++; }
+  if (red >= 10) {
+    const head = px(76, 2), side = px(2, 72);
+    for (let y = 0; y < 66; y++) { g.fillStyle = rgb(y < 56 ? head : side); g.fillRect(0, y, 66 - y, 1); }
+  }
   return c.toDataURL('image/png');
 })`;
 

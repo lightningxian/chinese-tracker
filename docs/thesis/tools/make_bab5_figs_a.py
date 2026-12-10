@@ -270,9 +270,9 @@ def activity_pendaftaran():
     A = lambda *a, **kw: tbox('a08', *a, **kw)
     p.append(k.dot(166, 52))
     p.append(k.arrow([(166, 61), (166, 80)]))
-    s, *_ = A(166, 108, ['Isi formulir pendaftaran: data diri,', 'mulai Beginner atau tes penempatan'], 300); p.append(s)
+    s, *_ = A(166, 108, ['Isi formulir: data diri, kata sandi,', 'mulai Beginner atau tes penempatan'], 300); p.append(s)
     p.append(k.arrow([(316, 108), (355, 108)]))
-    s, *_ = A(500, 108, ['Buat akun pending (kata sandi awal,', 'wajib diganti); tampil di Persetujuan'], 290); p.append(s)
+    s, *_ = A(500, 108, ['Buat akun berstatus pending;', 'tampilkan di daftar Persetujuan'], 290); p.append(s)
     p.append(k.arrow([(500, 136), (500, 160)]))
     p.append(k.diamond(500, 200, 122, 40, ['Ada kode hasil', 'penempatan?'], 's'))
     p.append(k.arrow([(622, 200), (690, 200)]))
@@ -468,7 +468,7 @@ def peta(name, groups, cols, bw, bh, pitch):
 
 def peta_halaman():
     peta('a14_peta_halaman_umum_admin',
-         [('Umum', [[['Halaman depan (landing)'], ['Login, bahasa ID / EN'], ['Daftar murid baru,', 'pilih kata sandi'],
+         [('Umum', [[['Halaman depan (landing)'], ['Login, bahasa ID / EN'], ['Daftar murid baru'],
                      ['Tes penempatan', 'pengunjung'], ['Menunggu persetujuan'], ['Kebijakan privasi']]]),
           ('Admin', [[['Dashboard: hari ini,', 'angka, berita'], ['Pengguna dan Persetujuan'], ['Bank soal, kode tes,', 'pembaca naskah'], ['Paket latihan']],
                      [['Timetable: jadwal,', 'kalender, libur, aturan'], ['Halaman kelas (sesi)'], ['Voucher, daftar harga,', 'invoice'], ['Promosi tingkat']],

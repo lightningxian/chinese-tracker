@@ -531,9 +531,10 @@ Admin menyetujui atau menolak pendaftaran murid, mengelola akun guru, murid,
 dan orang tua, serta mengelola bank soal dan kode tes, termasuk membaca naskah
 soal HSK dari PDF. Pada bidang jadwal, admin menyusun jadwal dengan pengecekan
 bentrok, menunjuk guru pengganti, mengelola sesi, hari libur, dan aturan
-jadwal, serta mengirim pengumuman dan mengubah isi halaman depan. Akun guru
-dan admin yang dibuat admin memperoleh kata sandi sekali pakai yang
-ditampilkan satu kali dan wajib diganti saat masuk pertama.
+jadwal, serta mengirim pengumuman dan mengubah isi halaman depan. Setiap
+akun yang dibuat admin memperoleh kata sandi sekali pakai yang ditampilkan
+satu kali, dan pemilik akun wajib memilih kata sandinya sendiri saat masuk
+pertama.
 
 Gambar 5.9 memuat use case admin untuk voucher, pembayaran, kenaikan tingkat,
 dan laporan.
@@ -604,9 +605,8 @@ Activity Diagram Pendaftaran dan Persetujuan Murid
 Calon murid mengisi formulir pendaftaran dan memilih mulai dari Beginner atau
 mengikuti tes penempatan, lalu sistem membuat akun berstatus pending dan
 menampilkannya pada daftar Persetujuan. Formulir hanya mewajibkan email,
-nama, dan nomor WhatsApp dan tidak meminta kata sandi: akun dibuat dengan
-kata sandi awal yang wajib diganti, sehingga calon murid langsung memilih
-kata sandinya sendiri sebelum melihat halaman menunggu. Bila calon murid mempunyai kode hasil
+nama, nomor WhatsApp, dan kata sandi pilihan calon murid sendiri, yaitu
+paling sedikit delapan karakter dan bukan kata sandi yang mudah ditebak. Bila calon murid mempunyai kode hasil
 penempatan, admin melihat rekomendasi tingkatnya sebelum meninjau pendaftaran.
 Admin menolak dengan alasan, atau menyetujui dengan menetapkan tingkat awal
 dan guru; setelah disetujui, fungsi decideRegistration mengaktifkan akun dan

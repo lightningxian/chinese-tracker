@@ -295,8 +295,9 @@ non-fungsional.
 
 ### 4.4.3 Kebutuhan Murid dan Orang Tua
 
-- Mendaftar sendiri cukup dengan nama, nomor WhatsApp, dan email, dengan
-  pilihan tes penempatan, lalu menunggu persetujuan admin.
+- Mendaftar sendiri cukup dengan nama, nomor WhatsApp, email, dan kata
+  sandi pilihannya sendiri, dengan pilihan tes penempatan, lalu menunggu
+  persetujuan admin.
 - Melihat sisa sesi, masa berlaku voucher, dan riwayat pemakaiannya, serta
   membeli paket baru dengan pembayaran daring.
 - Memesan tempat pada sesi kelas hari ini atau besok yang kuotanya
