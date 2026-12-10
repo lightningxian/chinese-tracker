@@ -55,7 +55,8 @@ berubah (trigger Firestore), berjalan terjadwal, atau menerima HTTP dari
 Midtrans (webhook); di sinilah penilaian, pemotongan voucher, pengecekan
 bentrok, kenaikan tingkat, dan laporan dijalankan. Firebase Emulator Suite
 dipakai selama pengembangan dan pengujian otomatis, dan Cloud Firestore
-dicadangkan setiap hari dengan masa simpan tujuh hari.
+dicadangkan setiap hari dengan masa simpan tujuh hari; cadangan dapat diuji
+dengan memuatnya ke emulator dan menghitung isi setiap koleksi.
 
 ## 5.2 Jadwal dan Sesi
 
@@ -170,6 +171,10 @@ memesan. Murid memesan tempat pada sesi melalui bookSession dengan urutan
 pemeriksaan pada Algoritma 5.2; murid yang terlambat masih dapat memesan
 sampai kelas berakhir, dan kelas yang penuh menawarkan daftar tunggu
 (joinWaitlist) yang otomatis memesankan tempat bila ada yang membatalkan.
+Atas permintaan pemilik, murid dan orang tua hanya melihat dan memesan kelas
+hari ini dan besok menurut tanggal Jakarta, dan batas ini diperiksa pula di
+server; pemesanan otomatis menurut hari kelas voucher tetap berjalan untuk
+minggu-minggu berikutnya.
 
 Algoritma 5.2
 Pemesanan Sesi oleh Murid
@@ -177,12 +182,13 @@ Pemesanan Sesi oleh Murid
 02: jika status S = needs_teacher maka tolak "belum ada guru"
 03: jika status S bukan scheduled atau ongoing, atau S sudah ditutup, maka tolak "ditutup"
 04: jika jam selesai S ≤ T maka tolak "terlambat"
-05: jika S mempunyai tingkat dan tingkat M berbeda maka tolak "tingkat"
-06: jika bookedCount S ≥ capacity S maka tolak "penuh" dan tawarkan daftar tunggu
-07: V ← voucher aktif M dengan tenggat ≥ tanggal S dan sisa yang dapat dipesan > 0, tenggat terdekat
-08: jika V tidak ada atau sudah kedaluwarsa maka tolak "tidak ada sesi"
-09: jika M sudah memesan sesi lain yang beririsan pada tanggal itu maka tolak "bentrok"
-10: dalam satu transaksi: bookedCount S ← +1; sessionsBooked V ← +1; buat attendance {S, M, booked}
+05: jika tanggal S lebih dari besok (tanggal Jakarta) maka tolak "terlalu awal"
+06: jika S mempunyai tingkat dan tingkat M berbeda maka tolak "tingkat"
+07: jika bookedCount S ≥ capacity S maka tolak "penuh" dan tawarkan daftar tunggu
+08: V ← voucher aktif M dengan tenggat ≥ tanggal S dan sisa yang dapat dipesan > 0, tenggat terdekat
+09: jika V tidak ada atau sudah kedaluwarsa maka tolak "tidak ada sesi"
+10: jika M sudah memesan sesi lain yang beririsan pada tanggal itu maka tolak "bentrok"
+11: dalam satu transaksi: bookedCount S ← +1; sessionsBooked V ← +1; buat attendance {S, M, booked}
 
 ## 5.4 Konsistensi Data Voucher
 
@@ -525,7 +531,9 @@ Admin menyetujui atau menolak pendaftaran murid, mengelola akun guru, murid,
 dan orang tua, serta mengelola bank soal dan kode tes, termasuk membaca naskah
 soal HSK dari PDF. Pada bidang jadwal, admin menyusun jadwal dengan pengecekan
 bentrok, menunjuk guru pengganti, mengelola sesi, hari libur, dan aturan
-jadwal, serta mengirim pengumuman.
+jadwal, serta mengirim pengumuman dan mengubah isi halaman depan. Akun guru
+dan admin yang dibuat admin memperoleh kata sandi sekali pakai yang
+ditampilkan satu kali dan wajib diganti saat masuk pertama.
 
 Gambar 5.9 memuat use case admin untuk voucher, pembayaran, kenaikan tingkat,
 dan laporan.
@@ -538,7 +546,7 @@ Use Case Diagram Admin: Voucher, Kenaikan Tingkat, dan Laporan
 Admin mengelola paket voucher dan daftar harga, mencatat pembayaran tunai atau
 transfer dengan foto buktinya, mencetak kuitansi tagihan yang lunas, memantau
 pembayaran Midtrans dan invoice, menghapus voucher yang belum dipakai beserta
-tagihannya, serta memeriksa voucher dan jejak audit. Admin juga mengatur aturan kenaikan tingkat, memutuskan
+tagihannya, serta memeriksa voucher, jejak audit, dan kesehatan sistem. Admin juga mengatur aturan kenaikan tingkat, memutuskan
 rekomendasi kenaikan tingkat yang ditulis sistem, dan melihat laporan progress
 semua murid, laporan bulanan, serta rekap guru.
 
@@ -595,7 +603,10 @@ Activity Diagram Pendaftaran dan Persetujuan Murid
 
 Calon murid mengisi formulir pendaftaran dan memilih mulai dari Beginner atau
 mengikuti tes penempatan, lalu sistem membuat akun berstatus pending dan
-menampilkannya pada daftar Persetujuan. Bila calon murid mempunyai kode hasil
+menampilkannya pada daftar Persetujuan. Formulir hanya mewajibkan email,
+nama, dan nomor WhatsApp dan tidak meminta kata sandi: akun dibuat dengan
+kata sandi awal yang wajib diganti, sehingga calon murid langsung memilih
+kata sandinya sendiri sebelum melihat halaman menunggu. Bila calon murid mempunyai kode hasil
 penempatan, admin melihat rekomendasi tingkatnya sebelum meninjau pendaftaran.
 Admin menolak dengan alasan, atau menyetujui dengan menetapkan tingkat awal
 dan guru; setelah disetujui, fungsi decideRegistration mengaktifkan akun dan
@@ -610,8 +621,9 @@ Gambar 5.14
 Activity Diagram Pemesanan Sesi
 
 Fungsi generateSessions membuat sesi dari jadwal untuk empat belas hari ke
-depan, lalu murid memilih sesi pada kalender. Fungsi bookSession memeriksa
-status, waktu, tingkat, kuota, voucher, dan bentrok sesuai Algoritma 5.2. Bila
+depan, lalu murid memilih sesi hari ini atau besok pada daftar kelas. Fungsi
+bookSession memeriksa status, waktu, tingkat, kuota, voucher, dan bentrok
+sesuai Algoritma 5.2. Bila
 pemeriksaan tidak lolos, murid melihat alasannya dan dapat masuk daftar tunggu
 bila kelas penuh; bila lolos, tempat dipesan dengan menambah bookedCount pada
 sesi dan sessionsBooked pada voucher serta membuat dokumen attendance.
@@ -792,7 +804,7 @@ Koleksi Utama Cloud Firestore
 
 | Koleksi | Isi | Field utama |
 |---|---|---|
-| users | Akun dan profil semua peran | role, status, active, name, nameChinese, level, levels (guru), availability, linkedParentUid, placementChoice, placementResultCode, rejectReason |
+| users | Akun dan profil semua peran | role, status, active, name, nameChinese, level, levels (guru), availability, linkedParentUid, placementChoice, placementResultCode, rejectReason, mustChangePassword |
 | schedules | Jadwal mingguan | weekday, startMinutes, endMinutes, room, teacherId, coTeacherIds, capacity, level, validFrom, validTo, active |
 | class_sessions | Sesi per tanggal | scheduleId, sessionDate, startMinutes, endMinutes, teacherId, coTeacherIds, room, capacity, bookedCount, status, checkInAt, lateCheckIn, isConcluded, generated, holiday |
 | attendance | Pesanan dan absensi murid per sesi | sessionId, studentId, booked, attended, attendanceStatus, classTermId, sessionCredited, closed, joinedAt |
@@ -814,7 +826,8 @@ Koleksi Utama Cloud Firestore
 | notifications, announcements | Pemberitahuan per pengguna dan pengumuman | kind, title, body, forRole, userId, read; title, body, audience, toDate, notify |
 | teacher_recaps, reports, audit_logs | Rekap guru per bulan, laporan bulanan, jejak audit | held, hours, lateCheckIns, students; newStudents, revenue, activeStudents; action, actorId, targetId |
 | client_errors | Galat aplikasi di perangkat pengguna, untuk diperiksa admin | uid, message, where, page, platform, createdAt |
-| settings, holidays, schedule_locks, paper_drafts | Pengaturan, hari libur, kunci transaksi jadwal, naskah soal yang belum selesai dibaca | items, minGapMinutes, teacherReadiness, minCodes; date, closed; – ; pages, slots |
+| system_health | Detak setiap tugas terjadwal, untuk diperiksa admin | job, label, lastOkAt, runs, lastErrorAt, lastError, failures, lastAlertAt |
+| settings, holidays, schedule_locks, paper_drafts | Pengaturan (harga, jadwal, kenaikan tingkat, isi halaman depan), hari libur, kunci transaksi jadwal, naskah soal yang belum selesai dibaca | items, minGapMinutes, teacherReadiness, minCodes, notices, heroText, classTimes, phone; date, closed; – ; pages, slots |
 
 ## 5.10 Aturan Akses
 
@@ -832,27 +845,38 @@ Ringkasan Aturan Akses
 
 | Koleksi | Murid | Orang tua | Guru | Admin | Cloud Functions |
 |---|---|---|---|---|---|
-| users | Baca dan ubah profil sendiri (bukan level dan status) | Baca anak yang ditautkan | Baca | Baca dan tulis | Tulis |
+| users | Baca dan ubah profil sendiri (bukan level, status, dan tautan orang tua) | Baca anak yang ditautkan | Baca | Baca dan tulis | Tulis |
 | schedules, schedule_locks | Baca jadwal | Baca | Baca | Baca (tulis lewat saveSchedule) | Tulis |
 | class_sessions, attendance | Baca sesi; baca absensi sendiri | Baca absensi anak | Baca | Baca | Tulis (bookSession, closeSession) |
-| student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; hapus voucher yang belum lunas lewat deleteVoucher | Baca; hapus lewat deleteVoucher | Tulis |
+| student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; tambah voucher baru yang belum lunas atas namanya sendiri; hapus voucher yang belum lunas lewat deleteVoucher | Baca dan tulis voucher; hapus lewat deleteVoucher | Tulis |
 | invoices | Baca milik sendiri | Baca milik anak | Tidak | Baca dan buat | Tulis (createInvoice, markInvoicePaid, discardInvoice, webhook) |
 | client_errors | Tambah catatan tentang diri sendiri | Sama | Sama | Baca dan hapus | – |
+| system_health | Tidak | Tidak | Tidak | Baca | Tulis |
 | question_bank, exercises | Baca paket yang ditugaskan, tanpa kunci | Tidak | Tulis milik sendiri | Tulis | Baca |
 | exercise_results, test_results, marking_items | Baca milik sendiri | Baca milik anak | Baca murid; nilai lewat markAnswer | Baca | Tulis |
 | test_codes, test_sessions, test_attempts | Tidak (lewat fungsi) | Tidak | Baca; buka sesi lewat fungsi | Tulis kode (hapus hanya kode yang belum dipakai) | Tulis |
 | leaderboards | Baca (nama Mandarin peserta lain) | Baca | Baca | Baca | Tulis |
 | level_promotions, promotion_progress, progress_summary | Baca milik sendiri | Baca milik anak | Baca | Baca; putuskan lewat decidePromotion | Tulis |
-| notifications, announcements | Baca milik sendiri; baca pengumuman | Sama | Sama | Tulis pengumuman | Tulis |
-| settings, holidays, level_paths, paper_drafts | Baca pengaturan umum | Baca | Baca | Tulis | Baca |
+| notifications, announcements | Baca milik sendiri; baca pengumuman | Sama | Sama; kirim pemberitahuan sesi kepada staf | Tulis pemberitahuan dan pengumuman | Tulis |
+| settings, holidays, level_paths, paper_drafts | Baca pengaturan umum; isi halaman depan dan daftar harga terbuka bagi pengunjung | Baca | Baca | Tulis | Baca |
 
 ## 5.11 Daftar Cloud Functions
 
-Seluruh logika sisi server berada pada 84 Cloud Functions Node.js 22 [7],
-dengan logika murni (tanpa Firestore) dipisahkan ke berkas tersendiri agar
-dapat diuji dengan skrip Node: scheduling, teaching_day, payments,
-typing_matcher, supervised_test, marking, promotion, placement, progress,
-reports, user_search, dan list_index. Fungsi dikelompokkan menurut bidangnya pada Tabel 5.13.
+Seluruh logika sisi server berada pada 86 Cloud Functions Node.js 22 [7],
+yang kodenya dibagi per bidang (satu berkas untuk setiap bidang, dengan
+penyiapan dan fungsi bantu bersama pada satu berkas). Logika murni (tanpa
+Firestore) dipisahkan ke berkas tersendiri agar dapat diuji dengan skrip
+Node: scheduling, teaching_day, payments, typing_matcher, supervised_test,
+marking, promotion, placement, progress, reports, user_search, list_index,
+health, dan client_ip. Fungsi dikelompokkan menurut bidangnya pada Tabel
+5.13.
+
+Setiap fungsi terjadwal dibungkus satu pembungkus (scheduledJob) yang
+mencatat detak pada system_health/{tugas} setiap kali selesai. Bila sebuah
+tugas gagal, admin menerima pemberitahuan paling banyak sekali per dua belas
+jam untuk tugas itu, dan fungsi healthCheck setiap pagi menandai tugas yang
+berhenti berjalan serta lonjakan galat aplikasi (lebih dari dua puluh dalam
+24 jam). Admin melihat keadaannya pada halaman galat aplikasi.
 
 Tabel 5.13
 Daftar Cloud Functions menurut Bidang
@@ -870,6 +894,7 @@ Daftar Cloud Functions menurut Bidang
 | Kenaikan tingkat dan leaderboard | decidePromotion, promoteStudent, rebuildLeaderboards (callable); onTestResultWritten, onExerciseResultForPath, onLevelPathWritten (trigger) |
 | Progress | rebuildProgressSummaries (callable); onAttendanceWritten, onClassTermWritten, onProgressNoteWritten (trigger); dailyReminders (terjadwal) |
 | Pemberitahuan dan laporan | onNotificationCreated, onAnnouncementCreated (trigger); monthlyReport (terjadwal); rebuildMonthlyReport (callable) |
+| Kesehatan sistem | checkSystemHealth (callable); healthCheck (terjadwal) |
 
 ## 5.12 Desain Antarmuka
 
@@ -905,7 +930,8 @@ bahasa, pendaftaran murid baru, tes penempatan untuk pengunjung, halaman
 menunggu persetujuan, dan kebijakan privasi. Halaman admin disusun untuk PC
 dan mencakup dashboard, pengguna dan persetujuan, bank soal dan kode tes,
 paket latihan, timetable, halaman kelas, voucher dan invoice, promosi tingkat,
-laporan, pengumuman, pengaturan organisasi, dan profil.
+laporan, pengumuman, isi halaman depan, pengaturan organisasi beserta galat
+aplikasi dan kesehatan sistem, dan profil.
 
 Gambar 5.26 memuat halaman guru, murid, dan orang tua.
 

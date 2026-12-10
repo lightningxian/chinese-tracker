@@ -220,10 +220,10 @@ def usecases():
             ('Akun dan bank soal', [['Menyetujui atau menolak', 'pendaftaran murid'], ['Mengelola akun guru,', 'murid, dan orang tua'],
                                     ['Mengelola bank soal', 'dan kode tes'], ['Membaca naskah soal', 'HSK dari PDF']]),
             ('Jadwal dan pengumuman', [['Menyusun jadwal dengan', 'pengecekan bentrok'], ['Menunjuk guru pengganti'],
-                                       ['Mengelola sesi, hari libur,', 'dan aturan jadwal'], ['Mengirim pengumuman']]), 84)
+                                       ['Mengelola sesi, hari libur,', 'dan aturan jadwal'], ['Mengirim pengumuman dan', 'mengubah halaman depan']]), 84)
     usecase('a04_usecase_admin_2', 'Admin',
             ('Voucher dan pembayaran', [['Mengelola paket voucher', 'dan daftar harga'], ['Mencatat pembayaran', 'tunai atau transfer'],
-                                        ['Memantau pembayaran', 'Midtrans dan invoice'], ['Memeriksa voucher', 'dan jejak audit']]),
+                                        ['Memantau pembayaran', 'Midtrans dan invoice'], ['Memeriksa voucher, jejak', 'audit, kesehatan sistem']]),
             ('Kenaikan tingkat dan laporan', [['Mengatur aturan', 'kenaikan tingkat'], ['Memutuskan rekomendasi', 'kenaikan tingkat'],
                                               ['Melihat laporan progress', 'semua murid'], ['Melihat laporan bulanan', 'dan rekap guru']]), 84)
     usecase('a05_usecase_guru', 'Guru',
@@ -272,7 +272,7 @@ def activity_pendaftaran():
     p.append(k.arrow([(166, 61), (166, 80)]))
     s, *_ = A(166, 108, ['Isi formulir pendaftaran: data diri,', 'mulai Beginner atau tes penempatan'], 300); p.append(s)
     p.append(k.arrow([(316, 108), (355, 108)]))
-    s, *_ = A(500, 108, ['Buat akun berstatus pending;', 'tampilkan di daftar Persetujuan'], 290); p.append(s)
+    s, *_ = A(500, 108, ['Buat akun pending (kata sandi awal,', 'wajib diganti); tampil di Persetujuan'], 290); p.append(s)
     p.append(k.arrow([(500, 136), (500, 160)]))
     p.append(k.diamond(500, 200, 122, 40, ['Ada kode hasil', 'penempatan?'], 's'))
     p.append(k.arrow([(622, 200), (690, 200)]))
@@ -309,7 +309,7 @@ def activity_pemesanan():
     p.append(k.arrow([(250, 61), (250, 80)]))
     s, *_ = A(250, 108, ['generateSessions: buat sesi', 'empat belas hari ke depan'], 330); p.append(s)
     p.append(k.arrow([(415, 108), (620, 108)]))
-    s, *_ = A(770, 108, ['Pilih sesi pada kalender'], 300, h=40); p.append(s)
+    s, *_ = A(770, 108, ['Pilih sesi hari ini atau besok'], 300, h=40); p.append(s)
     p.append(k.arrow([(770, 128), (770, 200), (450, 200)]))
     s, *_ = A(250, 200, ['bookSession: periksa status, waktu, tingkat,', 'kuota, voucher, bentrok (Algoritma 5.2)'], 400); p.append(s)
     p.append(k.arrow([(250, 228), (250, 260)]))
@@ -468,11 +468,11 @@ def peta(name, groups, cols, bw, bh, pitch):
 
 def peta_halaman():
     peta('a14_peta_halaman_umum_admin',
-         [('Umum', [[['Halaman depan (landing)'], ['Login, bahasa ID / EN'], ['Daftar murid baru'],
+         [('Umum', [[['Halaman depan (landing)'], ['Login, bahasa ID / EN'], ['Daftar murid baru,', 'pilih kata sandi'],
                      ['Tes penempatan', 'pengunjung'], ['Menunggu persetujuan'], ['Kebijakan privasi']]]),
           ('Admin', [[['Dashboard: hari ini,', 'angka, berita'], ['Pengguna dan Persetujuan'], ['Bank soal, kode tes,', 'pembaca naskah'], ['Paket latihan']],
                      [['Timetable: jadwal,', 'kalender, libur, aturan'], ['Halaman kelas (sesi)'], ['Voucher, daftar harga,', 'invoice'], ['Promosi tingkat']],
-                     [['Laporan bulanan,', 'rekap guru'], ['News (pengumuman)'], ['Pengaturan organisasi,', 'audit'], ['Profil']]])],
+                     [['Laporan bulanan,', 'rekap guru'], ['News (pengumuman),', 'halaman depan'], ['Pengaturan organisasi,', 'audit, kesehatan sistem'], ['Profil']]])],
          4, 232, 52, 62)
     peta('a15_peta_halaman_guru_murid_orang_tua',
          [('Guru', [[['Jadwal mengajar:', 'hari ini, minggu,', 'ketersediaan'], ['Pelaksanaan sesi', 'dan absensi'], ['Murid saya:', 'progress, catatan'],

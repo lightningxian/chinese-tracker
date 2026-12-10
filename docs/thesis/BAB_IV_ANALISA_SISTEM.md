@@ -274,6 +274,9 @@ non-fungsional.
   kenaikan.
 - Melihat laporan progress seluruh murid, laporan bulanan (murid baru,
   pendapatan, murid aktif, jam mengajar), dan mengirim pengumuman.
+- Mengubah isi halaman depan (pemberitahuan hari libur, jam kelas, dan
+  kontak) tanpa bantuan pengembang, serta mengetahui bila tugas otomatis
+  sistem gagal berjalan.
 
 ### 4.4.2 Kebutuhan Guru
 
@@ -292,12 +295,12 @@ non-fungsional.
 
 ### 4.4.3 Kebutuhan Murid dan Orang Tua
 
-- Mendaftar sendiri dengan pilihan tes penempatan, lalu menunggu persetujuan
-  admin.
+- Mendaftar sendiri cukup dengan nama, nomor WhatsApp, dan email, dengan
+  pilihan tes penempatan, lalu menunggu persetujuan admin.
 - Melihat sisa sesi, masa berlaku voucher, dan riwayat pemakaiannya, serta
   membeli paket baru dengan pembayaran daring.
-- Memesan tempat pada sesi kelas yang kuotanya tersedia, membatalkan
-  pesanan, dan masuk daftar tunggu bila penuh.
+- Memesan tempat pada sesi kelas hari ini atau besok yang kuotanya
+  tersedia, membatalkan pesanan, dan masuk daftar tunggu bila penuh.
 - Mengerjakan latihan yang ditugaskan dan melihat mana yang sudah dan belum
   dikerjakan beserta nilainya.
 - Mengikuti tes simulasi dengan kode tes, melihat nilai per bagian,

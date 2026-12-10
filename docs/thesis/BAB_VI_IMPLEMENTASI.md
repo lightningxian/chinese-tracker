@@ -11,7 +11,11 @@ Aplikasi dibangun sesuai arsitektur pada Gambar 5.1 dan Gambar 5.2, dipasang di 
 Hosting pada alamat https://easy-study.id, dan dibagikan pula
 sebagai berkas APK Android. Lingkungan implementasi dirangkum pada Tabel
 6.1. Tangkapan layar diambil dari Firebase Emulator Suite dengan data uji
-coba.
+coba. Agar halaman pertama cepat tampil di web, halaman depan disajikan
+sebagai HTML biasa yang membaca isinya dan daftar harga dari Cloud
+Firestore, sedangkan aplikasi Flutter baru dimuat ketika pengunjung masuk
+atau membuka halaman lain, dan kode halaman setiap peran dimuat terpisah
+saat pertama kali dibuka.
 
 Tabel 6.1
 Lingkungan Implementasi
@@ -30,8 +34,13 @@ diperlihatkan pada video demonstrasi
 ### 6.1.1 Halaman Umum
 
 Halaman yang dapat dibuka tanpa masuk adalah halaman depan, halaman masuk,
-pendaftaran murid, dan tes penempatan dengan token dari guru. Akun yang
-mendaftar sendiri baru aktif setelah disetujui admin.
+pendaftaran murid, dan tes penempatan dengan token dari guru. Formulir
+pendaftaran hanya mewajibkan email, nama, dan nomor WhatsApp; nama Mandarin
+dan data orang tua boleh dikosongkan. Formulir tidak meminta kata sandi:
+akun dibuat dengan kata sandi awal, dan pada kesempatan masuk pertama
+pengguna diwajibkan memilih kata sandinya sendiri sebelum dapat membuka
+halaman lain. Akun yang mendaftar sendiri baru aktif setelah disetujui
+admin.
 
 ### 6.1.2 Halaman Admin
 
@@ -80,7 +89,11 @@ Laporan Bulanan
 
 Halaman admin lainnya (pengguna, bank soal, kode tes, voucher, daftar harga,
 tagihan, dan berita) mengikuti pola yang sama; daftar yang panjang dibaca
-per halaman dengan pilihan rentang tanggal.
+per halaman dengan pilihan rentang tanggal. Pada halaman Landing page admin
+mengubah isi halaman depan, yaitu pemberitahuan bertanggal seperti hari
+libur, teks pembuka, jam kelas, dan kontak. Halaman galat aplikasi memuat
+galat yang dilaporkan perangkat pengguna beserta kesehatan sistem, yaitu
+keadaan setiap tugas terjadwal.
 
 ### 6.1.3 Halaman Guru
 
@@ -102,14 +115,15 @@ bagian yang sedang dikerjakan setiap murid.
 Gambar 6.7
 Pengawasan Sesi Tes
 
-Guru juga memiliki jadwal mengajar, paket latihan, laporan progress murid,
-dan antrean penilaian jawaban ketik dan tulisan bebas.
+Beranda guru dibuka dengan kartu kelas hari ini. Guru juga memiliki jadwal
+mengajar, paket latihan, laporan progress murid, dan antrean penilaian
+jawaban ketik dan tulisan bebas.
 
 ### 6.1.4 Halaman Murid
 
-Beranda murid pada Gambar 6.8 menampilkan sisa sesi dan sesi kelas empat
-belas hari ke depan yang dapat dipesan (Algoritma 5.2); pengumuman yang
-sedang berlaku tampil di halaman yang sama.
+Beranda murid pada Gambar 6.8 menampilkan sisa sesi dan sesi kelas hari
+ini dan besok yang dapat dipesan (Algoritma 5.2); pengumuman yang sedang
+berlaku tampil di halaman yang sama.
 
 [GAMBAR 6.8: beranda murid dan pemesanan sesi]
 
@@ -166,8 +180,9 @@ Susunan Kode Sumber
 
 | Folder atau berkas | Isi |
 |---|---|
-| lib/ | Aplikasi Flutter: pengalihan halaman menurut peran, halaman per fitur, layanan Firebase, dan model data |
-| functions/ | index.js (Cloud Functions) dan modul logika murni beserta pengujiannya |
+| lib/ | Aplikasi Flutter: pengalihan halaman menurut peran, halaman per fitur beserta ViewModel-nya, layanan Firebase, dan model data |
+| functions/ | handlers/ (Cloud Functions per bidang), shared.js (penyiapan dan fungsi bantu bersama), index.js (penggabung), dan modul logika murni beserta pengujiannya |
+| web/ | Halaman depan HTML (index.html, landing.js) serta berkas pembaca naskah dan penulis transkrip |
 | firestore.rules, storage.rules | Aturan akses beserta pengujiannya di rules-tests/ |
 
 ### 6.2.1 Aturan Akses Firestore
@@ -197,7 +212,7 @@ Aturan Akses exercise_results, schedules, dan voucher_history
 
 Ketiga koleksi tidak dapat ditulis dari aplikasi, sehingga hanya fungsi
 saveSchedule, finishExercise, dan closeSession yang menulisnya. Aturan ini
-diuji dengan 95 pengujian pada emulator.
+diuji dengan 107 pengujian pada emulator.
 
 ### 6.2.2 Penjadwalan dan Penutupan Sesi
 
@@ -247,13 +262,15 @@ Transaksi closeSession dan Kunci Idempoten voucher_history
 12:     tx.set(db.collection(VOUCHER_HISTORY).doc(`${ref.id}_${a.studentId}`), {
 13:       // ... (kind, studentId, termId, sessionId, status, sessions, date)
 14:     });
-15:     tx.update(aRef, {attendanceStatus: st, sessionCredited: charged, closed: true});
-16:   }
-17:   // ... (tx.update voucher; tx.set rekap guru)
-18:   tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
-19:     concludedAt: FieldValue.serverTimestamp()});
-20:   return {status: "done", credited, excused, failed};
-21: });
+15:     tx.update(aRef, {attendanceStatus: st, sessionCredited: charged, closed: true,
+16:       ...(usable ? {classTermId: termId} : {}),
+17:       ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
+18:   }
+19:   // ... (tx.update voucher; tx.set rekap guru)
+20:   tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
+21:     concludedAt: FieldValue.serverTimestamp()});
+22:   return {status: "done", credited, excused, failed};
+23: });
 
 Semua berada dalam satu transaksi. Buku besar memakai id
 sessionId_studentId dan sesi berstatus done langsung dikembalikan, sehingga
@@ -335,7 +352,7 @@ Transaksi Pengkreditan Voucher dan creditDecision
 08:   }
 09:   return "credit";
 10: }
-11: // di dalam midtransNotification (functions/index.js):
+11: // di dalam midtransNotification (functions/handlers/payments.js):
 12: await db.runTransaction(async (tx) => {
 13:   const snap = await tx.get(invoiceRef);
 14:   const invoice = snap.data() || {};
@@ -346,12 +363,15 @@ Transaksi Pengkreditan Voucher dan creditDecision
 19:     await linkedTermSnap(tx, invoice, invoiceRef.id) : null;
 20:   const code = newStatus === "paid" && opensVoucher(invoice, termSnap) ?
 21:     await nextVoucherCode(tx) : null;
-22:   tx.update(invoiceRef, {status: newStatus,
-23:     ...(newStatus === "paid" ? {paidAt: FieldValue.serverTimestamp()} : {})});
-24:   if (newStatus !== "paid") return;
-25:   credited = creditPaidInvoice(tx, invoiceRef, withPriceItem(invoice, pricing),
-26:     termValidDays, termSnap, code);
-27: });
+22:   tx.update(invoiceRef, {
+23:     status: newStatus,
+24:     ...(newStatus === "paid" ? {paidAt: FieldValue.serverTimestamp()} : {}),
+25:   });
+26:   if (newStatus !== "paid") return;
+27:   credited = creditPaidInvoice(
+28:       tx, invoiceRef, withPriceItem(invoice, pricing), termValidDays, termSnap, code,
+29:   );
+30: });
 
 Status tagihan dan voucher ditulis dalam satu transaksi, sehingga tidak ada
 tagihan lunas tanpa voucher; notifikasi yang terkirim dua kali (MT-03)

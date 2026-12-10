@@ -100,12 +100,15 @@ changes of 2026-12-09 only tighten (teacher notices, teacher vouchers, own Stora
 approved readers); `web/landing.js` writes remote text with `textContent` only;
 `creditPaidInvoice` ignores a voucher of another student; every callable kept its caller check
 after the split; the Midtrans webhook still checks its signature; rate limits take the rightmost
-address Google wrote. **Open, the owner decides:** student and parent accounts start with the
-public password `123456789` (the repository is public and the sign-up page prints it). An account
-that never chose its own password can be opened by anyone who knows its email, and an admin-made
-one stays so until its first sign-in. Proposal: a random one-time password for every new account
-(built for staff in v0.1.67), kept in memory at sign-up so the Choose your password page still
-follows. Notes that do not block: a teacher may link their unpaid voucher to any existing invoice
+address Google wrote. **Decided by the owner (2026-12-04, confirmed 2026-12-10), do not re-ask:**
+student and parent accounts start with the public password `123456789` and must choose their own
+at the first sign-in; he accepted that such an account is open to anyone who knows its email until
+then (recorded in `CLAUDE.md`). The PLAN chat's proposal of a random one-time password for every
+role was raised late and is not taken. **Owner 2026-12-10, in the PLAN chat:** yes to the rules
+deploy for the two notes below (teacher voucher link, `client_errors` limits; the BUILD chat builds
+and deploys them, from the PC); the stray live sign-in `adminmade1@test.chinesetracker` (made by
+mistake 2026-12-04, never used, no profile) was deleted from the Mac that day, one account by its
+exact email. Notes that do not block: a teacher may link their unpaid voucher to any existing invoice
 (the rule should ask that the invoice names this voucher and the same student); `client_errors`
 still has no limit on `email`, `type`, `page`, `platform`; every APK is version 1.0.0+1, so a
 phone cannot tell releases apart. **The thesis book is at v0.1.58 and needs a new sync.**).
