@@ -64,6 +64,15 @@
         ]
       },
       {
+        "regex": "^/[^.]*$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/flutter_bootstrap.js",
         "headers": [
           {

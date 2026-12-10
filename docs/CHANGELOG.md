@@ -40,6 +40,11 @@ edge cases, and any manual/deploy steps still required).
   save fields, unsaved-changes signature); the exercise player's screen
   choice, HSK marks and recording switch → `PlayView`, `HskMarks`,
   `PlayAudioTracker` in `exercise_play_view_model.dart`. 37 new tests.
+- **Fix (hosting):** the front page "/" and every app address (`/login`,
+  `/student/...`) were served with `max-age=3600` (the no-cache rule only
+  matched the literal `/index.html`), so a returning visitor could see the
+  old page for up to an hour after a deploy. Every path without a file
+  extension is now `no-cache` (the browser checks; unchanged = a small 304).
 - **Fix:** saving a multiple-choice question whose marked answer lay past
   the last choice (after switching from a 6-word matching bank) threw an
   error; it now says the correct choice is empty.
