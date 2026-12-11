@@ -56,8 +56,9 @@ edge cases, and any manual/deploy steps still required).
   mismatches on 35 vouchers; the student page shows In use.
 - Tests: Flutter 338 pass (3 skipped; 7 new), rules 108 pass (session
   notes), `node functions/test_voucher_history.js`.
-- Needs a deploy of **firestore rules** (session notes) and **functions**
-  (`editVoucherHistory`, 87 functions) before the web app.
+- Deployed 2026-12-11 (owner "Yes, deploy all"): firestore rules, the new
+  function `editVoucherHistory` only (87 on live), then web + APK 0.1.76
+  (284), checked on both addresses (size, hash, zip, release signer).
 
 
 ## 2026-12-11 — Claude (BUILD chat): the PLAN chat's seven notes (v0.1.75)
