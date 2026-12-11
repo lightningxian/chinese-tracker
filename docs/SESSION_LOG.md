@@ -20,8 +20,9 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   functions, only `editVoucherHistory` changed since the v0.1.77 check (the legacy-mark fix of
   cc9aa27); web 0.1.78 build 294, the same file on both addresses; APK 113,766,582 bytes, same
   hash on both addresses, release signer, versionCode 294. No secret tracked.
-- **Not on live yet:** the `summarize()` fallback in functions; the app shows the right
-  sentence without it.
+- The `summarize()` fallback in functions was not on live at the first check; it went live
+  later that afternoon on the owner's yes in the BUILD chat (checked: all 87 functions carry a
+  new source hash, release v0.1.78 exists).
 - Thesis book: no change needed. Docs only.
 
 ### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.76 and v0.1.77 reviewed, thesis book at v0.1.77

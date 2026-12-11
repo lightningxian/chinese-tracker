@@ -74,8 +74,7 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.78, functions at v0.1.77 plus the `editVoucherHistory`
-fix of cc9aa27, rules at v0.1.76
+still answers), hosting and all 87 functions at release v0.1.78, rules at v0.1.76
 (v0.1.78, the PC 2026-12-11, the last PLAN note: the progress report and the Tests tab show the
 next level from the student's own level when no `promotion_progress` record exists yet
 (`nextLevelLabel` in `functions/progress.js`, `nextHskLevel` in the app, also for summaries
@@ -86,9 +85,11 @@ has new code (the legacy-mark fix, deployed alone on the owner's yes in the BUIL
 `main.dart.js` 4,071,493 bytes, the same on both addresses, `version.json` 0.1.78 build 294, no
 key inside; live APK 113,766,582 bytes, the same SHA-256 on both addresses (3d898c0e…),
 `unzip -tq` passes, release signer, versionName 0.1.78, versionCode 294; no secret tracked.
-**Not on live yet:** the `summarize()` fallback in functions (it waits for the owner's yes; the
-app already shows the right sentence without it). Left as it is: a student whose level holds no
-digit still reads the top-level sentence. The thesis book needs no change for v0.1.78.)
+The `summarize()` fallback in functions went live later that afternoon (owner's yes in the BUILD
+chat; checked from the Mac: all 87 functions carry a new source hash, release v0.1.78 exists on
+GitHub). Left as it is: a level that holds no digit still reads the top-level sentence; levels
+are always "HSK n" and only an admin sets them, so that is an unknown level, not a real student
+case. The thesis book needs no change for v0.1.78.)
 v0.1.77
 (v0.1.77, the PC 2026-12-11, the four PLAN notes on v0.1.76: *Add a class* sees a class charged
 before the ledger as already charged (`entryOrLegacy` in the add path) and refuses a voucher past
