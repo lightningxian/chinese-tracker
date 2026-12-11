@@ -22,8 +22,9 @@ edge cases, and any manual/deploy steps still required).
 
 **For review**
 - New asserts in `test_progress.js`, one new Flutter test (339 pass).
-  The app fix works on its own; the functions deploy keeps stored
-  summaries right too.
+  The app fix works on its own. Deployed 2026-12-11: web + APK 0.1.78
+  (294), checked on both addresses; all 87 functions (owner "Yes, deploy
+  functions").
 
 
 ## 2026-12-11 — Claude (BUILD chat): voucher add clears the legacy mark
