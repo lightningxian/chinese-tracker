@@ -74,7 +74,36 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting and rules at release v0.1.75
+still answers), hosting, rules and the one new function at release v0.1.76
+(v0.1.76, the PC 2026-12-11, owner request the same day: a voucher opens as a class history
+(`/admin/vouchers/:id`, `VoucherDetailPage`, `VoucherEvent.build`); the admin removes a class
+charged by mistake or adds a missing one (`editVoucherHistory`, pure logic
+`functions/voucher_history.js`, one transaction, a reason is required, audit log); the close-class
+dialog has a note for the admin (`session_notes/{sessionId}`, staff only); a student's vouchers
+are marked In use / Next / Expired; a cleaner Vouchers list. Checked from the Mac the same day at
+f3846e0: analyzer 16 infos, 338 Flutter tests with 3 skipped, all 17 node suites, 108 rules tests
+with 1 skipped, GitHub checks green; the live Firestore rules (updated 2026-12-11 06:08Z) equal
+the repo file, only Windows line ends differ; 87 functions on live, the same names as the repo,
+Node 22; live `main.dart.js` 4,071,492 bytes, the same on both addresses, `version.json` 0.1.76
+build 284, no key inside; live APK 113,766,582 bytes, the same SHA-256 on both addresses
+(7b278d0e…), `unzip -tq` passes, release signer, versionName 0.1.76, versionCode 284, holds
+`VoucherDetailViewModel`; no secret tracked. Read: `editVoucherHistory` is admin only
+(`requireAdmin`), checks its ids, reads before it writes inside the transaction, and a second
+call changes nothing (`already_removed`, `already_charged`); the `session_notes` rule lets the
+class's teacher, a helper teacher or an admin write their own note of at most 1,000 characters,
+staff read, nobody deletes; the new route sits under `/admin`. Notes that do not block, sent to
+BUILD: **add** does not see a class charged before the ledger (an attendance record with
+`sessionCredited`, no ledger entry) as already charged, so it can be charged twice (remove uses
+`entryOrLegacy`, add should too); after **remove** the attendance record keeps `attendanceStatus`
+next to `status: cancelled`, and the progress summary reads only `attendanceStatus`, so the
+removed class still counts in the attendance percent; add passes on a voucher past its deadline
+that the 00:30 job has not marked yet; the Progress tab label cut at 1280 px (from v0.1.75).
+**The thesis book follows v0.1.76 since 2026-12-11**: Bab IV (voucher class history, the
+teacher's note), Bab V (the correction paragraph, Tabel 5.11 with `session_notes`, Tabel 5.12,
+87 functions and `editVoucherHistory` in Tabel 5.13), Bab VI (108 rules tests, the voucher page,
+the note in the close dialog), 37 screenshots, the twelve book figures and the demo video taken
+again, both books rebuilt.)
+v0.1.75
 (v0.1.75, the PC 2026-12-11, the seven PLAN notes of 2026-12-10, owner "all": every build carries
 a version, name from `pubspec.yaml` and number = git commit count, shown on every profile tab
 (`AppVersionNote`); an admin sub-page highlights the sidebar item it belongs to and the sidebar
@@ -95,7 +124,7 @@ yet:** the `createInvoice` change (BUILD left functions alone on purpose; it goe
 next functions deploy or the first staging deploy). `staging/firebase-web-config.json` does not
 exist yet: the owner makes the staging project first (`docs/STAGING.md` part B). One new note
 that does not block: on the student Progress tab at 1280 px the third tab label is cut
-("Pelajara…", Gambar 6.12). **The thesis book follows v0.1.75 since 2026-12-11**: 37 screenshots
+("Pelajara…", Gambar 6.12). The thesis book followed v0.1.75 that morning: 37 screenshots
 and the twelve book figures retaken (Gambar 6.3 now highlights Kelas, Gambar 6.12 shows 马文斌
 (Marvin Hartono), Gambar 6.6 keeps 张婷婷 (Cindy Hartono)), one sentence on the version number in
 Bab VI, demo video filmed again, both books rebuilt.)

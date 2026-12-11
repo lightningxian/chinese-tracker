@@ -270,6 +270,11 @@ non-fungsional.
 - Mengelola paket voucher dan daftar harga, mencatat pembayaran tunai atau
   transfer disertai foto buktinya, memantau pembayaran daring, dan melihat voucher yang hampir
   habis atau kedaluwarsa.
+- Melihat riwayat kelas setiap voucher (kelas, tanggal, kehadiran, teman
+  sekelas, dan catatan guru), mengetahui voucher mana yang sedang dipakai
+  bila murid memiliki lebih dari satu, serta mengoreksi riwayat itu dengan
+  alasan: menghapus sesi yang terpotong keliru atau menambah kelas yang
+  terlewat.
 - Mengatur aturan kenaikan tingkat dan menyetujui atau menolak rekomendasi
   kenaikan.
 - Melihat laporan progress seluruh murid, laporan bulanan (murid baru,
@@ -283,7 +288,8 @@ non-fungsional.
 - Melihat jadwal mengajar dan sesi hari ini; sesi dimulai otomatis pada jam
   mulai dan ditutup guru setelah absensi diperiksa.
 - Mengisi absensi (hadir, izin, alpa) yang langsung mengurangi sisa sesi
-  murid saat sesi ditutup.
+  murid saat sesi ditutup, dan bila perlu menulis catatan tentang kelas itu
+  untuk admin.
 - Melihat data murid di kelasnya: level, sisa sesi, kehadiran terakhir, dan
   riwayat latihan.
 - Menulis soal dan lembar kerja sendiri, menyusun paket latihan, dan

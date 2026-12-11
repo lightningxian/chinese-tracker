@@ -96,13 +96,17 @@ per halaman dengan pilihan rentang tanggal. Pada halaman Landing page admin
 mengubah isi halaman depan, yaitu pemberitahuan bertanggal seperti hari
 libur, teks pembuka, jam kelas, dan kontak. Halaman galat aplikasi memuat
 galat yang dilaporkan perangkat pengguna beserta kesehatan sistem, yaitu
-keadaan setiap tugas terjadwal.
+keadaan setiap tugas terjadwal. Halaman sebuah voucher menampilkan riwayat
+kelasnya, yaitu setiap kelas yang dibayar voucher itu beserta tanggal,
+kehadiran, teman sekelas, dan catatan guru; di halaman itu admin menghapus
+sesi yang terpotong keliru atau menambah kelas yang terlewat dengan
+menuliskan alasannya.
 
 ### 6.1.3 Halaman Guru
 
 Pada dialog penutupan kelas (Gambar 6.6) guru menandai murid hadir, izin,
-atau alpa, membandingkannya dengan papan absensi kertas, lalu menutup sesi
-(Segmen Program 6.3).
+atau alpa, membandingkannya dengan papan absensi kertas, bila perlu menulis
+catatan untuk admin, lalu menutup sesi (Segmen Program 6.3).
 
 [GAMBAR 6.6: halaman sesi dan absensi]
 
@@ -215,7 +219,7 @@ Aturan Akses exercise_results, schedules, dan voucher_history
 
 Ketiga koleksi tidak dapat ditulis dari aplikasi, sehingga hanya fungsi
 saveSchedule, finishExercise, dan closeSession yang menulisnya. Aturan ini
-diuji dengan 107 pengujian pada emulator.
+diuji dengan 108 pengujian pada emulator.
 
 ### 6.2.2 Penjadwalan dan Penutupan Sesi
 

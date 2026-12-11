@@ -213,8 +213,13 @@ ID hanya dapat dibuat sekali dan status sesi diperiksa di awal transaksi,
 pemanggilan ulang closeSession tidak memotong voucher dua kali (idempoten).
 Fungsi terjadwal expireVouchers (pukul 00.30 WIB) menghanguskan sisa sesi
 setelah tenggat dua bulan, dan reconcileVouchers memeriksa bahwa
-sessionsUsed setiap term sama dengan jumlah dokumen buku besarnya. Contoh
-perubahan data pada paket delapan sesi ditunjukkan pada Tabel 5.3.
+sessionsUsed setiap term sama dengan jumlah dokumen buku besarnya. Bila
+buku besar itu keliru, admin mengoreksinya lewat fungsi editVoucherHistory:
+sesi yang terpotong keliru dikembalikan ke voucher, sedangkan barisnya
+tetap tersimpan dengan tanda dihapus beserta alasannya, dan kelas yang
+terlewat ditambahkan dengan memotong satu sesi. Kedua koreksi berjalan
+dalam satu transaksi, mewajibkan alasan, dan tercatat pada jejak audit.
+Contoh perubahan data pada paket delapan sesi ditunjukkan pada Tabel 5.3.
 
 Algoritma 5.3
 Penutupan Sesi dan Pemotongan Voucher
@@ -810,7 +815,8 @@ Koleksi Utama Cloud Firestore
 | attendance | Pesanan dan absensi murid per sesi | sessionId, studentId, booked, attended, attendanceStatus, classTermId, sessionCredited, closed, joinedAt |
 | waitlist | Daftar tunggu kelas penuh | sessionId, studentId, sessionDate, createdAt |
 | student_class_terms | Voucher (term) murid | studentId, packageSize, sessionsUsed, sessionsBooked, sessionsRemaining, sessionsForfeited, startDate, deadlineDate, status, sourceInvoiceId, voucherCode |
-| voucher_history | Buku besar pemakaian voucher | kind, studentId, termId, sessionId, sessionDate, status, sessions, date |
+| voucher_history | Buku besar pemakaian voucher | kind, studentId, termId, sessionId, sessionDate, status, sessions, date, removed, removedReason, addedByAdmin, addedReason |
+| session_notes | Catatan guru tentang satu sesi, untuk admin | sessionId, note, updatedBy, updatedByName, updatedAt |
 | invoices | Tagihan dan pembayaran | studentId, kind, item, packageSize, amount, status, paymentMethod, midtransOrderId, paidAt, paidBy, proofPath, classTermId, discardReason, voucherDeleted |
 | voucher_counters | Penghitung kode voucher per bulan | last, updatedAt |
 | question_bank, bank_sheets | Butir soal dan lembar kerja; indeks satu baris per lembar kerja | type, skillCategory, category, level, question, section, sheetCode, sheetTitle, sectionAudioUrl, transcript, createdBy; title, count, category, hasRecording, searchPrefixes |
@@ -848,7 +854,8 @@ Ringkasan Aturan Akses
 | users | Baca dan ubah profil sendiri (bukan level, status, dan tautan orang tua) | Baca anak yang ditautkan | Baca | Baca dan tulis | Tulis |
 | schedules, schedule_locks | Baca jadwal | Baca | Baca | Baca (tulis lewat saveSchedule) | Tulis |
 | class_sessions, attendance | Baca sesi; baca absensi sendiri | Baca absensi anak | Baca | Baca | Tulis (bookSession, closeSession) |
-| student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; tambah voucher baru yang belum lunas atas namanya sendiri; hapus voucher yang belum lunas lewat deleteVoucher | Baca dan tulis voucher; hapus lewat deleteVoucher | Tulis |
+| student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; tambah voucher baru yang belum lunas atas namanya sendiri; hapus voucher yang belum lunas lewat deleteVoucher | Baca dan tulis voucher; hapus lewat deleteVoucher; koreksi riwayat lewat editVoucherHistory | Tulis |
+| session_notes | Tidak | Tidak | Baca; tulis untuk sesi yang diajarnya sebagai guru utama atau pendamping | Baca dan tulis | Tidak |
 | invoices | Baca milik sendiri | Baca milik anak | Tidak | Baca dan buat | Tulis (createInvoice, markInvoicePaid, discardInvoice, webhook) |
 | client_errors | Tambah catatan tentang diri sendiri | Sama | Sama | Baca dan hapus | – |
 | system_health | Tidak | Tidak | Tidak | Baca | Tulis |
@@ -862,7 +869,7 @@ Ringkasan Aturan Akses
 
 ## 5.11 Daftar Cloud Functions
 
-Seluruh logika sisi server berada pada 86 Cloud Functions Node.js 22 [7],
+Seluruh logika sisi server berada pada 87 Cloud Functions Node.js 22 [7],
 yang kodenya dibagi per bidang (satu berkas untuk setiap bidang, dengan
 penyiapan dan fungsi bantu bersama pada satu berkas). Logika murni (tanpa
 Firestore) dipisahkan ke berkas tersendiri agar dapat diuji dengan skrip
@@ -888,7 +895,7 @@ Daftar Cloud Functions menurut Bidang
 | Jadwal dan sesi | checkScheduleConflict, saveSchedule, deleteSchedule, setDayClosed, importHolidays, confirmSchedule, requestScheduleChange, resolveScheduleChange (callable); generateSessions (terjadwal) |
 | Pemesanan dan daftar tunggu | bookSession, cancelBooking, joinWaitlist, leaveWaitlist (callable); onSessionSeatsChanged (trigger) |
 | Hari mengajar | checkInSession, closeSession, substituteCandidates, assignSubstitute, cancelSession, reconcileVouchers, teacherRecap, runTeachingDayPass (callable); sessionReminders, checkTeacherCheckIn (terjadwal) |
-| Voucher dan pembayaran | createInvoice, discardInvoice, markInvoicePaid, deleteVoucher, reserveVoucherCode (callable); midtransNotification (HTTP); expireVouchers (terjadwal) |
+| Voucher dan pembayaran | createInvoice, discardInvoice, markInvoicePaid, deleteVoucher, reserveVoucherCode, editVoucherHistory (callable); midtransNotification (HTTP); expireVouchers (terjadwal) |
 | Latihan dan bank soal | startExercise, checkExerciseAnswer, finishExercise, rebuildListIndexes (callable); onExerciseResultCreated, onExerciseResultWritten, onAssignmentWritten, onLessonProgressWritten, onQuestionBankIndexed, onExerciseListIndex (trigger) |
 | Tes simulasi dan penilaian guru | openTestSession, startTest, submitTestPart, reportTestEvent, closeTestSession, setTestResultValidity, getTestReview, markAnswer, resetTestAttempt (callable); closeForgottenTestSessions (terjadwal) |
 | Kenaikan tingkat dan leaderboard | decidePromotion, promoteStudent, rebuildLeaderboards (callable); onTestResultWritten, onExerciseResultForPath, onLevelPathWritten (trigger) |
