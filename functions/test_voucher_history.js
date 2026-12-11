@@ -83,6 +83,18 @@ assert.equal(v.entryOrLegacy(charged, null, "T1"), charged);
 assert.deepEqual(v.removalPlan({...term, ledgerBaseUsed: 2}, legacy, "T1").termUpdate,
     {sessionsUsed: 2, sessionsRemaining: 6, ledgerBaseUsed: 1});
 assert.equal(v.removalPlan(term, legacy, "T1").termUpdate.ledgerBaseUsed, undefined);
+// Remove a pre-ledger class, add it back, remove again: the base drops once.
+{
+  const removedLegacy = {...legacy, removed: true, sessions: 0};
+  const readded = {...removedLegacy, ...v.addedEntryFields({studentId: "S1", termId: "T1",
+    sessionId: legacy.sessionId, sessionDate: "2026-12-01", status: "hadir", uid: "A",
+    name: "Admin", reason: "back"})};
+  assert.equal(readded.legacy, false);
+  assert.equal(readded.removed, false);
+  assert.equal(readded.sessions, -1);
+  assert.equal(v.removalPlan({...term, ledgerBaseUsed: 1}, readded, "T1").termUpdate
+      .ledgerBaseUsed, undefined);
+}
 
 assert.equal(v.cleanReason("  wrong student  "), "wrong student");
 assert.equal(v.cleanReason("x".repeat(400)).length, 300);

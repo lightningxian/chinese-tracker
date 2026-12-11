@@ -711,9 +711,9 @@ exports.editVoucherHistory = onCall(async (request) => {
     tx.update(termRef, plan.termUpdate);
     // Merge: a line removed before keeps its removal reason (history).
     tx.set(entryRef, {
-      kind: "session", studentId, termId, sessionId, sessionDate: session.sessionDate || "",
-      status, sessions: -1, removed: false, addedByAdmin: true, addedBy: uid,
-      addedByName: actorName, addedReason: reason, date: FieldValue.serverTimestamp(),
+      ...vhist.addedEntryFields({studentId, termId, sessionId,
+        sessionDate: session.sessionDate, status, uid, name: actorName, reason}),
+      date: FieldValue.serverTimestamp(),
     }, {merge: true});
     const user = uSnap.exists ? uSnap.data() || {} : {};
     if (att) {

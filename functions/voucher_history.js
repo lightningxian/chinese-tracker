@@ -94,4 +94,23 @@ function cleanReason(v) {
   return String(v || "").trim().slice(0, 300);
 }
 
-module.exports = {removalPlan, additionPlan, entryOrLegacy, cleanReason, STATUSES};
+/**
+ * The ledger fields an admin's add writes (merged, so a line removed before
+ * keeps its removal reason). `legacy: false`: the line is now charged
+ * through the ledger, so removing it again must not lower `ledgerBaseUsed`
+ * a second time (PLAN review 2026-12-11).
+ * @param {object} p {studentId, termId, sessionId, sessionDate, status, uid,
+ *     name, reason}
+ * @return {object}
+ */
+function addedEntryFields(p) {
+  return {
+    kind: "session", studentId: p.studentId, termId: p.termId, sessionId: p.sessionId,
+    sessionDate: p.sessionDate || "", status: p.status, sessions: -1, removed: false,
+    legacy: false, addedByAdmin: true, addedBy: p.uid, addedByName: p.name,
+    addedReason: p.reason,
+  };
+}
+
+module.exports = {removalPlan, additionPlan, entryOrLegacy, addedEntryFields, cleanReason,
+  STATUSES};

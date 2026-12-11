@@ -6,6 +6,24 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-11 — Claude (BUILD chat): voucher add clears the legacy mark
+
+**What changed**
+- `editVoucherHistory` add writes `legacy: false` on the ledger line
+  (fields now from `addedEntryFields` in `functions/voucher_history.js`).
+  Before, a class charged before the ledger that was removed and added back
+  kept `legacy: true`, so removing it a second time lowered
+  `ledgerBaseUsed` twice and the voucher check reported a mismatch of 1.
+
+**Why**
+- PLAN chat review of v0.1.77 (2026-12-11).
+
+**For review**
+- New assert in `test_voucher_history.js` (remove, add back, remove: the
+  base drops once); all node suites pass. Functions only, no app change;
+  live after the next functions deploy (`editVoucherHistory`).
+
+
 ## 2026-12-11 — Claude (BUILD chat): PLAN review notes on v0.1.76 (v0.1.77)
 
 **What changed**
