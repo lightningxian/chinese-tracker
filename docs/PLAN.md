@@ -91,7 +91,9 @@ versionCode 287; no secret tracked. **Owner step left:** press **Rebuild progres
 (Org settings) once, so classes removed from a voucher leave the summaries already stored. One
 small note sent to BUILD, does not block: a class charged before the ledger that is removed,
 added back and removed again lowers `ledgerBaseUsed` twice, because the merged ledger line keeps
-`legacy: true` (the add should clear it). A second note, older than these releases: the progress
+`legacy: true` (fixed in cc9aa27 the same day, `addedEntryFields` writes `legacy: false`; the
+test passes on the Mac; **in the repo, not on live yet**, it goes out with the next functions
+deploy). A second note, older than these releases: the progress
 report writes "HSK 6 is the highest level" whenever the summary has no next level
 (`promotion.next` comes only from `promotion_progress`, which is first written after an exercise
 or test result), so a student below HSK 6 with no such record reads the wrong sentence; seen on
