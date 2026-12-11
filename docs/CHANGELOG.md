@@ -21,7 +21,7 @@ edge cases, and any manual/deploy steps still required).
 **For review**
 - New assert in `test_voucher_history.js` (remove, add back, remove: the
   base drops once); all node suites pass. Functions only, no app change;
-  live after the next functions deploy (`editVoucherHistory`).
+  `editVoucherHistory` deployed 2026-12-11 (owner "Yes, deploy it").
 
 
 ## 2026-12-11 — Claude (BUILD chat): PLAN review notes on v0.1.76 (v0.1.77)
