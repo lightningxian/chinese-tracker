@@ -89,7 +89,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 338 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-10)
+flutter test                          # 339 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-10)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js

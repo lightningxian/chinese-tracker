@@ -43,6 +43,10 @@ and thesis files only.
 - **Not verified:** the films were checked on still frames (13 each), not watched in motion; the
   figures were not opened inside Word; the film was not taken again for the v0.1.77 tab fix.
 
+### 2026-12-11 — Claude (BUILD chat, PC): voucher legacy mark and next-level fallback (v0.1.78)
+
+- Two more PLAN notes: re-adding a pre-ledger class clears `legacy` (editVoucherHistory deployed); a student with no promotion progress yet no longer reads that HSK 6 is the top level.
+
 ### 2026-12-11 — Claude (BUILD chat, PC): PLAN review notes on v0.1.76 (v0.1.77)
 
 - Fixed the four PLAN review notes: add refuses classes charged before the ledger and vouchers past their deadline, keeps the old removal reason; removed classes leave the progress summary; the student Progress tab labels no longer cut. Web + APK and all 87 functions deployed; owner presses Rebuild progress summaries.

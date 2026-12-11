@@ -30,6 +30,12 @@ function levelKeyOf(level) {
   return m && LEVELS.includes(m[1]) ? m[1] : "";
 }
 
+/** "HSK n+1" for a level key below 6, else "" (HSK 6 is the top). */
+function nextLevelLabel(key) {
+  const i = LEVELS.indexOf(String(key || ""));
+  return i < 0 || i === LEVELS.length - 1 ? "" : `HSK ${LEVELS[i + 1]}`;
+}
+
 function groupOf(key) {
   const n = Number(levelKeyOf(key));
   if (n === 1 || n === 2) return "beginner";
@@ -297,7 +303,9 @@ function summarize(inputs, nowMs) {
     codes: {
       count: Number(promotion.count) || 0,
       minCodes: Number(promotion.minCodes) || 3,
-      next: String(promotion.next || ""),
+      // PLAN review 2026-12-11: before promotion_progress exists the next
+      // level comes from the student's own level (only HSK 6 has none).
+      next: String(promotion.next || "") || nextLevelLabel(levelKey),
       decision: String(promotion.decision || ""),
     },
     practice: practiceOf(inputs.exercises, nowMs),

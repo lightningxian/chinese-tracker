@@ -6,6 +6,26 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-11 — Claude (BUILD chat): next level before promotion progress exists (v0.1.78)
+
+**What changed**
+- A student below HSK 6 with no `promotion_progress` doc yet no longer
+  reads "HSK 6 is the highest level". The next level now follows the
+  student's own level: in `summarize()` (`functions/progress.js`,
+  `nextLevelLabel`), in `ProgressSummary.fromMap` (summaries already
+  written) and on the Tests tab (`nextHskLevel` in
+  `lib/models/leaderboard.dart`). Only HSK 6 shows the top-level sentence.
+
+**Why**
+- PLAN chat note 2026-12-11 (seen on the emulator for the HSK 3 seed
+  student before the promotion trigger ran).
+
+**For review**
+- New asserts in `test_progress.js`, one new Flutter test (339 pass).
+  The app fix works on its own; the functions deploy keeps stored
+  summaries right too.
+
+
 ## 2026-12-11 — Claude (BUILD chat): voucher add clears the legacy mark
 
 **What changed**

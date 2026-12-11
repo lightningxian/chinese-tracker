@@ -145,6 +145,13 @@ assert.equal(s.voucher.daysLeft, 42);
 assert.equal(s.attendance.percent, 100);
 assert.equal(s.latestNote.text, "Good work");
 
+// No promotion_progress yet: the next level follows the student's level.
+const fresh = (level) => p.summarize({user: {level}, promotion: {}, exercises: [],
+  attendance: [], terms: [], tests: [], note: null, levelHistory: []}, NOW);
+assert.equal(fresh("HSK 3").codes.next, "HSK 4");
+assert.equal(fresh("HSK 6").codes.next, "");
+assert.equal(fresh("").codes.next, "");
+
 // ---- Notices: once per 7 days per warning.
 const warned = {warnings: [{id: 1, detail: "a"}, {id: 4, detail: "b"}]};
 assert.deepEqual(p.noticesDue(warned, NOW, {}).map((n) => n.id), [1, 4]);

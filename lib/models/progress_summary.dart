@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'leaderboard.dart' show nextHskLevel;
+
 /// Build 4 (docs/PLAN.md §4): `progress_summary/{studentId}`, written only
 /// by functions (functions/progress.js). Times are milliseconds.
 
@@ -199,7 +201,11 @@ class ProgressSummary {
       group: m['group'] as String? ?? '',
       codesCount: _int(codes['count']) ?? 0,
       minCodes: _int(codes['minCodes']) ?? 3,
-      nextLevel: codes['next'] as String? ?? '',
+      // A summary written before promotion_progress existed has no next
+      // level; it follows the student's level (only HSK 6 has none).
+      nextLevel: (codes['next'] as String? ?? '').isNotEmpty
+          ? codes['next'] as String
+          : nextHskLevel(m['level'] as String? ?? ''),
       weeks: [
         for (final w in _list(practice['weeks']))
           PracticeWeek(

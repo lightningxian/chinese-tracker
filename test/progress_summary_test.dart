@@ -1,3 +1,4 @@
+import 'package:chinese_tracker/models/leaderboard.dart' show nextHskLevel;
 import 'package:chinese_tracker/models/progress_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +20,13 @@ void main() {
     expect(points.first, (x: 0.0, y: 50.0));
     expect(points.last.y, 100, reason: 'clamped to 100');
     expect(practiceChartPoints(const []), isEmpty);
+  });
+
+  test('no next level written: it follows the student level, none at HSK 6', () {
+    expect(ProgressSummary.fromMap('u1', const {'level': 'HSK 3'}).nextLevel, 'HSK 4');
+    expect(ProgressSummary.fromMap('u1', const {'level': 'HSK 6'}).nextLevel, '');
+    expect(ProgressSummary.fromMap('u1', const {}).nextLevel, '');
+    expect(nextHskLevel('2'), 'HSK 3');
   });
 
   test('a brand-new summary reads with empty blocks and status good', () {

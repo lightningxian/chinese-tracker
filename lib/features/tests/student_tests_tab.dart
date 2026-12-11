@@ -321,7 +321,8 @@ class _ProgressCard extends StatelessWidget {
     if (level.isEmpty) return const SizedBox.shrink();
     final count = p?.count ?? 0;
     final min = p?.minCodes ?? 3;
-    final next = p?.next ?? '';
+    // No promotion_progress yet: the next level follows the student's level.
+    final next = p?.next ?? nextHskLevel(level);
     final group = levelGroupName(l, level);
     // Owner 2026-11-24: the level's checklist replaces the code count.
     if (p != null && p.usesPath && next.isNotEmpty) {

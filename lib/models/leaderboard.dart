@@ -213,6 +213,16 @@ class LevelPromotion {
   }
 }
 
+/// "HSK n+1" for a level below HSK 6 ("HSK 3" or "3"), else '' (HSK 6 is
+/// the top, or the level is unknown). For a student with no
+/// `promotion_progress` yet (PLAN review 2026-12-11).
+String nextHskLevel(String level) {
+  final m = RegExp(r'([1-6])').firstMatch(level);
+  if (m == null) return '';
+  final n = int.parse(m.group(1)!);
+  return n >= 6 ? '' : 'HSK ${n + 1}';
+}
+
 /// "2 of 3 codes passed" (`promotion_progress/{uid}`).
 class PromotionProgress {
   const PromotionProgress({
