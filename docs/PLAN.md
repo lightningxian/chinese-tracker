@@ -74,7 +74,30 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting, rules and the one new function at release v0.1.76
+still answers), hosting and all 87 functions at release v0.1.77, rules at v0.1.76
+(v0.1.77, the PC 2026-12-11, the four PLAN notes on v0.1.76: *Add a class* sees a class charged
+before the ledger as already charged (`entryOrLegacy` in the add path) and refuses a voucher past
+its deadline; the ledger write merges, so a removal reason stays on the line; a removed class no
+longer counts in the progress summary (`attendanceOf` skips cancelled records, the removal clears
+`attended`); the student Progress tab scrolls sideways instead of cutting a label. Checked from
+the Mac the same day at b204b6c: analyzer 16 infos, 338 Flutter tests with 3 skipped, all 17 node
+suites; rules and indexes untouched; 87 functions on live with the repo's names, Node 22, every
+one with a new source hash since the v0.1.76 check, so the whole set was redeployed (owner in
+the BUILD chat: "Yes, deploy functions"), which also puts the staging header of v0.1.75 on live
+(it sends nothing for `chinese-tracker`); live `main.dart.js` 4,071,493 bytes, the same on both
+addresses, `version.json` 0.1.77 build 287, no key inside; live APK 113,766,578 bytes, the same
+SHA-256 on both addresses (7f1477fe…), `unzip -tq` passes, release signer, versionName 0.1.77,
+versionCode 287; no secret tracked. **Owner step left:** press **Rebuild progress summaries**
+(Org settings) once, so classes removed from a voucher leave the summaries already stored. One
+small note sent to BUILD, does not block: a class charged before the ledger that is removed,
+added back and removed again lowers `ledgerBaseUsed` twice, because the merged ledger line keeps
+`legacy: true` (the add should clear it). A second note, older than these releases: the progress
+report writes "HSK 6 is the highest level" whenever the summary has no next level
+(`promotion.next` comes only from `promotion_progress`, which is first written after an exercise
+or test result), so a student below HSK 6 with no such record reads the wrong sentence; seen on
+the emulator for an HSK 3 student in the seconds before the trigger ran. The thesis book needs
+no new text for v0.1.77; Gambar 6.12 was retaken with the full tab labels.)
+v0.1.76
 (v0.1.76, the PC 2026-12-11, owner request the same day: a voucher opens as a class history
 (`/admin/vouchers/:id`, `VoucherDetailPage`, `VoucherEvent.build`); the admin removes a class
 charged by mistake or adds a missing one (`editVoucherHistory`, pure logic
@@ -91,8 +114,8 @@ build 284, no key inside; live APK 113,766,582 bytes, the same SHA-256 on both a
 (`requireAdmin`), checks its ids, reads before it writes inside the transaction, and a second
 call changes nothing (`already_removed`, `already_charged`); the `session_notes` rule lets the
 class's teacher, a helper teacher or an admin write their own note of at most 1,000 characters,
-staff read, nobody deletes; the new route sits under `/admin`. Notes that do not block, sent to
-BUILD: **add** does not see a class charged before the ledger (an attendance record with
+staff read, nobody deletes; the new route sits under `/admin`. Notes that did not block, sent to
+BUILD and answered in v0.1.77: **add** does not see a class charged before the ledger (an attendance record with
 `sessionCredited`, no ledger entry) as already charged, so it can be charged twice (remove uses
 `entryOrLegacy`, add should too); after **remove** the attendance record keeps `attendanceStatus`
 next to `status: cancelled`, and the progress summary reads only `attendanceStatus`, so the

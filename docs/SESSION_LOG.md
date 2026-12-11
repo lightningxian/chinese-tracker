@@ -13,6 +13,36 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.76 and v0.1.77 reviewed, thesis book at v0.1.77
+
+The PC shipped two more releases while the v0.1.75 review ran. Both checked from the Mac; docs
+and thesis files only.
+
+- **v0.1.76 (voucher class history): approved.** Analyzer 16 infos; 338 Flutter tests, 3
+  skipped; 17 node suites; 108 rules tests, 1 skipped. Live rules equal the repo (Windows line
+  ends only), 87 functions with the repo's names, web 0.1.76 build 284, APK 0.1.76 (284) with
+  the release signer. Read `editVoucherHistory` (admin only, one transaction, a second call
+  changes nothing) and the `session_notes` rule. Four notes sent to BUILD: a class charged
+  before the ledger could be charged twice; a removed class still counted in the progress
+  report; a voucher past its deadline but not yet marked could be charged; a tab label cut.
+- **v0.1.77 (those four notes fixed): approved.** Same test results; rules and indexes
+  untouched; all 87 functions redeployed (every source hash is new); web 0.1.77 build 287; APK
+  113,766,578 bytes, same hash on both addresses, release signer, versionCode 287.
+- **Two small notes still open, sent to BUILD:** adding back a removed pre-ledger class keeps
+  `legacy: true` on the ledger line, so a second removal lowers `ledgerBaseUsed` twice; the
+  progress report says "HSK 6 is the highest level" when the summary has no next level, also
+  for a student below HSK 6 who has no `promotion_progress` record yet.
+- **Owner step:** press **Rebuild progress summaries** (Org settings) once.
+- **Thesis at v0.1.77:** Bab IV, V and VI carry the voucher class history, its correction and
+  the teacher's note; Tabel 5.11 has `session_notes`, Tabel 5.12 its rule row, Tabel 5.13 lists
+  87 functions; 108 rules tests. 37 screenshots retaken at v0.1.76 (Gambar 6.6 with the note
+  box), Gambar 6.12 at v0.1.77; demo video filmed at v0.1.76 (385.6 s, 1920 × 1080, 32.6 MB;
+  older films kept in `docs/thesis/local/video/v0.1.74/` and `v0.1.75/`). Both books rebuilt
+  (64 figures, 28 tables); the six code excerpts match the source; the public book has no
+  private string except the centre's public street address, no real photo, no AI-tool word.
+- **Not verified:** the films were checked on still frames (13 each), not watched in motion; the
+  figures were not opened inside Word; the film was not taken again for the v0.1.77 tab fix.
+
 ### 2026-12-11 — Claude (BUILD chat, PC): PLAN review notes on v0.1.76 (v0.1.77)
 
 - Fixed the four PLAN review notes: add refuses classes charged before the ledger and vouchers past their deadline, keeps the old removal reason; removed classes leave the progress summary; the student Progress tab labels no longer cut. Web + APK and all 87 functions deployed; owner presses Rebuild progress summaries.
