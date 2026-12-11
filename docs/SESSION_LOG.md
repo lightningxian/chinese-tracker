@@ -17,6 +17,32 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 - Owner asked for the voucher as a history (class, date, classmates, teacher's note), admin add/remove of entries, which voucher is in use when a student has several, and a more professional list. Built the voucher page, `editVoucherHistory` (pure logic + tests), `session_notes` (staff-only rules), In use / Next labels on the student page, and a redesigned vouchers list. Emulator: add and remove worked, voucher check 0 mismatches.
 
+### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.75 reviewed, thesis pictures and film retaken
+
+Owner: "recheck". Checked what the PC shipped since the last Mac push (v0.1.75, efe57fc, the seven
+PLAN notes of 2026-12-10) and brought the thesis book up to it. Docs and thesis files only.
+
+- **Review of v0.1.75: approved.** Analyzer 16 infos; 331 Flutter tests, 3 skipped; all 16 node
+  suites and both tool tests; 107 rules tests, 1 skipped; GitHub checks green on efe57fc. Live
+  Firestore rules (updated 2026-12-11) equal the repo, only Windows line ends differ; Storage
+  rules equal; 86 functions on live with the repo's names, Node 22. Live web: `main.dart.js`
+  4,066,332 bytes, the same on both addresses, no key; `version.json` 0.1.75 build 283. Live APK:
+  113,324,122 bytes, same SHA-256 on both addresses, `unzip -tq` passes, release signer,
+  versionName 0.1.75, versionCode 283. No secret tracked.
+- **Read:** the rules change only tightens (`stack`, `where` must be text). The new Midtrans
+  header is sent only when the project id is not `chinese-tracker`. It is **not on live yet**
+  (BUILD's choice; live would send nothing extra).
+- **Thesis:** 37 screenshots and the twelve book figures retaken on the emulator at v0.1.75
+  (admin sidebar with scroll bar and the right item lit, Gambar 6.12 with 马文斌 (Marvin Hartono));
+  one sentence on the version number in Bab VI §6.1; demo video filmed again (385.7 s,
+  1920 × 1080, 31.8 MB; the 2026-12-10 film kept in `docs/thesis/local/video/v0.1.74/`); both
+  books rebuilt (64 figures, 28 tables). Public book checked again: none of the private strings
+  except the centre's public street address, no real photo, no AI-tool word.
+- **Note for BUILD, does not block:** on the student Progress tab at 1280 px the third tab label
+  is cut ("Pelajara…").
+- **Not verified:** the film was checked on 13 still frames, not watched in motion; the figures
+  were not opened inside Word.
+
 ### 2026-12-11 — Claude (BUILD chat, PC): PLAN notes 1–7 (v0.1.75)
 
 - Owner "all": builds carry a version (pubspec 0.1.75 + commit count, shown on profile tabs; APK no longer 1.0.0+1); admin sidebar highlights the right item and scrolls visibly; `client_errors` stack/where must be text (rules deployed); staging config committed and staging payments use their own webhook; CLAUDE.md says the owner creates the staging project; seed student13 = 马文斌.

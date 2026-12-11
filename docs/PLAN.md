@@ -74,7 +74,32 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.73, rules at v0.1.74
+still answers), hosting and rules at release v0.1.75
+(v0.1.75, the PC 2026-12-11, the seven PLAN notes of 2026-12-10, owner "all": every build carries
+a version, name from `pubspec.yaml` and number = git commit count, shown on every profile tab
+(`AppVersionNote`); an admin sub-page highlights the sidebar item it belongs to and the sidebar
+list has a scroll bar and a line above Sign out; rules: `client_errors.stack` and `where` must be
+text; staging payments name their own webhook (`payments.notificationOverride`, header
+`X-Override-Notification`, nothing extra for `chinese-tracker`); the trial seed gives student13
+the Chinese name 马文斌. Checked from the Mac the same day at efe57fc: analyzer 16 infos, 331
+Flutter tests with 3 skipped, all 16 node suites and both tool tests, 107 rules tests with 1
+skipped; the live Firestore rules (updated 2026-12-11) equal the repo file, only Windows line
+ends differ, and the Storage rules are equal; 86 functions on live, the same names as the repo,
+Node 22; live `main.dart.js` is 4,066,332 bytes, the same on both addresses, no key inside;
+`version.json` says 0.1.75 build 283 and the bundle holds the text "0.1.75 (283)"; live APK
+113,324,122 bytes, the same SHA-256 on both addresses (0ef5a248…), `unzip -tq` passes, release
+signer (certificate 40f4a77a…58c5), versionName 0.1.75, versionCode 283, holds `AppVersionNote`;
+no secret tracked. Read: the rules change only tightens; the new header is sent only when the
+project id is not `chinese-tracker`, so live and the emulator behave as before. **Not on live
+yet:** the `createInvoice` change (BUILD left functions alone on purpose; it goes out with the
+next functions deploy or the first staging deploy). `staging/firebase-web-config.json` does not
+exist yet: the owner makes the staging project first (`docs/STAGING.md` part B). One new note
+that does not block: on the student Progress tab at 1280 px the third tab label is cut
+("Pelajara…", Gambar 6.12). **The thesis book follows v0.1.75 since 2026-12-11**: 37 screenshots
+and the twelve book figures retaken (Gambar 6.3 now highlights Kelas, Gambar 6.12 shows 马文斌
+(Marvin Hartono), Gambar 6.6 keeps 张婷婷 (Cindy Hartono)), one sentence on the version number in
+Bab VI, demo video filmed again, both books rebuilt.)
+v0.1.74
 (v0.1.73 and v0.1.74, the PC 2026-12-10: sign-up asks for the person's own password
 (`PasswordRules`: 8 characters or more, easy ones refused), every account an admin makes gets a
 one-time password with a forced change; `docs/STAGING.md` with a preview-link script and a
@@ -86,13 +111,13 @@ live Firestore rules equal the repo file (only Windows line ends differ) and the
 are equal; functions and indexes untouched; live `main.dart.js` is 4,066,278 bytes, the same on
 both addresses, with no key and no staging project inside; live APK 113,324,122 bytes, the same
 SHA-256 on both addresses, `unzip -tq` passes, release signer, holds `PasswordRules`; no secret
-tracked; the app's teacher voucher flow writes an invoice the new rule accepts. Notes that do not
-block: `staging/` is not git-ignored (its web config is public; decide and write it down);
+tracked; the app's teacher voucher flow writes an invoice the new rule accepts. Notes that did not
+block, all answered in v0.1.75: `staging/` is not git-ignored (its web config is public; decide and write it down);
 `client_errors.stack` and `.where` have a size limit but no `is string`; functions on a staging
 project need their own Midtrans notification address; the trial seed has two students with the
 Chinese name 张婷婷 (Gambar 6.6 and 6.12); the timetable page highlights Dasbor in the sidebar and
-the sidebar's last item sits behind Keluar on a low window. **The thesis book follows v0.1.74
-since 2026-12-10** (text, tables, five diagrams, code excerpts, 37 screenshots, demo video).)
+the sidebar's last item sits behind Keluar on a low window. The thesis book followed v0.1.74
+from 2026-12-10 (text, tables, five diagrams, code excerpts, 37 screenshots, demo video).)
 v0.1.72
 (v0.1.72, the PC 2026-12-10: the signed-in web app loads in pieces by role, `deferred as` imports
 in `lib/core/router/app_router.dart` with `DeferredPage`; Material texts cut to en and id; the
@@ -129,7 +154,7 @@ below (done in v0.1.74); the stray live sign-in `adminmade1@test.chinesetracker`
 email. Notes that did not block: a teacher may link their unpaid voucher to any existing invoice
 (the rule should ask that the invoice names this voucher and the same student); `client_errors`
 still has no limit on `email`, `type`, `page`, `platform`; every APK is version 1.0.0+1, so a
-phone cannot tell releases apart (still open).).
+phone cannot tell releases apart (done in v0.1.75).).
 v0.1.58
 (owner requests from the PC 2026-11-26 to 2026-12-02, v0.1.47 to v0.1.58: answer sheet PDF on a
 worksheet, Noto Sans fonts, Sepia and Kertas colours, a photo for every cash or transfer payment,

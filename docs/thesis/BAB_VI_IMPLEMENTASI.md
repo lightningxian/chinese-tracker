@@ -15,7 +15,9 @@ coba. Agar halaman pertama cepat tampil di web, halaman depan disajikan
 sebagai HTML biasa yang membaca isinya dan daftar harga dari Cloud
 Firestore, sedangkan aplikasi Flutter baru dimuat ketika pengunjung masuk
 atau membuka halaman lain, dan kode halaman setiap peran dimuat terpisah
-saat pertama kali dibuka.
+saat pertama kali dibuka. Setiap rilis membawa nomor versi yang tampil
+pada tab profil setiap peran, baik di web maupun di APK, sehingga laporan
+dari pengguna menyebut versi yang dipakainya.
 
 Tabel 6.1
 Lingkungan Implementasi

@@ -29,7 +29,7 @@ bukan di sini; aturannya ada di `docs/THESIS_BOOK_GUIDE.md` §6.
 | III Proses Bisnis | `BAB_III_PROSES_BISNIS.md` | Draf lengkap, butuh foto dan angka dari pemilik; sistem lama **tanpa penjadwalan guru** (pemilik 2026-11-24: 3.2.2 dan Gambar 3.2/3.8 dihapus, gambar dinomori ulang); Gambar 3.1–3.3 adalah foto/tangkapan layar pemilik (`word/fig_3_1.png` daftar sesi WhatsApp dengan nama dan nomor diburamkan, `fig_3_2.png` daftar hadir kertas, `fig_3_3.png` halaman nilai HSK dengan data pribadi diburamkan); Gambar 3.4 aplikasi web Nilai Simulasi HSK (tangkapan layar); diagram digambar dari jawaban pemilik 2026-11-24 dan digambar ulang 2026-11-26 dengan aturan setengah halaman: 3.5–3.6 (rich picture), 3.7–3.9 (use case), 3.10–3.13 (activity), dari `tools/make_bab3_figs.py` |
 | IV Analisa Sistem | `BAB_IV_ANALISA_SISTEM.md` | Draf lengkap dari jawaban pemilik 2026-11-24 dan dokumen asli (Google Form, Excel daftar siswa dan rekap absensi, kwitansi); Gambar 4.1–4.4 di `word/` (data pribadi diburamkan) |
 | V Desain Sistem | `BAB_V_DESAIN_SISTEM.md` | Draf lengkap dari proposal §IV dan kode: 12 sub-bab, Algoritma 5.1–5.8, Rumus 5.1–5.2, Tabel 5.1–5.13; **sejak 2026-11-26 memakai set diagram UML (pilihan pemilik) dengan aturan setengah halaman: Gambar 5.1–5.26** (arsitektur 2, status 2, sequence 3, use case 5, activity 6, struktur koleksi 6, peta halaman 2), masing-masing dengan kalimat pengantar dan penjelasan; teks disesuaikan dengan Build 9 (duduk ulang kode tes, daftar berhalaman, laporan per periode); sekitar 7.600 kata |
-| VI Implementasi | `BAB_VI_IMPLEMENTASI.md` | Diringkas dua kali atas masukan pembimbing (hanya bagian penting; batas 120 halaman termasuk halaman depan): Tabel 6.1–6.2, Gambar 6.1–6.12 (12 × 7,28 cm), Segmen Program 6.1–6.6, sekitar 1.720 kata, target 13 halaman (49 pada 2026-11-25, 20 setelah ringkasan pertama); versi lengkap (37 gambar, 17 segmen) di `archive/BAB_VI_LENGKAP_2026-11-25.md` dan `word/bab6_lengkap/` untuk lampiran dan naskah video; dua tanda kuning: tautan video demonstrasi dan huruf lampiran; gambar diambil ulang 2026-12-10 pada v0.1.72 (halaman depan HTML, kartu Hari ini, kelas hari ini dan besok; halaman pendaftaran pada v0.1.74; sebelumnya 2026-12-03 pada v0.1.58 dan 2026-11-26 pada v0.1.45) (6.5 periode tiga bulan, 6.6 dialog penutupan kelas, 6.10 papan `H3BOARD` dengan waktu selesai) dan kalimat pengantarnya disesuaikan |
+| VI Implementasi | `BAB_VI_IMPLEMENTASI.md` | Diringkas dua kali atas masukan pembimbing (hanya bagian penting; batas 120 halaman termasuk halaman depan): Tabel 6.1–6.2, Gambar 6.1–6.12 (12 × 7,28 cm), Segmen Program 6.1–6.6, sekitar 1.720 kata, target 13 halaman (49 pada 2026-11-25, 20 setelah ringkasan pertama); versi lengkap (37 gambar, 17 segmen) di `archive/BAB_VI_LENGKAP_2026-11-25.md` dan `word/bab6_lengkap/` untuk lampiran dan naskah video; dua tanda kuning: tautan video demonstrasi dan huruf lampiran; gambar diambil ulang 2026-12-11 pada v0.1.75 (bilah sisi admin menyorot butir yang benar dan memiliki bilah gulir, Gambar 6.12 memakai nama 马文斌; sebelumnya 2026-12-10 pada v0.1.72 dan v0.1.74, 2026-12-03 pada v0.1.58, 2026-11-26 pada v0.1.45) (6.5 periode tiga bulan, 6.6 dialog penutupan kelas, 6.10 papan `H3BOARD` dengan waktu selesai) dan kalimat pengantarnya disesuaikan |
 | VII–VIII | belum (kerangka sub-bab ada di buku Word) | setelah uji coba (Januari 2027) |
 | Daftar Pustaka | `DAFTAR_PUSTAKA.md` | 20 sumber proposal, urut abjad |
 
@@ -53,7 +53,7 @@ python3 -I docs/thesis/tools/build_book.py docs/thesis/local/TEMPLATE.dotx \
 Video demonstrasi (masukan pembimbing butir 3): `node docs/thesis/tools/video/make_demo_video.mjs` pada emulator
 dan seed yang baru (`seed_trial.py emulator`, bundel di :5181; naskah langkah di `video/demo_steps.mjs`,
 persiapan data di `emu_prep.mjs`). Chrome tanpa kepala merekam sendiri (kanvas + MediaRecorder, H.264), tanpa
-perangkat lunak tambahan. Hasil 2026-12-10 (v0.1.72; halaman yang difilmkan sama pada v0.1.74): 6 menit 26 detik, 1920 × 1080, 32 MB, takarir bahasa Indonesia,
+perangkat lunak tambahan. Hasil 2026-12-11 (v0.1.75; film 2026-12-10 disimpan di `local/video/v0.1.74/`): 6 menit 26 detik, 1920 × 1080, 32 MB, takarir bahasa Indonesia,
 empat bagian (Admin, Guru, Murid, Guru menilai), di `local/video/Demo Easy Study.mp4` (tidak masuk git; hanya
 data uji coba). Setelah pemilik mengunggahnya, tautan atau kode QR menggantikan tanda kuning di Bab VI §6.1.
 Opsi `--check <berkas> <folder> <detik,...>` menyimpan bingkai untuk diperiksa. Salinan kecil untuk telepon: `avconvert --source "Demo Easy Study.mp4" --preset Preset960x540 --output "Demo Easy Study (kecil 540p).mp4"` (di bawah 30 MiB). Emulator fungsi memerlukan `functions/.secret.local` dan `functions/.env.local` berisi nilai tiruan dari `CLAUDE.md` (tidak masuk git).
@@ -72,6 +72,12 @@ pemesanan dan baris baru pada Algoritma 5.2, kata sandi sekali pakai untuk akun 
 5.8, 5.9, 5.13, 5.14, 5.25 digambar ulang), Bab VI (halaman depan HTML dan pemuatan bertahap, 107 pengujian aturan, Tabel
 6.2 dengan `functions/handlers/`, Segmen Program 6.3 dan 6.6 disamakan dengan kode setelah fungsi dipecah per bidang:
 sumbernya kini `functions/handlers/teaching_day.js`, `exercises.js`, `payments.js`; 37 tangkapan layar dan video baru).
+
+Penyelarasan 2026-12-11 (v0.1.75): satu kalimat tentang nomor versi di Bab VI §6.1 (tampil pada tab profil, web dan
+APK); 37 tangkapan layar dan dua belas gambar buku diambil ulang karena bilah sisi admin berubah (halaman Jadwal
+mingguan kini menyorot Kelas, ada bilah gulir dan garis di atas Keluar) dan murid student13 pada data uji coba memperoleh
+nama Mandarin sendiri (马文斌, Gambar 6.12; 张婷婷 tetap milik Cindy Hartono pada Gambar 6.6 dan 6.7); video difilmkan
+ulang; kedua buku dibangun ulang dan buku publik diperiksa lagi (tanpa data pribadi, tanpa foto asli).
 
 Tangkapan layar Bab VI: `node docs/thesis/tools/shots_bab6.mjs` (emulator + `seed_trial.py emulator` +
 `scripts/run_emulator_web.sh` dulu; 37 halaman, 1280 × 776 dengan bilah peringatan Auth disembunyikan, bahasa
