@@ -22,4 +22,8 @@ abstract final class BuildFlags {
   /// web push tokens (Firebase console → Cloud Messaging → Web Push
   /// certificates). Empty: the "Push notifications" switch is hidden.
   static const fcmVapidKey = String.fromEnvironment('FCM_VAPID_KEY');
+
+  /// `--dart-define=APP_VERSION=0.1.75 (912)`: set by the deploy scripts
+  /// (pubspec version name + git commit count); shown on the profile tabs.
+  static const appVersion = String.fromEnvironment('APP_VERSION');
 }

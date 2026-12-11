@@ -88,5 +88,12 @@ assert.equal(p.discardRefusal({status: "discarded"}, false, "x"), "already");
 assert.equal(p.discardRefusal({status: "expired"}, false, "duplicate"), "");
 assert.equal(p.discardRefusal({status: "pending"}, true, ""), "not-discarded");
 assert.equal(p.discardRefusal({status: "discarded"}, true, ""), "");
+// Staging reports its sandbox payments to its own webhook; live does not.
+assert.deepEqual(p.notificationOverride("chinese-tracker"), {});
+assert.deepEqual(p.notificationOverride(""), {});
+assert.deepEqual(p.notificationOverride("easy-study-staging"), {
+  "X-Override-Notification":
+    "https://us-central1-easy-study-staging.cloudfunctions.net/midtransNotification",
+});
 
 console.log("test_payments: all passed (MT-01, MT-02, MT-03, MT-04, discarded invoices, voucher removal)");

@@ -51,6 +51,17 @@ if [[ -z "${APP_CHECK_SITE_KEY:-}" && "$NO_KEYS" != 1 ]]; then
   echo "  Set DEFAULT_APP_CHECK_SITE_KEY here, or re-run with --no-keys on purpose." >&2
   exit 1
 fi
+# 2026-12-11 (PLAN note 7): every build carries a version. The name comes
+# from pubspec.yaml ("version: 0.1.75+1" → 0.1.75), the number is the git
+# commit count (the same on the Mac and the PC, and always growing, so
+# Android accepts each APK as an update). Shown on the profile tabs.
+BUILD_NAME=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+BUILD_NUMBER=$(git rev-list --count HEAD)
+VERSION_FLAGS=(
+  --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+  --dart-define=APP_VERSION="$BUILD_NAME ($BUILD_NUMBER)"
+)
+echo "▶ Version $BUILD_NAME ($BUILD_NUMBER)"
 KEY_DEFINES=(
   --dart-define=APP_CHECK_SITE_KEY="${APP_CHECK_SITE_KEY:-}"
   --dart-define=FCM_VAPID_KEY="${FCM_VAPID_KEY:-}"
@@ -93,6 +104,7 @@ if [[ "$MODE" != "--web-only" ]]; then
     flutter build apk --release \
       --dart-define=CONTENT_OWNER_ID="$CONTENT_OWNER_ID" \
       --dart-define=MIDTRANS_CLIENT_KEY="$MIDTRANS_CLIENT_KEY" \
+      "${VERSION_FLAGS[@]}" \
       "${KEY_DEFINES[@]}"
   fi
   APK_DEFINE=(--dart-define=ANDROID_APK_URL="$APK_URL")
@@ -155,6 +167,7 @@ rm -rf build/web
 flutter build web --release \
   --dart-define=CONTENT_OWNER_ID="$CONTENT_OWNER_ID" \
   --dart-define=MIDTRANS_CLIENT_KEY="$MIDTRANS_CLIENT_KEY" \
+  "${VERSION_FLAGS[@]}" \
   "${KEY_DEFINES[@]}" \
   ${APK_DEFINE[@]+"${APK_DEFINE[@]}"}   # empty-array-safe on macOS bash 3.2
 # One download per font file; checks the front page's Firestore address.

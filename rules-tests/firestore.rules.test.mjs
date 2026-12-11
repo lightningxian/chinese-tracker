@@ -982,6 +982,9 @@ describe("app errors, voucher delete, voucher counter (2026-12-01)", () => {
     await assertFails(setDoc(doc(as("student1"), "client_errors", "e8"), err("student1", { page: "x".repeat(201) })));
     await assertFails(setDoc(doc(as("student1"), "client_errors", "e9"), err("student1", { platform: "x".repeat(21) })));
     await assertFails(setDoc(doc(as("student1"), "client_errors", "e10"), err("student1", { page: 5 })));
+    // 2026-12-11: a list has a size too; stack and where must be text.
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e11"), err("student1", { stack: ["a", "b"] })));
+    await assertFails(setDoc(doc(as("student1"), "client_errors", "e12"), err("student1", { where: ["a"] })));
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), "client_errors", "e5"), err("nobody")));
     await assertFails(getDoc(doc(as("student1"), "client_errors", "e1")));
     await assertFails(getDoc(doc(as("teacher1"), "client_errors", "e1")));

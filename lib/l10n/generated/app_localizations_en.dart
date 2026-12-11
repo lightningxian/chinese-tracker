@@ -7819,6 +7819,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordChanged => 'Password changed.';
 
   @override
+  String appVersionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
   String get timetableRecheck => 'Recheck';
 
   @override

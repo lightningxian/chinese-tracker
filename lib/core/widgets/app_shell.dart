@@ -394,23 +394,20 @@ class _AppSidebar extends StatelessWidget {
             ),
           ),
           Divider(height: 1, color: AppColors.border),
+          // 2026-12-11 (PLAN note 6): on a short window the list scrolls;
+          // the bar and the line above Sign out show that it does, so the
+          // last item never looks hidden behind the button.
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              children: [
-                for (var i = 0; i < destinations.length; i++)
-                  _SidebarNavItem(
-                    label: destinations[i].label,
-                    icon: destinations[i].icon,
-                    selected: selectedIndex == i,
-                    onTap: () => onSelectedIndexChanged(i),
-                  ),
-              ],
+            child: _SidebarNavList(
+              destinations: destinations,
+              selectedIndex: selectedIndex,
+              onSelectedIndexChanged: onSelectedIndexChanged,
             ),
           ),
+          if (onSignOut != null) Divider(height: 1, color: AppColors.border),
           if (onSignOut != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
               child: TextButton.icon(
                 onPressed: onSignOut,
                 icon: Icon(Icons.logout, size: 16, color: AppColors.error),
@@ -428,6 +425,53 @@ class _AppSidebar extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarNavList extends StatefulWidget {
+  const _SidebarNavList({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelectedIndexChanged,
+  });
+
+  final List<AppShellDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelectedIndexChanged;
+
+  @override
+  State<_SidebarNavList> createState() => _SidebarNavListState();
+}
+
+class _SidebarNavListState extends State<_SidebarNavList> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.destinations;
+    return Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      child: ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        children: [
+          for (var i = 0; i < items.length; i++)
+            _SidebarNavItem(
+              label: items[i].label,
+              icon: items[i].icon,
+              selected: widget.selectedIndex == i,
+              onTap: () => widget.onSelectedIndexChanged(i),
             ),
         ],
       ),

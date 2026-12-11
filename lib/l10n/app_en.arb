@@ -2891,6 +2891,8 @@
   "passwordCurrentWrong": "The current password is wrong.",
   "passwordTooManyTries": "Too many tries. Wait a few minutes and try again.",
   "passwordChanged": "Password changed.",
+  "appVersionLabel": "Version {version}",
+  "@appVersionLabel": {"placeholders": {"version": {"type": "String"}}},
   "timetableRecheck": "Recheck",
   "timetableFillTimes": "Pick a teacher and a room, and type the times as 16:30, to check.",
   "timetableDelete": "Delete",

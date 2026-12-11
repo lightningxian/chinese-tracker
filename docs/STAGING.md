@@ -60,7 +60,11 @@ Then Claude:
 
 - writes `staging/firebase-web-config.json` with the six values as
   `FB_API_KEY`, `FB_AUTH_DOMAIN`, `FB_PROJECT_ID`, `FB_STORAGE_BUCKET`,
-  `FB_MESSAGING_SENDER_ID`, `FB_APP_ID` (committed; public values);
+  `FB_MESSAGING_SENDER_ID`, `FB_APP_ID`. **This file is committed** (decided
+  2026-12-11): the values are public, exactly like
+  `lib/firebase_options.dart`, and both the Mac and the PC need them. It
+  never holds a key that is secret (the Midtrans server key stays in
+  Secret Manager, step 7);
 - runs `scripts/deploy_staging.sh --all` (hosting, rules, indexes, storage
   rules and all functions on the staging project; the live project is
   never touched: the script refuses `chinese-tracker`).
@@ -73,6 +77,13 @@ After that, make teachers and students from the app (Users → New user).
 Afterwards: `scripts/deploy_staging.sh` (web only) or `--all` (with
 functions and rules). A change to rules or functions goes to staging
 first, then live with the owner's yes, as before.
+
+Payments on staging: the Midtrans sandbox account has one notification
+address in its dashboard, and it points at the live webhook. So the
+staging functions ask Midtrans to report each staging payment to the
+staging webhook instead (`X-Override-Notification`, `notificationOverride`
+in `functions/payments.js`; live sends nothing extra). Do not change the
+address in the Midtrans dashboard.
 
 Limits: links in notifications point at easy-study.id (`APP_URL` in
 `functions/shared.js`); push and App Check stay off on staging; there is

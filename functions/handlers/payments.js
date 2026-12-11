@@ -214,6 +214,10 @@ exports.createInvoice = onCall(
           "Accept": "application/json",
           "Content-Type": "application/json",
           "Authorization": authHeader,
+          // 2026-12-11 (docs/STAGING.md, part B): the sandbox account's
+          // dashboard address points at the live webhook; a staging
+          // project names its own for each payment instead.
+          ...payments.notificationOverride(process.env.GCLOUD_PROJECT),
         },
         body: JSON.stringify({
           transaction_details: {

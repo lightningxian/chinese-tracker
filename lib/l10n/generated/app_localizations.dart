@@ -12780,6 +12780,12 @@ abstract class AppLocalizations {
   /// **'Password changed.'**
   String get passwordChanged;
 
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String appVersionLabel(String version);
+
   /// No description provided for @timetableRecheck.
   ///
   /// In en, this message translates to:

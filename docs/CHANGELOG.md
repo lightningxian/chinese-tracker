@@ -6,6 +6,46 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-11 — Claude (BUILD chat): the PLAN chat's seven notes (v0.1.75)
+
+**What changed**
+- **Version number on every build.** `pubspec.yaml` is now `0.1.75+1`;
+  `deploy_web.sh` and `deploy_preview.sh` build with `--build-name` (the
+  pubspec name), `--build-number` (git commit count, 283 for this release)
+  and `APP_VERSION`, shown as "Version 0.1.75 (283)" on every profile tab
+  (`AppVersionNote`). The APK was 1.0.0+1 before; Android takes the new one
+  as an update (same signer, higher number).
+- **Admin sidebar:** a sub-page highlights the item it belongs to
+  (Timetable → Classes; Centre settings, audit log, app errors, materials →
+  Account; `ShellRouteUtils.adminTabIndexForLocation`, test
+  `shell_route_utils_test.dart`). The item list has its own scroll bar and
+  a line above Sign out, so on a short window the last item no longer looks
+  hidden behind the button.
+- **Rules:** `client_errors.stack` and `where` must be text (a list passed
+  the size check). Rules tests 107 pass, 1 skipped (two more checks).
+- **Staging guide:** `staging/firebase-web-config.json` is committed
+  (public values, both machines need it); staging payments report to the
+  staging webhook through `X-Override-Notification`
+  (`payments.notificationOverride`, tested in `test_payments.js`; live and
+  the emulator send nothing extra). CLAUDE.md: the owner creates the
+  staging project himself; "no staging" line updated; version rule added.
+- **Trial seed:** student13 (Marvin Hartono) gets his own Chinese name
+  马文斌 instead of sharing 张婷婷 with Cindy Hartono (`student_cn` in
+  `scripts/seed_emulator.py`).
+
+**Why**
+- PLAN chat review notes 1–7 of 2026-12-10; owner: "all".
+
+**For review**
+- Functions: only the staging header; **not deployed to live** (on live the
+  helper returns nothing, so live behaves the same). It goes out with the
+  next functions deploy or the first staging deploy.
+- Checked on the emulator at 1100×740: Timetable highlights Classes, the
+  sidebar scrolls with a bar, Account shows "Version 0.1.75 (283)".
+  Flutter 331 tests pass, 3 skipped; analyzer 16 infos.
+- Seed: one thesis picture with student13 needs retaking (PLAN chat).
+
+
 ## 2026-12-10 — Claude (BUILD chat): two rules fixes from the PLAN review (v0.1.74)
 
 **What changed**

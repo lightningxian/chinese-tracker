@@ -7788,6 +7788,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get passwordChanged => 'Kata sandi diganti.';
 
   @override
+  String appVersionLabel(String version) {
+    return 'Versi $version';
+  }
+
+  @override
   String get timetableRecheck => 'Cek ulang';
 
   @override

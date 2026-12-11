@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-11 — Claude (BUILD chat, PC): PLAN notes 1–7 (v0.1.75)
+
+- Owner "all": builds carry a version (pubspec 0.1.75 + commit count, shown on profile tabs; APK no longer 1.0.0+1); admin sidebar highlights the right item and scrolls visibly; `client_errors` stack/where must be text (rules deployed); staging config committed and staging payments use their own webhook; CLAUDE.md says the owner creates the staging project; seed student13 = 马文斌.
+
 ### 2026-12-10 — Claude (PLAN chat, Mac): thesis book at v0.1.74, v0.1.73 and v0.1.74 reviewed
 
 - Owner's four answers: the starting password is settled with the BUILD chat (later that day: own passwords, v0.1.73); yes to the two rule fixes (passed on, deployed as v0.1.74); the stray live sign-in `adminmade1@test.chinesetracker` deleted (looked up first: one match, made 2026-12-04, never used again, no profile; 0 matches after); "update it" for the thesis book.

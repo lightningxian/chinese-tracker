@@ -151,7 +151,24 @@ function voucherRemovalRefusal(term) {
   return Number(t.sessionsUsed) > 0 || Number(t.sessionsBooked) > 0 ? "used" : "";
 }
 
+/**
+ * 2026-12-11 (docs/STAGING.md, part B): the Midtrans sandbox account has
+ * one notification address in its dashboard, the live webhook. A staging
+ * project asks Midtrans to report each of its payments to its own webhook
+ * instead (header X-Override-Notification). Live and the emulator (project
+ * chinese-tracker) send nothing extra.
+ */
+function notificationOverride(projectId) {
+  const id = String(projectId || "");
+  if (!id || id === "chinese-tracker") return {};
+  return {
+    "X-Override-Notification":
+      `https://us-central1-${id}.cloudfunctions.net/midtransNotification`,
+  };
+}
+
 module.exports = {
+  notificationOverride,
   discardRefusal,
   voucherRemovalRefusal,
   TERMS_VERSION,

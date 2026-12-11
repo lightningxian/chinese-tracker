@@ -17,6 +17,10 @@ abstract final class ShellRouteUtils {
 
   /// Sidebar position of **Tests** (before Account / Profile).
   static const adminTestsTab = 8;
+
+  /// Sidebar position of **Account** (the profile tab), where Centre
+  /// settings and its sub-pages open from.
+  static const adminAccountTab = 11;
   static const teacherTestsTab = 5;
 
   static int? adminTabIndexForLocation(String location) {
@@ -24,6 +28,15 @@ abstract final class ShellRouteUtils {
     if (location.contains('/tests')) return adminTestsTab;
     if (location.contains('/dashboard/')) return 0;
     if (location.endsWith('/attention')) return 0;
+    // 2026-12-11 (PLAN note 6): the timetable belongs to Classes, and the
+    // Centre settings pages to Account, not to the tab that was open.
+    if (location.endsWith('/timetable')) return 4;
+    if (location.endsWith('/settings') ||
+        location.endsWith('/audit-logs') ||
+        location.endsWith('/app-errors') ||
+        location.endsWith('/materials')) {
+      return adminAccountTab;
+    }
     if (location.contains('/users')) return 1;
     if (location.contains('/exercise')) return 2;
     if (location.contains('/question-bank')) return 3;

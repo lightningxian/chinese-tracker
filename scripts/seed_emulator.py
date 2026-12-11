@@ -107,6 +107,16 @@ LAST = ["Santoso", "Wijaya", "Hartono", "Tanuwijaya", "Gunawan", "Halim",
         "Kusuma", "Lim", "Tan", "Setiawan"]
 CN = ["陈美琳", "林志明", "张婷婷", "黄俊杰", "刘雅文", "王建国", "吴佳怡",
       "周文豪", "郑雪丽", "蔡伟强"]
+# 2026-12-11 (PLAN note 5): student13 (Marvin Hartono) shared 张婷婷 with
+# Cindy Hartono, and both are in thesis pictures; he gets his own name.
+CN_OVERRIDE = {12: "马文斌"}
+
+
+def student_cn(i):
+    """The Chinese name of seeded student i."""
+    return CN_OVERRIDE.get(i, CN[i % len(CN)])
+
+
 LEVELS = ["HSK 1"] * 6 + ["HSK 2"] * 6 + ["HSK 3"] * 5 + ["HSK 4"] * 5 + \
          ["HSK 5"] * 4 + ["HSK 6"] * 4
 # Build 3: the rooms list (settings/rooms); "Ruang 3" is an old free-text
@@ -153,7 +163,7 @@ def main():
         student_uids.append(uid)
         student_names.append(name)
         put("users", uid, {"email": email, "name": name, "nameIndonesian": name,
-            "nameChinese": CN[i % len(CN)], "role": "student", "active": i != 29,
+            "nameChinese": student_cn(i), "role": "student", "active": i != 29,
             "teacherId": teacher, "level": level, "termSize": term,
             "parentName": f"Bapak {LAST[i % len(LAST)]}", "parentPhone": "+62813000000",
             "whatsapp": "+62814000000", "parentCode": f"PC{i + 1:02d}{first[:2].upper()}",
@@ -631,12 +641,12 @@ def seed_build4(admin_uid, teacher_uids, student_uids, student_names):
         "sessionsRemaining": 9, "sessionsUsed": 7, "status": "active",
         "startDate": ymd(-30), "deadlineDate": ymd(40), "voucherCode": "2026_09_013",
         "createdBy": admin_uid, "createdAt": ts(-30)})
-    _test_result("PRG1", ok, 20, 230, CN[12 % len(CN)], ok_name)
-    _test_result("PRG2", ok, 8, 215, CN[12 % len(CN)], ok_name)
+    _test_result("PRG1", ok, 20, 230, student_cn(12), ok_name)
+    _test_result("PRG2", ok, 8, 215, student_cn(12), ok_name)
     # Fourteen classmates on PRG2's board (the healthy student ranks among
     # them); students the flow test does not use.
     for n, j in enumerate([7, 10, 11] + list(range(18, 29))):
-        _test_result("PRG2", student_uids[j], 9, 180 + n * 6, CN[j % len(CN)], student_names[j])
+        _test_result("PRG2", student_uids[j], 9, 180 + n * 6, student_cn(j), student_names[j])
     put("progress_notes", "prg_note_ok", {"studentId": ok, "teacherId": t_ok,
         "teacherName": TEACHERS[12 % len(TEACHERS)][1],
         "text": "Rajin latihan menulis. Lanjutkan membaca teks pendek setiap hari.",
@@ -660,8 +670,8 @@ def seed_build4(admin_uid, teacher_uids, student_uids, student_names):
     # student17 (index 16, HSK 3): two tests failed in a row.
     t = student_uids[16]
     _exercise_result("prg_fail_ex", t, 1, 75)
-    _test_result("PRG3", t, 10, 150, CN[16 % len(CN)], student_names[16])
-    _test_result("PRG4", t, 4, 170, CN[16 % len(CN)], student_names[16])
+    _test_result("PRG3", t, 10, 150, student_cn(16), student_names[16])
+    _test_result("PRG4", t, 4, 170, student_cn(16), student_names[16])
     # student18 (index 17): voucher with 1 session left.
     v = student_uids[17]
     _exercise_result("prg_voucher_ex", v, 1, 88)

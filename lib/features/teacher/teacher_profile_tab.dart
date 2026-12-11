@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../core/widgets/change_password_card.dart';
+import '../../core/widgets/app_version_note.dart';
 import '../../core/widgets/push_setting_card.dart';
 import '../../core/widgets/profile_widgets.dart';
 import '../../core/widgets/theme_toggle.dart';
@@ -190,6 +191,8 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
           const AppCard(child: TextSizeSettingRow()),
           const SizedBox(height: 16),
           const ChangePasswordCard(),
+          const SizedBox(height: 8),
+          const AppVersionNote(),
           const SizedBox(height: 16),
           ProfileAccountMeta(user: user),
           const SizedBox(height: 24),

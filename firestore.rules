@@ -537,7 +537,9 @@ service cloud.firestore {
           'stack', 'where', 'page', 'platform', 'createdAt']) &&
         request.resource.data.message is string &&
         request.resource.data.message.size() <= 500 &&
+        request.resource.data.get('stack', '') is string &&
         request.resource.data.get('stack', '').size() <= 2000 &&
+        request.resource.data.get('where', '') is string &&
         request.resource.data.get('where', '').size() <= 300 &&
         // 2026-12-10 (PLAN review, owner yes): every text field bounded,
         // the same cuts ErrorReporter makes.
