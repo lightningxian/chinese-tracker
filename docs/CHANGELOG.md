@@ -31,8 +31,9 @@ edge cases, and any manual/deploy steps still required).
 - New asserts in `test_voucher_history.js` and `test_progress.js`; all node
   suites and 338 Flutter tests pass; the tab checked on the emulator in
   Indonesian at 1280 px ("Pelajaran" in full).
-- The function changes need a functions deploy (the owner's yes); after it,
-  **Rebuild progress summaries** (Org settings) clears removed classes from
+- Deployed 2026-12-11: web + APK 0.1.77 (287), checked on both addresses;
+  all 87 functions (owner "Yes, deploy functions"). Owner step left: press
+  **Rebuild progress summaries** (Org settings) so removed classes leave
   existing summaries.
 
 
