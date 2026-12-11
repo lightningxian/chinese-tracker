@@ -160,6 +160,8 @@ function attendanceStatusOf(raw) {
 function attendanceOf(records, nowMs) {
   const today = jakartaDate(nowMs);
   const marked = (records || [])
+      // A class removed from the voucher (cancelled record) is not counted.
+      .filter((r) => r.cancelled !== true)
       .map((r) => ({...r, status: attendanceStatusOf(r.status)}))
       .filter((r) => r.status && /^\d{4}-\d{2}-\d{2}$/.test(String(r.sessionDate || "")))
       .filter((r) => r.sessionDate <= today)

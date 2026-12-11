@@ -37,13 +37,20 @@ class _StudentProgressTabState extends State<StudentProgressTab> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    // Three segments fit a phone only without their icons.
-    final narrow = MediaQuery.sizeOf(context).width < 480;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: SegmentedButton<_ProgressView>(
+          // PLAN review 2026-12-11: the room the tab really has decides
+          // (not the window): icons only when all three labels still fit,
+          // and a sideways scroll instead of cutting a label.
+          child: LayoutBuilder(builder: (context, box) {
+            final narrow = box.maxWidth < 620;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: box.maxWidth),
+                child: SegmentedButton<_ProgressView>(
             showSelectedIcon: false,
             segments: [
               ButtonSegment(
@@ -64,7 +71,10 @@ class _StudentProgressTabState extends State<StudentProgressTab> {
             ],
             selected: {_view},
             onSelectionChanged: (s) => setState(() => _view = s.first),
-          ),
+                ),
+              ),
+            );
+          }),
         ),
         Expanded(
           child: switch (_view) {

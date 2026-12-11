@@ -691,7 +691,7 @@ exports.editVoucherHistory = onCall(async (request) => {
         ...(eSnap.exists ? {} : {date: FieldValue.serverTimestamp(), legacy: true}),
       }, {merge: true});
       if (att) {
-        tx.update(attRef, {sessionCredited: false, status: "cancelled",
+        tx.update(attRef, {sessionCredited: false, status: "cancelled", attended: false,
           removedFromVoucher: true});
       }
       if (plan.charged && recap && recap.exists) {
@@ -699,18 +699,22 @@ exports.editVoucherHistory = onCall(async (request) => {
       }
       return {action, charged: plan.charged};
     }
-    const entry = eSnap.exists ? eSnap.data() || {} : null;
+    // PLAN review 2026-12-11: a class charged before the ledger has no
+    // entry but is charged all the same (to the voucher on its record).
+    const entry = vhist.entryOrLegacy(eSnap.exists ? eSnap.data() || {} : null, att,
+        (att && att.classTermId) || "");
     const plan = vhist.additionPlan(term, entry, session, status, today);
     if (plan.reason) {
       throw new HttpsError("failed-precondition", `Cannot add: ${plan.reason}.`,
           {reason: plan.reason, otherTermId: plan.otherTermId || ""});
     }
     tx.update(termRef, plan.termUpdate);
+    // Merge: a line removed before keeps its removal reason (history).
     tx.set(entryRef, {
       kind: "session", studentId, termId, sessionId, sessionDate: session.sessionDate || "",
-      status, sessions: -1, addedByAdmin: true, addedBy: uid, addedByName: actorName,
-      addedReason: reason, date: FieldValue.serverTimestamp(),
-    });
+      status, sessions: -1, removed: false, addedByAdmin: true, addedBy: uid,
+      addedByName: actorName, addedReason: reason, date: FieldValue.serverTimestamp(),
+    }, {merge: true});
     const user = uSnap.exists ? uSnap.data() || {} : {};
     if (att) {
       tx.update(attRef, {attendanceStatus: status, attended: status === "hadir",

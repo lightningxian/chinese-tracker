@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-11 — Claude (BUILD chat, PC): PLAN review notes on v0.1.76 (v0.1.77)
+
+- Fixed the four PLAN review notes: add refuses classes charged before the ledger and vouchers past their deadline, keeps the old removal reason; removed classes leave the progress summary; the student Progress tab labels no longer cut. Web + APK deployed; functions wait for the owner's yes.
+
 ### 2026-12-11 — Claude (BUILD chat, PC): vouchers as a class history (v0.1.76)
 
 - Owner asked for the voucher as a history (class, date, classmates, teacher's note), admin add/remove of entries, which voucher is in use when a student has several, and a more professional list. Built the voucher page, `editVoucherHistory` (pure logic + tests), `session_notes` (staff-only rules), In use / Next labels on the student page, and a redesigned vouchers list. Emulator: add and remove worked, voucher check 0 mismatches.

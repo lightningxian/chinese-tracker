@@ -54,6 +54,11 @@ assert.equal(at.alpa, 1);
 assert.equal(at.percent, 75);
 assert.equal(at.records30, 5);
 assert.equal(at.last.length, 6);
+// A class removed from the voucher (cancelled record) is left out.
+at = p.attendanceOf([att(1, "hadir"), {...att(2, "alpa"), cancelled: true}], NOW);
+assert.equal(at.alpa, 0);
+assert.equal(at.percent, 100);
+assert.equal(at.records30, 1);
 
 // ---- Warnings at and beside their boundaries.
 const base = (extra = {}) => ({

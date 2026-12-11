@@ -6,6 +6,36 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-11 — Claude (BUILD chat): PLAN review notes on v0.1.76 (v0.1.77)
+
+**What changed**
+- *Add a class* now sees a class charged before the ledger (attendance with
+  `sessionCredited`, no `voucher_history` entry) as already charged, so it
+  cannot be charged twice (`entryOrLegacy` in the add path too).
+- *Add a class* refuses a voucher whose deadline has passed even before the
+  00:30 expiry job marks it.
+- Adding a class back on a line removed earlier keeps the old removal
+  reason (ledger write merges).
+- A class removed from a voucher no longer counts in the progress summary
+  (attendance percent, 30-day records, roster): `attendanceOf` skips
+  cancelled records, the roster input ignores them, and the removal also
+  clears `attended`.
+- Student Progress tab: the three tab labels no longer cut at 1280 px
+  (the room the tab really has decides, icons drop first, a sideways scroll
+  instead of a cut label).
+
+**Why**
+- PLAN chat review of v0.1.76 (2026-12-11), notes 1 to 4.
+
+**For review**
+- New asserts in `test_voucher_history.js` and `test_progress.js`; all node
+  suites and 338 Flutter tests pass; the tab checked on the emulator in
+  Indonesian at 1280 px ("Pelajaran" in full).
+- The function changes need a functions deploy (the owner's yes); after it,
+  **Rebuild progress summaries** (Org settings) clears removed classes from
+  existing summaries.
+
+
 ## 2026-12-11 — Claude (BUILD chat): vouchers as a class history (v0.1.76)
 
 **What changed**

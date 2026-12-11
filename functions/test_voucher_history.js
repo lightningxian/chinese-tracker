@@ -38,6 +38,17 @@ assert.deepEqual(v.additionPlan({...term, sessionsRemaining: 2, sessionsBooked: 
     session, "hadir", today).termUpdate, {sessionsUsed: 4, sessionsRemaining: 1});
 assert.equal(v.additionPlan({...term, sessionsRemaining: 1, sessionsBooked: 0}, null,
     session, "hadir", today).termUpdate.status, "depleted");
+// Past its deadline but not marked expired yet (before the 00:30 job).
+assert.equal(v.additionPlan({...term, deadlineDate: "2026-12-10"}, null, session, "hadir", today)
+    .reason, "expired");
+assert.ok(v.additionPlan({...term, deadlineDate: today}, null, session, "hadir", today).termUpdate);
+// A class charged before the ledger (no entry) counts as charged.
+assert.deepEqual(v.additionPlan(term,
+    v.entryOrLegacy(null, {classTermId: "T1", sessionCredited: true}, "T1"), session, "hadir",
+    today), {reason: "already_charged", otherTermId: "T1"});
+assert.ok(v.additionPlan(term, v.entryOrLegacy(null, {classTermId: "", sessionCredited: false}, ""),
+    session, "hadir", today).termUpdate);
+
 // Today's class may be added; a later one is booked instead.
 assert.ok(v.additionPlan(term, null, {...session, sessionDate: today}, "hadir", today).termUpdate);
 assert.equal(v.additionPlan(term, null, {...session, sessionDate: "2026-12-12"}, "hadir", today)

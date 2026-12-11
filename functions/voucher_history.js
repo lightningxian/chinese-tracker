@@ -57,6 +57,8 @@ function additionPlan(term, entry, session, status, today) {
   if (!STATUSES.includes(status)) return {reason: "status"};
   if (session.status === "cancelled") return {reason: "cancelled"};
   if (term.status === "expired") return {reason: "expired"};
+  // Past its deadline but not marked yet (the expiry job runs at 00:30).
+  if (term.deadlineDate && String(term.deadlineDate) < today) return {reason: "expired"};
   if (String(session.sessionDate || "") > today) return {reason: "future"};
   if (entry && entry.removed !== true && num(entry.sessions) < 0) {
     return {reason: "already_charged", otherTermId: entry.termId || ""};

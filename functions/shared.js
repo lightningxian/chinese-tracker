@@ -1499,7 +1499,7 @@ async function refreshProgressSummary(uid) {
     attendance: attSnap.docs.map((d) => {
       const a = d.data() || {};
       return {sessionDate: a.sessionDate, status: a.attendanceStatus,
-        title: a.sessionTitle || ""};
+        title: a.sessionTitle || "", cancelled: a.status === "cancelled"};
     }),
     terms: termSnap.docs.map((d) => ({id: d.id, ...(d.data() || {})})),
     tests: tests.map((t) => ({...t, ...(ranks[t.codeId] || {})})),
@@ -1572,7 +1572,9 @@ async function rosterInputs(uid, user, exSnap, attSnap, termSnap, assignSnap, le
     }),
     attendance: attSnap.docs.map((d) => {
       const a = d.data() || {};
-      return {attended: a.attended === true, joinedAtMs: msOf(a.joinedAt)};
+      // A class removed from the voucher (cancelled) is not attendance.
+      return {attended: a.attended === true && a.status !== "cancelled",
+        joinedAtMs: msOf(a.joinedAt)};
     }),
     user: {lessonsPerTerm: user.termSize, level: user.level},
   };
