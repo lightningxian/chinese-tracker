@@ -13,6 +13,17 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.78 reviewed
+
+- **v0.1.78 (next level before a promotion record exists): approved.** Analyzer 16 infos; 339
+  Flutter tests, 3 skipped; all 17 node suites; rules and indexes untouched. Live: 87
+  functions, only `editVoucherHistory` changed since the v0.1.77 check (the legacy-mark fix of
+  cc9aa27); web 0.1.78 build 294, the same file on both addresses; APK 113,766,582 bytes, same
+  hash on both addresses, release signer, versionCode 294. No secret tracked.
+- **Not on live yet:** the `summarize()` fallback in functions; the app shows the right
+  sentence without it.
+- Thesis book: no change needed. Docs only.
+
 ### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.76 and v0.1.77 reviewed, thesis book at v0.1.77
 
 The PC shipped two more releases while the v0.1.75 review ran. Both checked from the Mac; docs

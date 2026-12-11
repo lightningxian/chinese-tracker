@@ -74,7 +74,22 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting and all 87 functions at release v0.1.77, rules at v0.1.76
+still answers), hosting at release v0.1.78, functions at v0.1.77 plus the `editVoucherHistory`
+fix of cc9aa27, rules at v0.1.76
+(v0.1.78, the PC 2026-12-11, the last PLAN note: the progress report and the Tests tab show the
+next level from the student's own level when no `promotion_progress` record exists yet
+(`nextLevelLabel` in `functions/progress.js`, `nextHskLevel` in the app, also for summaries
+already stored); only HSK 6 reads "the highest level". Checked from the Mac the same day at
+60392a7: analyzer 16 infos, 339 Flutter tests with 3 skipped, all 17 node suites; rules and
+indexes untouched; 87 functions on live, and since the v0.1.77 check only `editVoucherHistory`
+has new code (the legacy-mark fix, deployed alone on the owner's yes in the BUILD chat); live
+`main.dart.js` 4,071,493 bytes, the same on both addresses, `version.json` 0.1.78 build 294, no
+key inside; live APK 113,766,582 bytes, the same SHA-256 on both addresses (3d898c0e…),
+`unzip -tq` passes, release signer, versionName 0.1.78, versionCode 294; no secret tracked.
+**Not on live yet:** the `summarize()` fallback in functions (it waits for the owner's yes; the
+app already shows the right sentence without it). Left as it is: a student whose level holds no
+digit still reads the top-level sentence. The thesis book needs no change for v0.1.78.)
+v0.1.77
 (v0.1.77, the PC 2026-12-11, the four PLAN notes on v0.1.76: *Add a class* sees a class charged
 before the ledger as already charged (`entryOrLegacy` in the add path) and refuses a voucher past
 its deadline; the ledger write merges, so a removal reason stays on the line; a removed class no
@@ -92,8 +107,7 @@ versionCode 287; no secret tracked. **Owner step left:** press **Rebuild progres
 small note sent to BUILD, does not block: a class charged before the ledger that is removed,
 added back and removed again lowers `ledgerBaseUsed` twice, because the merged ledger line keeps
 `legacy: true` (fixed in cc9aa27 the same day, `addedEntryFields` writes `legacy: false`; the
-test passes on the Mac; **in the repo, not on live yet**, it goes out with the next functions
-deploy). A second note, older than these releases: the progress
+test passes on the Mac; on live since that afternoon). A second note, answered in v0.1.78, older than these releases: the progress
 report writes "HSK 6 is the highest level" whenever the summary has no next level
 (`promotion.next` comes only from `promotion_progress`, which is first written after an exercise
 or test result), so a student below HSK 6 with no such record reads the wrong sentence; seen on
