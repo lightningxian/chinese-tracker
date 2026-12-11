@@ -4553,19 +4553,19 @@ abstract class AppLocalizations {
   /// No description provided for @adminVouchersStatusActive.
   ///
   /// In en, this message translates to:
-  /// **'active'**
+  /// **'Active'**
   String get adminVouchersStatusActive;
 
   /// No description provided for @adminVouchersStatusLow.
   ///
   /// In en, this message translates to:
-  /// **'low'**
+  /// **'Running low'**
   String get adminVouchersStatusLow;
 
   /// No description provided for @adminVouchersStatusDepleted.
   ///
   /// In en, this message translates to:
-  /// **'depleted'**
+  /// **'Used up'**
   String get adminVouchersStatusDepleted;
 
   /// No description provided for @adminVouchersColVoucher.
@@ -12773,6 +12773,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many tries. Wait a few minutes and try again.'**
   String get passwordTooManyTries;
+
+  /// No description provided for @sessionNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the admin (optional)'**
+  String get sessionNoteLabel;
+
+  /// No description provided for @sessionNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything the admin should know about this class'**
+  String get sessionNoteHint;
+
+  /// No description provided for @sessionNoteHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Only staff see it, in the voucher\'s class history.'**
+  String get sessionNoteHelper;
+
+  /// No description provided for @sessionNoteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Note saved.'**
+  String get sessionNoteSaved;
+
+  /// No description provided for @sessionNoteEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get sessionNoteEdit;
+
+  /// No description provided for @voucherPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher {code}'**
+  String voucherPageTitle(Object code);
+
+  /// No description provided for @voucherOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open voucher'**
+  String get voucherOpen;
+
+  /// No description provided for @voucherStatUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get voucherStatUsed;
+
+  /// No description provided for @voucherStatBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get voucherStatBooked;
+
+  /// No description provided for @voucherStatLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to book'**
+  String get voucherStatLeft;
+
+  /// No description provided for @voucherStatValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get voucherStatValidUntil;
+
+  /// No description provided for @voucherDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days left'**
+  String voucherDaysLeft(Object n);
+
+  /// No description provided for @voucherEndsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends today'**
+  String get voucherEndsToday;
+
+  /// No description provided for @voucherHasEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get voucherHasEnded;
+
+  /// No description provided for @voucherStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String voucherStartsOn(Object date);
+
+  /// No description provided for @voucherOfTotalSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total} sessions left'**
+  String voucherOfTotalSuffix(Object total);
+
+  /// No description provided for @voucherClassHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Class history'**
+  String get voucherClassHistory;
+
+  /// No description provided for @voucherAddClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a class'**
+  String get voucherAddClass;
+
+  /// No description provided for @voucherNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this voucher yet.'**
+  String get voucherNoEvents;
+
+  /// No description provided for @voucherEventBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher bought · +{n} sessions'**
+  String voucherEventBought(Object n);
+
+  /// No description provided for @voucherEventExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired · {n} sessions lost'**
+  String voucherEventExpired(Object n);
+
+  /// No description provided for @voucherEventBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get voucherEventBooked;
+
+  /// No description provided for @voucherEventRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get voucherEventRemoved;
+
+  /// No description provided for @voucherEventUsedSession.
+  ///
+  /// In en, this message translates to:
+  /// **'1 session used'**
+  String get voucherEventUsedSession;
+
+  /// No description provided for @voucherEventNoSession.
+  ///
+  /// In en, this message translates to:
+  /// **'No session used'**
+  String get voucherEventNoSession;
+
+  /// No description provided for @voucherEventWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Classmates'**
+  String get voucherEventWith;
+
+  /// No description provided for @voucherEventAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'No other students'**
+  String get voucherEventAlone;
+
+  /// No description provided for @voucherEventTeacherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher\'s note'**
+  String get voucherEventTeacherNote;
+
+  /// No description provided for @voucherEventRemovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed by {name}: {reason}'**
+  String voucherEventRemovedBy(Object name, Object reason);
+
+  /// No description provided for @voucherEventAddedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}: {reason}'**
+  String voucherEventAddedBy(Object name, Object reason);
+
+  /// No description provided for @voucherEventTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher: {name}'**
+  String voucherEventTeacher(Object name);
+
+  /// No description provided for @voucherRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from voucher'**
+  String get voucherRemoveAction;
+
+  /// No description provided for @voucherOpenClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Open class'**
+  String get voucherOpenClass;
+
+  /// No description provided for @voucherRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this class from the voucher?'**
+  String get voucherRemoveTitle;
+
+  /// No description provided for @voucherRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} on {date}. The session goes back on the voucher and the student is taken off the class list. The line stays in the history, marked removed.'**
+  String voucherRemoveBody(Object date, Object title);
+
+  /// No description provided for @voucherReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (required)'**
+  String get voucherReasonLabel;
+
+  /// No description provided for @voucherRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get voucherRemoveConfirm;
+
+  /// No description provided for @voucherRemoveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Class removed; the session is back on the voucher.'**
+  String get voucherRemoveDone;
+
+  /// No description provided for @voucherAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a class to this voucher'**
+  String get voucherAddTitle;
+
+  /// No description provided for @voucherAddHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For a class the student took that is missing here. One session is used.'**
+  String get voucherAddHelp;
+
+  /// No description provided for @voucherAddDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Class date'**
+  String get voucherAddDate;
+
+  /// No description provided for @voucherAddPickClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get voucherAddPickClass;
+
+  /// No description provided for @voucherAddNoClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes on this day.'**
+  String get voucherAddNoClasses;
+
+  /// No description provided for @voucherAddConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add class'**
+  String get voucherAddConfirm;
+
+  /// No description provided for @voucherAddDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Class added; one session used.'**
+  String get voucherAddDone;
+
+  /// No description provided for @voucherErrAlreadyCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'This class is already on a voucher. Remove it there first.'**
+  String get voucherErrAlreadyCharged;
+
+  /// No description provided for @voucherErrNoSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No free sessions left on this voucher.'**
+  String get voucherErrNoSessions;
+
+  /// No description provided for @voucherErrFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'That class has not happened yet. Book it instead.'**
+  String get voucherErrFuture;
+
+  /// No description provided for @voucherErrExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This voucher has expired.'**
+  String get voucherErrExpired;
+
+  /// No description provided for @voucherErrCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'That class was cancelled.'**
+  String get voucherErrCancelled;
+
+  /// No description provided for @voucherInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get voucherInUse;
+
+  /// No description provided for @voucherWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get voucherWaiting;
+
+  /// No description provided for @voucherInUseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes use the voucher marked In use (the one that ends first). The others wait their turn.'**
+  String get voucherInUseHelp;
+
+  /// No description provided for @voucherPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {date}'**
+  String voucherPaidOn(Object date);
+
+  /// No description provided for @adminVouchersStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get adminVouchersStatusExpired;
+
+  /// No description provided for @routeTitleVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher'**
+  String get routeTitleVoucher;
 
   /// No description provided for @passwordChanged.
   ///

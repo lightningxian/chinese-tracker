@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -9,10 +10,12 @@ import '../../l10n/labels_admin.dart';
 import '../../models/attendance_record.dart';
 import '../../models/invoice.dart';
 import '../../models/student_class_term.dart';
+import '../../models/voucher_timeline.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../utils/money_format.dart';
 import 'app_card.dart';
+import 'status_pill.dart';
 import '../utils/load_errors.dart';
 
 String _formatDateKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
@@ -434,27 +437,80 @@ class ClassTermPackagesList extends StatelessWidget {
       );
     }
 
+    // Owner 2026-12-11: the voucher in use first (classes are taken from
+    // it), then the ones waiting their turn, then used-up and expired ones.
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final inUseId = voucherInUseId(terms, today);
+    final ordered = vouchersInOrder(terms, today);
+    final isAdmin = context.read<AuthService>().appUser?.isAdmin ?? false;
     return Column(
-      children: terms.map((term) {
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (terms.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l.voucherInUseHelp,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5, height: 1.4),
+            ),
+          ),
+        ...ordered.map((term) {
         final inRange = term.isWithinTermDates;
         final visits = visitsByTermId[term.id] ?? const <AttendanceRecord>[];
         final usedFromHistory = visits.length;
+        final inUse = term.id == inUseId;
+        final waiting = !inUse &&
+            term.status == StudentClassTerm.statusActive &&
+            term.sessionsRemaining > 0 &&
+            (term.deadlineDate.isEmpty || term.deadlineDate.compareTo(today) >= 0);
+        final code = term.voucherCode ?? '';
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: AppCard(
             padding: const EdgeInsets.all(14),
+            onTap: isAdmin ? () => context.push('/admin/vouchers/${term.id}') : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        l.termPackageTitle(term.packageSize),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (code.isNotEmpty)
+                            Text(
+                              code,
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                          Text(
+                            term.nameChinese.isNotEmpty
+                                ? term.nameChinese
+                                : l.termPackageTitle(term.packageSize),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          if (inUse)
+                            StatusPill(label: l.voucherInUse, color: AppColors.success)
+                          else if (waiting)
+                            StatusPill(label: l.voucherWaiting, color: AppColors.chipBlueFg)
+                          else if (term.isExpired)
+                            StatusPill(label: l.adminVouchersStatusExpired, color: AppColors.error),
+                        ],
                       ),
                     ),
+                    if (isAdmin)
+                      IconButton(
+                        icon: const Icon(Icons.history, size: 20),
+                        tooltip: l.voucherOpen,
+                        onPressed: () => context.push('/admin/vouchers/${term.id}'),
+                      ),
                     if (allowManage) ...[
                       // 2026-12-09: sessions and dates are the admin's
                       // (the rules refuse a teacher's change).
@@ -536,7 +592,8 @@ class ClassTermPackagesList extends StatelessWidget {
             ),
           ),
         );
-      }).toList(),
+      }),
+      ],
     );
   }
 }

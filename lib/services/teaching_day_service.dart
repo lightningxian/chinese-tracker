@@ -169,6 +169,37 @@ class TeachingDayService {
     }));
   }
 
+  /// Owner 2026-12-11: the teacher's note for the admin about a class
+  /// (`session_notes/{sessionId}`, staff only). An empty note clears it.
+  Future<void> saveSessionNote(String sessionId,
+      {required String note, required String uid, String name = ''}) {
+    return _db.collection('session_notes').doc(sessionId).set({
+      'sessionId': sessionId,
+      'note': note.trim().length > 1000 ? note.trim().substring(0, 1000) : note.trim(),
+      'updatedBy': uid,
+      'updatedByName': name.length > 120 ? name.substring(0, 120) : name,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// The notes of [sessionIds] (staff only), sessionId → note.
+  Future<Map<String, String>> sessionNotes(Iterable<String> sessionIds) async {
+    final ids = sessionIds.where((id) => id.isNotEmpty).toSet().toList();
+    final out = <String, String>{};
+    for (var i = 0; i < ids.length; i += 30) {
+      final chunk = ids.sublist(i, i + 30 > ids.length ? ids.length : i + 30);
+      final snap = await _db
+          .collection('session_notes')
+          .where(FieldPath.documentId, whereIn: chunk)
+          .get();
+      for (final d in snap.docs) {
+        final note = (d.data()['note'] as String? ?? '').trim();
+        if (note.isNotEmpty) out[d.id] = note;
+      }
+    }
+    return out;
+  }
+
   Future<void> cancel(String sessionId) => _call('cancelSession', {'sessionId': sessionId});
 
   Future<List<({String uid, String name})>> substituteCandidates(String sessionId) async {

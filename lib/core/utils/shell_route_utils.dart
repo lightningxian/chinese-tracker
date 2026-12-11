@@ -103,6 +103,8 @@ abstract final class ShellRouteUtils {
     if (location.contains('/vouchers/') && location.endsWith('/edit')) {
       return l.routeTitleEditVoucher;
     }
+    // Owner 2026-12-11: one voucher's class history.
+    if (location.contains('/vouchers/')) return l.routeTitleVoucher;
     if (location.endsWith('/exercise/new')) return l.routeTitleNewExercise;
     if (location.contains('/exercise/') && location.endsWith('/edit')) {
       return l.routeTitleEditExercise;

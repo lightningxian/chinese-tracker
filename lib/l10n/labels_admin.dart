@@ -64,6 +64,7 @@ extension StudentClassTermLabels on StudentClassTerm {
         'active' => l.adminVouchersStatusActive,
         'low' => l.adminVouchersStatusLow,
         'depleted' => l.adminVouchersStatusDepleted,
+        'expired' => l.adminVouchersStatusExpired,
         final other => other,
       };
 }

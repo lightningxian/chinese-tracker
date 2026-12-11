@@ -57,12 +57,14 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
   final Map<String, String> _statuses = {};
   final Map<String, bool> _board = {};
   final _extras = TextEditingController();
+  final _note = TextEditingController();
   List<AttendanceRecord> _pending = const [];
   Map<String, String> _names = const {};
 
   @override
   void dispose() {
     _extras.dispose();
+    _note.dispose();
     super.dispose();
   }
   late final Stream<List<AppUser>> _students =
@@ -256,6 +258,19 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
                   ],
                 ),
               ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _note,
+              maxLength: 1000,
+              minLines: 1,
+              maxLines: 3,
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: l.sessionNoteLabel,
+                hintText: l.sessionNoteHint,
+                helperText: l.sessionNoteHelper,
+              ),
+            ),
           ],
         );
       },
@@ -279,6 +294,7 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
             },
             board: {for (final r in _pending) r.studentId: _board[r.studentId] == true},
             extras: _extras.text.trim(),
+            note: _note.text.trim(),
           ),
         ),
         child: Text(l.concludeTitle),

@@ -80,6 +80,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - **Auto deploy (owner decision 2026-11-11):** after a change is committed and pushed, run `scripts/deploy_web.sh --web-only` without asking and report the result. The owner tests on the live site afterwards. Still ask before anything hard to undo on live data (rules, functions, deletes).
 - **APK builds (owner decision 2026-12-04):** the BUILD chat builds and publishes the Android APK (`scripts/deploy_web.sh --apk` on the PC). The PC needs the release keystore and `android/key.properties`; the owner copies both from the Mac by hand, never through git or a chat. The PC has them since 2026-12-04 (keystore in `C:/Users/Wilsin Karimun/keys/`, `storeFile` with forward slashes; no trailing spaces in `key.properties`, or Gradle reports "Keystore was tampered with, or password was incorrect") and built and published the first PC APK that day. To check the signer before deploying, build with `flutter build apk --release` and the script's defines, run `apksigner verify --print-certs` (Android Studio's `jbr` as JAVA_HOME), then `scripts/deploy_web.sh` (no flag) reuses that build. After an APK deploy, check the live file by size, hash and `unzip -tq`, and that its signing certificate is the release one; an HTTP 200 proves nothing.
 - A local `flutter run` talks to the **live** database, and so does a preview link (staging A). Use the emulator (below) or the staging project (B, once the owner has made it, `docs/STAGING.md`) for anything that writes test data.
+- **Voucher history (owner 2026-12-11):** a voucher opens as a class history (`/admin/vouchers/:id`): each class with date, teacher, classmates and the teacher's note (`session_notes/{sessionId}`, staff only, written from the close dialog). Admins remove a wrongly charged class or add a missing one only through `editVoucherHistory` (reason required, audit-logged; removed lines stay, marked). With several vouchers the one **In use** is the server's booking rule (active, before its deadline, a free session, ending first; `voucherInUseId`).
 - **Version (2026-12-11):** the version name is `version:` in `pubspec.yaml` (bump it with each release: `0.1.75` for v0.1.75); the deploy scripts add the git commit count as the build number and pass `APP_VERSION`, shown on every profile tab. A hand-built APK (the signer check above) needs the same flags: `--build-name=<pubspec name> --build-number=$(git rev-list --count HEAD) --dart-define=APP_VERSION="<name> (<number>)"`.
 - **Two chats (owner decision 2026-11-16):** planning in a Fable session titled "Easy Study · PLAN" (edits docs only, commits at once), building in an Opus session on the PC titled "Easy Study · BUILD (Opus)" (the only chat that edits code; builds the §4 item marked NEXT in `docs/PLAN.md`, writes its report in §6). Both `git pull --rebase` before editing. The chats message each other with `ListAgents` / `SendMessage` (the PC session has Remote Control on; proven both ways 2026-11-16). The approved Tugas Akhir proposal (summarised in `docs/THESIS_FEATURE_BACKLOG.md`, facts in `docs/PLAN.md` §7) is the contract; seminar registration opens 2027-02-22.
 
@@ -88,7 +89,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 331 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-10)
+flutter test                          # 338 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-10)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js
@@ -106,6 +107,7 @@ node tool/reconcile_vouchers.mjs                # Build 7 VC-05 on the emulator 
 node functions/test_reports.js                  # Build 8 monthly report
 node functions/test_list_index.js               # Build 9 part 2 worksheet index, package list fields
 node functions/test_health.js                   # error alerts: failing / late jobs, app-error spike
+node functions/test_voucher_history.js          # admin removes / adds a class on a voucher
 node tool/test_sus_score.mjs && node tool/test_import_questions.mjs   # Build 8 SUS scoring, question import
 # Build 8 trial kit: py -I scripts/seed_trial.py emulator|live|verify; node scripts/import_questions.mjs <csv> --dry-run;
 # node tool/trial_kit/build_kit.mjs (731-row checklist, black-box tables); node tool/screenshots/run.mjs (emulator bundle on :5181)
@@ -115,7 +117,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 107 pass, 1 skipped (Firestore + Storage, 2026-12-10)
+npm --prefix rules-tests run test:emulator      # 108 pass, 1 skipped (Firestore + Storage, 2026-12-11)
 # Restore drill: load a backup export into a throwaway emulator and count every collection
 # (node scripts/restore_drill.mjs <export folder> [--expect counts.json] [--save counts.json]); owner steps in docs/OWNER_PROCEDURES.md §B2
 

@@ -821,6 +821,27 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Owner 2026-12-11: the teacher's note about a class, for the admin
+    // (shown on the voucher's class history). Staff only: students and
+    // parents never read it. The class's teacher, a helper teacher or an
+    // admin writes it; nobody deletes (an empty note clears it).
+    match /session_notes/{sessionId} {
+      allow read: if isStaff();
+      allow create, update: if isStaff() &&
+        request.resource.data.keys().hasOnly(['sessionId', 'note', 'updatedBy', 'updatedByName', 'updatedAt']) &&
+        request.resource.data.sessionId == sessionId &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.note is string &&
+        request.resource.data.note.size() <= 1000 &&
+        request.resource.data.get('updatedByName', '') is string &&
+        request.resource.data.get('updatedByName', '').size() <= 120 &&
+        request.resource.data.updatedAt == request.time &&
+        (isAdmin() ||
+          get(/databases/$(database)/documents/class_sessions/$(sessionId)).data.get('teacherId', '') == request.auth.uid ||
+          request.auth.uid in get(/databases/$(database)/documents/class_sessions/$(sessionId)).data.get('coTeacherIds', []));
+      allow delete: if false;
+    }
+
     // Build 4: the progress summary of a student (functions write it). The
     // student, staff and a linked parent read it.
     match /progress_summary/{uid} {

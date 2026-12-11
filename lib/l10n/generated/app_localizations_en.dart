@@ -2777,13 +2777,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminVouchersInvoiceMissing => 'Invoice missing';
 
   @override
-  String get adminVouchersStatusActive => 'active';
+  String get adminVouchersStatusActive => 'Active';
 
   @override
-  String get adminVouchersStatusLow => 'low';
+  String get adminVouchersStatusLow => 'Running low';
 
   @override
-  String get adminVouchersStatusDepleted => 'depleted';
+  String get adminVouchersStatusDepleted => 'Used up';
 
   @override
   String get adminVouchersColVoucher => 'Voucher';
@@ -7814,6 +7814,203 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passwordTooManyTries =>
       'Too many tries. Wait a few minutes and try again.';
+
+  @override
+  String get sessionNoteLabel => 'Note for the admin (optional)';
+
+  @override
+  String get sessionNoteHint =>
+      'Anything the admin should know about this class';
+
+  @override
+  String get sessionNoteHelper =>
+      'Only staff see it, in the voucher\'s class history.';
+
+  @override
+  String get sessionNoteSaved => 'Note saved.';
+
+  @override
+  String get sessionNoteEdit => 'Edit note';
+
+  @override
+  String voucherPageTitle(Object code) {
+    return 'Voucher $code';
+  }
+
+  @override
+  String get voucherOpen => 'Open voucher';
+
+  @override
+  String get voucherStatUsed => 'Used';
+
+  @override
+  String get voucherStatBooked => 'Booked';
+
+  @override
+  String get voucherStatLeft => 'Free to book';
+
+  @override
+  String get voucherStatValidUntil => 'Valid until';
+
+  @override
+  String voucherDaysLeft(Object n) {
+    return '$n days left';
+  }
+
+  @override
+  String get voucherEndsToday => 'Ends today';
+
+  @override
+  String get voucherHasEnded => 'Ended';
+
+  @override
+  String voucherStartsOn(Object date) {
+    return 'From $date';
+  }
+
+  @override
+  String voucherOfTotalSuffix(Object total) {
+    return 'of $total sessions left';
+  }
+
+  @override
+  String get voucherClassHistory => 'Class history';
+
+  @override
+  String get voucherAddClass => 'Add a class';
+
+  @override
+  String get voucherNoEvents => 'Nothing on this voucher yet.';
+
+  @override
+  String voucherEventBought(Object n) {
+    return 'Voucher bought · +$n sessions';
+  }
+
+  @override
+  String voucherEventExpired(Object n) {
+    return 'Expired · $n sessions lost';
+  }
+
+  @override
+  String get voucherEventBooked => 'Booked';
+
+  @override
+  String get voucherEventRemoved => 'Removed';
+
+  @override
+  String get voucherEventUsedSession => '1 session used';
+
+  @override
+  String get voucherEventNoSession => 'No session used';
+
+  @override
+  String get voucherEventWith => 'Classmates';
+
+  @override
+  String get voucherEventAlone => 'No other students';
+
+  @override
+  String get voucherEventTeacherNote => 'Teacher\'s note';
+
+  @override
+  String voucherEventRemovedBy(Object name, Object reason) {
+    return 'Removed by $name: $reason';
+  }
+
+  @override
+  String voucherEventAddedBy(Object name, Object reason) {
+    return 'Added by $name: $reason';
+  }
+
+  @override
+  String voucherEventTeacher(Object name) {
+    return 'Teacher: $name';
+  }
+
+  @override
+  String get voucherRemoveAction => 'Remove from voucher';
+
+  @override
+  String get voucherOpenClass => 'Open class';
+
+  @override
+  String get voucherRemoveTitle => 'Remove this class from the voucher?';
+
+  @override
+  String voucherRemoveBody(Object date, Object title) {
+    return '$title on $date. The session goes back on the voucher and the student is taken off the class list. The line stays in the history, marked removed.';
+  }
+
+  @override
+  String get voucherReasonLabel => 'Reason (required)';
+
+  @override
+  String get voucherRemoveConfirm => 'Remove';
+
+  @override
+  String get voucherRemoveDone =>
+      'Class removed; the session is back on the voucher.';
+
+  @override
+  String get voucherAddTitle => 'Add a class to this voucher';
+
+  @override
+  String get voucherAddHelp =>
+      'For a class the student took that is missing here. One session is used.';
+
+  @override
+  String get voucherAddDate => 'Class date';
+
+  @override
+  String get voucherAddPickClass => 'Class';
+
+  @override
+  String get voucherAddNoClasses => 'No classes on this day.';
+
+  @override
+  String get voucherAddConfirm => 'Add class';
+
+  @override
+  String get voucherAddDone => 'Class added; one session used.';
+
+  @override
+  String get voucherErrAlreadyCharged =>
+      'This class is already on a voucher. Remove it there first.';
+
+  @override
+  String get voucherErrNoSessions => 'No free sessions left on this voucher.';
+
+  @override
+  String get voucherErrFuture =>
+      'That class has not happened yet. Book it instead.';
+
+  @override
+  String get voucherErrExpired => 'This voucher has expired.';
+
+  @override
+  String get voucherErrCancelled => 'That class was cancelled.';
+
+  @override
+  String get voucherInUse => 'In use';
+
+  @override
+  String get voucherWaiting => 'Next';
+
+  @override
+  String get voucherInUseHelp =>
+      'Classes use the voucher marked In use (the one that ends first). The others wait their turn.';
+
+  @override
+  String voucherPaidOn(Object date) {
+    return 'Paid $date';
+  }
+
+  @override
+  String get adminVouchersStatusExpired => 'Expired';
+
+  @override
+  String get routeTitleVoucher => 'Voucher';
 
   @override
   String get passwordChanged => 'Password changed.';

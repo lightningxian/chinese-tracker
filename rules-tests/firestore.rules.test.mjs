@@ -794,6 +794,28 @@ describe("voucher ledger (Build 5)", () => {
     await assertFails(setDoc(doc(as("admin1"), "voucher_history", "x"), { kind: "purchase", studentId: "student1" }));
     await assertFails(setDoc(doc(as("student1"), "voucher_history", "y"), { kind: "purchase", studentId: "student1" }));
   });
+  it("session notes: the class's teacher and admins write, staff read, students never", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "class_sessions", "sn1"), { teacherId: "teacher1", coTeacherIds: ["teacher3"], sessionDate: "2026-12-10" });
+    });
+    const note = (uid, extra = {}) => ({ sessionId: "sn1", note: "Budi came late", updatedBy: uid, updatedByName: "T", updatedAt: serverTimestamp(), ...extra });
+    await assertSucceeds(setDoc(doc(as("teacher1"), "session_notes", "sn1"), note("teacher1")));
+    await assertSucceeds(setDoc(doc(as("teacher3"), "session_notes", "sn1"), note("teacher3")));
+    await assertSucceeds(setDoc(doc(as("admin1"), "session_notes", "sn1"), note("admin1")));
+    await assertSucceeds(getDoc(doc(as("teacher3"), "session_notes", "sn1")));
+    await assertFails(getDoc(doc(as("student1"), "session_notes", "sn1")));
+    await assertFails(getDoc(doc(as("parent1"), "session_notes", "sn1")));
+    await assertFails(setDoc(doc(as("student1"), "session_notes", "sn1"), note("student1")));
+    // Another teacher's class, another writer's name, extra keys, a long note.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "class_sessions", "sn2"), { teacherId: "teacher3", sessionDate: "2026-12-10" });
+    });
+    await assertFails(setDoc(doc(as("teacher1"), "session_notes", "sn2"), note("teacher1", { sessionId: "sn2" })));
+    await assertFails(setDoc(doc(as("teacher1"), "session_notes", "sn1"), note("teacher3")));
+    await assertFails(setDoc(doc(as("teacher1"), "session_notes", "sn1"), note("teacher1", { extra: 1 })));
+    await assertFails(setDoc(doc(as("teacher1"), "session_notes", "sn1"), note("teacher1", { note: "x".repeat(1001) })));
+    await assertFails(deleteDoc(doc(as("admin1"), "session_notes", "sn1")));
+  });
   it("a student cannot create or flip an invoice", async () => {
     await assertFails(setDoc(doc(as("student1"), "invoices", "self"), {
       invoiceNumber: "X", studentId: "student1", amount: 1, status: "pending", paymentMethod: "manual",

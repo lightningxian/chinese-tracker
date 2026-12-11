@@ -6,6 +6,60 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-11 — Claude (BUILD chat): vouchers as a class history (v0.1.76)
+
+**What changed**
+- **Voucher page** (`/admin/vouchers/:id`, `VoucherDetailPage` +
+  `VoucherDetailViewModel`): the summary (code, student, package, status,
+  payment, a bar of used / booked / free sessions, valid until with days
+  left) and the **class history**: every class the voucher paid for, newest
+  first, with the date, time, room, teacher, Present / Absent / Excused, the
+  classmates in that class and the teacher's note; bookings still to come,
+  the purchase and the expiry. Built by `VoucherEvent.build`
+  (`lib/models/voucher_timeline.dart`) from `voucher_history` plus the
+  attendance records (classes charged before the ledger and bookings have
+  no ledger entry).
+- **Admin corrects the history** (new callable `editVoucherHistory`, pure
+  logic `functions/voucher_history.js`, test `test_voucher_history.js`):
+  *Remove from voucher* gives the session back, cancels the attendance
+  record and keeps the line marked removed with the reason; *Add a class*
+  (a day, a class held that day, present or absent) uses one session and
+  makes or closes the attendance record. One transaction, a reason is
+  required, written to the audit log, the teacher's month recap follows.
+  Refused: a class already on a voucher (remove it there first), a class
+  not held yet, a cancelled class, an expired voucher, no free session.
+- **Teacher's note for the admin**: the close-class dialog has a *Note for
+  the admin* box, saved in `session_notes/{sessionId}` (new rules: the
+  class's teacher, a helper teacher or an admin writes; staff read;
+  students and parents never).
+- **Several vouchers per student**: the student page sorts them (the one
+  in use first, then the ones waiting, then used-up and expired) and marks
+  **In use** / **Next** / **Expired** (`voucherInUseId`, the same rule as
+  the server's booking: active, not past its deadline, a free session, the
+  one ending first). Admins open each voucher from there.
+- **Vouchers list, cleaner**: the student on two lines (Chinese name, Latin
+  name), sessions left with a small bar, the deadline with "N days left" /
+  "Ended", payment as a short pill with the date and source under it,
+  status words capitalised (Active, Running low, Used up, Expired), the
+  explanation in an info box; clicking a row opens the voucher.
+
+**Why**
+- Owner 2026-12-11: the voucher should be a history (which class, which
+  date, who came, the teacher's note); the admin removes a wrong entry or
+  adds a missing one; parents buy the next voucher before the last ends, so
+  the admin must see which one is in use; a more professional look.
+
+**For review**
+- Checked on the emulator: added a class (used 2 → 3, line shows who added
+  it and why), removed it (used back to 2, line struck through with the
+  reason), the voucher check (`reconcile_vouchers.mjs`) reported 0
+  mismatches on 35 vouchers; the student page shows In use.
+- Tests: Flutter 338 pass (3 skipped; 7 new), rules 108 pass (session
+  notes), `node functions/test_voucher_history.js`.
+- Needs a deploy of **firestore rules** (session notes) and **functions**
+  (`editVoucherHistory`, 87 functions) before the web app.
+
+
 ## 2026-12-11 — Claude (BUILD chat): the PLAN chat's seven notes (v0.1.75)
 
 **What changed**

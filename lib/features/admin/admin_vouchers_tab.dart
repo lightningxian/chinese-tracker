@@ -94,6 +94,34 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
     return inv.isPaid ? _PaymentState.paid : _PaymentState.pending;
   }
 
+  /// Owner 2026-12-11: the payment as a short word plus a small caption
+  /// (date and where it came from), so the pill never wraps.
+  (String label, String caption, Color color) _payment(
+    AppLocalizations l,
+    StudentClassTerm term,
+  ) {
+    final inv = _invoicesById[term.sourceInvoiceId];
+    final source = switch (term.source.isNotEmpty ? term.source : (inv?.paymentMethod ?? '')) {
+      'app' => l.invoicesBoughtInApp,
+      'cash' => l.voucherSourceCash,
+      'transfer' => l.voucherSourceTransfer,
+      'midtrans' => l.voucherSourceOnline,
+      _ => '',
+    };
+    return switch (_paymentState(term)) {
+      _PaymentState.paid => (
+          l.adminInvoicesStatusPaid,
+          [
+            if (inv?.paidAt != null) DateFormat('d MMM y').format(inv!.paidAt!),
+            if (source.isNotEmpty) source,
+          ].join(' · '),
+          AppColors.success,
+        ),
+      _PaymentState.pending => (l.adminVouchersPendingPayment, '', AppColors.chipAmberFg),
+      _PaymentState.none => (l.adminVouchersNoPayment, '', AppColors.error),
+    };
+  }
+
   (String label, Color color) _paymentLabel(
     AppLocalizations l,
     StudentClassTerm term,
@@ -169,9 +197,21 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
   Color _statusColor(String status) {
     return switch (status) {
       'depleted' => AppColors.textSecondary,
-      'low' => AppColors.error,
+      'low' => AppColors.chipAmberFg,
+      'expired' => AppColors.error,
       _ => AppColors.success,
     };
+  }
+
+  void _open(StudentClassTerm term) => context.push('/admin/vouchers/${term.id}');
+
+  /// "12 days left", "Ends today" or "Ended", from the deadline.
+  (String, Color) _deadlineCaption(AppLocalizations l, StudentClassTerm term) {
+    final days = term.daysLeft();
+    if (term.isExpired || (days != null && days < 0)) return (l.voucherHasEnded, AppColors.error);
+    if (days == null) return ('', AppColors.textSecondary);
+    if (days == 0) return (l.voucherEndsToday, AppColors.chipAmberFg);
+    return (l.voucherDaysLeft(days), days <= 7 ? AppColors.chipAmberFg : AppColors.textSecondary);
   }
 
   String _displayDate(String dateKey) {
@@ -238,7 +278,9 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
       sortColumnId: _sortColumnId,
       sortAscending: _sortAscending,
       onSort: _onSort,
+      onRowTap: _open,
       mobileCardBuilder: (term) => _VoucherCard(
+        onOpen: () => _open(term),
         term: term,
         studentName: usersById[term.studentId] ?? l.adminVouchersUnknownStudent,
         payment: _paymentLabel(l, term),
@@ -286,12 +328,27 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
         label: l.commonStudent,
         sortable: true,
         flex: 2,
-        cell: (term) => Text(
-          usersById[term.studentId] ?? l.adminVouchersUnknownStudent,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: cellStyle,
-        ),
+        cell: (term) {
+          // Staff label `中文名 (Latin name)`: the Chinese name on top.
+          final label = usersById[term.studentId] ?? l.adminVouchersUnknownStudent;
+          final cut = label.indexOf(' (');
+          final top = cut > 0 ? label.substring(0, cut) : label;
+          final below = cut > 0 && label.endsWith(')')
+              ? label.substring(cut + 2, label.length - 1)
+              : '';
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(top,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: cellStyle.copyWith(fontWeight: FontWeight.w600)),
+              if (below.isNotEmpty)
+                Text(below, maxLines: 1, overflow: TextOverflow.ellipsis, style: metaStyle),
+            ],
+          );
+        },
       ),
       AppTableColumn<StudentClassTerm>(
         id: 'package',
@@ -311,31 +368,63 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
         id: 'remaining',
         label: l.studentHomeSessionsLeft,
         sortable: true,
-        width: 110,
-        cell: (term) => Text(
-          '${term.sessionsRemaining}/${term.packageSize}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: cellStyle,
-        ),
+        width: 120,
+        cell: (term) {
+          final total = term.packageSize <= 0 ? 1 : term.packageSize;
+          final share = (term.sessionsRemaining / total).clamp(0.0, 1.0);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '${term.sessionsRemaining}',
+                      style: cellStyle.copyWith(fontWeight: FontWeight.w700)),
+                  TextSpan(text: ' / ${term.packageSize}', style: metaStyle),
+                ]),
+              ),
+              const SizedBox(height: 5),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: share,
+                  minHeight: 5,
+                  backgroundColor: AppColors.border,
+                  color: _statusColor(term.voucherStatusLabel),
+                ),
+              ),
+            ],
+          );
+        },
       ),
       AppTableColumn<StudentClassTerm>(
         id: 'deadline',
         label: l.adminVouchersColDeadline,
         sortable: true,
-        width: 120,
-        cell: (term) => Text(
-          _displayDate(term.deadlineDate),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: metaStyle,
-        ),
+        width: 130,
+        cell: (term) {
+          final (caption, color) = _deadlineCaption(l, term);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_displayDate(term.deadlineDate),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: cellStyle),
+              if (caption.isNotEmpty)
+                Text(caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: metaStyle.copyWith(color: color)),
+            ],
+          );
+        },
       ),
       AppTableColumn<StudentClassTerm>(
         id: 'status',
         label: l.profileWidgetStatus,
         sortable: true,
-        width: 100,
+        width: 120,
         cell: (term) => StatusPill(
           label: term.voucherStatusLocalized(l),
           color: _statusColor(term.voucherStatusLabel),
@@ -345,20 +434,38 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
         id: 'payment',
         label: l.adminVouchersColPayment,
         sortable: true,
-        width: 130,
+        width: 150,
         cell: (term) {
-          final (label, color) = _paymentLabel(l, term);
-          return StatusPill(label: label, color: color);
+          final (label, caption, color) = _payment(l, term);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatusPill(label: label, color: color),
+              if (caption.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(caption,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: metaStyle),
+                ),
+            ],
+          );
         },
       ),
       AppTableColumn<StudentClassTerm>(
         id: 'actions',
         label: l.adminUsersColActions,
-        width: 100,
+        width: 140,
         alignment: Alignment.centerRight,
         cell: (term) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _VoucherIconAction(
+              icon: Icons.history,
+              tooltip: l.voucherOpen,
+              onPressed: () => _open(term),
+            ),
+            const SizedBox(width: 8),
             _VoucherIconAction(
               icon: Icons.edit_outlined,
               tooltip: l.adminVouchersEdit,
@@ -458,15 +565,30 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
           header: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                l.adminVouchersIntro,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.chipBlueBg.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: AppColors.chipBlueFg),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l.adminVouchersIntro,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             TextField(
@@ -531,6 +653,7 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
 
 class _VoucherCard extends StatelessWidget {
   const _VoucherCard({
+    required this.onOpen,
     required this.term,
     required this.studentName,
     required this.payment,
@@ -547,6 +670,7 @@ class _VoucherCard extends StatelessWidget {
   final String Function(String) displayDate;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -555,6 +679,7 @@ class _VoucherCard extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(14),
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

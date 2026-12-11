@@ -102,6 +102,7 @@ class StudentClassTerm {
       isValidOnDate(startDate: startDate, deadlineDate: deadlineDate);
 
   String get voucherStatusLabel {
+    if (status == statusExpired) return statusExpired;
     if (voucherCode == null || voucherCode!.isEmpty) return status;
     if (sessionsRemaining <= 0) return 'depleted';
     if (sessionsRemaining <= 2) return 'low';

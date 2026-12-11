@@ -229,6 +229,14 @@ class AppRouter {
                   builder: (_, __) =>
                       staff.AdminVoucherFormScreen(embedded: true),
                 ),
+                // Owner 2026-12-11: one voucher as a class history.
+                GoRoute(
+                  path: 'vouchers/:id',
+                  builder: (_, state) => staff.VoucherDetailPage(
+                    termId: state.pathParameters['id']!,
+                    embedded: true,
+                  ),
+                ),
                 GoRoute(
                   path: 'vouchers/:id/edit',
                   builder: (_, state) => staff.AdminVoucherFormScreen(

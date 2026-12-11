@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-11 — Claude (BUILD chat, PC): vouchers as a class history (v0.1.76)
+
+- Owner asked for the voucher as a history (class, date, classmates, teacher's note), admin add/remove of entries, which voucher is in use when a student has several, and a more professional list. Built the voucher page, `editVoucherHistory` (pure logic + tests), `session_notes` (staff-only rules), In use / Next labels on the student page, and a redesigned vouchers list. Emulator: add and remove worked, voucher check 0 mismatches.
+
 ### 2026-12-11 — Claude (BUILD chat, PC): PLAN notes 1–7 (v0.1.75)
 
 - Owner "all": builds carry a version (pubspec 0.1.75 + commit count, shown on profile tabs; APK no longer 1.0.0+1); admin sidebar highlights the right item and scrolls visibly; `client_errors` stack/where must be text (rules deployed); staging config committed and staging payments use their own webhook; CLAUDE.md says the owner creates the staging project; seed student13 = 马文斌.

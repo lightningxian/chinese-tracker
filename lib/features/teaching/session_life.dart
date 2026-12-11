@@ -143,8 +143,15 @@ class _SessionLifeActionsState extends State<SessionLifeActions> {
     final check = await ConcludeClassDialog.showWithBoard(context,
         sessionId: s.id, sessionTitle: s.sessionTitle);
     if (check == null || !mounted) return;
+    final me = context.read<AuthService>().appUser;
     await _run(() async {
       final r = await _service.close(s.id, check.statuses, board: check);
+      if (check.note.isNotEmpty) {
+        if (me != null) {
+          await _service.saveSessionNote(s.id,
+              note: check.note, uid: me.uid, name: me.latinName);
+        }
+      }
       if (r.already) return l.closeAlreadyDone;
       return r.failed.isEmpty
           ? l.closeDone(r.credited, r.excused)

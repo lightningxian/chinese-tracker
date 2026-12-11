@@ -3,7 +3,12 @@ import 'attendance_record.dart';
 /// Owner 2026-11-23: what the teacher compared with the attendance board
 /// in the room (students write their names on it).
 class BoardCheck {
-  const BoardCheck({required this.statuses, required this.board, required this.extras});
+  const BoardCheck({
+    required this.statuses,
+    required this.board,
+    required this.extras,
+    this.note = '',
+  });
 
   final Map<String, String> statuses;
 
@@ -12,6 +17,10 @@ class BoardCheck {
 
   /// Names on the board that are not in the app's list.
   final String extras;
+
+  /// Owner 2026-12-11: the teacher's note for the admin about this class
+  /// (`session_notes`, staff only; shown on the voucher's class history).
+  final String note;
 
   /// The differences between the board and the statuses (pure, tested):
   /// present but not signed, signed but not present, names not booked.

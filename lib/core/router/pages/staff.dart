@@ -8,6 +8,7 @@ export '../../../features/admin/admin_dashboard_stat_detail_screen.dart';
 export '../../../features/admin/admin_create_user_screen.dart';
 export '../../../features/admin/admin_edit_user_screen.dart';
 export '../../../features/admin/admin_voucher_form_screen.dart';
+export '../../../features/admin/voucher_detail_page.dart';
 export '../../../features/admin/admin_shell.dart';
 export '../../../features/admin/audit_logs_screen.dart';
 export '../../../features/admin/client_errors_screen.dart';

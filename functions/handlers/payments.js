@@ -4,6 +4,7 @@
 // index.js unchanged. Shared setup and helpers come from ../shared.js.
 const {
   BOOK_ITEM,
+  CLASS_SESSIONS,
   CLASS_TERMS,
   DISCARD_MESSAGES,
   FieldValue,
@@ -13,6 +14,7 @@ const {
   MIDTRANS_SNAP_URL,
   NOTIFICATIONS,
   PAYMENT_PROOFS,
+  TEACHER_RECAPS,
   USERS,
   VOUCHER_HISTORY,
   creditPaidInvoice,
@@ -42,6 +44,7 @@ const {
   withPriceItem,
   writeAudit,
 } = require("../shared");
+const vhist = require("../voucher_history");
 
 /**
  * Create a pending invoice and a Midtrans Snap transaction.
@@ -616,4 +619,124 @@ exports.reconcileVouchers = onCall({timeoutSeconds: 300}, async (request) => {
     if (m.length) mismatches.push({termId: d.id, studentId: t.studentId || "", problems: m});
   }
   return {checked: terms.size, mismatches};
+});
+
+/**
+ * Owner 2026-12-11: the admin corrects a voucher's class history.
+ * `remove`: a class charged by mistake comes off the voucher (one session
+ * back; the attendance record is cancelled; the ledger entry stays, marked
+ * removed with the reason). `add`: a class the student took (today or
+ * earlier) is charged to this voucher (one session used; the attendance
+ * record is made or closed). One transaction; audit-logged.
+ * data: {action: 'remove'|'add', termId, sessionId, reason, status?: 'hadir'|'alpa'}
+ */
+exports.editVoucherHistory = onCall(async (request) => {
+  const {uid, profile} = await requireAdmin(request);
+  const data = request.data || {};
+  const action = String(data.action || "");
+  const termId = String(data.termId || "").trim();
+  const sessionId = String(data.sessionId || "").trim();
+  const reason = vhist.cleanReason(data.reason);
+  const status = String(data.status || "hadir");
+  const bad = (id) => !id || id.includes("/") || id.length > 200;
+  if (!["remove", "add"].includes(action) || bad(termId) || bad(sessionId)) {
+    throw new HttpsError("invalid-argument", "Pick a voucher and a class.", {reason: "input"});
+  }
+  if (!reason) {
+    throw new HttpsError("invalid-argument", "Give a reason.", {reason: "reason"});
+  }
+  const termRef = db.collection(CLASS_TERMS).doc(termId);
+  const first = await termRef.get();
+  if (!first.exists) {
+    throw new HttpsError("not-found", "Voucher not found.", {reason: "no_voucher"});
+  }
+  const studentId = String((first.data() || {}).studentId || "");
+  if (!studentId) {
+    throw new HttpsError("failed-precondition", "The voucher has no student.",
+        {reason: "no_student"});
+  }
+  const entryRef = db.collection(VOUCHER_HISTORY).doc(`${sessionId}_${studentId}`);
+  const sessionRef = db.collection(CLASS_SESSIONS).doc(sessionId);
+  // Bookings use `{sessionId}_{studentId}`; older joins have other ids.
+  const found = await db.collection("attendance").where("sessionId", "==", sessionId)
+      .where("studentId", "==", studentId).limit(1).get();
+  const attRef = found.empty ? db.collection("attendance").doc(`${sessionId}_${studentId}`) :
+    found.docs[0].ref;
+  const actorName = latinName(profile) || "Admin";
+  const today = payments.jakartaDate(Date.now());
+  const result = await db.runTransaction(async (tx) => {
+    const [tSnap, eSnap, aSnap, sSnap, uSnap] = await Promise.all([tx.get(termRef),
+      tx.get(entryRef), tx.get(attRef), tx.get(sessionRef),
+      tx.get(db.collection(USERS).doc(studentId))]);
+    const term = tSnap.exists ? tSnap.data() || {} : null;
+    const att = aSnap.exists ? aSnap.data() || {} : null;
+    const session = sSnap.exists ? sSnap.data() || {} : null;
+    const recapRef = session && session.teacherId ? db.collection(TEACHER_RECAPS)
+        .doc(`${session.teacherId}_${tday.monthKey(session.sessionDate)}`) : null;
+    const recap = recapRef ? await tx.get(recapRef) : null;
+    if (action === "remove") {
+      const entry = vhist.entryOrLegacy(eSnap.exists ? eSnap.data() || {} : null, att, termId);
+      const plan = vhist.removalPlan(term, entry, termId);
+      if (plan.reason) {
+        throw new HttpsError("failed-precondition", `Cannot remove: ${plan.reason}.`,
+            {reason: plan.reason});
+      }
+      if (plan.termUpdate) tx.update(termRef, plan.termUpdate);
+      tx.set(entryRef, {
+        kind: "session", studentId, termId, sessionId,
+        sessionDate: (session && session.sessionDate) || (att && att.sessionDate) || "",
+        status: entry.status || "", sessions: 0, removed: true,
+        removedSessions: Number(entry.sessions) || 0, removedReason: reason,
+        removedBy: uid, removedByName: actorName, removedAt: FieldValue.serverTimestamp(),
+        ...(eSnap.exists ? {} : {date: FieldValue.serverTimestamp(), legacy: true}),
+      }, {merge: true});
+      if (att) {
+        tx.update(attRef, {sessionCredited: false, status: "cancelled",
+          removedFromVoucher: true});
+      }
+      if (plan.charged && recap && recap.exists) {
+        tx.update(recapRef, {students: FieldValue.increment(-1)});
+      }
+      return {action, charged: plan.charged};
+    }
+    const entry = eSnap.exists ? eSnap.data() || {} : null;
+    const plan = vhist.additionPlan(term, entry, session, status, today);
+    if (plan.reason) {
+      throw new HttpsError("failed-precondition", `Cannot add: ${plan.reason}.`,
+          {reason: plan.reason, otherTermId: plan.otherTermId || ""});
+    }
+    tx.update(termRef, plan.termUpdate);
+    tx.set(entryRef, {
+      kind: "session", studentId, termId, sessionId, sessionDate: session.sessionDate || "",
+      status, sessions: -1, addedByAdmin: true, addedBy: uid, addedByName: actorName,
+      addedReason: reason, date: FieldValue.serverTimestamp(),
+    });
+    const user = uSnap.exists ? uSnap.data() || {} : {};
+    if (att) {
+      tx.update(attRef, {attendanceStatus: status, attended: status === "hadir",
+        sessionCredited: true, closed: true, classTermId: termId,
+        status: FieldValue.delete(), removedFromVoucher: FieldValue.delete()});
+    } else {
+      tx.set(attRef, {
+        sessionId, studentId, teacherId: session.teacherId || "",
+        sessionDate: session.sessionDate || "", sessionTitle: session.sessionTitle || "",
+        startMinutes: Number(session.startMinutes) || 0,
+        endMinutes: Number(session.endMinutes) || 0,
+        attended: status === "hadir", booked: false, joinedBy: "admin",
+        attendanceStatus: status, studentName: latinName(user),
+        studentNameChinese: String(user.nameChinese || "").trim(),
+        classTermId: termId, sessionCredited: true, closed: true,
+        joinedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    if (recap && recap.exists) tx.update(recapRef, {students: FieldValue.increment(1)});
+    return {action, charged: true};
+  });
+  const code = (first.data() || {}).voucherCode || termId;
+  await writeAudit({
+    action: action === "remove" ? "voucher_class_removed" : "voucher_class_added",
+    actorId: uid, actorName, targetType: "voucher", targetId: termId,
+    detail: `${code}: ${sessionId} (${reason})`,
+  });
+  return result;
 });

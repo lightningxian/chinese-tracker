@@ -2765,13 +2765,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get adminVouchersInvoiceMissing => 'Tagihan tidak ditemukan';
 
   @override
-  String get adminVouchersStatusActive => 'aktif';
+  String get adminVouchersStatusActive => 'Aktif';
 
   @override
-  String get adminVouchersStatusLow => 'hampir habis';
+  String get adminVouchersStatusLow => 'Hampir habis';
 
   @override
-  String get adminVouchersStatusDepleted => 'habis';
+  String get adminVouchersStatusDepleted => 'Habis';
 
   @override
   String get adminVouchersColVoucher => 'Voucher';
@@ -7783,6 +7783,202 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get passwordTooManyTries =>
       'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+
+  @override
+  String get sessionNoteLabel => 'Catatan untuk admin (opsional)';
+
+  @override
+  String get sessionNoteHint =>
+      'Hal yang perlu admin ketahui tentang kelas ini';
+
+  @override
+  String get sessionNoteHelper =>
+      'Hanya staf yang melihatnya, di riwayat kelas voucher.';
+
+  @override
+  String get sessionNoteSaved => 'Catatan disimpan.';
+
+  @override
+  String get sessionNoteEdit => 'Ubah catatan';
+
+  @override
+  String voucherPageTitle(Object code) {
+    return 'Voucher $code';
+  }
+
+  @override
+  String get voucherOpen => 'Buka voucher';
+
+  @override
+  String get voucherStatUsed => 'Terpakai';
+
+  @override
+  String get voucherStatBooked => 'Dipesan';
+
+  @override
+  String get voucherStatLeft => 'Bisa dipesan';
+
+  @override
+  String get voucherStatValidUntil => 'Berlaku sampai';
+
+  @override
+  String voucherDaysLeft(Object n) {
+    return '$n hari lagi';
+  }
+
+  @override
+  String get voucherEndsToday => 'Berakhir hari ini';
+
+  @override
+  String get voucherHasEnded => 'Berakhir';
+
+  @override
+  String voucherStartsOn(Object date) {
+    return 'Mulai $date';
+  }
+
+  @override
+  String voucherOfTotalSuffix(Object total) {
+    return 'dari $total sesi tersisa';
+  }
+
+  @override
+  String get voucherClassHistory => 'Riwayat kelas';
+
+  @override
+  String get voucherAddClass => 'Tambah kelas';
+
+  @override
+  String get voucherNoEvents => 'Belum ada riwayat di voucher ini.';
+
+  @override
+  String voucherEventBought(Object n) {
+    return 'Voucher dibeli · +$n sesi';
+  }
+
+  @override
+  String voucherEventExpired(Object n) {
+    return 'Kedaluwarsa · $n sesi hangus';
+  }
+
+  @override
+  String get voucherEventBooked => 'Dipesan';
+
+  @override
+  String get voucherEventRemoved => 'Dihapus';
+
+  @override
+  String get voucherEventUsedSession => '1 sesi terpakai';
+
+  @override
+  String get voucherEventNoSession => 'Tidak memakai sesi';
+
+  @override
+  String get voucherEventWith => 'Teman sekelas';
+
+  @override
+  String get voucherEventAlone => 'Tidak ada murid lain';
+
+  @override
+  String get voucherEventTeacherNote => 'Catatan guru';
+
+  @override
+  String voucherEventRemovedBy(Object name, Object reason) {
+    return 'Dihapus oleh $name: $reason';
+  }
+
+  @override
+  String voucherEventAddedBy(Object name, Object reason) {
+    return 'Ditambahkan oleh $name: $reason';
+  }
+
+  @override
+  String voucherEventTeacher(Object name) {
+    return 'Guru: $name';
+  }
+
+  @override
+  String get voucherRemoveAction => 'Hapus dari voucher';
+
+  @override
+  String get voucherOpenClass => 'Buka kelas';
+
+  @override
+  String get voucherRemoveTitle => 'Hapus kelas ini dari voucher?';
+
+  @override
+  String voucherRemoveBody(Object date, Object title) {
+    return '$title pada $date. Sesinya kembali ke voucher dan murid dikeluarkan dari daftar kelas. Barisnya tetap ada di riwayat, ditandai dihapus.';
+  }
+
+  @override
+  String get voucherReasonLabel => 'Alasan (wajib)';
+
+  @override
+  String get voucherRemoveConfirm => 'Hapus';
+
+  @override
+  String get voucherRemoveDone => 'Kelas dihapus; sesinya kembali ke voucher.';
+
+  @override
+  String get voucherAddTitle => 'Tambah kelas ke voucher ini';
+
+  @override
+  String get voucherAddHelp =>
+      'Untuk kelas yang diikuti murid tetapi belum tercatat di sini. Satu sesi terpakai.';
+
+  @override
+  String get voucherAddDate => 'Tanggal kelas';
+
+  @override
+  String get voucherAddPickClass => 'Kelas';
+
+  @override
+  String get voucherAddNoClasses => 'Tidak ada kelas pada hari ini.';
+
+  @override
+  String get voucherAddConfirm => 'Tambah kelas';
+
+  @override
+  String get voucherAddDone => 'Kelas ditambahkan; satu sesi terpakai.';
+
+  @override
+  String get voucherErrAlreadyCharged =>
+      'Kelas ini sudah tercatat di voucher. Hapus dulu dari sana.';
+
+  @override
+  String get voucherErrNoSessions => 'Tidak ada sesi tersisa di voucher ini.';
+
+  @override
+  String get voucherErrFuture =>
+      'Kelas itu belum berlangsung. Pesan saja kelasnya.';
+
+  @override
+  String get voucherErrExpired => 'Voucher ini sudah kedaluwarsa.';
+
+  @override
+  String get voucherErrCancelled => 'Kelas itu dibatalkan.';
+
+  @override
+  String get voucherInUse => 'Sedang dipakai';
+
+  @override
+  String get voucherWaiting => 'Berikutnya';
+
+  @override
+  String get voucherInUseHelp =>
+      'Kelas memakai voucher bertanda Sedang dipakai (yang paling dulu berakhir). Yang lain menunggu giliran.';
+
+  @override
+  String voucherPaidOn(Object date) {
+    return 'Lunas $date';
+  }
+
+  @override
+  String get adminVouchersStatusExpired => 'Kedaluwarsa';
+
+  @override
+  String get routeTitleVoucher => 'Voucher';
 
   @override
   String get passwordChanged => 'Kata sandi diganti.';
