@@ -19,6 +19,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   without a payment ("moved from paper") with the sessions left. Tables no longer cut the buttons.
 - Questions section live on the front page, age 13+ everywhere (`docs/FAQ_DRAFT.md`).
 - The functions deploy for the first-class rule needs the owner's yes.
+- Deployed web + APK (build 309), both addresses checked by hash. On this PC the APK build also needs
+  `TEMP`/`TMP` = `C:\Users\Public\jtmp` when Gradle says "Unable to establish loopback connection".
 
 ### 2026-12-14 — Claude (BUILD chat, PC): draft questions section, waiting for the owner
 
