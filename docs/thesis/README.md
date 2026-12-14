@@ -104,7 +104,8 @@ closeSession memulai masa berlaku, Algoritma 5.3 bertambah satu baris menjadi 13
 Gambar 5.21 (voucher peralihan before_app dan ledgerBaseUsed) dan baris student_class_terms pada tabel koleksi; Bab VI
 §6.1 (sembilan pertanyaan di halaman depan) dan §6.1.2 (pilihan pada formulir voucher). 37 tangkapan layar dan dua
 belas gambar buku diambil ulang pada v0.1.83 (kata "murid" di semua teks, tabel yang menyempit tanpa gulir samping,
-judul paket utuh di beranda murid). Segmen Program 6.3 dan 6.6 tetap cocok dengan kode.
+judul paket utuh di beranda murid). Segmen Program 6.3 dan 6.6 tetap cocok dengan kode. Bab VI menyebut 109 pengujian aturan
+sejak 5c44f51 (guru tidak dapat membuat voucher `before_app`).
 **Video belum diambil ulang**: film v0.1.76 masih memakai menu lama; diambil ulang setelah putaran uji langsung
 pemilik selesai, karena tampilan masih akan berubah (naskah `make_demo_video.mjs` perlu disesuaikan dengan menu baru).
 

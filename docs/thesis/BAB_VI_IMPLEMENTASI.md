@@ -231,7 +231,7 @@ Aturan Akses exercise_results, schedules, dan voucher_history
 
 Ketiga koleksi tidak dapat ditulis dari aplikasi, sehingga hanya fungsi
 saveSchedule, finishExercise, dan closeSession yang menulisnya. Aturan ini
-diuji dengan 108 pengujian pada emulator.
+diuji dengan 109 pengujian pada emulator.
 
 ### 6.2.2 Penjadwalan dan Penutupan Sesi
 

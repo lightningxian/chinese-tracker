@@ -13,6 +13,20 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (PLAN chat, Mac): v0.1.83 reviewed, thesis book at v0.1.83
+
+- **v0.1.83 (2 months from the first class, vouchers moved from paper): approved.** Analyzer 16
+  infos; 360 Flutter tests, 3 skipped; all 17 node suites. Live: 87 functions with the new code,
+  rules equal the repo, web and APK 0.1.83 build 309 the same on both addresses, release signer.
+- **Two findings, fixed by the BUILD chat in 5c44f51, not on live yet:** a teacher could mark a
+  voucher `before_app` with a hand-made request (now refused by the rules; 109 rules tests pass
+  on the Mac), and the progress summary picked the old voucher while a new one waited for its
+  first class (now the waiting one counts as the latest).
+- **Thesis book:** the validity rule and the paper voucher in Bab IV to VI, one more line in
+  Algoritma 5.3, all 37 screenshots and the twelve book figures retaken at v0.1.83, 109 rules
+  tests in Bab VI. Both books rebuilt, the public one checked.
+- **Not done:** the demo video still shows the old menus.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): first-class validity, vouchers moved from paper, questions section (v0.1.83)
 
 - A voucher's 2 months start at the first class the student attends. Admins may open a voucher
