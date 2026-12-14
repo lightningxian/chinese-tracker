@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (BUILD chat, PC): draft questions section, waiting for the owner
+
+- `docs/FAQ_DRAFT.md`: nine questions in English and Indonesian, not on the site. Waiting for the
+  owner's answers (trial class, age, ways to pay, what to bring) and for a decision on the front
+  page's "Pay online" texts, which promise Midtrans although it stays in test mode.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): v0.1.81, one-line notices on phones
 
 - Front-page notices are rows that open on a tap under 600 px; big cards stay on larger screens.
