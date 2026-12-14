@@ -32,9 +32,8 @@ edge cases, and any manual/deploy steps still required).
 - The app charged a session for an absence; the centre does not.
 
 **For review**
-- Functions changed: `closeSession`, `cancelBooking`. Until they are deployed the
-  new app sends `izin` for Not here, which the old server does not charge; the ✕
-  on a booked student still fails.
+- Functions changed: `closeSession`, `cancelBooking`. Deployed 2026-12-14 with the
+  owner's yes (87 functions, all active on the new code).
 - With the switch off there is no absence record, so attendance percent and the
   absence warning of the progress report see only classes attended.
 - Flow test 112 steps, Flutter 360 + 3 skipped, node suites, analyzer 16 infos.

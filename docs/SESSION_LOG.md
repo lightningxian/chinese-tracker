@@ -20,7 +20,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   students. The thesis rule (Alpa uses a session, VC-01) is a switch in Timetable rules
   (`absentUsesSession`, default off): turn it on for the thesis demo.
 - Fixed on the way: names missing in the close dialog on phones; cut names on the class page.
-- Web and APK deployed; the two functions wait for the owner's yes (see CHANGELOG).
+- Web, APK and the 87 functions are live (owner: "Yes, deploy functions").
 
 ### 2026-12-14 — Claude (PLAN chat, Mac): v0.1.83 reviewed, thesis book at v0.1.83
 
