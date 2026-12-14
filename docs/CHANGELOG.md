@@ -34,6 +34,13 @@ edge cases, and any manual/deploy steps still required).
 - 351 Flutter tests pass; the five class functions were called on the
   emulator without a sign-in: all answer "Sign in first".
 - Looked at 360, 375, 620, 975, 1175 and 1280 px wide.
+- Deployed 2026-12-14: web + APK 0.1.80 (301), checked on both addresses.
+  Lighthouse on live, simulated slow phone (performance / accessibility / best
+  practices / SEO): front page 99/100/100/100, `/id` 100/100/100/100, `/login`
+  73/94/81/100 (95 on a laptop), `/privacy` 70/93/81/100. The app pages lose
+  points to the 4.7 MB Flutter engine and its no-zoom tag.
+- On live, three notices fill the first phone screen: the hero starts about
+  980 px down. The built-in class times also differ from the December notice.
 
 
 ## 2026-12-14 — Claude (BUILD chat): IT-team review, points 1–4 (v0.1.79)
