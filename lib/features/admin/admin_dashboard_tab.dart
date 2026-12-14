@@ -401,6 +401,7 @@ class _FinancialSummarySection extends StatelessWidget {
     final vouchersWithoutPayment = terms
         .where((t) =>
             t.isActive &&
+            !t.isFromBeforeApp &&
             (!t.hasPayment || !invoiceIds.contains(t.sourceInvoiceId)))
         .length;
 

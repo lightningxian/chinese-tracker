@@ -13,6 +13,13 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (BUILD chat, PC): first-class validity, vouchers moved from paper, questions section (v0.1.83)
+
+- A voucher's 2 months start at the first class the student attends. Admins may open a voucher
+  without a payment ("moved from paper") with the sessions left. Tables no longer cut the buttons.
+- Questions section live on the front page, age 13+ everywhere (`docs/FAQ_DRAFT.md`).
+- The functions deploy for the first-class rule needs the owner's yes.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): draft questions section, waiting for the owner
 
 - `docs/FAQ_DRAFT.md`: nine questions in English and Indonesian, not on the site. Waiting for the

@@ -132,14 +132,16 @@ extension FirestoreServicePaymentsData on FirestoreService {
     required int packageSize,
     required String createdByTeacherId,
     required DateTime startDate,
-    required DateTime deadlineDate,
+    required DateTime? deadlineDate,
+    required int validDays,
     String? notes,
     String? sourceInvoiceId,
+    String? source,
   }) async {
     if (packageSize <= 0) {
       throw ArgumentError('packageSize must be at least 1');
     }
-    if (deadlineDate.isBefore(startDate)) {
+    if (deadlineDate != null && deadlineDate.isBefore(startDate)) {
       throw ArgumentError('Deadline must be on or after the start date.');
     }
 
@@ -153,12 +155,18 @@ extension FirestoreServicePaymentsData on FirestoreService {
       'sessionsUsed': 0,
       'status': StudentClassTerm.statusActive,
       'startDate': FirestoreService.sessionDateKey(startDate),
-      'deadlineDate': FirestoreService.sessionDateKey(deadlineDate),
+      // Owner 2026-12-14: no deadline = it starts at the first class the
+      // student attends (closeSession).
+      'deadlineDate': deadlineDate == null
+          ? ''
+          : FirestoreService.sessionDateKey(deadlineDate),
+      'validDays': validDays,
       'createdBy': createdByTeacherId,
       'voucherCode': voucherCode,
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       if (sourceInvoiceId != null && sourceInvoiceId.isNotEmpty)
         'sourceInvoiceId': sourceInvoiceId,
+      if (source != null) 'source': source,
       'purchasedAt': FieldValue.serverTimestamp(),
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -262,14 +270,17 @@ extension FirestoreServicePaymentsData on FirestoreService {
     return StudentClassTerm.fromFirestore(doc);
   }
 
+  /// [deadlineDate] null = the voucher waits for its first class and is then
+  /// valid for [validDays] days.
   Future<void> updateClassTerm({
     required String termId,
     required DateTime startDate,
-    required DateTime deadlineDate,
+    required DateTime? deadlineDate,
+    required int validDays,
     required int sessionsRemaining,
     String? notes,
   }) async {
-    if (deadlineDate.isBefore(startDate)) {
+    if (deadlineDate != null && deadlineDate.isBefore(startDate)) {
       throw ArgumentError('Deadline must be on or after the start date.');
     }
 
@@ -282,9 +293,17 @@ extension FirestoreServicePaymentsData on FirestoreService {
     final remaining = sessionsRemaining.clamp(0, packageSize);
     final used = packageSize - remaining;
 
+    final start = FirestoreService.sessionDateKey(startDate);
+    final deadline =
+        deadlineDate == null ? '' : FirestoreService.sessionDateKey(deadlineDate);
+    final datesChanged = deadline != (snap.data()?['deadlineDate'] ?? '') ||
+        start != (snap.data()?['startDate'] ?? '');
     await ref.update({
-      'startDate': FirestoreService.sessionDateKey(startDate),
-      'deadlineDate': FirestoreService.sessionDateKey(deadlineDate),
+      'startDate': start,
+      'deadlineDate': deadline,
+      if (deadlineDate == null) 'validDays': validDays,
+      // Dates typed by staff are no longer moved by the class history.
+      if (datesChanged) 'firstClassId': FieldValue.delete(),
       'sessionsRemaining': remaining,
       'sessionsUsed': used,
       'status': remaining <= 0
@@ -307,6 +326,45 @@ extension FirestoreServicePaymentsData on FirestoreService {
     } on FirebaseFunctionsException catch (e) {
       throw Exception(e.message ?? 'Could not delete the voucher.');
     }
+  }
+
+  /// Owner 2026-12-14: while the centre moves from paper to the app, an
+  /// admin opens a voucher without a payment, with the sessions already used
+  /// on paper. The rules let a voucher start full only, so the used ones are
+  /// set right after. `ledgerBaseUsed`: these classes are not in the app's
+  /// history, so the voucher check does not miss them.
+  Future<String> createVoucherFromBeforeApp({
+    required String studentId,
+    required int packageSize,
+    required int sessionsRemaining,
+    required String createdBy,
+    required DateTime startDate,
+    required DateTime? deadlineDate,
+    required int validDays,
+    String? notes,
+  }) async {
+    final left = sessionsRemaining.clamp(1, packageSize);
+    final id = await createClassTermPackage(
+      studentId: studentId,
+      packageSize: packageSize,
+      createdByTeacherId: createdBy,
+      startDate: startDate,
+      deadlineDate: deadlineDate,
+      validDays: validDays,
+      notes: notes,
+      source: StudentClassTerm.sourceBeforeApp,
+    );
+    if (left < packageSize) {
+      await _db
+          .collection(AppConstants.studentClassTermsCollection)
+          .doc(id)
+          .update({
+        'sessionsRemaining': left,
+        'sessionsUsed': packageSize - left,
+        'ledgerBaseUsed': packageSize - left,
+      });
+    }
+    return id;
   }
 
   Future<void> _refundClassSession(String classTermId) async {

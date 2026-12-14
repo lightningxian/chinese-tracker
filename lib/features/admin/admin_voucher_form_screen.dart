@@ -22,6 +22,7 @@ import '../../models/student_class_term.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/discard_guard.dart';
+import '../../core/widgets/voucher_validity.dart';
 import '../../core/utils/load_errors.dart';
 
 class AdminVoucherFormScreen extends StatefulWidget {
@@ -55,6 +56,22 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
   int _sessionsRemaining = AppConstants.defaultTermSize;
   late DateTime _startDate;
   late DateTime _deadlineDate;
+
+  /// Owner 2026-12-14: the validity starts at the first class the student
+  /// attends; off = the dates below count.
+  bool _firstClass = true;
+
+  /// Owner 2026-12-14 (moving from paper to the app): no payment is linked,
+  /// and the sessions already used on paper can be typed.
+  bool _beforeApp = false;
+
+  /// A voucher that was already used has its dates on paper.
+  bool get _usedOnPaper => _beforeApp && _sessionsRemaining < _packageSize;
+
+  int get _validDays {
+    final own = _term?.validDays ?? 0;
+    return own > 0 ? own : _pricing.validDaysFor(_packageSize);
+  }
 
   /// Build 6: the voucher's class day (a schedule), editable on an
   /// existing voucher.
@@ -179,7 +196,8 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
       _startDate = DateTime.tryParse(term.startDate) ?? DateTime.now();
       _classDay = term.classDay;
       _deadlineDate = DateTime.tryParse(term.deadlineDate) ??
-          _startDate.add(const Duration(days: 90));
+          _startDate.add(Duration(days: _validDays));
+      _firstClass = term.waitsForFirstClass;
       _loading = false;
     });
   }
@@ -197,6 +215,10 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
     setState(() {
       if (start) {
         _startDate = picked;
+        // A new voucher: the deadline follows the start (2 months).
+        if (!widget.isEditing) {
+          _deadlineDate = picked.add(Duration(days: _validDays));
+        }
         if (_deadlineDate.isBefore(_startDate)) {
           _deadlineDate = _startDate;
         }
@@ -226,7 +248,8 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
         await firestore.updateClassTerm(
           termId: widget.termId!,
           startDate: _startDate,
-          deadlineDate: _deadlineDate,
+          deadlineDate: _firstClass ? null : _deadlineDate,
+          validDays: _validDays,
           sessionsRemaining: _sessionsRemaining,
           notes: _notesController.text,
         );
@@ -234,6 +257,18 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
             .collection('student_class_terms')
             .doc(widget.termId!)
             .update({'classDay': _classDay});
+      } else if (_beforeApp) {
+        _formKey.currentState!.save();
+        await firestore.createVoucherFromBeforeApp(
+          studentId: _studentId!,
+          packageSize: _packageSize,
+          sessionsRemaining: _sessionsRemaining,
+          createdBy: staffId,
+          startDate: _startDate,
+          deadlineDate: _firstClass && !_usedOnPaper ? null : _deadlineDate,
+          validDays: _validDays,
+          notes: _notesController.text,
+        );
       } else {
         final invoice = _invoice;
         if (invoice == null) {
@@ -248,7 +283,8 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
           packageSize: _packageSize,
           createdByTeacherId: staffId,
           startDate: _startDate,
-          deadlineDate: _deadlineDate,
+          deadlineDate: _firstClass ? null : _deadlineDate,
+          validDays: _validDays,
           notes: _notesController.text,
           sourceInvoiceId: invoice.id,
         );
@@ -275,7 +311,7 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
 
   /// Owner 2026-11-24: what the editor held when it opened (or loaded).
   String? _startSig;
-  String _sig() => [_notesController.text, '$_studentId', '${_invoice?.id}', '$_packageSize', '$_sessionsRemaining', '$_startDate', _classDay].join('|');
+  String _sig() => [_notesController.text, '$_studentId', '${_invoice?.id}', '$_packageSize', '$_sessionsRemaining', '$_startDate', '$_firstClass', '$_beforeApp', _classDay].join('|');
   bool get _dirty => _startSig != null && _sig() != _startSig;
 
   @override
@@ -393,7 +429,28 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
                             const SizedBox(height: 16),
                             if (widget.isEditing)
                               _PaymentStatusField(term: _term!)
-                            else if (_studentId != null)
+                            else
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: _beforeApp,
+                                onChanged: _saving
+                                    ? null
+                                    : (v) => setState(() {
+                                          _beforeApp = v;
+                                          _invoice = null;
+                                          _sessionsRemaining = _packageSize;
+                                        }),
+                                title: Text(l.adminVoucherFormBeforeApp),
+                                subtitle: Text(
+                                  l.adminVoucherFormBeforeAppHelp,
+                                  style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 13),
+                                ),
+                              ),
+                            if (!widget.isEditing &&
+                                !_beforeApp &&
+                                _studentId != null)
                               _PaymentPicker(
                                 studentId: _studentId!,
                                 selected: _invoice,
@@ -436,10 +493,17 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
                                           _sessionsRemaining = _packageSize;
                                         }),
                               ),
-                            if (widget.isEditing) ...[
+                            if (widget.isEditing || _beforeApp) ...[
                               const SizedBox(height: 16),
                               TextFormField(
+                                key: ValueKey('left-$_beforeApp-$_packageSize'),
                                 initialValue: '$_sessionsRemaining',
+                                onChanged: _beforeApp
+                                    ? (v) => setState(() =>
+                                        _sessionsRemaining =
+                                            int.tryParse(v.trim()) ??
+                                                _packageSize)
+                                    : null,
                                 enabled: !_saving,
                                 keyboardType: TextInputType.number,
                                 decoration: InputDecoration(
@@ -454,9 +518,12 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
                                   if (n == null) {
                                     return l.adminVoucherFormEnterNumber;
                                   }
-                                  if (n < 0 || n > _packageSize) {
-                                    return l
-                                        .adminVoucherFormRange(_packageSize);
+                                  if (n < (_beforeApp ? 1 : 0) ||
+                                      n > _packageSize) {
+                                    return _beforeApp
+                                        ? l.adminVoucherFormRangeFromOne(
+                                            _packageSize)
+                                        : l.adminVoucherFormRange(_packageSize);
                                   }
                                   return null;
                                 },
@@ -467,6 +534,20 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
                               ),
                             ],
                             const SizedBox(height: 16),
+                            // Only before a class was used; later the dates
+                            // are known.
+                            if (!_usedOnPaper &&
+                                (_term == null ||
+                                    _term!.sessionsUsed == 0 ||
+                                    _term!.waitsForFirstClass))
+                              FirstClassSwitch(
+                                value: _firstClass,
+                                days: _validDays,
+                                onChanged: _saving
+                                    ? null
+                                    : (v) => setState(() => _firstClass = v),
+                              ),
+                            if (!_firstClass || _usedOnPaper) ...[
                             OutlinedButton.icon(
                               onPressed:
                                   _saving ? null : () => _pickDate(start: true),
@@ -497,6 +578,7 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
                                 minimumSize: const Size.fromHeight(44),
                               ),
                             ),
+                            ],
                             if (widget.isEditing) ...[
                               const SizedBox(height: 10),
                               StreamBuilder<List<Schedule>>(
@@ -708,7 +790,9 @@ class _PaymentStatusField extends StatelessWidget {
     if (!term.hasPayment) {
       return _ReadOnlyField(
         label: l.adminVouchersColPayment,
-        value: l.adminVoucherFormNoPaymentOlder,
+        value: term.isFromBeforeApp
+            ? l.adminVouchersBeforeApp
+            : l.adminVoucherFormNoPaymentOlder,
       );
     }
     return StreamBuilder<List<Invoice>>(

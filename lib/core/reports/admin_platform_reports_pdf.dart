@@ -292,7 +292,9 @@ abstract final class AdminPlatformReportsPdf {
                       _cell('${term.sessionsRemaining}'),
                       _cell('${term.sessionsUsed}'),
                       _cell(term.voucherStatusLabel),
-                      _cell(term.deadlineDate),
+                      _cell(term.waitsForFirstClass
+                          ? '${term.validDays} days from the first class'
+                          : term.deadlineDate),
                     ],
                   );
                 }),

@@ -83,11 +83,44 @@ assert.equal(p.voucherRemovalRefusal({sessionsUsed: 0, sessionsBooked: 0}), "");
 assert.equal(p.voucherRemovalRefusal({}), "");
 assert.equal(p.voucherRemovalRefusal({sessionsUsed: 1}), "used");
 assert.equal(p.voucherRemovalRefusal({sessionsBooked: 2}), "used");
+// Moved from paper: 3 classes used on paper do not block it, one in the app does.
+const moved = {source: "before_app", ledgerBaseUsed: 3, sessionsUsed: 3};
+assert.equal(p.voucherRemovalRefusal(moved), "");
+assert.equal(p.voucherRemovalRefusal({...moved, sessionsUsed: 4}), "used");
+assert.equal(p.voucherRemovalRefusal({...moved, sessionsBooked: 1}), "used");
+assert.equal(p.voucherRemovalRefusal({ledgerBaseUsed: 3, sessionsUsed: 3}), "used");
 assert.equal(p.discardRefusal({status: "pending"}, false, " "), "reason");
 assert.equal(p.discardRefusal({status: "discarded"}, false, "x"), "already");
 assert.equal(p.discardRefusal({status: "expired"}, false, "duplicate"), "");
 assert.equal(p.discardRefusal({status: "pending"}, true, ""), "not-discarded");
 assert.equal(p.discardRefusal({status: "discarded"}, true, ""), "");
+// Owner 2026-12-14: the 2 months start on the first class attended.
+const waiting = {status: "active", validDays: 60, startDate: "2026-12-01", deadlineDate: ""};
+const started = {...waiting, startDate: "2026-12-20", deadlineDate: "2027-02-18",
+  firstClassId: "B"};
+assert.deepEqual(p.firstClassPatch(waiting, "2026-12-20", "B"),
+    {startDate: "2026-12-20", deadlineDate: "2027-02-18", firstClassId: "B"});
+assert.deepEqual(p.firstClassPatch(started, "2026-12-27", "C"), {}, "a later class changes nothing");
+assert.deepEqual(p.firstClassPatch(started, "2026-12-20", "B"), {});
+assert.equal(p.firstClassPatch(started, "2026-12-18", "A").startDate, "2026-12-18",
+    "an earlier class closed late moves the start");
+assert.deepEqual(p.firstClassPatch({validDays: 60, startDate: "2026-12-10",
+  deadlineDate: "2027-02-08"}, "2026-12-05", "A"), {}, "typed or old dates stay");
+assert.deepEqual(p.firstClassPatch({deadlineDate: ""}, "2026-12-20", "B"), {},
+    "an old voucher without a deadline stays open");
+assert.deepEqual(p.expiredTerms([{id: "w", ...waiting}], "2030-01-01"), [],
+    "a waiting voucher never expires");
+const ledger = (sessionId, sessionDate, more = {}) => ({kind: "session", sessionId, sessionDate,
+  status: "hadir", sessions: -1, ...more});
+assert.deepEqual(p.restartPatch(started, [ledger("B", "2026-12-20")], "B"),
+    {deadlineDate: "", firstClassId: ""}, "the only class removed: it waits again");
+assert.deepEqual(p.restartPatch(started, [ledger("B", "2026-12-20"), ledger("D", "2027-01-03"),
+  ledger("C", "2026-12-27"), ledger("X", "2026-12-21", {status: "alpa"}),
+  ledger("Y", "2026-12-22", {removed: true, sessions: 0})], "B"),
+{startDate: "2026-12-27", deadlineDate: "2027-02-25", firstClassId: "C"});
+assert.deepEqual(p.restartPatch(started, [ledger("B", "2026-12-20")], "C"), {});
+assert.deepEqual(p.restartPatch({...started, status: "expired"}, [], "B"), {});
+
 // Staging reports its sandbox payments to its own webhook; live does not.
 assert.deepEqual(p.notificationOverride("chinese-tracker"), {});
 assert.deepEqual(p.notificationOverride(""), {});
@@ -96,4 +129,4 @@ assert.deepEqual(p.notificationOverride("easy-study-staging"), {
     "https://us-central1-easy-study-staging.cloudfunctions.net/midtransNotification",
 });
 
-console.log("test_payments: all passed (MT-01, MT-02, MT-03, MT-04, discarded invoices, voucher removal)");
+console.log("test_payments: all passed (MT-01, MT-02, MT-03, MT-04, discarded invoices, voucher removal, first class)");

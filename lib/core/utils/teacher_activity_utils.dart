@@ -144,8 +144,10 @@ abstract final class TeacherActivityUtils {
           title: student != null
               ? l.activityTermAddedFor(student.staffLabel)
               : l.activityTermAdded,
-          subtitle: l.activityTermSubtitle(
-              term.packageSize, term.startDate, term.deadlineDate),
+          subtitle: term.waitsForFirstClass
+              ? '${l.termSessionsCount(term.packageSize)} · ${l.voucherFromFirstClass(term.validDays)}'
+              : l.activityTermSubtitle(
+                  term.packageSize, term.startDate, term.deadlineDate),
         ),
       );
     }

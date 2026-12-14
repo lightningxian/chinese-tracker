@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -30,7 +32,8 @@ class AppTableColumn<T> {
 /// Shared data table extracted from the admin Users tab: navy-tinted header
 /// with sortable cells, striped rows with bottom borders, wrapped in a
 /// zero-padding [AppCard]. Below [mobileBreakpoint] (based on **available**
-/// width, not the full window — important with the sidebar) it renders
+/// width, not the full window — important with the sidebar), or when the
+/// columns do not fit even at their narrow size, it renders
 /// [mobileCardBuilder] cards in a [ResponsiveCardGrid] instead.
 ///
 /// Give [rowKey], [selectedKeys] and [onSelectionChanged] to add a checkbox
@@ -77,14 +80,31 @@ class AppDataTable<T> extends StatelessWidget {
 
   bool get _selectable => onSelectionChanged != null;
 
-  /// Minimum width reserved for flex columns when computing horizontal scroll.
+  /// Minimum width of a flex column at the normal size.
   static const _flexColumnMinWidth = 160.0;
   static const _checkboxColumnWidth = 44.0;
 
-  double get _minTableWidth {
-    var total = _selectable ? _checkboxColumnWidth : 0.0;
+  /// Owner 2026-12-14: on a smaller window the columns get narrower, and
+  /// below that the cards show, so the buttons on the right are never cut.
+  static const _tightFlexMinWidth = 100.0;
+  static const _tightFactor = 0.8;
+  static const _rowPadding = 4.0;
+
+  /// The buttons column keeps its width, a column of 108 or less too, and no
+  /// other goes under 96, so a status word stays in one piece.
+  double _columnWidth(AppTableColumn<T> column, bool tight) {
+    final width = column.width!;
+    if (!tight || column.id == 'actions' || width <= 108) return width;
+    return math.max(96, width * _tightFactor);
+  }
+
+  double _minTableWidth(bool tight) {
+    var total = (_selectable ? _checkboxColumnWidth : 0.0) + 2 * _rowPadding;
     for (final column in columns) {
-      total += (column.width ?? _flexColumnMinWidth) + _cellPadding.horizontal;
+      total += (column.width == null
+              ? (tight ? _tightFlexMinWidth : _flexColumnMinWidth)
+              : _columnWidth(column, tight)) +
+          _cellPadding(tight).horizontal;
     }
     return total;
   }
@@ -151,7 +171,10 @@ class AppDataTable<T> extends StatelessWidget {
         final available = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        final isWide = available >= mobileBreakpoint;
+        // No sideways scrolling: when even the narrow columns do not fit,
+        // the cards show everything, buttons included.
+        final isWide = available >= mobileBreakpoint &&
+            available >= _minTableWidth(true);
 
         if (!isWide) {
           if (rows.isEmpty && empty != null) return empty!;
@@ -161,34 +184,27 @@ class AppDataTable<T> extends StatelessWidget {
           );
         }
 
-        final table = _desktopTable();
-        final minWidth = _minTableWidth;
-        if (available < minWidth) {
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(width: minWidth, child: table),
-          );
-        }
-        return table;
+        return _desktopTable(available < _minTableWidth(false));
       },
     );
   }
 
-  Widget _desktopTable() {
+  Widget _desktopTable(bool tight) {
     return AppCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Column(
           children: [
-            _headerRow(),
+            _headerRow(tight),
             if (rows.isEmpty && empty != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: empty!,
               ),
             ...rows.asMap().entries.map(
-                  (entry) => _dataRow(entry.value, striped: entry.key.isOdd),
+                  (entry) => _dataRow(entry.value,
+                      striped: entry.key.isOdd, tight: tight),
                 ),
           ],
         ),
@@ -197,11 +213,12 @@ class AppDataTable<T> extends StatelessWidget {
   }
 
   /// Side padding inside every cell; the column line sits between cells.
-  static const _cellPadding = EdgeInsets.symmetric(horizontal: 12);
+  static EdgeInsets _cellPadding(bool tight) =>
+      EdgeInsets.symmetric(horizontal: tight ? 8 : 12);
 
-  Widget _headerRow() {
+  Widget _headerRow(bool tight) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: _rowPadding, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.navy.withValues(alpha: 0.05),
         border: Border(
@@ -212,7 +229,8 @@ class AppDataTable<T> extends StatelessWidget {
         children: [
           if (_selectable) _headerCheckbox(),
           for (var i = 0; i < columns.length; i++)
-            _wrapCell(columns[i], _headerCell(columns[i]), first: i == 0),
+            _wrapCell(columns[i], _headerCell(columns[i]),
+                first: i == 0, tight: tight),
         ],
       ),
     );
@@ -273,10 +291,10 @@ class AppDataTable<T> extends StatelessWidget {
     );
   }
 
-  Widget _dataRow(T row, {required bool striped}) {
+  Widget _dataRow(T row, {required bool striped, required bool tight}) {
     final selected = _selectable && _isSelected(row);
     final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: _rowPadding, vertical: 14),
       decoration: BoxDecoration(
         color: selected
             ? AppColors.navy.withValues(alpha: 0.08)
@@ -297,6 +315,7 @@ class AppDataTable<T> extends StatelessWidget {
                 // constraints and breaks cells that use [Expanded] (e.g. Name).
                 _aligned(columns[i].alignment, columns[i].cell(row)),
                 first: i == 0,
+                tight: tight,
               ),
           ],
         ),
@@ -317,9 +336,9 @@ class AppDataTable<T> extends StatelessWidget {
   /// Pads the cell and draws the column line on its left (not on the first
   /// column). The line spans the row height thanks to [IntrinsicHeight].
   Widget _wrapCell(AppTableColumn<T> column, Widget child,
-      {required bool first}) {
+      {required bool first, required bool tight}) {
     final cell = Container(
-      padding: _cellPadding,
+      padding: _cellPadding(tight),
       decoration: first
           ? null
           : BoxDecoration(
@@ -331,7 +350,8 @@ class AppDataTable<T> extends StatelessWidget {
       // `width` is the content width; the padding comes on top so icon
       // buttons and short labels keep the room they were given.
       return SizedBox(
-          width: column.width! + _cellPadding.horizontal, child: cell);
+          width: _columnWidth(column, tight) + _cellPadding(tight).horizontal,
+          child: cell);
     }
     return Expanded(flex: column.flex, child: cell);
   }

@@ -1642,7 +1642,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String adminPriceValiditySummary(int days, String months) {
-    return '$days hari sejak pembayaran ($months bulan)';
+    return '$days hari sejak kelas pertama ($months bulan)';
   }
 
   @override
@@ -2800,6 +2800,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get adminVouchersUnknownStudent => 'Murid tidak dikenal';
 
   @override
+  String adminVouchersDeletedAccount(String name) {
+    return '$name (akun dihapus)';
+  }
+
+  @override
   String get adminVouchersEdit => 'Ubah voucher';
 
   @override
@@ -2823,7 +2828,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminVouchersIntro =>
-      'Voucher adalah periode berbayar murid: 8 atau 16 sesi kelas dengan tanggal mulai dan batas akhir, selalu terkait dengan pembayaran (tab Pembayaran). \"Menunggu pembayaran\" berarti tagihannya belum lunas; \"Belum ada pembayaran\" adalah voucher lama yang dibuat sebelum pembayaran ditautkan. Satu sesi dipotong setiap kali kelas ditutup.';
+      'Voucher adalah periode berbayar murid: 8 atau 16 sesi kelas, berlaku sejak kelas pertama sampai batas akhir, biasanya terkait dengan pembayaran (tab Pembayaran). \"Menunggu pembayaran\" berarti tagihannya belum lunas; \"Sebelum aplikasi\" adalah pindahan dari kertas tanpa pembayaran. Satu sesi dipotong setiap kali kelas ditutup.';
 
   @override
   String get adminVouchersSearchHint => 'Cari kode atau murid…';
@@ -2874,7 +2879,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminVoucherFormIntro =>
-      'Setiap voucher terkait dengan satu pembayaran. Pilih murid, lalu tagihan yang membayarnya (atau catat pembayaran tunai / transfer di sini). Kode unik dibuat otomatis (mis. 2026_07_001).';
+      'Pilih murid, lalu tagihan yang membayar voucher ini (atau catat pembayaran tunai / transfer di sini). Untuk murid yang membayar sebelum ada aplikasi, nyalakan \"Tanpa pembayaran: pindahan dari kertas\". Kode unik dibuat otomatis (mis. 2026_07_001).';
+
+  @override
+  String get adminVoucherFormBeforeApp =>
+      'Tanpa pembayaran: pindahan dari kertas';
+
+  @override
+  String get adminVoucherFormBeforeAppHelp =>
+      'Untuk murid yang membayar sebelum ada aplikasi. Tidak ada tagihan yang dibuat. Sisa sesi bisa diisi.';
+
+  @override
+  String adminVoucherFormRangeFromOne(int max) {
+    return 'Harus antara 1 dan $max';
+  }
+
+  @override
+  String get adminVouchersBeforeApp => 'Sebelum aplikasi';
 
   @override
   String get adminVoucherFormNoHsk => 'Tanpa HSK';
@@ -5923,7 +5944,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get paperContextTitle => 'Teks pelajaran untuk siswa';
+  String get paperContextTitle => 'Teks pelajaran untuk murid';
 
   @override
   String get paperContextEmpty =>
@@ -5936,7 +5957,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get paperContextHint =>
-      'Dialog dan kosakata baru dari buku. Siswa bisa membuka teks ini saat menjawab. Perbaiki hasil baca yang salah sebelum menyimpan.';
+      'Dialog dan kosakata baru dari buku. Murid bisa membuka teks ini saat menjawab. Perbaiki hasil baca yang salah sebelum menyimpan.';
 
   @override
   String get exercisePlayLessonText => 'Teks pelajaran';
@@ -5946,7 +5967,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bankContextNone =>
-      'Belum ada teks pelajaran. Siswa hanya melihat soal.';
+      'Belum ada teks pelajaran. Murid hanya melihat soal.';
 
   @override
   String get bankContextEdit => 'Ubah teks pelajaran';
@@ -7110,7 +7131,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voucherTerm1 =>
-      'Pertemuan yang tidak dipakai dalam masa berlaku (2 bulan) hangus.';
+      'Berlaku 2 bulan sejak kelas pertama Anda. Pertemuan yang belum dipakai setelah itu hangus.';
 
   @override
   String get voucherTerm2 =>
@@ -7194,6 +7215,19 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String voucherBooked(int n) {
     return '$n dipesan';
+  }
+
+  @override
+  String voucherFromFirstClass(int days) {
+    return '$days hari sejak kelas pertama';
+  }
+
+  @override
+  String get voucherStartFirstClass => 'Mulai saat kelas pertama';
+
+  @override
+  String voucherStartFirstClassHelp(int days) {
+    return '$days hari dihitung dari kelas pertama yang diikuti murid.';
   }
 
   @override
@@ -7402,7 +7436,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String cancelSessionBody(Object title, Object date) {
-    return 'Batalkan $title pada $date? Setiap pendaftaran kembali ke vouchernya dan siswa diberi tahu.';
+    return 'Batalkan $title pada $date? Setiap pendaftaran kembali ke vouchernya dan murid diberi tahu.';
   }
 
   @override
@@ -7599,7 +7633,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get scheduleNoSessionsWeek => 'Tidak ada sesi 7 hari ke depan.';
 
   @override
-  String get scheduleNoStudents => 'Belum ada siswa terdaftar.';
+  String get scheduleNoStudents => 'Belum ada murid terdaftar.';
 
   @override
   String get scheduleStatusConfirmed => 'Dikonfirmasi';
@@ -7609,7 +7643,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String scheduleStudents(int count) {
-    return '$count siswa';
+    return '$count murid';
   }
 
   @override
@@ -7696,7 +7730,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get dutyUnclosed => 'Sesi belum ditutup';
 
   @override
-  String get dutyAttention => 'Siswa perlu perhatian';
+  String get dutyAttention => 'Murid perlu perhatian';
 
   @override
   String get dutyToday => 'Sesi hari ini';
@@ -7714,13 +7748,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get monthlyNotBuilt => 'Belum dibuat. Tekan Hitung ulang.';
 
   @override
-  String get monthlyNewStudents => 'Siswa baru';
+  String get monthlyNewStudents => 'Murid baru';
 
   @override
   String get monthlyRevenue => 'Pendapatan (tagihan lunas)';
 
   @override
-  String get monthlyActive => 'Siswa aktif';
+  String get monthlyActive => 'Murid aktif';
 
   @override
   String get monthlyAttendance => 'Kehadiran';
@@ -7997,7 +8031,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String timetableDeleteBody(String what) {
-    return '$what\n\nSesi-sesi berikutnya dibatalkan: pendaftaran dan sesi voucher kembali ke siswa, dan siswa diberi tahu. Sesi yang sudah lewat tetap ada di laporan. Tidak bisa dibatalkan.';
+    return '$what\n\nSesi-sesi berikutnya dibatalkan: pendaftaran dan sesi voucher kembali ke murid, dan murid diberi tahu. Sesi yang sudah lewat tetap ada di laporan. Tidak bisa dibatalkan.';
   }
 
   @override
@@ -8054,14 +8088,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get rulesUnitMinutes => 'menit';
 
   @override
-  String get rulesMinTitle => 'Minimal siswa per kelas';
+  String get rulesMinTitle => 'Minimal murid per kelas';
 
   @override
   String get rulesMinHelp =>
-      'Kelas jadwal dengan siswa terdaftar kurang dari ini ditutup otomatis; sesi siswa dikembalikan dan semua diberi tahu. 0 mematikan aturan ini.';
+      'Kelas jadwal dengan murid terdaftar kurang dari ini ditutup otomatis; sesi murid dikembalikan dan semua diberi tahu. 0 mematikan aturan ini.';
 
   @override
-  String get rulesUnitStudents => 'siswa';
+  String get rulesUnitStudents => 'murid';
 
   @override
   String get rulesCheckedBefore => 'dicek';
@@ -8099,7 +8133,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get rulesHoursInvalid => 'Beban mengajar harus 1 sampai 80 jam.';
 
   @override
-  String get rulesMinInvalid => 'Minimal siswa harus 0 sampai 30.';
+  String get rulesMinInvalid => 'Minimal murid harus 0 sampai 30.';
 
   @override
   String get rulesCheckInvalid => 'Pengecekan 1 sampai 48 jam sebelum kelas.';
@@ -8145,18 +8179,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get dayCloseBody =>
-      'Semua kelas hari itu yang belum mulai dibatalkan. Pendaftaran dan sesi voucher kembali ke siswa, dan siswa diberi tahu.';
+      'Semua kelas hari itu yang belum mulai dibatalkan. Pendaftaran dan sesi voucher kembali ke murid, dan murid diberi tahu.';
 
   @override
   String get dayOpenBody =>
-      'Kelas berjalan pada hari ini. Kelas jadwal yang dibatalkan karena penutupan sebelumnya kembali (siswa mendaftar lagi).';
+      'Kelas berjalan pada hari ini. Kelas jadwal yang dibatalkan karena penutupan sebelumnya kembali (murid mendaftar lagi).';
 
   @override
   String get dayCloseReason => 'Alasan (mis. libur, liburan)';
 
   @override
   String get dayCloseAnnounce =>
-      'Kirim pengumuman ke siswa, orang tua, dan guru';
+      'Kirim pengumuman ke murid, orang tua, dan guru';
 
   @override
   String get dayCloseButton => 'Tutup hari ini';
@@ -8220,7 +8254,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get announcementForAll => 'Semua';
 
   @override
-  String get announcementForStudents => 'Siswa & orang tua';
+  String get announcementForStudents => 'Murid & orang tua';
 
   @override
   String get announcementForTeachers => 'Guru';
@@ -8244,7 +8278,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get boardHelp =>
-      'Centang setiap siswa yang namanya ada di papan absensi kelas. Nama di papan yang tidak ada di daftar ini ditulis di bawah.';
+      'Centang setiap murid yang namanya ada di papan absensi kelas. Nama di papan yang tidak ada di daftar ini ditulis di bawah.';
 
   @override
   String get boardExtrasLabel => 'Nama di papan, tidak ada di aplikasi';
@@ -8322,17 +8356,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get promoteManualHint =>
-      'Siswa yang mampu boleh naik tanpa menunggu kode yang lulus.';
+      'Murid yang mampu boleh naik tanpa menunggu kode yang lulus.';
 
   @override
-  String get promoteManualButton => 'Naikkan level siswa';
+  String get promoteManualButton => 'Naikkan level murid';
 
   @override
   String get promoteManualHelp =>
-      'Level langsung naik. Siswa dan orang tua yang terhubung diberi tahu, alasannya disimpan di riwayat level, dan hitungan kode mulai lagi.';
+      'Level langsung naik. Murid dan orang tua yang terhubung diberi tahu, alasannya disimpan di riwayat level, dan hitungan kode mulai lagi.';
 
   @override
-  String get promoteStudentLabel => 'Siswa';
+  String get promoteStudentLabel => 'Murid';
 
   @override
   String get promoteLevelLabel => 'Level baru';
@@ -8343,7 +8377,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get promoteTopLevel => 'Siswa ini sudah di level tertinggi.';
+  String get promoteTopLevel => 'Murid ini sudah di level tertinggi.';
 
   @override
   String get promoteReasonLabel => 'Alasan (wajib)';
@@ -8947,7 +8981,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get testsRemoveCodeBody =>
-      'Siswa tidak bisa memakai kode ini lagi. Kode yang belum dipakai dihapus. Kode yang sudah dipakai disembunyikan dan dimatikan; hasilnya tetap ada dan namanya tetap terpakai.';
+      'Murid tidak bisa memakai kode ini lagi. Kode yang belum dipakai dihapus. Kode yang sudah dipakai disembunyikan dan dimatikan; hasilnya tetap ada dan namanya tetap terpakai.';
 
   @override
   String get testsRemoveCodeConfirm => 'Hapus';

@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import 'app_card.dart';
 import 'paging_bars.dart';
 import 'first_load.dart';
+import 'voucher_validity.dart';
 
 /// A student's class history for the student and parent screens: one card
 /// per voucher (package size, validity, used / remaining bar, and the
@@ -252,10 +253,13 @@ class _VoucherHistoryCardState extends State<VoucherHistoryCard> {
                     Text(
                       [
                         if (code.isNotEmpty) code,
-                        l.historyValid(
-                          _date(term.startDate, l.localeName),
-                          _date(term.deadlineDate, l.localeName),
-                        ),
+                        if (term.waitsForFirstClass)
+                          voucherUntilText(l, term)
+                        else
+                          l.historyValid(
+                            _date(term.startDate, l.localeName),
+                            _date(term.deadlineDate, l.localeName),
+                          ),
                       ].join(' · '),
                       style: TextStyle(
                         color: AppColors.textSecondary,

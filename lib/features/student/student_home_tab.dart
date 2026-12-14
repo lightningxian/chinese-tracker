@@ -150,7 +150,7 @@ class _HeroHeader extends StatelessWidget {
         final primary = active.isEmpty
             ? null
             : active.reduce(
-                (a, b) => a.deadlineDate.compareTo(b.deadlineDate) <= 0 ? a : b,
+                (a, b) => a.deadlineSortKey.compareTo(b.deadlineSortKey) <= 0 ? a : b,
               );
         final deadline = DateTime.tryParse(primary?.deadlineDate ?? '');
         final stats = ExerciseUtils.resultStats(results);
@@ -159,6 +159,8 @@ class _HeroHeader extends StatelessWidget {
             ? null
             : terms.isEmpty
             ? l.studentHomeNoVoucher
+            : primary != null && primary.waitsForFirstClass
+                ? l.voucherFromFirstClass(primary.validDays)
             : deadline == null
                 ? null
                 : l.studentHomeUntil(

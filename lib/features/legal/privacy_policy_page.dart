@@ -218,7 +218,7 @@ const _Policy _en = [
     'Who can see it',
     [
       'The centre\'s admins: all data.',
-      'Teachers: their students.',
+      'Teachers: the students of the centre.',
       'Parents: the child linked to their account.',
       'Other students: only your Chinese name (or first name) in classes and on test leaderboards.',
       'Google Firebase stores the data, and Midtrans handles online payments.',
@@ -282,9 +282,9 @@ const _Policy _id = [
     'Siapa yang bisa melihatnya',
     [
       'Admin kami: semua data.',
-      'Guru: siswa mereka.',
+      'Guru: murid di tempat kursus kami.',
       'Orang tua: anak yang terhubung dengan akunnya.',
-      'Siswa lain: hanya nama Mandarin (atau nama depan) Anda di kelas dan papan peringkat tes.',
+      'Murid lain: hanya nama Mandarin (atau nama depan) Anda di kelas dan papan peringkat tes.',
       'Google Firebase menyimpan datanya, dan Midtrans memproses pembayaran online.',
     ]
   ),
@@ -303,7 +303,7 @@ const _Policy _id = [
     'Pilihan Anda',
     [
       'Mengubah profil dan kata sandi: di aplikasi.',
-      'Menghapus akun (siswa dan orang tua): Profil → Hapus akun saya. Ini tidak bisa dibatalkan.',
+      'Menghapus akun (murid dan orang tua): Profil → Hapus akun saya. Ini tidak bisa dibatalkan.',
       'Meminta salinan data atau memperbaikinya: hubungi kami.',
     ]
   ),
@@ -311,7 +311,7 @@ const _Policy _id = [
     Icons.family_restroom,
     'Anak-anak',
     [
-      'Banyak siswa kami masih anak-anak.',
+      'Banyak murid kami masih anak-anak.',
       'Orang tua bisa menghubungkan akun untuk mengikuti perkembangan anaknya.',
       'Untuk menghapus akun anak Anda: hubungi kami.',
     ]

@@ -184,24 +184,35 @@ class AssignedExerciseCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+                // Beside the title when there is room, else under it: on a
+                // narrow card the title broke inside a word (2026-12-14).
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(
                         exercise.title,
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: compact ? 15 : 16,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (bestScore != null) ...[
-                      ScoreStars(score: bestScore!),
-                      const SizedBox(width: 6),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (bestScore != null) ...[
+                            ScoreStars(score: bestScore!),
+                            const SizedBox(width: 6),
+                          ],
+                          _HomeworkStatusPill(status: status),
+                        ],
+                      ),
                     ],
-                    _HomeworkStatusPill(status: status),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(

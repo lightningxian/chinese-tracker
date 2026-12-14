@@ -377,7 +377,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         id: 'status',
         label: l.profileWidgetStatus,
         sortable: true,
-        width: 96,
+        width: 108,
         cell: (invoice) => StatusPill(
           label: invoice.isOverdue
               ? l.adminInvoicesOverdue

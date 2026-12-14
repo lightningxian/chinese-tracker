@@ -14,6 +14,7 @@ import '../../core/utils/csv_export.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../core/widgets/app_data_table.dart';
 import '../../core/widgets/status_pill.dart';
+import '../../core/widgets/voucher_validity.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/labels_admin.dart';
 import '../../models/invoice.dart';
@@ -71,13 +72,30 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
           : await _firestore.invoicesByIds(invoiceIds);
       if (!mounted) return;
       setState(() {
-        _labels = {..._labels, for (final id in ids) id: labels[id] ?? id};
+        _labels = {..._labels, for (final id in ids) id: labels[id] ?? ''};
         _invoicesById = {..._invoicesById, ...invoices};
       });
     } catch (e) {
       debugPrint('voucher page: $e');
     }
   }
+
+  /// The student's name. An account that was deleted has no profile any more:
+  /// then the name kept on the payment (owner 2026-12-14: the page showed
+  /// the account's internal code).
+  Map<String, String> _names(AppLocalizations l, List<StudentClassTerm> terms,
+          Map<String, String> labels) =>
+      {
+        for (final t in terms)
+          t.studentId: switch (labels[t.studentId]) {
+            null => '…',
+            '' => l.adminVouchersDeletedAccount(
+                (_invoicesById[t.sourceInvoiceId]?.studentName ?? '').trim().isEmpty
+                    ? l.adminVouchersUnknownStudent
+                    : _invoicesById[t.sourceInvoiceId]!.studentName!.trim()),
+            final name => name,
+          },
+      };
 
   void _search(String text) {
     _debounce?.cancel();
@@ -118,6 +136,11 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
           AppColors.success,
         ),
       _PaymentState.pending => (l.adminVouchersPendingPayment, '', AppColors.chipAmberFg),
+      _PaymentState.none when term.isFromBeforeApp => (
+          l.adminVouchersBeforeApp,
+          '',
+          AppColors.textSecondary,
+        ),
       _PaymentState.none => (l.adminVouchersNoPayment, '', AppColors.error),
     };
   }
@@ -144,6 +167,10 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
       _PaymentState.pending => (
           l.adminVouchersPendingPayment,
           AppColors.brandYellow,
+        ),
+      _PaymentState.none when term.isFromBeforeApp => (
+          l.adminVouchersBeforeApp,
+          AppColors.textSecondary,
         ),
       _PaymentState.none => (l.adminVouchersNoPayment, AppColors.error),
     };
@@ -184,7 +211,7 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
             .compareTo((usersById[b.studentId] ?? '').toLowerCase()),
         'package' => a.packageSize.compareTo(b.packageSize),
         'remaining' => a.sessionsRemaining.compareTo(b.sessionsRemaining),
-        'deadline' => a.deadlineDate.compareTo(b.deadlineDate),
+        'deadline' => a.deadlineSortKey.compareTo(b.deadlineSortKey),
         'status' => a.voucherStatusLabel.compareTo(b.voucherStatusLabel),
         'payment' => _paymentState(a).index.compareTo(_paymentState(b).index),
         _ => 0,
@@ -258,7 +285,9 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
       t.startDate,
       t.deadlineDate,
       t.voucherStatusLocalized(l),
-      !t.hasPayment
+      t.isFromBeforeApp
+          ? l.adminVouchersBeforeApp
+          : !t.hasPayment
           ? l.adminVouchersNoPayment
           : invoice == null
               ? l.adminVouchersInvoiceMissing
@@ -404,6 +433,10 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
         sortable: true,
         width: 130,
         cell: (term) {
+          if (term.waitsForFirstClass) {
+            return Text(voucherUntilText(l, term),
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: metaStyle);
+          }
           final (caption, color) = _deadlineCaption(l, term);
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -539,10 +572,11 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
     final labels = await PromotionService().staffLabels(ids);
     final invoices = await _firestore.invoicesByIds(rows.map((t) => t.sourceInvoiceId ?? ''));
     _invoicesById = {..._invoicesById, ...invoices};
+    final names = _names(l, rows, {for (final id in ids) id: labels[id] ?? ''});
     await CsvExport.download(
       fileStem: 'vouchers',
       header: _csvHeader(l),
-      rows: [for (final t in rows) _csvRow(l, t, labels)],
+      rows: [for (final t in rows) _csvRow(l, t, names)],
     );
   }
 
@@ -551,7 +585,7 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
       {
         final l = context.l10n;
         // Staff label `中文名 (Latin name)` (PLAN.md §3), for the page.
-        final usersById = _labels;
+        final usersById = _names(l, _pages.items, _labels);
         final terms = _filter(_pages.items, usersById);
 
         return PagedListBody<StudentClassTerm>(
@@ -724,8 +758,10 @@ class _VoucherCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${displayDate(term.startDate)} → '
-                      '${displayDate(term.deadlineDate)}',
+                      term.waitsForFirstClass
+                          ? voucherUntilText(context.l10n, term)
+                          : '${displayDate(term.startDate)} → '
+                              '${displayDate(term.deadlineDate)}',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,

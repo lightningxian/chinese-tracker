@@ -2789,7 +2789,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminPriceValiditySummary.
   ///
   /// In en, this message translates to:
-  /// **'{days} days from payment ({months} months)'**
+  /// **'{days} days from the first class ({months} months)'**
   String adminPriceValiditySummary(int days, String months);
 
   /// No description provided for @adminPriceLastSaved.
@@ -4622,6 +4622,12 @@ abstract class AppLocalizations {
   /// **'Unknown student'**
   String get adminVouchersUnknownStudent;
 
+  /// No description provided for @adminVouchersDeletedAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (account deleted)'**
+  String adminVouchersDeletedAccount(String name);
+
   /// No description provided for @adminVouchersEdit.
   ///
   /// In en, this message translates to:
@@ -4661,7 +4667,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminVouchersIntro.
   ///
   /// In en, this message translates to:
-  /// **'A voucher is a student\'s paid term: 8 or 16 class sessions with a start date and a deadline, always linked to a payment (Payments tab). \"Pending payment\" means the invoice is not settled yet; \"No payment\" is an older voucher created before payments were linked. One session is deducted each time a class is concluded.'**
+  /// **'A voucher is a student\'s paid term: 8 or 16 class sessions, valid from the first class until a deadline, usually linked to a payment (Payments tab). \"Pending payment\" means the invoice is not settled yet; \"Before the app\" was moved from paper without a payment. One session is deducted each time a class is concluded.'**
   String get adminVouchersIntro;
 
   /// No description provided for @adminVouchersSearchHint.
@@ -4745,8 +4751,32 @@ abstract class AppLocalizations {
   /// No description provided for @adminVoucherFormIntro.
   ///
   /// In en, this message translates to:
-  /// **'Every voucher belongs to a payment. Pick the student, then the invoice that pays for it (or record a cash / transfer payment here). A unique code is generated automatically (e.g. 2026_07_001).'**
+  /// **'Pick the student, then the invoice that pays for the voucher (or record a cash / transfer payment here). For a student who paid before the app, turn on \"No payment: moved from paper\". A unique code is generated automatically (e.g. 2026_07_001).'**
   String get adminVoucherFormIntro;
+
+  /// No description provided for @adminVoucherFormBeforeApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment: moved from paper'**
+  String get adminVoucherFormBeforeApp;
+
+  /// No description provided for @adminVoucherFormBeforeAppHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For a student who paid before the app. No invoice is made. You can enter the sessions left.'**
+  String get adminVoucherFormBeforeAppHelp;
+
+  /// No description provided for @adminVoucherFormRangeFromOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be between 1 and {max}'**
+  String adminVoucherFormRangeFromOne(int max);
+
+  /// No description provided for @adminVouchersBeforeApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the app'**
+  String get adminVouchersBeforeApp;
 
   /// No description provided for @adminVoucherFormNoHsk.
   ///
@@ -11565,7 +11595,7 @@ abstract class AppLocalizations {
   /// No description provided for @voucherTerm1.
   ///
   /// In en, this message translates to:
-  /// **'Meetings not used within the validity (2 months) are forfeited.'**
+  /// **'Valid for 2 months from your first class. Meetings not used by then are forfeited.'**
   String get voucherTerm1;
 
   /// No description provided for @voucherTerm2.
@@ -11705,6 +11735,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} booked'**
   String voucherBooked(int n);
+
+  /// No description provided for @voucherFromFirstClass.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days from the first class'**
+  String voucherFromFirstClass(int days);
+
+  /// No description provided for @voucherStartFirstClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Start at the first class'**
+  String get voucherStartFirstClass;
+
+  /// No description provided for @voucherStartFirstClassHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The {days} days start on the first class the student attends.'**
+  String voucherStartFirstClassHelp(int days);
 
   /// No description provided for @voucherUntil.
   ///

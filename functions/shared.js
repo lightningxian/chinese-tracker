@@ -248,7 +248,9 @@ function creditPaidInvoice(tx, invoiceRef, invoice, termValidDays, termSnap, vou
     sessionsBooked: 0,
     status: "active",
     startDate: start,
-    deadlineDate: payments.termDeadline(start, validDays),
+    // Owner 2026-12-14: no deadline until the first class the student
+    // attends (closeSession sets it, payments.firstClassPatch).
+    deadlineDate: "",
     validDays,
     nameChinese: invoice.nameChinese || "",
     priceItemId: invoice.priceItemId || "",

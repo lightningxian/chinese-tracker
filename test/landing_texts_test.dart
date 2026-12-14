@@ -13,6 +13,18 @@ void main() {
     expect((jsonDecode(body) as Map).cast<String, String>(), landingTextsId);
   });
 
+  test('the questions are the same on the website and in the app', () {
+    final html = File('web/index.html').readAsStringSync();
+    final dart = File('lib/features/landing/landing_faq.dart').readAsStringSync();
+    final rows = RegExp(r'<details class="card"><summary>([^<]+)<svg.*?</summary><p>([^<]+)</p>').allMatches(html);
+    expect(rows.length, 9);
+    for (final m in rows) {
+      for (final text in [m[1]!, m[2]!]) {
+        expect(dart, contains(text.replaceAll("'", r"\'")));
+      }
+    }
+  });
+
   test('every text of the HTML front page has an Indonesian version', () {
     final html = File('web/index.html').readAsStringSync();
     var page = html.substring(html.indexOf('<div id="landing">'), html.indexOf('<script src="landing_id.js">'));

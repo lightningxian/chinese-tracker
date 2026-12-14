@@ -225,8 +225,7 @@ String? voucherInUseId(List<StudentClassTerm> terms, String today) {
       .where((t) => t.deadlineDate.isEmpty || t.deadlineDate.compareTo(today) >= 0)
       .where((t) => t.sessionsRemaining - t.sessionsBooked > 0)
       .toList()
-    ..sort((a, b) => (a.deadlineDate.isEmpty ? '9' : a.deadlineDate)
-        .compareTo(b.deadlineDate.isEmpty ? '9' : b.deadlineDate));
+    ..sort((a, b) => a.deadlineSortKey.compareTo(b.deadlineSortKey));
   return usable.isEmpty ? null : usable.first.id;
 }
 
@@ -244,7 +243,7 @@ List<StudentClassTerm> vouchersInOrder(List<StudentClassTerm> terms, String toda
   return [...terms]..sort((a, b) {
       final g = group(a) - group(b);
       if (g != 0) return g;
-      if (group(a) == 1) return a.deadlineDate.compareTo(b.deadlineDate);
+      if (group(a) == 1) return a.deadlineSortKey.compareTo(b.deadlineSortKey);
       return b.startDate.compareTo(a.startDate);
     });
 }

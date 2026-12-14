@@ -1648,7 +1648,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String adminPriceValiditySummary(int days, String months) {
-    return '$days days from payment ($months months)';
+    return '$days days from the first class ($months months)';
   }
 
   @override
@@ -2812,6 +2812,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminVouchersUnknownStudent => 'Unknown student';
 
   @override
+  String adminVouchersDeletedAccount(String name) {
+    return '$name (account deleted)';
+  }
+
+  @override
   String get adminVouchersEdit => 'Edit voucher';
 
   @override
@@ -2835,7 +2840,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminVouchersIntro =>
-      'A voucher is a student\'s paid term: 8 or 16 class sessions with a start date and a deadline, always linked to a payment (Payments tab). \"Pending payment\" means the invoice is not settled yet; \"No payment\" is an older voucher created before payments were linked. One session is deducted each time a class is concluded.';
+      'A voucher is a student\'s paid term: 8 or 16 class sessions, valid from the first class until a deadline, usually linked to a payment (Payments tab). \"Pending payment\" means the invoice is not settled yet; \"Before the app\" was moved from paper without a payment. One session is deducted each time a class is concluded.';
 
   @override
   String get adminVouchersSearchHint => 'Search by code or student…';
@@ -2885,7 +2890,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminVoucherFormIntro =>
-      'Every voucher belongs to a payment. Pick the student, then the invoice that pays for it (or record a cash / transfer payment here). A unique code is generated automatically (e.g. 2026_07_001).';
+      'Pick the student, then the invoice that pays for the voucher (or record a cash / transfer payment here). For a student who paid before the app, turn on \"No payment: moved from paper\". A unique code is generated automatically (e.g. 2026_07_001).';
+
+  @override
+  String get adminVoucherFormBeforeApp => 'No payment: moved from paper';
+
+  @override
+  String get adminVoucherFormBeforeAppHelp =>
+      'For a student who paid before the app. No invoice is made. You can enter the sessions left.';
+
+  @override
+  String adminVoucherFormRangeFromOne(int max) {
+    return 'Must be between 1 and $max';
+  }
+
+  @override
+  String get adminVouchersBeforeApp => 'Before the app';
 
   @override
   String get adminVoucherFormNoHsk => 'No HSK';
@@ -7141,7 +7161,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voucherTerm1 =>
-      'Meetings not used within the validity (2 months) are forfeited.';
+      'Valid for 2 months from your first class. Meetings not used by then are forfeited.';
 
   @override
   String get voucherTerm2 =>
@@ -7225,6 +7245,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String voucherBooked(int n) {
     return '$n booked';
+  }
+
+  @override
+  String voucherFromFirstClass(int days) {
+    return '$days days from the first class';
+  }
+
+  @override
+  String get voucherStartFirstClass => 'Start at the first class';
+
+  @override
+  String voucherStartFirstClassHelp(int days) {
+    return 'The $days days start on the first class the student attends.';
   }
 
   @override

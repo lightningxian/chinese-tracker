@@ -345,6 +345,15 @@
     #landing dialog .btn { margin-top: 8px; }
 
     /* contact (owner 2026-12-14: easy to find) */
+    #landing .faq { background: var(--teal-tint); border-top: 3px solid var(--black); }
+    #landing .faq .sub { color: #34433B; font-size: 17px; }
+    #landing .qs { margin-top: 24px; display: grid; gap: 12px; max-width: 860px; }
+    #landing .qs .card { box-shadow: 0 4px 0 var(--black); }
+    #landing .qs summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 18px; font-weight: 600; font-size: 17px; line-height: 1.35; cursor: pointer; list-style: none; border-radius: 15px; }
+    #landing .qs summary::-webkit-details-marker { display: none; }
+    #landing .qs summary svg { margin-left: auto; font-size: 24px; transition: transform .15s; }
+    #landing .qs details[open] summary svg { transform: rotate(180deg); }
+    #landing .qs p { padding: 0 18px 16px; color: #34433B; line-height: 1.55; }
     #landing .contact { background: var(--yellow); border-top: 3px solid var(--black); }
     #landing .chead { display: flex; align-items: center; gap: 24px; }
     #landing .chead img { height: 120px; width: auto; transform: rotate(-8deg); flex: none; }
@@ -537,7 +546,7 @@
       <section class="hero">
         <div class="wrap">
           <div>
-            <span class="chip" data-es="heroChip">HSK 1–6 · kids, teens and adults</span>
+            <span class="chip" data-es="heroChip">HSK 1–6 · teens (13+) and adults</span>
             <h1 class="display">Mandarin<br>made <span class="easy">easy.</span></h1>
             <p class="lead" data-es="heroText">Face-to-face classes at our centre, exercises written to the HSK standard, and progress parents can see in the app.</p>
             <div class="row">
@@ -691,6 +700,24 @@
           </ol>
           <form method="dialog"><button class="btn small white">Close</button></form>
         </dialog>
+      </section>
+
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <div class="wrap">
+          <h2 class="display title" id="faq-title">Questions people ask</h2>
+          <p class="sub">Tap a question to see the answer.</p>
+          <div class="qs">
+            <details class="card"><summary>Which level should I start at?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>New to Mandarin? You start at HSK 1. If you have learned before, take a short placement test at the centre.</p></details>
+            <details class="card"><summary>Who can join?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>Students aged 13 and above (or from the first year of middle school) and adults. You don't need to know any Mandarin.</p></details>
+            <details class="card"><summary>Is there a trial class?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>No, but you are welcome to visit the centre and ask us anything before you sign up.</p></details>
+            <details class="card"><summary>How big are the classes?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>6 to 8 students. Each student works on material for their own level.</p></details>
+            <details class="card"><summary>What should I bring?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>A pencil case, and the books and material we gave you.</p></details>
+            <details class="card"><summary>What if I can't come to a class?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>Cancel in the app before the class starts. Your session is kept, and you can book another day. If you don't come and don't tell us, the session is used.</p></details>
+            <details class="card"><summary>How long can I use my sessions?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>2 months, counted from your first class. Sessions you don't use in that time are lost. They can't be refunded or given to another student.</p></details>
+            <details class="card"><summary>How do I pay?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>Cash at the centre or by bank transfer. Please pay in full before the first class.</p></details>
+            <details class="card"><summary>Can parents follow the progress?<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></summary><p>Yes. With a free parent account in the app you see attendance, scores and bills.</p></details>
+          </div>
+        </div>
       </section>
 
       <section class="contact" id="contact" aria-labelledby="contact-title">

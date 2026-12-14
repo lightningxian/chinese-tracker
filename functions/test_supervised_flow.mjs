@@ -1279,7 +1279,7 @@ await step("MT-04 a notification with a wrong signature is refused and changes n
   assert.equal((await termsOf(bought.invoiceId)).length, 0);
 });
 
-await step("MT-01 a settlement pays the invoice: one term of 8 sessions, 60 days, a ledger entry", async () => {
+await step("MT-01 a settlement pays the invoice: one term of 8 sessions, no deadline before the first class, a ledger entry", async () => {
   const inv = await readDoc(`invoices/${bought.invoiceId}`);
   assert.equal(await notify(inv.midtransOrderId, "settlement", "2450000.00"), 200);
   assert.equal((await readDoc(`invoices/${bought.invoiceId}`)).status, "paid");
@@ -1291,8 +1291,8 @@ await step("MT-01 a settlement pays the invoice: one term of 8 sessions, 60 days
   assert.equal(t.sessionsBooked, 0);
   assert.equal(t.nameChinese, "8次课程");
   assert.equal(t.source, "app");
-  const days = (Date.parse(t.deadlineDate) - Date.parse(t.startDate)) / 86400000;
-  assert.equal(days, 60);
+  assert.equal(t.deadlineDate, "", "owner 2026-12-14: the first class starts the 2 months");
+  assert.equal(t.validDays, 60);
   const ledger = await readDoc(`voucher_history/${bought.invoiceId}_purchase`);
   assert.equal(ledger.kind, "purchase");
   assert.equal(ledger.sessions, 8);
@@ -1575,7 +1575,9 @@ await step("Build 7 setup: five students with a voucher each book one session", 
     }
     await setDocRaw(`student_class_terms/${term7(s)}`, {studentId: s.uid, packageSize: 8,
       sessionsRemaining: 5, sessionsUsed: 3, sessionsBooked: 0, status: "active",
-      startDate: "2026-11-01", deadlineDate: "2027-12-31", createdAt: new Date()});
+      startDate: "2026-11-01", deadlineDate: "2027-12-31", createdAt: new Date(),
+      // Owner 2026-12-14: these two wait for their first class.
+      ...([d21, d24].includes(s) ? {deadlineDate: "", validDays: 60} : {})});
   }
   await session7(S7, {sessionDate: tomorrow7, startMinutes: 370, endMinutes: 460});
   await session7(S7B, {sessionDate: tomorrow7, startMinutes: 480, endMinutes: 570,
@@ -1671,6 +1673,28 @@ await step("VC-01 + VC-03 close (3 hadir, 1 izin, 1 alpa) while one of them book
   assert.equal(a.sessionCredited, true);
   const recap = await readDoc(`teacher_recaps/${budi.uid}_${today7.slice(0, 7).replace("-", "")}`);
   assert.ok(recap.held >= 1 && recap.hours >= 1.5, JSON.stringify(recap));
+});
+
+await step("first class: an attended class starts the 60 days, an absence does not", async () => {
+  const s = await readDoc(`class_sessions/${S7}`);
+  const end = new Date(Date.parse(`${s.sessionDate}T00:00:00Z`) + 60 * 86400000)
+      .toISOString().slice(0, 10);
+  const t = await readDoc(`student_class_terms/${term7(d21)}`);
+  assert.deepEqual([t.startDate, t.deadlineDate, t.firstClassId], [s.sessionDate, end, S7]);
+  const absent = await readDoc(`student_class_terms/${term7(d24)}`);
+  assert.equal(absent.deadlineDate, "");
+  const fixed = await readDoc(`student_class_terms/${term7(d20)}`);
+  assert.equal(fixed.deadlineDate, "2027-12-31", "typed dates stay");
+  // The admin takes the class off: the voucher waits again; back on: it starts again.
+  const edit = {termId: term7(d21), sessionId: S7, reason: "flow"};
+  const off = await call(admin, "editVoucherHistory", {...edit, action: "remove"});
+  assert.ok(off.data, JSON.stringify(off.error));
+  const w = await readDoc(`student_class_terms/${term7(d21)}`);
+  assert.deepEqual([w.deadlineDate, w.sessionsRemaining], ["", 5]);
+  const on = await call(admin, "editVoucherHistory", {...edit, action: "add", status: "hadir"});
+  assert.ok(on.data, JSON.stringify(on.error));
+  const b = await readDoc(`student_class_terms/${term7(d21)}`);
+  assert.deepEqual([b.deadlineDate, b.sessionsRemaining, b.sessionsUsed], [end, 4, 4]);
 });
 
 await step("VC-02 closing the same session again deducts nothing", async () => {

@@ -269,7 +269,9 @@ class _SummaryCard extends StatelessWidget {
             _ => (l.adminVouchersStatusActive, AppColors.success),
           };
     final inv = vm.invoice;
-    final payment = !t.hasPayment
+    final payment = t.isFromBeforeApp
+        ? (l.adminVouchersBeforeApp, AppColors.textSecondary)
+        : !t.hasPayment
         ? (l.adminVouchersNoPayment, AppColors.error)
         : inv == null
             ? ('…', AppColors.textSecondary)
@@ -373,9 +375,12 @@ class _SummaryCard extends StatelessWidget {
               _Figure(label: l.voucherStatLeft, value: '$free', dot: AppColors.border),
               _Figure(
                 label: l.voucherStatValidUntil,
-                value: AppDates.isoDay(t.deadlineDate),
+                value: t.waitsForFirstClass ? '—' : AppDates.isoDay(t.deadlineDate),
                 caption: [
-                  l.voucherStartsOn(AppDates.isoDay(t.startDate)),
+                  if (t.waitsForFirstClass)
+                    l.voucherFromFirstClass(t.validDays)
+                  else
+                    l.voucherStartsOn(AppDates.isoDay(t.startDate)),
                   if (validLine.isNotEmpty) validLine,
                 ].join(' · '),
                 captionColor: expired || (days != null && days < 0) ? AppColors.error : null,

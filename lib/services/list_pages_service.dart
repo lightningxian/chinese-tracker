@@ -528,7 +528,8 @@ class ListPagesService {
         final t = StudentClassTerm.fromFirestore(d);
         return _RawEvent(TeacherActivityType.termCreated, t.createdAt,
             t.studentId,
-            text: '${t.packageSize}|${t.startDate}|${t.deadlineDate}');
+            text: '${t.packageSize}|${t.startDate}|${t.deadlineDate}'
+                '|${t.waitsForFirstClass ? t.validDays : 0}');
       }),
     ];
     final merged = MergedPageSource<_RawEvent>(sources,
@@ -654,6 +655,7 @@ class _RawEvent {
         );
       case TeacherActivityType.termCreated:
         final parts = (text ?? '||').split('|');
+        final waits = parts.length > 3 ? int.tryParse(parts[3]) ?? 0 : 0;
         return TeacherActivityEvent(
           type: type,
           occurredAt: at,
@@ -662,10 +664,12 @@ class _RawEvent {
           title: label != null
               ? l.activityTermAddedFor(label)
               : l.activityTermAdded,
-          subtitle: l.activityTermSubtitle(
-              int.tryParse(parts[0]) ?? 0,
-              parts.length > 1 ? parts[1] : '',
-              parts.length > 2 ? parts[2] : ''),
+          subtitle: waits > 0
+              ? '${l.termSessionsCount(int.tryParse(parts[0]) ?? 0)} · ${l.voucherFromFirstClass(waits)}'
+              : l.activityTermSubtitle(
+                  int.tryParse(parts[0]) ?? 0,
+                  parts.length > 1 ? parts[1] : '',
+                  parts.length > 2 ? parts[2] : ''),
         );
     }
   }

@@ -16,6 +16,7 @@ import '../../services/firestore_service.dart';
 import '../utils/money_format.dart';
 import 'app_card.dart';
 import 'status_pill.dart';
+import 'voucher_validity.dart';
 import '../utils/load_errors.dart';
 
 String _formatDateKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
@@ -26,16 +27,18 @@ String _displayDate(String dateKey) {
   return DateFormat('d MMM yyyy').format(parsed);
 }
 
-Future<({DateTime start, DateTime deadline})?> _pickTermDates(
+/// The voucher's dates; `deadline` null = it starts at the first class.
+Future<({DateTime start, DateTime? deadline})?> _pickTermDates(
   BuildContext context, {
   required DateTime initialStart,
-  required DateTime initialDeadline,
+  required int validDays,
 }) async {
   final l = context.l10n;
   var start = initialStart;
-  var deadline = initialDeadline;
+  var deadline = initialStart.add(Duration(days: validDays));
+  var firstClass = true;
 
-  return showDialog<({DateTime start, DateTime deadline})>(
+  return showDialog<({DateTime start, DateTime? deadline})>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (context, setState) {
@@ -69,20 +72,27 @@ Future<({DateTime start, DateTime deadline})?> _pickTermDates(
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.termStartDate),
-                subtitle: Text(_formatDateKey(start)),
-                trailing: const Icon(Icons.calendar_today_outlined),
-                onTap: pickStart,
+              FirstClassSwitch(
+                value: firstClass,
+                days: validDays,
+                onChanged: (v) => setState(() => firstClass = v),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.termDeadlineDate),
-                subtitle: Text(_formatDateKey(deadline)),
-                trailing: const Icon(Icons.event_outlined),
-                onTap: pickDeadline,
-              ),
+              if (!firstClass) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.termStartDate),
+                  subtitle: Text(_formatDateKey(start)),
+                  trailing: const Icon(Icons.calendar_today_outlined),
+                  onTap: pickStart,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.termDeadlineDate),
+                  subtitle: Text(_formatDateKey(deadline)),
+                  trailing: const Icon(Icons.event_outlined),
+                  onTap: pickDeadline,
+                ),
+              ],
             ],
           ),
           actions: [
@@ -92,7 +102,7 @@ Future<({DateTime start, DateTime deadline})?> _pickTermDates(
             ),
             FilledButton(
               onPressed: () =>
-                  Navigator.pop(ctx, (start: start, deadline: deadline)),
+                  Navigator.pop(ctx, (start: start, deadline: firstClass ? null : deadline)),
               child: Text(l.termSave),
             ),
           ],
@@ -117,7 +127,7 @@ class ClassTermBalanceCard extends StatelessWidget {
   StudentClassTerm? _primaryActiveTerm(List<StudentClassTerm> active) {
     if (active.isEmpty) return null;
     final sorted = List<StudentClassTerm>.from(active)
-      ..sort((a, b) => a.deadlineDate.compareTo(b.deadlineDate));
+      ..sort((a, b) => a.deadlineSortKey.compareTo(b.deadlineSortKey));
     return sorted.first;
   }
 
@@ -204,7 +214,9 @@ class ClassTermBalanceCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        l.termValidUntil(_displayDate(primary.deadlineDate)),
+                        primary.waitsForFirstClass
+                            ? voucherUntilText(l, primary)
+                            : l.termValidUntil(_displayDate(primary.deadlineDate)),
                         style: TextStyle(
                           color: accent,
                           fontWeight: FontWeight.w600,
@@ -298,11 +310,13 @@ class ClassTermBalanceCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        l.termRowLabel(
-                          term.packageSize,
-                          _displayDate(term.startDate),
-                          _displayDate(term.deadlineDate),
-                        ),
+                        term.waitsForFirstClass
+                            ? '${l.termSessionsCount(term.packageSize)} · ${voucherUntilText(l, term)}'
+                            : l.termRowLabel(
+                                term.packageSize,
+                                _displayDate(term.startDate),
+                                _displayDate(term.deadlineDate),
+                              ),
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),
@@ -361,14 +375,19 @@ class ClassTermPackagesList extends StatelessWidget {
   }
 
   Future<void> _editTerm(BuildContext context, StudentClassTerm term) async {
+    final days = term.validDays > 0
+        ? term.validDays
+        : (await context.read<FirestoreService>().watchPricing().first)
+            .validDaysFor(term.packageSize);
+    if (!context.mounted) return;
     final result = await showDialog<
         ({
           DateTime start,
-          DateTime deadline,
+          DateTime? deadline,
           int sessionsRemaining,
         })>(
       context: context,
-      builder: (ctx) => _EditClassTermDialog(term: term),
+      builder: (ctx) => _EditClassTermDialog(term: term, validDays: days),
     );
 
     if (result == null || !context.mounted) return;
@@ -378,6 +397,7 @@ class ClassTermPackagesList extends StatelessWidget {
             termId: term.id,
             startDate: result.start,
             deadlineDate: result.deadline,
+            validDays: days,
             sessionsRemaining: result.sessionsRemaining,
           );
       if (context.mounted) {
@@ -530,10 +550,12 @@ class ClassTermPackagesList extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  l.termStartDeadline(
-                    _displayDate(term.startDate),
-                    _displayDate(term.deadlineDate),
-                  ),
+                  term.waitsForFirstClass
+                      ? voucherUntilText(l, term)
+                      : l.termStartDeadline(
+                          _displayDate(term.startDate),
+                          _displayDate(term.deadlineDate),
+                        ),
                   style: TextStyle(
                     color: inRange ? AppColors.textSecondary : AppColors.error,
                     fontSize: 12,
@@ -767,9 +789,10 @@ class ClassAttendanceHistoryList extends StatelessWidget {
 }
 
 class _EditClassTermDialog extends StatefulWidget {
-  const _EditClassTermDialog({required this.term});
+  const _EditClassTermDialog({required this.term, required this.validDays});
 
   final StudentClassTerm term;
+  final int validDays;
 
   @override
   State<_EditClassTermDialog> createState() => _EditClassTermDialogState();
@@ -778,6 +801,7 @@ class _EditClassTermDialog extends StatefulWidget {
 class _EditClassTermDialogState extends State<_EditClassTermDialog> {
   late DateTime _start;
   late DateTime _deadline;
+  late bool _firstClass = widget.term.waitsForFirstClass;
   late final TextEditingController _remainingController;
 
   @override
@@ -785,7 +809,7 @@ class _EditClassTermDialogState extends State<_EditClassTermDialog> {
     super.initState();
     _start = DateTime.tryParse(widget.term.startDate) ?? DateTime.now();
     _deadline = DateTime.tryParse(widget.term.deadlineDate) ??
-        _start.add(const Duration(days: 90));
+        _start.add(Duration(days: widget.validDays));
     _remainingController = TextEditingController(
       text: '${widget.term.sessionsRemaining}',
     );
@@ -814,7 +838,7 @@ class _EditClassTermDialogState extends State<_EditClassTermDialog> {
     }
     Navigator.pop(context, (
       start: _start,
-      deadline: _deadline,
+      deadline: _firstClass ? null : _deadline,
       sessionsRemaining: remaining,
     ));
   }
@@ -828,6 +852,14 @@ class _EditClassTermDialogState extends State<_EditClassTermDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Only before a class was used; later the dates are known.
+            if (widget.term.sessionsUsed == 0 || widget.term.waitsForFirstClass)
+              FirstClassSwitch(
+                value: _firstClass,
+                days: widget.validDays,
+                onChanged: (v) => setState(() => _firstClass = v),
+              ),
+            if (!_firstClass) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l.termStartDate),
@@ -863,6 +895,7 @@ class _EditClassTermDialogState extends State<_EditClassTermDialog> {
                 if (picked != null) setState(() => _deadline = picked);
               },
             ),
+            ],
             const SizedBox(height: 8),
             TextField(
               controller: _remainingController,
@@ -939,14 +972,14 @@ class AddClassTermButton extends StatelessWidget {
 
     if (packageSize == null || !context.mounted) return;
 
-    final now = DateTime.now();
-    final defaultDeadline = now.add(
-      Duration(days: packageSize == 16 ? 180 : 90),
-    );
+    // The Price list's validity (2 months), not 3 or 6 months as before.
+    final validDays = (await context.read<FirestoreService>().watchPricing().first)
+        .validDaysFor(packageSize);
+    if (!context.mounted) return;
     final dates = await _pickTermDates(
       context,
-      initialStart: now,
-      initialDeadline: defaultDeadline,
+      initialStart: DateTime.now(),
+      validDays: validDays,
     );
     if (dates == null || !context.mounted) return;
 
@@ -958,6 +991,7 @@ class AddClassTermButton extends StatelessWidget {
         createdByTeacherId: teacherId,
         startDate: dates.start,
         deadlineDate: dates.deadline,
+        validDays: validDays,
       );
       // Every voucher needs a payment: record a pending cash/transfer
       // invoice for the admin to settle (Payments → Mark as paid).

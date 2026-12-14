@@ -20,6 +20,7 @@ const {
   latinName,
   loadSession,
   onCall,
+  payments,
   scheduledJob,
   requireAdmin,
   requireSessionStaff,
@@ -194,6 +195,12 @@ exports.closeSession = onCall(async (request) => {
           sessionsRemaining: Math.max(0, (Number(t.sessionsRemaining) || 0) + eff.remaining)};
       }
       const charged = usable && eff.used > 0;
+      // Owner 2026-12-14: the first class attended starts the 2 months.
+      if (charged && st === "hadir") {
+        entry.started = {...entry.started,
+          ...payments.firstClassPatch(entry.t, s.sessionDate, ref.id)};
+        entry.t = {...entry.t, ...entry.started};
+      }
       if (st === "izin") excused += 1;
       else if (charged) credited += 1;
       else failed.push(a.studentName || a.studentId);
@@ -207,9 +214,9 @@ exports.closeSession = onCall(async (request) => {
         ...(usable ? {classTermId: termId} : {}),
         ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
     }
-    for (const {ref: tRef, t, base} of Object.values(terms)) {
+    for (const {ref: tRef, t, base, started} of Object.values(terms)) {
       // The first ledger entry remembers what was used before the ledger.
-      tx.update(tRef, {...(base !== null ? {ledgerBaseUsed: base} : {}),
+      tx.update(tRef, {...(base !== null ? {ledgerBaseUsed: base} : {}), ...(started || {}),
         sessionsBooked: Number(t.sessionsBooked) || 0,
         sessionsUsed: Number(t.sessionsUsed) || 0,
         sessionsRemaining: Number(t.sessionsRemaining) || 0,

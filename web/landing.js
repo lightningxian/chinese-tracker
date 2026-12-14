@@ -11,7 +11,7 @@
   var CACHE_KEY = 'es.landing.v1';
   var GREETING = 'Halo Easy Study, saya ingin bertanya tentang kursus Mandarin.';
   var DEFAULTS = {
-    heroChip: 'HSK 1–6 · kids, teens and adults',
+    heroChip: 'HSK 1–6 · teens (13+) and adults',
     heroText: 'Face-to-face classes at our centre, exercises written to the HSK standard, and progress parents can see in the app.',
     classTimes: 'Tue, Wed, Fri 15:00–16:30 · Sat 10:00–11:30 and 11:30–13:00.',
     phone: '0823-3383-6362',

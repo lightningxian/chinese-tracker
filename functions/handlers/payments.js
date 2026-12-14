@@ -681,7 +681,14 @@ exports.editVoucherHistory = onCall(async (request) => {
         throw new HttpsError("failed-precondition", `Cannot remove: ${plan.reason}.`,
             {reason: plan.reason});
       }
-      if (plan.termUpdate) tx.update(termRef, plan.termUpdate);
+      // The class that started the 2 months: the next one starts them.
+      const entries = plan.charged && term.firstClassId === sessionId ?
+        (await tx.get(db.collection(VOUCHER_HISTORY).where("termId", "==", termId))).docs
+            .map((d) => d.data() || {}) : [];
+      if (plan.termUpdate) {
+        tx.update(termRef, {...plan.termUpdate,
+          ...payments.restartPatch(term, entries, sessionId)});
+      }
       tx.set(entryRef, {
         kind: "session", studentId, termId, sessionId,
         sessionDate: (session && session.sessionDate) || (att && att.sessionDate) || "",
@@ -708,7 +715,8 @@ exports.editVoucherHistory = onCall(async (request) => {
       throw new HttpsError("failed-precondition", `Cannot add: ${plan.reason}.`,
           {reason: plan.reason, otherTermId: plan.otherTermId || ""});
     }
-    tx.update(termRef, plan.termUpdate);
+    tx.update(termRef, {...plan.termUpdate, ...(status === "hadir" ?
+      payments.firstClassPatch(term, session.sessionDate, sessionId) : {})});
     // Merge: a line removed before keeps its removal reason (history).
     tx.set(entryRef, {
       ...vhist.addedEntryFields({studentId, termId, sessionId,

@@ -6,6 +6,47 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): 2 months from the first class, vouchers without a payment, questions section (v0.1.83)
+
+**What changed**
+- **Validity:** a new voucher has no deadline (`deadlineDate: ""`, `validDays`
+  from the Price list) until the first class the student attends.
+  `closeSession` then sets `startDate`, `deadlineDate` and `firstClassId`
+  (`payments.firstClassPatch`). An absence uses a session but does not start
+  the 2 months. `editVoucherHistory` keeps the dates right when that class is
+  removed or added. Forms have the switch **Start at the first class**.
+- **Vouchers without a payment:** New voucher has the switch **No payment:
+  moved from paper**. No invoice; the admin types the sessions left, and real
+  dates when some were used. Stored as `source: 'before_app'`, shown as
+  "Before the app", and not counted in the dashboard's "Vouchers without
+  payment". Classes used on paper go into `ledgerBaseUsed`, so the voucher
+  check does not report them; they also do not block deleting a voucher that
+  was typed wrong (`voucherRemovalRefusal`, functions).
+- **Tables:** on a smaller window the columns get narrower, and below that the
+  cards show (`AppDataTable`); no table scrolls sideways any more, so the
+  buttons are never cut. Vouchers show "(account deleted)" with the name from
+  the payment instead of the account's internal code.
+- **Front page:** nine questions between the app download and Contact, in the
+  HTML page and the app, both languages; the age is 13+ everywhere.
+- Small (PLAN notes): privacy line about teachers, long exercise titles on the
+  student home, "murid" in every Indonesian text.
+
+**Why**
+- Owner 2026-12-14: no trial class, 13+ or first year of middle school, what to
+  bring, 2 months "from the first they enter class"; "action bar is getting
+  cutted"; the centre is moving from paper to the app, so an admin must be
+  able to open a voucher without a payment.
+
+**For review**
+- The validity rule needs the functions deploy (`creditPaidInvoice`,
+  `closeSession`, `editVoucherHistory`). Until then vouchers from payments
+  still count from the payment day. Old vouchers keep their dates.
+- No rules change: an admin may already create a voucher without an invoice
+  (it must start full; the used sessions are set right after).
+- A student who never attends has a voucher with no end date.
+- Tests: 360 Flutter, all node suites, flow test 111 steps.
+
+
 ## 2026-12-14 — Claude (BUILD chat): front page says cash or bank transfer (v0.1.82)
 
 **What changed**

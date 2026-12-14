@@ -188,6 +188,13 @@ class PricingSettings {
     return null;
   }
 
+  /// Days a voucher of [sessions] sessions is valid: the package's own
+  /// number on the Price list, else the general one.
+  int validDaysFor(int sessions) {
+    final d = itemForSessions(sessions)?.validDays ?? 0;
+    return d > 0 ? d : termValidDays;
+  }
+
   PriceItem? _firstOfKind(PriceKind kind) {
     for (final it in items) {
       if (it.kind == kind) return it;

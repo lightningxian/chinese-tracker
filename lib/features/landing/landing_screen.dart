@@ -20,6 +20,7 @@ import 'landing_texts_id.dart';
 
 part 'landing_widgets.dart';
 part 'landing_hero.dart';
+part 'landing_faq.dart';
 part 'landing_sections.dart';
 part 'landing_notices.dart';
 
@@ -306,6 +307,7 @@ class _LandingScreenState extends State<LandingScreen> {
                 KeyedSubtree(key: _pricingKey, child: const _PricingSection()),
           ),
           if (kIsWeb) const SliverToBoxAdapter(child: _DownloadAppSection()),
+          const SliverToBoxAdapter(child: _FaqSection()),
           SliverToBoxAdapter(
             child:
                 KeyedSubtree(key: _contactKey, child: const _ContactSection()),

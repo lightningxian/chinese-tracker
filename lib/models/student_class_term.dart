@@ -21,7 +21,20 @@ class StudentClassTerm {
     this.source = '',
     this.sessionsForfeited = 0,
     this.classDay = '',
+    this.validDays = 0,
   });
+
+  /// How many days the voucher is valid, from the first class (0 = unknown,
+  /// vouchers with typed dates).
+  final int validDays;
+
+  /// Owner 2026-12-14: no deadline yet; the first class the student attends
+  /// starts the validity (`closeSession`).
+  bool get waitsForFirstClass =>
+      deadlineDate.isEmpty && validDays > 0 && status == statusActive;
+
+  /// For sorting: a voucher without a deadline comes last, as on the server.
+  String get deadlineSortKey => deadlineDate.isEmpty ? '9' : deadlineDate;
 
   /// Build 6: the schedule id the student comes to every week; the
   /// generation job books them into each new session of it.
@@ -63,7 +76,8 @@ class StudentClassTerm {
   /// `yyyy-MM-dd` — term valid from this date (inclusive).
   final String startDate;
 
-  /// `yyyy-MM-dd` — term valid through this date (inclusive).
+  /// `yyyy-MM-dd` — term valid through this date (inclusive). Empty while
+  /// the voucher waits for its first class.
   final String deadlineDate;
   final String? createdBy;
   final String? notes;
@@ -76,6 +90,11 @@ class StudentClassTerm {
   final String? sourceInvoiceId;
 
   bool get hasPayment => (sourceInvoiceId ?? '').isNotEmpty;
+
+  /// Owner 2026-12-14: opened by an admin without a payment, for a student
+  /// who paid on paper before the app.
+  static const sourceBeforeApp = 'before_app';
+  bool get isFromBeforeApp => source == sourceBeforeApp && !hasPayment;
 
   bool get isActive =>
       status == StudentClassTerm.statusActive && sessionsRemaining > 0;
@@ -134,6 +153,7 @@ class StudentClassTerm {
       source: data['source'] as String? ?? '',
       sessionsForfeited: (data['sessionsForfeited'] as num?)?.toInt() ?? 0,
       classDay: data['classDay'] as String? ?? '',
+      validDays: (data['validDays'] as num?)?.toInt() ?? 0,
     );
   }
 

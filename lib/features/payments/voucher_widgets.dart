@@ -396,7 +396,9 @@ class _VoucherCard extends StatelessWidget {
                   [
                     l.voucherLeft(t.sessionsRemaining, t.packageSize),
                     l.voucherBooked(t.sessionsBooked),
-                    if (t.deadlineDate.isNotEmpty)
+                    if (t.waitsForFirstClass)
+                      l.voucherFromFirstClass(t.validDays)
+                    else if (t.deadlineDate.isNotEmpty)
                       days != null && days >= 0
                           ? l.voucherUntil(AppDates.isoDay(t.deadlineDate), days)
                           : l.voucherEnded(t.deadlineDate),

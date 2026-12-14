@@ -77,6 +77,44 @@ function termDeadline(startDate, validDays) {
 }
 
 /**
+ * Owner 2026-12-14: the validity starts on the day of the first class the
+ * student attends, not on the day of payment. A voucher that waits has no
+ * deadline and carries `validDays`. What an attended class changes: it
+ * starts a waiting voucher, or moves the start when it is earlier than the
+ * class that started it (classes may be closed out of order). A voucher
+ * with fixed dates (made before, or typed by the admin) is left alone.
+ * @return {object} {} or {startDate, deadlineDate, firstClassId}
+ */
+function firstClassPatch(term, sessionDate, sessionId) {
+  const t = term || {};
+  const date = String(sessionDate || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(Number(t.validDays) > 0)) return {};
+  const waiting = !t.deadlineDate;
+  const earlier = Boolean(t.firstClassId) && date < String(t.startDate || "");
+  if (!waiting && !earlier) return {};
+  return {startDate: date, deadlineDate: termDeadline(date, t.validDays),
+    firstClassId: String(sessionId || "")};
+}
+
+/**
+ * The admin removed class [sessionId] from a voucher. When that class had
+ * started the validity, the next earliest attended class starts it, or the
+ * voucher waits again. An expired voucher stays as it is.
+ * @param {Array} entries the voucher's `voucher_history` entries
+ * @return {object} {} or {startDate, deadlineDate, firstClassId}
+ */
+function restartPatch(term, entries, sessionId) {
+  const t = term || {};
+  if (!t.firstClassId || t.firstClassId !== sessionId || t.status === "expired") return {};
+  const next = (entries || [])
+      .filter((e) => e.kind === "session" && e.removed !== true && e.sessionId !== sessionId &&
+        e.status === "hadir" && Number(e.sessions) < 0 && e.sessionDate)
+      .sort((a, b) => String(a.sessionDate).localeCompare(String(b.sessionDate)))[0];
+  if (!next) return {deadlineDate: "", firstClassId: ""};
+  return firstClassPatch({validDays: t.validDays}, next.sessionDate, next.sessionId);
+}
+
+/**
  * Active terms whose deadline has passed ([todayKey] = Jakarta `YYYY-MM-DD`;
  * the deadline day itself is still valid).
  * @return {Array<{id: string, forfeited: number}>}
@@ -145,10 +183,13 @@ function discardRefusal(invoice, restore, reason) {
 /**
  * Owner 2026-12-01: a voucher is deleted (with its invoice) only while no
  * session of it was used or booked, so attendance history stays true.
+ * 2026-12-14: classes used on paper before the app (`source: before_app`) are
+ * not in that history, so a moved voucher typed wrong can still be removed.
  */
 function voucherRemovalRefusal(term) {
   const t = term || {};
-  return Number(t.sessionsUsed) > 0 || Number(t.sessionsBooked) > 0 ? "used" : "";
+  const onPaper = t.source === "before_app" ? Number(t.ledgerBaseUsed) || 0 : 0;
+  return Number(t.sessionsUsed) > onPaper || Number(t.sessionsBooked) > 0 ? "used" : "";
 }
 
 /**
@@ -178,6 +219,8 @@ module.exports = {
   creditDecision,
   jakartaDate,
   termDeadline,
+  firstClassPatch,
+  restartPatch,
   expiredTerms,
   cleanPriceItem,
   buyerRole,

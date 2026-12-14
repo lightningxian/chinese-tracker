@@ -72,7 +72,7 @@ class LandingContent {
   static const maxNotices = 10;
 
   // Built-in wording (the page before 2026-12-04).
-  static const defaultHeroChip = 'HSK 1–6 · kids, teens and adults';
+  static const defaultHeroChip = 'HSK 1–6 · teens (13+) and adults';
   static const defaultHeroText =
       'Face-to-face classes at our centre, exercises written to the HSK '
       'standard, and progress parents can see in the app.';

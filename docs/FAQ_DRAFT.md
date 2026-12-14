@@ -1,11 +1,10 @@
-# Questions section for the front page: draft for the owner
+# Questions section for the front page
 
-Written 2026-12-14. **Not on the website yet.** It goes live after the owner
-has checked every answer. Planned place: between the prices and "Contact us",
-one row per question that opens with a tap.
-
-Marks: **OK** = from the flyer terms, the prices or how the app works ·
-**YOU DECIDE** = nobody has told us yet.
+**Live since v0.1.83 (2026-12-14).** The owner answered the open points: no
+trial class; 13 or older, or the first year of middle school; bring a pencil
+case and the books and material we gave; the 2 months start at the first class.
+The final words are in `web/index.html` (`#faq`), `web/landing_id.js` and
+`lib/features/landing/landing_faq.dart`. The draft below is kept for history.
 
 ## The draft
 
@@ -80,8 +79,9 @@ Marks: **OK** = from the flyer terms, the prices or how the app works ·
    stays in test mode for the thesis). Visitors are promised something that
    does not work. **Fixed in v0.1.82** (owner: "Yes, change it").
 2. **Age.** The top says "kids, teens and adults", the prices say "aged 13
-   and above". Flyer (2026-11-16): 13 or older.
+   and above". Flyer (2026-11-16): 13 or older. **Fixed in v0.1.83.**
 3. **The 2 months.** The price cards say "from the first class". The app
    counts from the day of payment when a payment creates the voucher.
+   **Fixed in v0.1.83** (with the functions deploy).
 4. **Class times.** The price section shows other times than the December
    notice.
