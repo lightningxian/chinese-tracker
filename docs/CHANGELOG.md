@@ -44,7 +44,9 @@ edge cases, and any manual/deploy steps still required).
   (`docs/OWNER_PROCEDURES.md` part H). An account that has it on is asked for
   its code in every version from this one.
 - `npm audit fix` in `functions/`: the 2 critical and 1 high warning are gone,
-  6 moderate ones need major upgrades. **Not deployed yet.**
+  6 moderate ones need major upgrades. Deployed 2026-12-14 (owner "Yes,
+  deploy functions"): all 87 updated and active on one source. Seven hit
+  Google's update limit (code 8) on the first try; the CLI retried them.
 - GitHub: secret scanning, push protection and Dependabot alerts are on.
 - `seed_emulator.py` rebuilds the search indexes at the end (the triggers
   lost a race with the fast seed).

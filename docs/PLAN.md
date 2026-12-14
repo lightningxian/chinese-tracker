@@ -2695,8 +2695,8 @@ Any time:
 
 Built and on live (web + APK 298): tabs in the address, grouped admin menu, one Classes page for
 students and parents, admin Find, no false zeros, Indonesian front page (`/id`), instant sign-in
-page. Two-step sign-in is built but off. Details: top of `docs/CHANGELOG.md`. Open for the owner:
-functions deploy (library updates only), `docs/OWNER_PROCEDURES.md` part H, saving the Price list,
+page. Two-step sign-in is built but off. Details: top of `docs/CHANGELOG.md`. All 87 functions redeployed the same
+day with the library updates (owner's yes). Open for the owner: `docs/OWNER_PROCEDURES.md` part H, saving the Price list,
 testing with real people. For the PLAN chat: menu names and screenshots in the thesis book.
 
 ### 2026-12-02 — Questions on their pictures' page, Add · delete button, release v0.1.58 (hosting only)

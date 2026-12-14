@@ -21,8 +21,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - New for other chats: tabs live in the address (`ShellTabs`), menus are groups
   (`AppMenuEntry`), front-page texts live in two equal lists (`web/landing_id.js`,
   `landing_texts_id.dart`).
-- Waiting for the owner: the functions deploy (library updates only), Firebase set-up for two-step
-  sign-in (`docs/OWNER_PROCEDURES.md` part H), saving the Price list once (live has no
+- All 87 functions deployed the same day with the library updates (owner's yes).
+- Waiting for the owner: Firebase set-up for two-step sign-in (`docs/OWNER_PROCEDURES.md` part H), saving the Price list once (live has no
   `settings/pricing`, so the front page shows built-in prices).
 
 ### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.78 reviewed
