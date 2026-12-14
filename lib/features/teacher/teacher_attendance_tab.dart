@@ -24,6 +24,7 @@ import '../teaching/session_life.dart';
 import '../timetable/holidays_view.dart';
 import 'class_calendar_view_model.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
 
 /// Classes tab: one calendar for upcoming and past classes. Tap a day to see
 /// its classes (open or concluded) and to create a class on that date.
@@ -860,6 +861,8 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                           attendanceSnap.error.toString(),
                           style: TextStyle(color: AppColors.error),
                         )
+                      else if (attendanceSnap.firstLoad)
+                        const LoadingBlock(height: 20)
                       else if (records.isEmpty)
                         Text(
                           l.teacherAttNoStudentsJoined,

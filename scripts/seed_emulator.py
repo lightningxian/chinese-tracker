@@ -126,6 +126,21 @@ TEACHER_LEVELS = [["HSK 1", "HSK 2"], ["HSK 1", "HSK 2", "HSK 3"], ["HSK 3", "HS
                   ["HSK 5", "HSK 6"]]
 
 
+def rebuild_indexes():
+    """The triggers race with this fast seed and leave some accounts out of
+    the search (found 2026-12-14); the admin callables write every one."""
+    token = _req(f"{AUTH}/accounts:signInWithPassword?key=fake",
+                 body={"email": "admin@test.chinesetracker", "password": PASSWORD,
+                       "returnSecureToken": True})["idToken"]
+    for name in ("rebuildUserSearch", "rebuildListIndexes"):
+        try:
+            out = _req(f"{FN}/{name}", body={"data": {}},
+                       headers={"Authorization": f"Bearer {token}"})
+            print(f"{name}: {out.get('result')}")
+        except SystemExit as e:
+            print(f"{name} skipped (functions emulator?): {e}")
+
+
 def main():
     try:
         urllib.request.urlopen("http://localhost:8080", timeout=3)
@@ -265,6 +280,7 @@ def main():
     seed_build5(admin_uid, student_uids, student_names)
     seed_build6(admin_uid, teacher_uids, student_uids)
     seed_build9(admin_uid, student_uids, student_names)
+    rebuild_indexes()
 
     # Notifications and settings
     put("notifications", "n_1", {"kind": "registration", "title": "New student registered",

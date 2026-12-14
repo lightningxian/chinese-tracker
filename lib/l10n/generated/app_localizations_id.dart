@@ -157,6 +157,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get loginSubtitle => 'Ketuk akun untuk masuk';
 
   @override
+  String get loginSubtitleForm => 'Masuk dengan email Anda';
+
+  @override
   String get loginFailed => 'Gagal masuk';
 
   @override
@@ -216,13 +219,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get loginBackToTestLogin => 'Kembali ke login uji';
-
-  @override
-  String get loginNoSavedAccounts => 'Belum ada akun tersimpan';
-
-  @override
-  String get loginNoSavedAccountsHint =>
-      'Masuk sekali, dan akun Anda akan muncul di sini agar lebih cepat lain kali.';
 
   @override
   String get registerTitle => 'Buat akun';
@@ -345,10 +341,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get studentNavHome => 'Beranda';
 
   @override
-  String get studentNavMyClasses => 'Riwayat';
+  String get studentNavMyClasses => 'Kelas';
 
   @override
-  String get studentNavLessons => 'Pelajaran';
+  String get studentNavLessons => 'Latihan';
 
   @override
   String get studentNavProgress => 'Kemajuan';
@@ -838,7 +834,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get parentNavOverview => 'Ringkasan';
 
   @override
-  String get parentNavCalendar => 'Kalender';
+  String get parentNavCalendar => 'Kelas';
 
   @override
   String get parentNoChildrenTitle => 'Belum ada anak yang terhubung';
@@ -2939,7 +2935,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Belum ada pembayaran tercatat (voucher lama)';
 
   @override
-  String get teacherShellNavDashboard => 'Dasbor';
+  String get teacherShellNavDashboard => 'Hari ini';
 
   @override
   String get teacherShellNavStudents => 'Murid';
@@ -9993,4 +9989,130 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get pageLoadFailed =>
       'Halaman ini tidak bisa dimuat. Periksa koneksi lalu coba lagi.';
+
+  @override
+  String get navGroupPeople => 'Orang';
+
+  @override
+  String get navGroupClasses => 'Kelas';
+
+  @override
+  String get navGroupLearning => 'Pembelajaran';
+
+  @override
+  String get navGroupMoney => 'Keuangan';
+
+  @override
+  String get navGroupWebsite => 'Berita & situs web';
+
+  @override
+  String get adminNavCalendar => 'Kalender';
+
+  @override
+  String get adminNavApprovals => 'Persetujuan';
+
+  @override
+  String get teacherNavTestsGrades => 'Tes & nilai';
+
+  @override
+  String get classesBook => 'Pesan kelas';
+
+  @override
+  String get classesHistory => 'Riwayat & voucher';
+
+  @override
+  String get quickFindButton => 'Cari';
+
+  @override
+  String get quickFindHint => 'Nama, kode voucher, atau halaman';
+
+  @override
+  String get quickFindPages => 'Halaman';
+
+  @override
+  String get quickFindPeople => 'Orang';
+
+  @override
+  String get quickFindVouchers => 'Voucher';
+
+  @override
+  String get quickFindPayments => 'Pembayaran';
+
+  @override
+  String quickFindNothing(String text) {
+    return '\"$text\" tidak ditemukan. Coba huruf awal namanya.';
+  }
+
+  @override
+  String get quickFindStart =>
+      'Ketik nama murid, orang tua atau guru, kode voucher, atau nama halaman.';
+
+  @override
+  String get dutyMarking => 'Jawaban untuk dinilai';
+
+  @override
+  String get dutyPromotion => 'Murid siap naik tingkat';
+
+  @override
+  String get twoStepTitle => 'Masuk dua langkah';
+
+  @override
+  String get twoStepOffHint =>
+      'Mati. Tambahkan kode dari HP Anda, sehingga kata sandi yang dicuri saja tidak cukup.';
+
+  @override
+  String get twoStepOnHint =>
+      'Aktif. Saat masuk, aplikasi meminta kode dari aplikasi autentikator Anda.';
+
+  @override
+  String get twoStepTurnOn => 'Aktifkan';
+
+  @override
+  String get twoStepTurnOff => 'Matikan';
+
+  @override
+  String get twoStepContinue => 'Lanjut';
+
+  @override
+  String get twoStepIntro =>
+      'Anda perlu aplikasi autentikator di HP (Google Authenticator, Microsoft Authenticator, atau sejenisnya). Ketik kata sandi Anda dulu.';
+
+  @override
+  String get twoStepOffBody =>
+      'Akun Anda hanya akan dilindungi kata sandi. Ketik kata sandi untuk mematikannya.';
+
+  @override
+  String get twoStepScan =>
+      'Pindai gambar ini dengan aplikasi autentikator, lalu ketik kode 6 angka yang muncul.';
+
+  @override
+  String get twoStepKey =>
+      'Tidak bisa memindai? Ketik kunci ini di aplikasinya:';
+
+  @override
+  String get twoStepCodeTitle => 'Masukkan kode';
+
+  @override
+  String get twoStepCodeBody =>
+      'Buka aplikasi autentikator di HP, lalu ketik kode 6 angka untuk Easy Study.';
+
+  @override
+  String get twoStepCodeLabel => 'Kode 6 angka';
+
+  @override
+  String get twoStepWrong => 'Kode itu salah. Ketik kode yang terbaru.';
+
+  @override
+  String get twoStepVerifyEmail =>
+      'Kami mengirim tautan ke email Anda. Buka tautannya, lalu kembali dan tekan Aktifkan lagi.';
+
+  @override
+  String get twoStepNotReady =>
+      'Masuk dua langkah belum diaktifkan untuk proyek ini.';
+
+  @override
+  String get twoStepNowOn => 'Masuk dua langkah aktif.';
+
+  @override
+  String get twoStepNowOff => 'Masuk dua langkah mati.';
 }

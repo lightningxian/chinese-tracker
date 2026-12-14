@@ -16,12 +16,10 @@ class StudentSessionsSection extends StatefulWidget {
   const StudentSessionsSection({
     super.key,
     required this.studentId,
-    required this.studentLevel,
     this.forStudentId,
   });
 
   final String studentId;
-  final String studentLevel;
 
   /// Set when a parent books for the child.
   final String? forStudentId;
@@ -36,7 +34,6 @@ class _StudentSessionsSectionState extends State<StudentSessionsSection> {
   late final Stream<List<BookableSession>> _sessions = _service.watchUpcoming(_today);
   late final Stream<Set<String>> _mine = _service.watchMyBookings(widget.studentId);
   late final Stream<Set<String>> _waiting = _service.watchMyWaitlist(widget.studentId);
-  bool _myLevelOnly = false;
   String? _busy;
 
   String _reasonText(String reason) {
@@ -90,36 +87,22 @@ class _StudentSessionsSectionState extends State<StudentSessionsSection> {
         return StreamBuilder<List<BookableSession>>(
           stream: _sessions,
           builder: (context, snap) {
-            var rows = (snap.data ?? const <BookableSession>[])
+            final rows = (snap.data ?? const <BookableSession>[])
                 .where((s) =>
                     s.date.compareTo(from) >= 0 &&
                     s.date.compareTo(end) <= 0 &&
                     !s.isOver)
                 .toList();
-            if (_myLevelOnly) {
-              rows = rows
-                  .where((s) => s.level.isEmpty || s.level == widget.studentLevel)
-                  .toList();
-            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(l.bookingTitle,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              color: AppColors.navy)),
-                    ),
-                    FilterChip(
-                      label: Text(l.bookingMyLevel),
-                      selected: _myLevelOnly,
-                      onSelected: (v) => setState(() => _myLevelOnly = v),
-                    ),
-                  ],
-                ),
+                // Review 2026-12-14: no "My level" filter; class slots have
+                // no level (owner 2026-11-16).
+                Text(l.bookingTitle,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: AppColors.navy)),
                 const SizedBox(height: 8),
                 if (snap.connectionState == ConnectionState.waiting && !snap.hasData)
                   const LinearProgressIndicator()

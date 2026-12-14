@@ -15,6 +15,7 @@ import '../../models/exercise_result.dart';
 import '../../models/lesson.dart';
 import '../../models/student_progress.dart';
 import '../../services/firestore_service.dart';
+import '../../core/widgets/first_load.dart';
 
 class StudentLessonsTab extends StatelessWidget {
   const StudentLessonsTab({
@@ -40,8 +41,7 @@ class StudentLessonsTab extends StatelessWidget {
         return StreamBuilder(
           stream: firestore.watchLessons(contentOwnerId),
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                exercisesSnap.connectionState == ConnectionState.waiting) {
+            if (snapshot.firstLoad || exercisesSnap.firstLoad) {
               return const Center(child: CircularProgressIndicator());
             }
 

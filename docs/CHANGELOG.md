@@ -6,6 +6,66 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): IT-team review, points 1–4 (v0.1.79)
+
+**What changed**
+- **Every tab has its own address** (`/admin?tab=users`, names in
+  `lib/core/utils/shell_tabs.dart`). Browser Back goes to the previous tab,
+  Refresh stays on the page, Android Back goes to the home tab before it
+  leaves the app. A page opened over another shows in the address too. The
+  router starts once the saved sign-in is read, so the old `/splash` entry no
+  longer traps Back. A sheet or the search box closes when Back changes the
+  page (`CloseOnAddressChange`). The arrow in the top bar now asks "Discard
+  your changes?" as well.
+- **New menus.** Admin sidebar in groups: People, Classes, Learning, Money,
+  News & website, Settings, Account. Approvals, Promotion, Timetable and
+  Price list are menu pages. Teacher: Today · Classes · Students · Exercises ·
+  Tests & grades · Profile. Students and parents: one **Classes** page (Book
+  a class | History & vouchers). Doubled buttons removed. The admin's Today
+  card also lists answers to mark and students ready for the next level. In
+  Users, Deactivate and Delete sit behind a ⋮ menu. Tabs are built when first
+  opened (`LazyTabStack`).
+- **Find** (admin, every page): pages, people and vouchers in one box
+  (`admin_quick_find.dart`).
+- **No false zeros**: cards and lists show "…" or grey blocks until the
+  numbers are in (`first_load.dart`), also on the Users chips and the pager.
+- **Front page in Indonesian** with an ID | EN switch, kept for the app.
+  `/id` opens it in Indonesian. Words in `web/landing_id.js` and
+  `landing_texts_id.dart` (a test keeps them equal and complete).
+  `sitemap.xml`, canonical and hreflang links; pages behind the sign-in are
+  `noindex`.
+- **Sign-in page**: the logo and a progress bar show at once
+  (`#es-splash`); the code, the engine and the Firebase scripts are asked for
+  together (versions filled in by `web_postbuild.mjs`); the 1.3 MB Chinese
+  font waits until the first picture. With no saved account the email form
+  shows directly, not behind two buttons.
+- **Two-step sign-in for admins** (authenticator app): built, switched off.
+  The card needs `TWO_STEP=true` at build time and Firebase set up first
+  (`docs/OWNER_PROCEDURES.md` part H). An account that has it on is asked for
+  its code in every version from this one.
+- `npm audit fix` in `functions/`: the 2 critical and 1 high warning are gone,
+  6 moderate ones need major upgrades. **Not deployed yet.**
+- GitHub: secret scanning, push protection and Dependabot alerts are on.
+- `seed_emulator.py` rebuilds the search indexes at the end (the triggers
+  lost a race with the fast seed).
+
+**Why**
+- Owner 2026-12-14: "all you can do, change all of it, no 5 i will do live
+  testing soon", about the review's list. The Indonesian front page replaces
+  the 2026-12-04 "the front page stays English".
+
+**For review**
+- 351 Flutter tests pass (3 skipped), all 17 node suites, analyzer 16 infos.
+  Walked as student, parent, teacher and admin on the emulator at phone size,
+  the admin also at 1280 × 800; signed in through the form with a wrong and a
+  right password. `theme_controller_test.dart` failed once in a full run and
+  passed in the next three and alone: not reproduced, watch it.
+- Two-step sign-in is not tried end to end (the Auth emulator has no
+  authenticator codes); only the code loop has tests.
+- Pinch zoom stays off in the app: the Flutter engine sets it.
+- Rules and indexes untouched. Thesis screenshots of the menus are outdated.
+
+
 ## 2026-12-11 — Claude (BUILD chat): next level before promotion progress exists (v0.1.78)
 
 **What changed**

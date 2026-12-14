@@ -18,6 +18,7 @@ import '../../models/invoice.dart';
 import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
 import '../teacher/student_detail_screen.dart';
+import '../../core/widgets/first_load.dart';
 
 /// Owner 2026-11-24: Users → any person opens a profile page. Students keep
 /// their own page; teachers and admins get [StaffProfilePage]; parents
@@ -238,6 +239,7 @@ class _StaffProfilePageState extends State<StaffProfilePage> {
                     ..sort((a, b) => a.weekday != b.weekday
                         ? a.weekday.compareTo(b.weekday)
                         : a.startMinutes.compareTo(b.startMinutes));
+                  if (snap.firstLoad) return const LoadingBlock();
                   if (mine.isEmpty) return _empty(l.staffNoWeekly);
                   return AppCard(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -289,6 +291,7 @@ class _StaffProfilePageState extends State<StaffProfilePage> {
                       .where((s) => s.teacherId == u.uid)
                       .toList()
                     ..sort((a, b) => a.staffLabel.compareTo(b.staffLabel));
+                  if (snap.firstLoad) return const LoadingBlock();
                   if (mine.isEmpty) return _empty(l.staffNoStudents);
                   return _peopleList(context, mine);
                 },
@@ -404,6 +407,7 @@ class _ParentProfilePageState extends State<ParentProfilePage> {
             final kids = (snap.data ?? const <AppUser>[])
                 .where((s) => ids.contains(s.uid) || s.linkedParentUid == u.uid)
                 .toList();
+            if (snap.firstLoad) return const LoadingBlock();
             if (kids.isEmpty) return _empty(l.parentNoChildren);
             return _peopleList(context, kids);
           },
@@ -416,6 +420,7 @@ class _ParentProfilePageState extends State<ParentProfilePage> {
                 .where((i) => ids.contains(i.studentId) && !i.isDiscarded)
                 .toList()
               ..sort((a, b) => (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000)));
+            if (snap.firstLoad) return const LoadingBlock();
             if (list.isEmpty) return _empty(l.studentDetailNoInvoices);
             return AppCard(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),

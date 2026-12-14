@@ -19,6 +19,7 @@ import '../../models/student_progress.dart';
 import '../../services/firestore_service.dart';
 import '../timetable/student_sessions_section.dart';
 import '../announcements/announcements.dart';
+import '../../core/widgets/first_load.dart';
 
 /// Student home, kept to about one screen: a header strip with three
 /// tiles (sessions left, exercises done with the streak, average score),
@@ -36,7 +37,7 @@ class StudentHomeTab extends StatelessWidget {
   final AppUser student;
   final String contentOwnerId;
 
-  /// Switches the shell to another tab (1 history, 2 lessons, 3 progress).
+  /// Switches the shell to another tab (1 classes, 2 exercises, 3 progress).
   final void Function(int index)? onOpenTab;
 
   static const _maxPendingShown = 2; // UX review 2026-12-09: the full list is the Lessons tab
@@ -61,17 +62,13 @@ class StudentHomeTab extends StatelessWidget {
               student: student,
               results: results,
               bestScores: bestScores,
+              resultsLoading: resultsSnap.firstLoad,
             ),
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _QuickLink(
-                  icon: Icons.calendar_month_outlined,
-                  label: l.studentHomeQuickCalendar,
-                  onTap: () => context.push('/student/calendar'),
-                ),
                 _QuickLink(
                   icon: Icons.workspace_premium_outlined,
                   label: l.studentHomeQuickGrades,
@@ -87,12 +84,7 @@ class StudentHomeTab extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            // Build 6: book the centre's sessions through the functions.
-            StudentSessionsSection(
-              studentId: student.uid,
-              studentLevel: student.level ?? '',
-            ),
-            const SizedBox(height: 20),
+            // Review 2026-12-14: homework first; it used to be below the fold.
             SectionHeader(title: l.studentHomeContinueLearning),
             _ContinueLearning(
               student: student,
@@ -100,6 +92,9 @@ class StudentHomeTab extends StatelessWidget {
               bestScores: bestScores,
               onOpenTab: onOpenTab,
             ),
+            const SizedBox(height: 20),
+            // Build 6: book the centre's sessions through the functions.
+            StudentSessionsSection(studentId: student.uid),
           ],
         );
       },
@@ -113,8 +108,10 @@ class _HeroHeader extends StatelessWidget {
     required this.student,
     required this.results,
     required this.bestScores,
+    required this.resultsLoading,
   });
 
+  final bool resultsLoading;
   final AppUser student;
   final List<ExerciseResult> results;
   final Map<String, int> bestScores;
@@ -146,6 +143,8 @@ class _HeroHeader extends StatelessWidget {
       stream: firestore.watchStudentClassTerms(student.uid),
       builder: (context, termsSnap) {
         final terms = termsSnap.data ?? const <StudentClassTerm>[];
+        // Review 2026-12-14: no red "0 left, no voucher" while loading.
+        final loading = termsSnap.firstLoad;
         final remaining = firestore.totalRemainingClassSessions(terms);
         final active = terms.where((t) => t.isActive && t.isWithinTermDates);
         final primary = active.isEmpty
@@ -156,7 +155,9 @@ class _HeroHeader extends StatelessWidget {
         final deadline = DateTime.tryParse(primary?.deadlineDate ?? '');
         final stats = ExerciseUtils.resultStats(results);
         final streak = ExerciseUtils.streakDays(results);
-        final sessionsSubtitle = terms.isEmpty
+        final sessionsSubtitle = loading
+            ? null
+            : terms.isEmpty
             ? l.studentHomeNoVoucher
             : deadline == null
                 ? null
@@ -172,12 +173,14 @@ class _HeroHeader extends StatelessWidget {
             Expanded(
               child: _HeroTile(
                 icon: Icons.confirmation_number_outlined,
-                color: remaining <= 0
+                color: loading
+                    ? AppColors.textSecondary
+                    : remaining <= 0
                     ? AppColors.error
                     : remaining <= 2
                         ? AppColors.brandYellow
                         : AppColors.teal,
-                value: '$remaining',
+                value: loading ? '…' : '$remaining',
                 label: l.studentHomeSessionsLeft,
                 subtitle: sessionsSubtitle,
                 progress: primary == null || primary.packageSize == 0
@@ -192,7 +195,7 @@ class _HeroHeader extends StatelessWidget {
                     ? Icons.local_fire_department
                     : Icons.fitness_center_outlined,
                 color: streak > 0 ? AppColors.brandYellow : AppColors.navy,
-                value: '${bestScores.length}',
+                value: resultsLoading ? '…' : '${bestScores.length}',
                 label: l.studentHomeExercisesDone,
                 subtitle: streak > 0 ? l.studentHomeStreak(streak) : null,
               ),
@@ -383,9 +386,8 @@ class _ContinueLearning extends StatelessWidget {
         return StreamBuilder<List<Lesson>>(
           stream: firestore.watchLessons(contentOwnerId),
           builder: (context, lessonsSnap) {
-            if (exercisesSnap.connectionState == ConnectionState.waiting ||
-                lessonsSnap.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+            if (exercisesSnap.firstLoad || lessonsSnap.firstLoad) {
+              return const LoadingBlock(height: 72, lines: 2);
             }
             if (exercisesSnap.hasError) {
               return AppCard(

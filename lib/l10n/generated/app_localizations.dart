@@ -368,6 +368,12 @@ abstract class AppLocalizations {
   /// **'Tap an account to sign in'**
   String get loginSubtitle;
 
+  /// No description provided for @loginSubtitleForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your email'**
+  String get loginSubtitleForm;
+
   /// No description provided for @loginFailed.
   ///
   /// In en, this message translates to:
@@ -469,18 +475,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to test login'**
   String get loginBackToTestLogin;
-
-  /// No description provided for @loginNoSavedAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'No saved accounts yet'**
-  String get loginNoSavedAccounts;
-
-  /// No description provided for @loginNoSavedAccountsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in once and your account will appear here for quick access next time.'**
-  String get loginNoSavedAccountsHint;
 
   /// No description provided for @registerTitle.
   ///
@@ -701,13 +695,13 @@ abstract class AppLocalizations {
   /// No description provided for @studentNavMyClasses.
   ///
   /// In en, this message translates to:
-  /// **'History'**
+  /// **'Classes'**
   String get studentNavMyClasses;
 
   /// No description provided for @studentNavLessons.
   ///
   /// In en, this message translates to:
-  /// **'Lessons'**
+  /// **'Exercises'**
   String get studentNavLessons;
 
   /// No description provided for @studentNavProgress.
@@ -1475,7 +1469,7 @@ abstract class AppLocalizations {
   /// No description provided for @parentNavCalendar.
   ///
   /// In en, this message translates to:
-  /// **'Calendar'**
+  /// **'Classes'**
   String get parentNavCalendar;
 
   /// No description provided for @parentNoChildrenTitle.
@@ -4847,7 +4841,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherShellNavDashboard.
   ///
   /// In en, this message translates to:
-  /// **'Dashboard'**
+  /// **'Today'**
   String get teacherShellNavDashboard;
 
   /// No description provided for @teacherShellNavStudents.
@@ -11241,19 +11235,19 @@ abstract class AppLocalizations {
   /// No description provided for @progressStatusGood.
   ///
   /// In en, this message translates to:
-  /// **'Progres Baik'**
+  /// **'Good progress'**
   String get progressStatusGood;
 
   /// No description provided for @progressStatusAttention.
   ///
   /// In en, this message translates to:
-  /// **'Perlu Perhatian'**
+  /// **'Needs attention'**
   String get progressStatusAttention;
 
   /// No description provided for @progressStatusFollowUp.
   ///
   /// In en, this message translates to:
-  /// **'Perlu Tindak Lanjut'**
+  /// **'Needs follow-up'**
   String get progressStatusFollowUp;
 
   /// No description provided for @progressCodesToward.
@@ -16475,6 +16469,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This page could not be loaded. Check your connection and try again.'**
   String get pageLoadFailed;
+
+  /// No description provided for @navGroupPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get navGroupPeople;
+
+  /// No description provided for @navGroupClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get navGroupClasses;
+
+  /// No description provided for @navGroupLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get navGroupLearning;
+
+  /// No description provided for @navGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get navGroupMoney;
+
+  /// No description provided for @navGroupWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'News & website'**
+  String get navGroupWebsite;
+
+  /// No description provided for @adminNavCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get adminNavCalendar;
+
+  /// No description provided for @adminNavApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get adminNavApprovals;
+
+  /// No description provided for @teacherNavTestsGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests & grades'**
+  String get teacherNavTestsGrades;
+
+  /// No description provided for @classesBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a class'**
+  String get classesBook;
+
+  /// No description provided for @classesHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History & vouchers'**
+  String get classesHistory;
+
+  /// No description provided for @quickFindButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get quickFindButton;
+
+  /// No description provided for @quickFindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, voucher code, or page'**
+  String get quickFindHint;
+
+  /// No description provided for @quickFindPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get quickFindPages;
+
+  /// No description provided for @quickFindPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get quickFindPeople;
+
+  /// No description provided for @quickFindVouchers.
+  ///
+  /// In en, this message translates to:
+  /// **'Vouchers'**
+  String get quickFindVouchers;
+
+  /// No description provided for @quickFindPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get quickFindPayments;
+
+  /// No description provided for @quickFindNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found for \"{text}\". Try the first letters of the name.'**
+  String quickFindNothing(String text);
+
+  /// No description provided for @quickFindStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a student, parent or teacher name, a voucher code, or the name of a page.'**
+  String get quickFindStart;
+
+  /// No description provided for @dutyMarking.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers to mark'**
+  String get dutyMarking;
+
+  /// No description provided for @dutyPromotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Students ready for the next level'**
+  String get dutyPromotion;
+
+  /// No description provided for @twoStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in'**
+  String get twoStepTitle;
+
+  /// No description provided for @twoStepOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Add a code from your phone, so a stolen password alone is not enough.'**
+  String get twoStepOffHint;
+
+  /// No description provided for @twoStepOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Signing in asks for a code from your authenticator app.'**
+  String get twoStepOnHint;
+
+  /// No description provided for @twoStepTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get twoStepTurnOn;
+
+  /// No description provided for @twoStepTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get twoStepTurnOff;
+
+  /// No description provided for @twoStepContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get twoStepContinue;
+
+  /// No description provided for @twoStepIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You need an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or similar). First type your password.'**
+  String get twoStepIntro;
+
+  /// No description provided for @twoStepOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account will be protected by the password only. Type your password to turn it off.'**
+  String get twoStepOffBody;
+
+  /// No description provided for @twoStepScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this picture with the authenticator app, then type the 6-digit code it shows.'**
+  String get twoStepScan;
+
+  /// No description provided for @twoStepKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot scan? Type this key in the app:'**
+  String get twoStepKey;
+
+  /// No description provided for @twoStepCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your code'**
+  String get twoStepCodeTitle;
+
+  /// No description provided for @twoStepCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the authenticator app on your phone and type the 6-digit code for Easy Study.'**
+  String get twoStepCodeBody;
+
+  /// No description provided for @twoStepCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get twoStepCodeLabel;
+
+  /// No description provided for @twoStepWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Type the newest one.'**
+  String get twoStepWrong;
+
+  /// No description provided for @twoStepVerifyEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to your email. Open it, then come back and press Turn on again.'**
+  String get twoStepVerifyEmail;
+
+  /// No description provided for @twoStepNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in is not switched on for this project yet.'**
+  String get twoStepNotReady;
+
+  /// No description provided for @twoStepNowOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in is on.'**
+  String get twoStepNowOn;
+
+  /// No description provided for @twoStepNowOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in is off.'**
+  String get twoStepNowOff;
 }
 
 class _AppLocalizationsDelegate

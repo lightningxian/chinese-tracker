@@ -90,7 +90,12 @@ class TeacherDashboardTab extends StatelessWidget {
         'attendance': () => firestore.watchRecentAttendance(),
       },
       builder: (context, live) {
-        if (!live.has('students')) {
+        // Review 2026-12-14: wait for the lists the numbers come from too.
+        if (!live.has('students') ||
+            !live.has('results') ||
+            !live.has('assignments') ||
+            !live.has('terms') ||
+            !live.has('sessions')) {
           return const Center(child: CircularProgressIndicator());
         }
         final students = live.get<List<AppUser>>('students', const []);
@@ -206,21 +211,17 @@ class TeacherDashboardTab extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ActionChip(
-                      avatar: Icon(Icons.calendar_month_outlined,
-                          size: 18, color: AppColors.teal),
-                      label: Text(l.studentHomeQuickCalendar),
-                      onPressed: () => context.push('/teacher/calendar'),
-                    ),
-                    ActionChip(
-                      avatar: Icon(Icons.grading_outlined,
-                          size: 18, color: AppColors.brandYellow),
-                      label: Text(pending > 0
-                          ? '${l.teacherDashGradebook} · '
-                              '${l.teacherDashPendingCount(pending)}'
-                          : l.teacherDashGradebook),
-                      onPressed: () => context.push('/teacher/grades'),
-                    ),
+                    // Review 2026-12-14: the calendar and the gradebook are
+                    // in the menu; the gradebook shows here only when marks
+                    // wait for confirmation.
+                    if (pending > 0)
+                      ActionChip(
+                        avatar: Icon(Icons.grading_outlined,
+                            size: 18, color: AppColors.brandYellow),
+                        label: Text('${l.teacherDashGradebook} · '
+                            '${l.teacherDashPendingCount(pending)}'),
+                        onPressed: () => context.go('/teacher?tab=grades'),
+                      ),
                     ActionChip(
                       avatar: Icon(Icons.folder_open_outlined,
                           size: 18, color: AppColors.navy),

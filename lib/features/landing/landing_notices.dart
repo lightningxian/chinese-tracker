@@ -133,7 +133,7 @@ class _NoticeCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(
+                _T(
                   n.title,
                   style: LandingBrand.display(
                     size: wide ? 34 : 26,
@@ -143,7 +143,7 @@ class _NoticeCard extends StatelessWidget {
                 ),
                 if (n.body.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text(
+                  _T(
                     n.body,
                     style: LandingBrand.body(size: wide ? 19 : 17, height: 1.5),
                   ),
@@ -171,7 +171,7 @@ class _NoticeChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: LandingBrand.black, width: 1.5),
         ),
-        child: Text(
+        child: _T(
           text,
           style: LandingBrand.body(
             size: 14,

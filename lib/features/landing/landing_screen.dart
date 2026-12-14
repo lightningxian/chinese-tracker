@@ -14,6 +14,9 @@ import '../../models/landing_content.dart';
 import '../../models/pricing_settings.dart';
 import 'landing_brand.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/language_toggle.dart';
+import '../../l10n/l10n.dart';
+import 'landing_texts_id.dart';
 
 part 'landing_widgets.dart';
 part 'landing_hero.dart';
@@ -54,7 +57,7 @@ Future<void> _openWhatsApp(BuildContext context) async {
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: _T(
             'Could not open WhatsApp. Message us on ${content.phoneText}.'),
       ),
     );
@@ -118,7 +121,7 @@ class _WhatsAppFab extends StatelessWidget {
     final phone = MediaQuery.sizeOf(context).width < 600;
     final box = phone ? 46.0 : 60.0;
     return Tooltip(
-      message: 'Chat with us on WhatsApp',
+      message: _tr(context, 'Chat with us on WhatsApp'),
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -225,6 +228,8 @@ class _LandingScreenState extends State<LandingScreen> {
               ),
             ),
             actions: [
+              const LanguageToggle(),
+              const SizedBox(width: 4),
               if (showLinks) ...[
                 // Same order as the sections appear down the page.
                 _NavLink('HSK levels', () => _scrollTo(_levelsKey)),

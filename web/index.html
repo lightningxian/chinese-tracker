@@ -9,6 +9,8 @@
   <meta name="description" content="Easy Study (易华文教中心), Surabaya: face-to-face Mandarin classes for HSK 1–6, exercises written to the HSK standard, and progress parents can see in the app.">
   <meta name="theme-color" content="#F5B800">
   <link rel="canonical" href="https://easy-study.id/">
+  <link rel="alternate" hreflang="en" href="https://easy-study.id/">
+  <link rel="alternate" hreflang="id" href="https://easy-study.id/id">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Easy Study · Mandarin made easy">
   <meta property="og:description" content="Face-to-face Mandarin classes in Surabaya for HSK 1–6, with exercises and progress in the app.">
@@ -38,18 +40,85 @@
     (function () {
       var root = document.documentElement;
       var path = location.pathname.replace(/\/+$/, '');
-      var landing = path === '' && !location.search;
+      // /id is the same front page, opened in Indonesian (for search engines
+      // and for links shared with parents).
+      var landing = (path === '' || path === '/id') && !location.search;
+      // The language saved by the app (its LocaleController) or chosen on
+      // the front page; with nothing saved, the device language decides.
+      window.esLang = (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem('flutter.app_locale') || 'null');
+          if (path === '/id') {
+            // Kept for the app's own pages (sign in, sign up).
+            if (!saved) localStorage.setItem('flutter.app_locale', '"id"');
+            return 'id';
+          }
+          if (saved === 'id' || saved === 'en') return saved;
+        } catch (e) { if (path === '/id') return 'id'; }
+        return /^(id|in)\b/i.test(navigator.language || '') ? 'id' : 'en';
+      })();
+      root.lang = window.esLang;
+      var canonical = document.querySelector('link[rel=canonical]');
+      if (path) canonical.href = 'https://easy-study.id' + path;
+      // Pages behind the sign-in are not for search engines.
+      if (!landing && !/^\/(login|register|placement|privacy)$/.test(path)) {
+        var bots = document.createElement('meta');
+        bots.name = 'robots';
+        bots.content = 'noindex';
+        document.head.appendChild(bots);
+      }
+      function link(attrs) {
+        var l = document.createElement('link');
+        for (var k in attrs) l.setAttribute(k, attrs[k]);
+        document.head.appendChild(l);
+        return l;
+      }
+      if (landing) {
+        // The fonts of the front page (the app loads its own).
+        window.esFonts = new Promise(function (resolve) {
+          var l = link({ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Lilita+One&display=swap' });
+          l.onload = l.onerror = resolve;
+        }).then(function () {
+          return document.fonts && document.fonts.load
+            ? Promise.all(['18px "Lilita One"', '16px Lexend', '700 16px Lexend'].map(function (f) { return document.fonts.load(f); }))
+            : null;
+        }).catch(function () {});
+      }
+      // Review 2026-12-14: the app starts in steps (loader → code → drawing
+      // engine → Firebase), each waiting for the one before. Asking for all
+      // of them at once saves those waits on a slow phone. The two versions
+      // are filled in by tool/web_postbuild.mjs; empty = no early request.
+      var ENGINE = '';
+      var FIREBASE_JS = '';
+      window.esWarmUp = function () {
+        link({ rel: 'preload', as: 'script', href: 'main.dart.js' });
+        if (ENGINE && window.Intl && 'v8BreakIterator' in Intl && window.ImageDecoder) {
+          var ck = 'https://www.gstatic.com/flutter-canvaskit/' + ENGINE + '/chromium/canvaskit.';
+          link({ rel: 'modulepreload', href: ck + 'js', crossorigin: '' });
+          link({ rel: 'preload', as: 'fetch', href: ck + 'wasm', crossorigin: '' });
+        }
+        if (FIREBASE_JS) ['app', 'auth', 'firestore-pipelines'].forEach(function (n) {
+          link({ rel: 'modulepreload', href: 'https://www.gstatic.com/firebasejs/' + FIREBASE_JS + '/firebase-' + n + '.js', crossorigin: '' });
+        });
+      };
       root.className = landing ? 'es-landing es-pending' : 'es-app';
       window.esBootFlutter = function () {
         if (window.esFlutterStarted) return;
         window.esFlutterStarted = true;
-        root.className = 'es-app';
-        var page = document.getElementById('landing');
-        if (page) page.remove();
+        root.classList.remove('es-landing', 'es-pending');
+        root.classList.add('es-app');
+        function clean() {
+          var page = document.getElementById('landing');
+          if (page) page.remove();
+        }
+        clean();
+        document.addEventListener('DOMContentLoaded', clean);
+        window.esWarmUp();
         var s = document.createElement('script');
         s.src = 'flutter_bootstrap.js';
         s.async = true;
         document.body.appendChild(s);
+        if (window.esSlow) window.esSlow();
       };
       // Firebase Auth (web) keeps the signed-in user in IndexedDB.
       window.esSignedIn = function () {
@@ -80,7 +149,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Lilita+One&display=swap">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <style>
     @font-face {
       font-family: 'ES Han';
@@ -89,6 +158,19 @@
       font-display: swap;
     }
     html.es-app #landing { display: none; }
+    /* Shown at once on the app's pages, until the app draws its first
+       picture (colours = the Kertas palette). */
+    #es-splash { display: none; }
+    html.es-app #es-splash { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: #E6E8E4; color: #3A4642; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: center; transition: opacity .18s; }
+    html.es-app.es-dark #es-splash { background: #16191A; color: #C9D1CD; }
+    #es-splash .logo { background: #fff; border-radius: 18px; padding: 14px 22px; }
+    #es-splash .logo img { display: block; height: 72px; width: auto; }
+    #es-splash .bar { width: 168px; height: 5px; border-radius: 5px; background: rgba(120,140,130,.28); overflow: hidden; }
+    #es-splash .bar i { display: block; width: 40%; height: 100%; border-radius: 5px; background: #2F6F62; animation: es-run 1.1s ease-in-out infinite alternate; }
+    @keyframes es-run { from { transform: translateX(0); } to { transform: translateX(150%); } }
+    #es-splash p { margin: 0; }
+    #es-splash button { font: inherit; font-weight: 600; color: #fff; background: #2F6F62; border: 0; border-radius: 12px; padding: 10px 20px; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) { #es-splash .bar i { animation: none; } }
     html.es-pending #landing { visibility: hidden; }
     html.es-landing { scroll-behavior: smooth; }
     html.es-landing body { margin: 0; background: #fff; }
@@ -117,6 +199,9 @@
     #landing .nav { font-size: 15px; font-weight: 500; text-decoration: none; padding: 8px 12px; border-radius: 20px; }
     #landing .nav:hover { background: rgba(0,107,84,.08); }
     #landing .nav.sec { display: inline-block; }
+    #landing .lang { display: inline-flex; border: 2px solid var(--black); border-radius: 999px; overflow: hidden; flex: none; }
+    #landing .lang button { border: 0; background: #fff; color: var(--ink); font: 700 13px Lexend, system-ui, sans-serif; padding: 0 9px; min-width: 34px; height: 32px; cursor: pointer; }
+    #landing .lang button[aria-pressed=true] { background: var(--teal); color: #fff; }
 
     /* buttons */
     #landing .btn { display: inline-flex; align-items: center; gap: 9px; font-family: 'Lilita One', Lexend, sans-serif; font-size: 18px; line-height: 1.2;
@@ -303,8 +388,11 @@
       #landing .about .wrap { grid-template-columns: 1fr; gap: 28px; }
     }
     @media (max-width: 759px) { #landing .nav.sec { display: none; } }
+    @media (max-width: 379px) { #landing .top img { height: 34px !important; } #landing .top .btn.small { margin-left: 2px !important; } }
     @media (max-width: 599px) {
       #landing .top img { height: 44px; }
+      #landing .top .wrap { padding: 0 14px; gap: 2px; }
+      #landing .nav { padding: 8px 6px; }
       #landing .cta h2 { font-size: 30px; }
       #landing .cta h2 .han { font-size: 34px; }
       #landing .cta img { height: 100px; }
@@ -315,6 +403,40 @@
   </style>
 </head>
 <body>
+  <div id="es-splash" role="status">
+    <div class="logo"><img src="assets/assets/brand/logo_primary.png" alt="Easy Study 易华文教中心" width="194" height="72"></div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <p id="es-splash-text">Opening Easy Study…</p>
+    <button type="button" id="es-splash-again" hidden>Try again</button>
+  </div>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var box = document.getElementById('es-splash');
+      var text = document.getElementById('es-splash-text');
+      var again = document.getElementById('es-splash-again');
+      var id = window.esLang === 'id';
+      try {
+        var mode = JSON.parse(localStorage.getItem('flutter.app_theme') || '"system"');
+        if (mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) root.classList.add('es-dark');
+      } catch (e) {}
+      if (id) { text.textContent = 'Membuka Easy Study…'; again.textContent = 'Coba lagi'; }
+      again.onclick = function () { location.reload(); };
+      window.esSlow = function () {
+        setTimeout(function () {
+          if (!box.isConnected) return;
+          text.textContent = id ? 'Internetnya lambat. Mohon tunggu, atau coba lagi.' : 'The internet is slow. Please wait, or try again.';
+          again.hidden = false;
+        }, 20000);
+      };
+      window.addEventListener('flutter-first-frame', function () {
+        box.style.opacity = '0';
+        setTimeout(function () { box.remove(); }, 200);
+      });
+      // Not the front page: start the app now.
+      if (root.className.indexOf('es-landing') < 0) window.esBootFlutter();
+    })();
+  </script>
   <!-- WhatsApp mark: green bubble with a tail and a white handset. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -343,6 +465,7 @@
       <div class="wrap">
         <a href="/" aria-label="Easy Study, 易华文教中心"><img src="assets/assets/brand/logo_primary.png" alt="Easy Study 易华文教中心" width="145" height="54"></a>
         <span class="sp"></span>
+        <span class="lang" role="group" aria-label="Bahasa / Language" translate="no"><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></span>
         <nav aria-label="Sections" style="display:contents">
           <a class="nav sec" href="#levels">HSK levels</a>
           <a class="nav sec" href="#about">About</a>
@@ -449,10 +572,10 @@
         <div class="wrap">
           <h2 class="display title">One app for the whole family</h2>
           <div class="grid">
-            <div class="card feat role"><small>STUDENTS</small><h3 class="display">Murid</h3><p>Classes, homework and your HSK progress.</p></div>
-            <div class="card feat role"><small>TEACHERS</small><h3 class="display">Guru</h3><p>Run classes, assign practice, record grades.</p></div>
-            <div class="card feat role"><small>PARENTS</small><h3 class="display">Orang Tua</h3><p>Attendance, grades and bills for your child.</p></div>
-            <div class="card feat role"><small>CENTRE</small><h3 class="display">Admin</h3><p>Users, vouchers, payments and reports.</p></div>
+            <div class="card feat role"><h3 class="display">Students</h3><p>Classes, homework and your HSK progress.</p></div>
+            <div class="card feat role"><h3 class="display">Teachers</h3><p>Run classes, assign practice, record grades.</p></div>
+            <div class="card feat role"><h3 class="display">Parents</h3><p>Attendance, grades and bills for your child.</p></div>
+            <div class="card feat role"><h3 class="display">Admin</h3><p>Users, vouchers, payments and reports.</p></div>
           </div>
         </div>
       </section>
@@ -549,17 +672,15 @@
     <a class="fab js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg></a>
   </div>
 
+  <script src="landing_id.js"></script>
   <script src="landing.js"></script>
   <script src="worksheet_ocr.js" defer></script>
   <script src="paper_ocr_paddle.js" defer></script>
   <script src="transcribe_whisper.js" defer></script>
   <script>
-    // Not the front page (or a signed-in visitor at "/"): start the app.
+    // The front page: a signed-in visitor goes into the app.
     (function () {
-      if (document.documentElement.className.indexOf('es-landing') < 0) {
-        window.esBootFlutter();
-        return;
-      }
+      if (document.documentElement.className.indexOf('es-landing') < 0) return;
       window.esSignedIn().then(function (signedIn) {
         if (signedIn) window.esBootFlutter();
         else window.esShowLanding();

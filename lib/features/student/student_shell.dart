@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/utils/launch_params.dart';
+import '../../core/utils/shell_tabs.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/notification_sheet.dart';
@@ -25,8 +26,11 @@ class StudentShell extends StatefulWidget {
 }
 
 class _StudentShellState extends State<StudentShell> {
-  // Build 8: `?tab=N` opens a tab directly (the screenshot runner).
-  int _index = LaunchParams.takeTab(6);
+  static const _tabs = ShellTabs.student;
+  Stream<List<AppNotification>>? _notices;
+  String? _noticesFor;
+
+  void _open(int index) => context.go(_tabs.location(index));
 
   // Built per frame so the labels follow the UI language.
   List<AppShellDestination> _destinations(AppLocalizations l) => [
@@ -70,6 +74,7 @@ class _StudentShellState extends State<StudentShell> {
   @override
   void initState() {
     super.initState();
+    _tabs.openLaunchTab(context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AuthService>().refreshProfile();
     });
@@ -80,7 +85,7 @@ class _StudentShellState extends State<StudentShell> {
       context: context,
       notifications: notifications,
       role: AppConstants.roleStudent,
-      onSelectTab: (i) => setState(() => _index = i),
+      onSelectTab: _open,
     );
   }
 
@@ -94,34 +99,38 @@ class _StudentShellState extends State<StudentShell> {
       );
     }
     final contentOwnerId = AppConstants.contentOwnerFor(user);
-    final firestore = context.read<FirestoreService>();
+    if (_noticesFor != user.uid) {
+      _noticesFor = user.uid;
+      _notices = context.read<FirestoreService>().watchNotificationsForUser(user);
+    }
+    final index = _tabs.indexOf(GoRouterState.of(context).uri);
     final destinations = _destinations(context.l10n);
 
-    final tabs = [
-      StudentHomeTab(
-        student: user,
-        contentOwnerId: contentOwnerId,
-        onOpenTab: (i) => setState(() => _index = i),
-      ),
-      StudentMyClassesTab(student: user),
-      StudentLessonsTab(contentOwnerId: contentOwnerId, student: user),
-      StudentProgressTab(studentId: user.uid),
-      StudentTestsTab(student: user),
-      StudentPaymentsTab(student: user),
-      StudentProfileTab(user: user),
+    final tabs = <WidgetBuilder>[
+      (_) => StudentHomeTab(
+            student: user,
+            contentOwnerId: contentOwnerId,
+            onOpenTab: _open,
+          ),
+      (_) => StudentMyClassesTab(student: user),
+      (_) => StudentLessonsTab(contentOwnerId: contentOwnerId, student: user),
+      (_) => StudentProgressTab(studentId: user.uid),
+      (_) => StudentTestsTab(student: user),
+      (_) => StudentPaymentsTab(student: user),
+      (_) => StudentProfileTab(user: user),
     ];
 
     return StreamBuilder<List<AppNotification>>(
-      stream: firestore.watchNotificationsForUser(user),
+      stream: _notices,
       builder: (context, notifSnap) {
         final notifications = notifSnap.data ?? [];
         final unread = notifications.where((n) => !n.read).length;
 
         return AppShellScaffold(
           mobileBar: const [0, 1, 2, 3],
-          title: destinations[_index].label,
-          selectedIndex: _index,
-          onSelectedIndexChanged: (i) => setState(() => _index = i),
+          title: destinations[index].label,
+          selectedIndex: index,
+          onSelectedIndexChanged: _open,
           destinations: destinations,
           userName: user.name,
           roleLabel: context.l10n.adminUsersRoleStudent,
@@ -130,7 +139,7 @@ class _StudentShellState extends State<StudentShell> {
           notificationCount: unread,
           onNotificationTap: () => _openNotifications(notifications),
           onSignOut: () => context.read<AuthService>().signOut(),
-          body: IndexedStack(index: _index, children: tabs),
+          body: LazyTabStack(index: index, builders: tabs),
         );
       },
     );

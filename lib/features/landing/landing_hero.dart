@@ -18,7 +18,7 @@ class _HeroSection extends StatelessWidget {
         const SizedBox(height: 16),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: Text(
+          child: _T(
             content.heroBody,
             style: LandingBrand.body(size: 17, height: 1.55),
           ),
@@ -48,7 +48,7 @@ class _HeroSection extends StatelessWidget {
         const SizedBox(height: 14),
         // Since Build 3 the teacher link code is optional: an admin approves
         // every new student.
-        Text(
+        _T(
           'New here? Sign up with your name and WhatsApp number; '
           'the centre approves your account.',
           style: LandingBrand.body(size: 13, color: LandingBrand.ink2),
@@ -97,16 +97,16 @@ class _Headline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Mandarin', style: base),
+        _T('Mandarin', style: base),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text('made ', style: base),
+            _T('made ', style: base),
             Stack(
               children: [
-                Text('easy.', style: fill),
-                Text('easy.', style: stroke),
+                _T('easy.', style: fill),
+                _T('easy.', style: stroke),
               ],
             ),
           ],
@@ -140,7 +140,7 @@ class _HeroArt extends StatelessWidget {
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
+                child: _T(
                   '易华',
                   style: LandingBrand.han(
                           size: hanHeight * 0.62, color: LandingBrand.green)
@@ -187,8 +187,8 @@ class _SpeechBubble extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('你好!', style: LandingBrand.han(size: 30)),
-              Text(
+              _T('你好!', style: LandingBrand.han(size: 30)),
+              _T(
                 'nǐ hǎo',
                 style: LandingBrand.body(
                     size: 13, color: LandingBrand.ink2, height: 1.2),
@@ -312,7 +312,7 @@ class _PlacementSection extends StatelessWidget {
               children: [
                 Expanded(child: text),
                 const SizedBox(width: 32),
-                Text('测', style: LandingBrand.han(size: 120,
+                _T('测', style: LandingBrand.han(size: 120,
                     color: LandingBrand.teal)),
               ],
             )
@@ -357,11 +357,11 @@ class _RulerBar extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(level,
+                            _T(level,
                                 style: LandingBrand.display(
                                     size: 24, height: 1.1)),
                             const SizedBox(height: 2),
-                            Text(words,
+                            _T(words,
                                 style:
                                     LandingBrand.body(size: 13, height: 1.3)),
                           ],

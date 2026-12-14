@@ -65,6 +65,9 @@ echo "▶ Version $BUILD_NAME ($BUILD_NUMBER)"
 KEY_DEFINES=(
   --dart-define=APP_CHECK_SITE_KEY="${APP_CHECK_SITE_KEY:-}"
   --dart-define=FCM_VAPID_KEY="${FCM_VAPID_KEY:-}"
+  # Two-step sign-in card for admins (docs/OWNER_PROCEDURES.md part H):
+  # TWO_STEP=true only after Firebase is prepared for it.
+  --dart-define=TWO_STEP="${TWO_STEP:-false}"
 )
 
 if [[ -z "${JAVA_HOME:-}" && -d /opt/homebrew/opt/openjdk@21 ]]; then

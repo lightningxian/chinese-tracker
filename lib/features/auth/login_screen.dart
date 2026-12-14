@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/saved_login_account.dart';
 import '../../services/auth_service.dart';
 import '../../services/saved_accounts_service.dart';
+import '../../core/widgets/two_step_card.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -53,7 +54,12 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final auth = context.read<AuthService>();
       final saved = context.read<SavedAccountsService>();
-      final user = await auth.signIn(email: email, password: password);
+      final user = await auth.signIn(
+        email: email,
+        password: password,
+        askCode: (wrong) =>
+            mounted ? askTwoStepCode(context, wrong) : Future.value(),
+      );
       await saved.recordSuccessfulLogin(
         user,
         password: password,
@@ -61,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (!mounted) return;
     } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
+      if (!mounted || e.code == 'two-step-cancelled') return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message ?? context.l10n.loginFailed)),
       );
@@ -279,14 +285,19 @@ class _LoginScreenState extends State<LoginScreen> {
     final entries =
         savedService.isLoaded ? savedService.buildLoginList() : null;
     final l = context.l10n;
+    // Nobody saved on this device: the form itself, not a button to it
+    // (review 2026-12-14).
+    final noneSaved = entries != null && entries.isEmpty;
+    final showForm = _showManualForm || noneSaved;
 
     return AuthScaffold(
       title: AppConstants.brandName,
-      subtitle: l.loginSubtitle,
+      subtitle: noneSaved ? l.loginSubtitleForm : l.loginSubtitle,
       showBackButton: true,
       onBack: () => context.canPop() ? context.pop() : context.go('/'),
       topAction: const LanguageToggle(),
-      child: Column(
+      child: AutofillGroup(
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (entries == null)
@@ -294,11 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: EdgeInsets.symmetric(vertical: 48),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (entries.isEmpty)
-            _EmptyAccountsHint(
-              onAddAccount: () => setState(() => _showManualForm = true),
-            )
-          else
+          else if (!noneSaved)
             Card(
               clipBehavior: Clip.antiAlias,
               child: Column(
@@ -317,23 +324,27 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
-          const SizedBox(height: 16),
-          if (!_showManualForm)
+          if (!noneSaved) const SizedBox(height: 16),
+          if (entries == null)
+            const SizedBox.shrink()
+          else if (!showForm)
             OutlinedButton.icon(
               onPressed: () => setState(() => _showManualForm = true),
               icon: const Icon(Icons.person_add_outlined),
               label: Text(l.loginWithAnotherEmail),
             )
           else ...[
-            const SizedBox(height: 8),
-            Text(
-              l.loginAnotherAccount,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.navy,
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-            const SizedBox(height: 12),
+            if (!noneSaved) ...[
+              const SizedBox(height: 8),
+              Text(
+                l.loginAnotherAccount,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppColors.navy,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _manualEmail,
               keyboardType: TextInputType.emailAddress,
@@ -379,10 +390,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     )
                   : Text(l.commonSignIn),
             ),
-            TextButton(
-              onPressed: () => setState(() => _showManualForm = false),
-              child: Text(l.loginBackToAccountList),
-            ),
+            if (!noneSaved)
+              TextButton(
+                onPressed: () => setState(() => _showManualForm = false),
+                child: Text(l.loginBackToAccountList),
+              ),
           ],
           const SizedBox(height: 8),
           TextButton(
@@ -395,7 +407,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Text(l.loginBackToTestLogin),
             ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -479,48 +491,6 @@ class _AccountTile extends StatelessWidget {
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _EmptyAccountsHint extends StatelessWidget {
-  const _EmptyAccountsHint({required this.onAddAccount});
-
-  final VoidCallback onAddAccount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Icon(
-              Icons.account_circle_outlined,
-              size: 48,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.loginNoSavedAccounts,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.loginNoSavedAccountsHint,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onAddAccount,
-              child: Text(context.l10n.commonSignIn),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

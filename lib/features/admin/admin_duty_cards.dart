@@ -13,6 +13,12 @@ import '../../services/firestore_service.dart';
 import '../../services/progress_service.dart';
 import '../../services/timetable_service.dart';
 import 'dashboard_extras.dart';
+import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
+import '../../services/auth_service.dart';
+import '../../services/marking_service.dart';
+import '../../services/promotion_service.dart';
+import '../../models/leaderboard.dart';
 
 /// Build 8 (Must 1): the six counts of the proposal's admin dashboard.
 class DutyCounts {
@@ -88,6 +94,24 @@ class _AdminDutyCardsState extends State<AdminDutyCards> {
   late final Stream<List<ClassSession>> _sessions =
       context.read<FirestoreService>().watchAllClassSessions();
   late final Stream<List<ProgressSummary>> _summaries = ProgressService().watchSummaries();
+  late final Stream<List<LevelPromotion>> _promotions =
+      PromotionService().watchWaiting();
+
+  /// Review 2026-12-14: answers waiting for a mark were shown only on the
+  /// Tests page. A count, read when the dashboard opens.
+  int _toMark = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final me = context.read<AuthService>().appUser;
+    if (me == null) return;
+    MarkingService().openCount(me).then((n) {
+      if (mounted) setState(() => _toMark = n);
+    }).catchError((Object e, StackTrace s) {
+      LoadErrors.notice(e, s, where: 'marking count');
+    });
+  }
   late final Stream<SchedulingRules> _rules = TimetableService().watchSettings();
 
   @override
@@ -105,7 +129,13 @@ class _AdminDutyCardsState extends State<AdminDutyCards> {
         stream: _sessions,
         builder: (context, se) => StreamBuilder<List<ProgressSummary>>(
           stream: _summaries,
-          builder: (context, su) {
+          builder: (context, su) => StreamBuilder<List<LevelPromotion>>(
+          stream: _promotions,
+          builder: (context, pr) {
+            // No "nothing needs your action" before the lists are in.
+            if (sc.firstLoad || se.firstLoad || su.firstLoad || pr.firstLoad) {
+              return const LoadingBlock(height: 220);
+            }
             final c = DutyCounts.compute(
               users: widget.users,
               schedules: sc.data ?? const [],
@@ -126,6 +156,10 @@ class _AdminDutyCardsState extends State<AdminDutyCards> {
                 _DutyRow(l.dutyLate, c.lateToday, Icons.timer_off_outlined,
                     () => context.push('/admin/timetable?view=followup'),
                     note: c.lateWeek > 0 ? l.dutyLateWeek(c.lateWeek) : null),
+              _DutyRow(l.dutyMarking, _toMark, Icons.rate_review_outlined,
+                  () => context.push('/admin/tests/marking')),
+              _DutyRow(l.dutyPromotion, pr.data?.length ?? 0, Icons.trending_up,
+                  () => context.push('/admin/tests/promotion')),
               _DutyRow(l.dutyUnclosed, c.unclosed, Icons.lock_open_outlined,
                   () => context.push('/admin/timetable?view=followup')),
               _DutyRow(l.dutyAttention, c.needingAttention, Icons.flag_outlined,
@@ -171,6 +205,7 @@ class _AdminDutyCardsState extends State<AdminDutyCards> {
               ),
             );
           },
+          ),
         ),
       ),
     );

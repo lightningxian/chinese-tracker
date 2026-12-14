@@ -57,6 +57,11 @@ class AppRouter {
     auth.addListener(preload);
     preload();
 
+    // Review 2026-12-14: a page opened over another shows in the address
+    // too, so the browser's Back leaves that page (not the app) and
+    // Refresh reopens it.
+    GoRouter.optionURLReflectsImperativeAPIs = true;
+
     return GoRouter(
       initialLocation: '/',
       refreshListenable: auth,
@@ -77,6 +82,9 @@ class AppRouter {
           path: '/',
           builder: (_, __) => landing.LandingScreen(),
         ),
+        // The front page in Indonesian (web/index.html); in the app the
+        // language switch does this.
+        GoRoute(path: '/id', redirect: (_, __) => '/'),
         GoRoute(
           path: '/splash',
           builder: (_, __) => const Scaffold(
@@ -819,7 +827,9 @@ class AppRouter {
   /// Wraps every page builder so its groups are loaded before it runs.
   static List<RouteBase> _deferAll(List<RouteBase> routes, String parent) => [
         for (final r in routes)
-          if (r is GoRoute)
+          if (r is GoRoute && r.builder == null)
+            r // only sends people on (/id)
+          else if (r is GoRoute)
             () {
               final full = r.path.startsWith('/')
                   ? r.path

@@ -239,7 +239,10 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ),
         for (final entry in _roleFilterOptions(l).entries)
           ChoiceChip(
-            label: Text('${entry.value} (${counts[entry.key] ?? 0})'),
+            // No number until it is known (never a false 0).
+            label: Text(counts.isEmpty
+                ? entry.value
+                : '${entry.value} (${counts[entry.key] ?? 0})'),
             selected: _vm.filter.role == entry.key,
             onSelected: (_) => _vm.setRole(entry.key),
           ),
@@ -978,14 +981,36 @@ class _UserActionsBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         _UserEditButton(onPressed: onEdit, compact: compact),
-        SizedBox(width: compact ? 10 : 12),
-        _ActionButton(active: active, onPressed: onToggleActive),
-        SizedBox(width: compact ? 6 : 8),
-        IconButton(
-          onPressed: onDelete,
-          icon: Icon(Icons.delete_forever_outlined, color: AppColors.error),
-          tooltip: context.l10n.adminUsersDeleteAccount,
-          visualDensity: VisualDensity.compact,
+        const SizedBox(width: 4),
+        // Review 2026-12-14: deactivate and delete are rare and serious, so
+        // they sit behind a menu instead of on every row.
+        PopupMenuButton<VoidCallback>(
+          tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+          icon: Icon(Icons.more_vert, color: AppColors.textSecondary),
+          onSelected: (run) => run(),
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: onToggleActive,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(active
+                    ? Icons.pause_circle_outline
+                    : Icons.play_circle_outline),
+                title: Text(active
+                    ? context.l10n.adminUsersDeactivate
+                    : context.l10n.adminUsersActivate),
+              ),
+            ),
+            PopupMenuItem(
+              value: onDelete,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.delete_forever_outlined, color: AppColors.error),
+                title: Text(context.l10n.adminUsersDeleteAccount,
+                    style: TextStyle(color: AppColors.error)),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -1043,39 +1068,6 @@ class _UserEditButton extends StatelessWidget {
         minimumSize: const Size(0, 36),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.active,
-    required this.onPressed,
-  });
-
-  final bool active;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? AppColors.error : AppColors.success;
-
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: color,
-        backgroundColor: active ? AppColors.card : color.withValues(alpha: 0.1),
-        side: BorderSide(color: color),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        minimumSize: const Size(0, 36),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-      ),
-      child: Text(
-        active
-            ? context.l10n.adminUsersDeactivate
-            : context.l10n.adminUsersActivate,
       ),
     );
   }

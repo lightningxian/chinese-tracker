@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/shell_route_utils.dart';
+import '../../core/utils/shell_tabs.dart';
 import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/notification_sheet.dart';
 import '../../l10n/l10n.dart';
@@ -18,6 +18,7 @@ import 'teacher_exercises_tab.dart';
 import 'teacher_grades_tab.dart';
 import 'teacher_profile_tab.dart';
 import 'teacher_students_tab.dart';
+import '../../core/widgets/page_switch.dart';
 
 class TeacherShell extends StatefulWidget {
   const TeacherShell({super.key, required this.child});
@@ -29,7 +30,30 @@ class TeacherShell extends StatefulWidget {
 }
 
 class _TeacherShellState extends State<TeacherShell> {
+  static const _tabs = ShellTabs.teacher;
+  static const _grades = 4;
+  static const _tests = ShellRouteUtils.teacherTestsTab;
+
+  /// The line lit up in the menu; read from the address on every build.
   int _index = 0;
+  Stream<List<AppNotification>>? _notices;
+  String? _noticesFor;
+
+  /// Review 2026-12-14: the day first; Tests and Grades share one line.
+  static const _menu = [
+    AppMenuEntry.page(0),
+    AppMenuEntry.page(3),
+    AppMenuEntry.page(1),
+    AppMenuEntry.page(2),
+    AppMenuEntry.page(_tests, also: [_grades]),
+    AppMenuEntry.page(6),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs.openLaunchTab(context);
+  }
 
   static List<AppShellDestination> _destinations(AppLocalizations l) => [
         AppShellDestination(
@@ -58,7 +82,7 @@ class _TeacherShellState extends State<TeacherShell> {
           selectedIcon: Icons.grading,
         ),
         AppShellDestination(
-          label: l.testsTitle,
+          label: l.teacherNavTestsGrades,
           icon: Icons.timer_outlined,
           selectedIcon: Icons.timer,
         ),
@@ -69,47 +93,7 @@ class _TeacherShellState extends State<TeacherShell> {
         ),
       ];
 
-  void _switchTab(int index) {
-    final path = GoRouterState.of(context).uri.path;
-    if (!ShellRouteUtils.isTeacherRoot(path)) {
-      context.go('/teacher');
-    }
-    setState(() => _index = index);
-  }
-
-  Widget? _topBarAction(BuildContext context) {
-    if (!ShellRouteUtils.isTeacherRoot(GoRouterState.of(context).uri.path)) {
-      return null;
-    }
-
-    return switch (_index) {
-      3 => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Build 7: the teaching day (Today / Week / Availability).
-            OutlinedButton.icon(
-              onPressed: () => context.push('/teacher/schedule'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              ),
-              icon: const Icon(Icons.today_outlined, size: 16),
-              label: Text(context.l10n.scheduleTitle),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: () => context.push('/teacher/session/new'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.navy,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              ),
-              icon: const Icon(Icons.add, size: 16),
-              label: Text(context.l10n.teacherShellNewClass),
-            ),
-          ],
-        ),
-      _ => null,
-    };
-  }
+  void _switchTab(int index) => context.go(_tabs.location(index));
 
   void _openNotifications(List<AppNotification> notifications) {
     showNotificationsSheet(
@@ -133,61 +117,62 @@ class _TeacherShellState extends State<TeacherShell> {
 
     final path = GoRouterState.of(context).uri.path;
     final nested = ShellRouteUtils.isTeacherNested(path);
-    final tabFromRoute = ShellRouteUtils.teacherTabIndexForLocation(path);
-    if (tabFromRoute != null && tabFromRoute != _index) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _index = tabFromRoute);
-      });
+    _index = nested
+        ? ShellRouteUtils.teacherTabIndexForLocation(path) ?? _index
+        : _tabs.indexOf(GoRouterState.of(context).uri);
+    if (_noticesFor != user.uid) {
+      _noticesFor = user.uid;
+      _notices = context.read<FirestoreService>().watchNotificationsForUser(user);
     }
 
-    final firestore = context.read<FirestoreService>();
-
-    final tabs = [
-      const TeacherDashboardTab(),
-      const TeacherStudentsTab(),
-      const TeacherExercisesTab(),
-      const TeacherAttendanceTab(),
-      const TeacherGradesTab(),
-      StaffTestsTab(user: user),
-      TeacherProfileTab(user: user),
+    Widget testsOrGrades(int page, Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PageSwitch(
+              labels: {_tests: l.testsTitle, _grades: l.teacherShellNavGrades},
+              selected: page,
+              onChanged: _switchTab,
+            ),
+            Expanded(child: child),
+          ],
+        );
+    final tabs = <WidgetBuilder>[
+      (_) => const TeacherDashboardTab(),
+      (_) => const TeacherStudentsTab(),
+      (_) => const TeacherExercisesTab(),
+      (_) => const TeacherAttendanceTab(),
+      (_) => testsOrGrades(_grades, const TeacherGradesTab()),
+      (_) => testsOrGrades(_tests, StaffTestsTab(user: user)),
+      (_) => TeacherProfileTab(user: user),
     ];
 
     final destinations = _destinations(l);
     final title = nested
         ? ShellRouteUtils.teacherTitleForLocation(l, path)
-        : destinations[_index].label;
+        : destinations[_index == _grades ? _tests : _index].label;
 
     return StreamBuilder<List<AppNotification>>(
-      stream: firestore.watchNotificationsForUser(user),
+      stream: _notices,
       builder: (context, notifSnap) {
         final notifications = notifSnap.data ?? [];
         final unread = notifications.where((n) => !n.read).length;
 
         return AppShellScaffold(
-          mobileBar: const [0, 1, 2, 3],
+          mobileBar: const [0, 3, 1, 2],
+          menu: _menu,
           title: title,
           selectedIndex: _index,
           onSelectedIndexChanged: _switchTab,
           destinations: destinations,
           userName: user.name,
           roleLabel: context.l10n.adminUsersRoleTeacher,
-          topBarAction: _topBarAction(context),
-          onBack: nested ? () => context.pop() : null,
+          onBack: nested
+              ? () => shellBack(context,
+                  tabs: _tabs, fallback: _tabs.location(_index))
+              : null,
           showNotificationBell: true,
           notificationCount: unread,
           onNotificationTap: () => _openNotifications(notifications),
-          fabLabel: nested
-              ? null
-              : switch (_index) {
-                  3 => l.teacherShellNewClass,
-                  _ => null,
-                },
-          onFabPressed: nested
-              ? null
-              : switch (_index) {
-                  3 => () => context.push('/teacher/session/new'),
-                  _ => null,
-                },
           onSignOut: () => context.read<AuthService>().signOut(),
           body: Stack(
             fit: StackFit.expand,
@@ -195,7 +180,7 @@ class _TeacherShellState extends State<TeacherShell> {
               Positioned.fill(child: widget.child),
               if (!nested)
                 Positioned.fill(
-                  child: IndexedStack(index: _index, children: tabs),
+                  child: LazyTabStack(index: _index, builders: tabs),
                 ),
             ],
           ),

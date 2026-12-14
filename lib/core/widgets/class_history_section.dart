@@ -10,6 +10,7 @@ import '../paging/paged_controller.dart';
 import '../theme/app_theme.dart';
 import 'app_card.dart';
 import 'paging_bars.dart';
+import 'first_load.dart';
 
 /// A student's class history for the student and parent screens: one card
 /// per voucher (package size, validity, used / remaining bar, and the
@@ -524,7 +525,9 @@ class _PagedClassHistoryState extends State<PagedClassHistory> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SectionHeader(title: widget.vouchersTitle ?? l.historyVouchersTitle),
-                  if (terms.isEmpty)
+                  if (termsSnap.firstLoad)
+                    const LoadingBlock()
+                  else if (terms.isEmpty)
                     AppCard(
                       child: Text(
                         l.historyNoVouchers,

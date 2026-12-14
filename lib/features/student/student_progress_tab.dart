@@ -17,6 +17,7 @@ import '../../models/student_progress.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../progress/student_progress_report_screen.dart';
+import '../../core/widgets/first_load.dart';
 
 enum _ProgressView { report, lessons, exercises }
 
@@ -225,6 +226,9 @@ class _LessonProgress extends StatelessWidget {
         return StreamBuilder<List<Lesson>>(
           stream: firestore.watchLessons(contentOwnerId),
           builder: (context, lessonsSnap) {
+            if (lessonsSnap.firstLoad) {
+              return const Center(child: CircularProgressIndicator());
+            }
             final allLessons = lessonsSnap.data ?? [];
             final lessons =
                 ProgressUtils.lessonsForStudent(allLessons, student);

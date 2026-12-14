@@ -20,6 +20,68 @@
   };
   var PRICE_DEFAULTS = { registration: 100000, package8: 2450000, package16: 3950000, book: 250000 };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+  // ── language (review 2026-12-14) ──
+  // The page is written in English; Indonesian comes from landing_id.js.
+  // The choice is shared with the app (its LocaleController saves it here;
+  // web/index.html reads it first, as window.esLang).
+  var LANG_KEY = 'flutter.app_locale';
+  var lang = window.esLang;
+  var META_EN = document.querySelector('meta[name=description]').content;
+  var words = [];
+  function tr(en) {
+    if (lang !== 'id') return en;
+    var key = en.trim().replace(/\s+/g, ' ');
+    var hit = (window.ES_ID || {})[key];
+    return hit == null ? en : en.match(/^\s*/)[0] + hit + en.match(/\s*$/)[0];
+  }
+  // Remembers the English of every text on the page, once.
+  function collect() {
+    var skip = { SCRIPT: 1, STYLE: 1 };
+    var walk = document.createTreeWalker(document.getElementById('landing'), NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentElement;
+        return !n.nodeValue.trim() || skip[p.tagName] || p.closest('[data-es],[data-price],[translate=no],#notice-list')
+          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (walk.nextNode()) words.push([walk.currentNode, walk.currentNode.nodeValue]);
+  }
+  function speak() {
+    document.documentElement.lang = lang;
+    document.title = lang === 'id'
+      ? 'Easy Study · Kursus Mandarin di Surabaya, HSK 1–6'
+      : 'Easy Study · Mandarin classes in Surabaya, HSK 1–6';
+    document.querySelector('meta[name=description]').content = lang === 'id'
+      ? 'Easy Study (易华文教中心), Surabaya: Kelas Mandarin tatap muka di Surabaya untuk HSK 1–6, latihan sesuai standar HSK, dan kemajuan belajar yang bisa dilihat orang tua di aplikasi.'
+      : META_EN;
+    words.forEach(function (w) { w[0].nodeValue = tr(w[1]); });
+    // Word order: "Siap untuk 字 pertama Anda?" needs a space before the end.
+    var q = document.querySelector('#landing .cta h2');
+    if (q && q.lastChild.nodeType === 3) q.lastChild.nodeValue = lang === 'id' ? ' pertama Anda?' : '?';
+    var fab = document.querySelector('#landing .fab');
+    if (fab) { fab.title = tr('Chat with us on WhatsApp'); fab.setAttribute('aria-label', fab.title); }
+    document.querySelectorAll('#landing [data-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
+    });
+  }
+  // The page has <base href="/">, so "#prices" would leave /id.
+  function inPageLinks() {
+    var here = location.pathname;
+    document.querySelectorAll('#landing a[href*="#"]').forEach(function (a) {
+      a.setAttribute('href', here + '#' + a.getAttribute('href').split('#')[1]);
+    });
+  }
+  var content = null;
+  function setLang(next) {
+    lang = next;
+    if (window.history && history.replaceState) history.replaceState(null, '', (next === 'id' ? '/id' : '/') + location.hash);
+    inPageLinks();
+    try { localStorage.setItem(LANG_KEY, JSON.stringify(next)); } catch (e) {}
+    speak();
+    applyContent(content);
+  }
 
   // ── Firestore REST values → plain JS ──
   function plain(v) {
@@ -62,7 +124,7 @@
   }
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
-    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : iso;
+    return m ? Number(m[3]) + ' ' + (lang === 'id' ? MONTHS_ID : MONTHS)[Number(m[2]) - 1] + ' ' + m[1] : iso;
   }
   function el(tag, cls, txt) {
     var e = document.createElement(tag);
@@ -84,6 +146,7 @@
   // ── content ──
   function applyContent(c) {
     c = c || {};
+    content = c;
     var set = {
       heroChip: text(c.heroChip, DEFAULTS.heroChip),
       heroText: text(c.heroText, DEFAULTS.heroText),
@@ -93,7 +156,7 @@
       instagram: text(String(c.instagram || '').replace(/^@+/, ''), DEFAULTS.instagram)
     };
     document.querySelectorAll('#landing [data-es]').forEach(function (n) {
-      n.textContent = set[n.getAttribute('data-es')];
+      n.textContent = tr(set[n.getAttribute('data-es')]);
     });
     var href = 'https://wa.me/' + waNumber(set.phone) + '?text=' + encodeURIComponent(GREETING);
     document.querySelectorAll('#landing .js-wa').forEach(function (a) { a.href = href; });
@@ -115,7 +178,7 @@
       var tone = n.tone === 'holiday' || n.tone === 'important' ? n.tone : 'info';
       var tag = tone === 'holiday' ? 'Holiday' : tone === 'important' ? 'Important' : 'Info';
       var from = String(n.fromDate || ''), to = String(n.toDate || '');
-      var dates = !to ? (from ? 'From ' + day(from) : '')
+      var dates = !to ? (from ? tr('From') + ' ' + day(from) : '')
         : (from && from !== to ? day(from) + ' – ' + day(to) : day(to));
       var card = el('article', 'notice ' + tone);
       var big = el('span', 'nicon'); big.appendChild(icon(tone)); card.appendChild(big);
@@ -123,7 +186,7 @@
       col.style.flex = '1';
       var chips = el('div', 'nchips');
       var small = el('span', 'nicon'); small.appendChild(icon(tone)); chips.appendChild(small);
-      chips.appendChild(el('span', 'nchip fill', tag));
+      chips.appendChild(el('span', 'nchip fill', tr(tag)));
       if (dates) chips.appendChild(el('span', 'nchip', dates));
       col.appendChild(chips);
       col.appendChild(el('h3', 'display', String(n.title).trim()));
@@ -183,6 +246,12 @@
   }
 
   window.esShowLanding = function () {
+    collect();
+    speak();
+    inPageLinks();
+    document.querySelectorAll('#landing [data-lang]').forEach(function (b) {
+      b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
+    });
     var memo = cached();
     applyContent(memo.landing);
     applyPrices(memo.pricing);
@@ -199,7 +268,7 @@
     if (memo.landing) show();
     else setTimeout(show, 1500);
 
-    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : null;
+    var fonts = window.esFonts;
     Promise.all([
       read('settings/landing').then(function (c) {
         if (c != null) {

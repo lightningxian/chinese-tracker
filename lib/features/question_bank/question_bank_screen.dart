@@ -35,6 +35,7 @@ import 'question_bank_harvest.dart';
 import 'question_bank_sheet_screen.dart';
 import 'question_bank_text.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
 
 /// Admin/teacher screen for the shared question bank (`question_bank`
 /// collection). A scanned worksheet is one row (open it to see and edit its
@@ -1069,7 +1070,9 @@ class _QuestionBankPickerState extends State<_QuestionBankPicker> {
                   ),
                 ),
                 Expanded(
-                  child: items.isEmpty
+                  child: snap.firstLoad
+                      ? const Center(child: CircularProgressIndicator())
+                      : items.isEmpty
                       ? EmptyState(
                           icon: Icons.inventory_2_outlined,
                           title: l.bankNoMatchingTitle,

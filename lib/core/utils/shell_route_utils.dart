@@ -18,32 +18,40 @@ abstract final class ShellRouteUtils {
   /// Sidebar position of **Tests** (before Account / Profile).
   static const adminTestsTab = 8;
 
-  /// Sidebar position of **Account** (the profile tab), where Centre
-  /// settings and its sub-pages open from.
+  /// Sidebar position of **Account** (the profile tab).
   static const adminAccountTab = 11;
+
+  // Review 2026-12-14: pages of the menu that are routes of their own.
+  static const adminTimetablePage = 12;
+  static const adminPriceListPage = 13;
+  static const adminSettingsPage = 14;
+  static const adminApprovalPage = 15;
+  static const adminPromotionPage = 16;
   static const teacherTestsTab = 5;
 
   static int? adminTabIndexForLocation(String location) {
     // First: test routes contain words other tabs match on.
+    if (location.endsWith('/tests/promotion')) return adminPromotionPage;
     if (location.contains('/tests')) return adminTestsTab;
     if (location.contains('/dashboard/')) return 0;
     if (location.endsWith('/attention')) return 0;
-    // 2026-12-11 (PLAN note 6): the timetable belongs to Classes, and the
-    // Centre settings pages to Account, not to the tab that was open.
-    if (location.endsWith('/timetable')) return 4;
+    // 2026-12-11 (PLAN note 6): a sub-page lights up the line it belongs
+    // to, not the tab that was open.
+    if (location.endsWith('/timetable')) return adminTimetablePage;
     if (location.endsWith('/settings') ||
         location.endsWith('/audit-logs') ||
         location.endsWith('/app-errors') ||
         location.endsWith('/materials')) {
-      return adminAccountTab;
+      return adminSettingsPage;
     }
+    if (location.endsWith('/users/approval')) return adminApprovalPage;
     if (location.contains('/users')) return 1;
     if (location.contains('/exercise')) return 2;
     if (location.contains('/question-bank')) return 3;
     if (location.contains('/levels')) return 2;
     if (location.contains('/session')) return 4;
     if (location.contains('/vouchers')) return 5;
-    if (location.contains('/price-list')) return 6;
+    if (location.contains('/price-list')) return adminPriceListPage;
     return null;
   }
 

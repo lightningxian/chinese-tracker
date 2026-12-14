@@ -27,6 +27,7 @@ import '../evaluations/student_evaluations_section.dart';
 import 'student_activity.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
 
 /// One student on one page: profile and contact, vouchers (class terms),
 /// payments, attendance, evaluations, practice results and lesson progress.
@@ -398,7 +399,9 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                       SectionHeader(
                         title: l.studentDetailLessonProgressByTerm,
                       ),
-                      if (terms.isEmpty)
+                      if (lessonsSnap.firstLoad || progressSnap.firstLoad)
+                        const LoadingBlock()
+                      else if (terms.isEmpty)
                         AppCard(
                           child: Text(
                             l.studentDetailNoLessonProgress,
@@ -478,6 +481,7 @@ class _PaymentsSection extends StatelessWidget {
             final bAt = b.paidAt ?? b.createdAt ?? DateTime(1970);
             return bAt.compareTo(aAt);
           });
+        if (snap.firstLoad) return const LoadingBlock();
         if (invoices.isEmpty) {
           return AppCard(
             child: Text(
@@ -608,6 +612,7 @@ class _AttendanceSection extends StatelessWidget {
       builder: (context, snap) {
         final records = [...(snap.data ?? const <AttendanceRecord>[])]
           ..sort((a, b) => b.sessionDate.compareTo(a.sessionDate));
+        if (snap.firstLoad) return const LoadingBlock();
         if (records.isEmpty) {
           return AppCard(
             child: Text(

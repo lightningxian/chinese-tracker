@@ -1,5 +1,26 @@
 part of 'landing_screen.dart';
 
+/// [text] in the chosen language (review 2026-12-14).
+String _tr(BuildContext context, String text) =>
+    context.l10n.localeName == 'id' ? landingInIndonesian(text) : text;
+
+/// A [Text] of the front page: the code carries the English words, and
+/// Indonesian comes from landing_texts_id.dart.
+class _T extends StatelessWidget {
+  const _T(this.text, {this.style, this.textAlign});
+
+  final String text;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        _tr(context, text),
+        style: style,
+        textAlign: textAlign,
+      );
+}
+
 class _NavLink extends StatelessWidget {
   const _NavLink(this.label, this.onTap);
 
@@ -14,7 +35,7 @@ class _NavLink extends StatelessWidget {
         foregroundColor: LandingBrand.ink,
         padding: const EdgeInsets.symmetric(horizontal: 12),
       ),
-      child: Text(
+      child: _T(
         label,
         style: LandingBrand.body(size: 15, weight: FontWeight.w500),
       ),
@@ -76,7 +97,7 @@ class _BrandButton extends StatelessWidget {
                   Icon(icon, size: 20, color: fg),
                   const SizedBox(width: 8),
                 ],
-                Text(
+                _T(
                   label,
                   style: LandingBrand.display(
                     size: compact ? 15 : 18,
@@ -142,7 +163,7 @@ class _SectionTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title,
+        _T(title,
             style: LandingBrand.display(
                 size: wide ? 40 : 30, color: color, height: 1.05)),
         if (sub != null) ...[
@@ -150,7 +171,7 @@ class _SectionTitle extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child:
-                Text(sub!, style: LandingBrand.body(size: 16, color: subColor)),
+                _T(sub!, style: LandingBrand.body(size: 16, color: subColor)),
           ),
         ],
       ],
@@ -211,7 +232,7 @@ class _Chip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: LandingBrand.black, width: 2),
       ),
-      child: Text(
+      child: _T(
         label,
         style:
             LandingBrand.body(size: 14, weight: FontWeight.w500, height: 1.3),
@@ -251,10 +272,10 @@ class _InfoTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
+                _T(title,
                     style: LandingBrand.display(size: 18, height: 1.15)),
                 const SizedBox(height: 4),
-                Text(body,
+                _T(body,
                     style: LandingBrand.body(
                         size: 14, color: LandingBrand.ink2, height: 1.45)),
               ],

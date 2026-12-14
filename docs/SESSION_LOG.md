@@ -13,6 +13,18 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (BUILD chat, PC): v0.1.79, the team review's points 1–4
+
+- The owner asked for an honest review as a full IT team, then for points 1–4 of its list: quick
+  fixes, navigation, admin search with two-step sign-in, Indonesian front page with a faster
+  sign-in page. Point 5 (testing with real people) is the owner's.
+- New for other chats: tabs live in the address (`ShellTabs`), menus are groups
+  (`AppMenuEntry`), front-page texts live in two equal lists (`web/landing_id.js`,
+  `landing_texts_id.dart`).
+- Waiting for the owner: the functions deploy (library updates only), Firebase set-up for two-step
+  sign-in (`docs/OWNER_PROCEDURES.md` part H), saving the Price list once (live has no
+  `settings/pricing`, so the front page shows built-in prices).
+
 ### 2026-12-11 — Claude (PLAN chat, Mac): v0.1.78 reviewed
 
 - **v0.1.78 (next level before a promotion record exists): approved.** Analyzer 16 infos; 339

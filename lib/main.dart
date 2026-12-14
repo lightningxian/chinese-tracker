@@ -88,7 +88,11 @@ Future<void> main() async {
     // (tool/web_postbuild.mjs), because the engine waits for every listed
     // font before the first frame. It loads here, next to the Firebase
     // start; text drawn before it arrives is redrawn when it does.
-    if (kIsWeb) unawaited(_loadReadingFont());
+    // The sign-in pages need little Chinese: there the 1.3 MB wait until
+    // the first picture is on the screen (review 2026-12-14).
+    final signInPage =
+        const {'/login', '/register'}.contains(Uri.base.path);
+    if (kIsWeb && !signInPage) unawaited(_loadReadingFont());
 
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
@@ -151,6 +155,10 @@ Future<void> main() async {
       }
     }
     runApp(const ChineseTrackerApp());
+    if (kIsWeb && signInPage) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => unawaited(_loadReadingFont()));
+    }
   }, (error, stack) {
     ErrorReporter.report(error, stack, where: 'zone');
     if (kDebugMode) {

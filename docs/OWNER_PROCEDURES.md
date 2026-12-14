@@ -231,3 +231,24 @@ gcloud storage buckets update gs://chinese-tracker.firebasestorage.app --cors-fi
 
 Check: `gcloud storage buckets describe gs://chinese-tracker.firebasestorage.app --format="default(cors_config)"`.
 
+## H. Two-step sign-in for admins (prepared 2026-12-14, not switched on)
+
+With it on, signing in as admin asks for the password **and** a 6-digit code
+from an app on your phone. The app part is built and hidden.
+
+1. Open the [Firebase console](https://console.firebase.google.com/project/chinese-tracker/authentication/settings),
+   **Authentication → Settings**, and choose **Upgrade to Identity Platform**.
+   Read the price note there before you accept.
+2. Tell Claude in the BUILD chat. Claude switches on authenticator codes
+   (TOTP) for the project (the console has no button for it) and deploys
+   the app with `TWO_STEP=true`. Both need your yes.
+3. Install an authenticator app on your phone, for example Google
+   Authenticator, and turn on its backup.
+4. In Easy Study open **Account → Two-step sign-in → Turn on**. The first time
+   you get an email with a link; open it, come back and press Turn on again.
+   Scan the picture and type the code.
+5. Make a **second admin account** and keep its password safe. If you lose the
+   phone, the code cannot be read again: the second step must then be removed
+   with the Firebase Admin tools (Claude can do it with your yes).
+
+After the phone is set up, sign out and in once to try it.

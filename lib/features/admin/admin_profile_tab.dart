@@ -15,6 +15,8 @@ import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/two_step_card.dart';
+import '../../services/two_step_service.dart';
 
 class AdminProfileTab extends StatefulWidget {
   const AdminProfileTab({super.key, required this.user});
@@ -187,6 +189,10 @@ class _AdminProfileTabState extends State<AdminProfileTab> {
           const AppCard(child: TextSizeSettingRow()),
           const SizedBox(height: 16),
           const ChangePasswordCard(),
+          if (TwoStepService.enabled) ...[
+            const SizedBox(height: 12),
+            const TwoStepCard(),
+          ],
           const SizedBox(height: 8),
           const AppVersionNote(),
           const SizedBox(height: 16),

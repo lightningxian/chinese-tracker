@@ -17,6 +17,8 @@
 //    of the live database.
 // 3. --firebase-config <file> (staging, docs/STAGING.md): the front page and
 //    the push service worker use that project instead of chinese-tracker.
+// 4. index.html: the engine and Firebase script versions, so the page can
+//    ask for them at once (review 2026-12-14).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -49,6 +51,30 @@ if (existsSync(manifestPath)) {
   }
   writeFileSync(manifestPath, JSON.stringify(kept));
   console.log(`▶ FontManifest: ${removed} duplicate font download(s) removed; "${LAZY}" loads after start`);
+}
+
+const indexPath = join(dir, "index.html");
+{
+  const boot = readFileSync(join(dir, "flutter_bootstrap.js"), "utf8");
+  const engine = /"engineRevision":"([0-9a-f]{40})"/.exec(boot)?.[1] ?? "";
+  let sdk = "";
+  try {
+    const cfg = JSON.parse(readFileSync(".dart_tool/package_config.json", "utf8"));
+    const pkg = cfg.packages.find((p) => p.name === "firebase_core_web");
+    const file = new URL("lib/src/firebase_sdk_version.dart", pkg.rootUri.replace(/\/?$/, "/"));
+    sdk = /'(\d+\.\d+\.\d+)'/.exec(readFileSync(file, "utf8"))?.[1] ?? "";
+  } catch (e) {
+    console.warn(`  (Firebase script version not found: ${e.message})`);
+  }
+  const page = readFileSync(indexPath, "utf8");
+  const next = page.replace("var ENGINE = '';", `var ENGINE = '${engine}';`)
+    .replace("var FIREBASE_JS = '';", `var FIREBASE_JS = '${sdk}';`);
+  if (!engine || next === page) {
+    console.error("✖ index.html: no engine version to fill in");
+    process.exit(1);
+  }
+  writeFileSync(indexPath, next);
+  console.log(`▶ index.html asks early for engine ${engine.slice(0, 8)} and Firebase JS ${sdk || "(unknown)"}`);
 }
 
 const LIVE = "https://firestore.googleapis.com/v1/";

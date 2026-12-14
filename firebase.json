@@ -100,7 +100,7 @@
         ]
       },
       {
-        "source": "/landing.js",
+        "source": "/@(landing|landing_id).js",
         "headers": [
           {
             "key": "Cache-Control",

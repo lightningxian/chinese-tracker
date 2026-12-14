@@ -158,6 +158,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginSubtitle => 'Tap an account to sign in';
 
   @override
+  String get loginSubtitleForm => 'Sign in with your email';
+
+  @override
   String get loginFailed => 'Sign in failed';
 
   @override
@@ -216,13 +219,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginBackToTestLogin => 'Back to test login';
-
-  @override
-  String get loginNoSavedAccounts => 'No saved accounts yet';
-
-  @override
-  String get loginNoSavedAccountsHint =>
-      'Sign in once and your account will appear here for quick access next time.';
 
   @override
   String get registerTitle => 'Create account';
@@ -344,10 +340,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studentNavHome => 'Home';
 
   @override
-  String get studentNavMyClasses => 'History';
+  String get studentNavMyClasses => 'Classes';
 
   @override
-  String get studentNavLessons => 'Lessons';
+  String get studentNavLessons => 'Exercises';
 
   @override
   String get studentNavProgress => 'Progress';
@@ -838,7 +834,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get parentNavOverview => 'Overview';
 
   @override
-  String get parentNavCalendar => 'Calendar';
+  String get parentNavCalendar => 'Classes';
 
   @override
   String get parentNoChildrenTitle => 'No children linked';
@@ -2950,7 +2946,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No payment recorded (older voucher)';
 
   @override
-  String get teacherShellNavDashboard => 'Dashboard';
+  String get teacherShellNavDashboard => 'Today';
 
   @override
   String get teacherShellNavStudents => 'Students';
@@ -6953,13 +6949,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The report fills in after the first practice, class or test.';
 
   @override
-  String get progressStatusGood => 'Progres Baik';
+  String get progressStatusGood => 'Good progress';
 
   @override
-  String get progressStatusAttention => 'Perlu Perhatian';
+  String get progressStatusAttention => 'Needs attention';
 
   @override
-  String get progressStatusFollowUp => 'Perlu Tindak Lanjut';
+  String get progressStatusFollowUp => 'Needs follow-up';
 
   @override
   String progressCodesToward(int count, int min, String next) {
@@ -10059,4 +10055,129 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pageLoadFailed =>
       'This page could not be loaded. Check your connection and try again.';
+
+  @override
+  String get navGroupPeople => 'People';
+
+  @override
+  String get navGroupClasses => 'Classes';
+
+  @override
+  String get navGroupLearning => 'Learning';
+
+  @override
+  String get navGroupMoney => 'Money';
+
+  @override
+  String get navGroupWebsite => 'News & website';
+
+  @override
+  String get adminNavCalendar => 'Calendar';
+
+  @override
+  String get adminNavApprovals => 'Approvals';
+
+  @override
+  String get teacherNavTestsGrades => 'Tests & grades';
+
+  @override
+  String get classesBook => 'Book a class';
+
+  @override
+  String get classesHistory => 'History & vouchers';
+
+  @override
+  String get quickFindButton => 'Find';
+
+  @override
+  String get quickFindHint => 'Name, voucher code, or page';
+
+  @override
+  String get quickFindPages => 'Pages';
+
+  @override
+  String get quickFindPeople => 'People';
+
+  @override
+  String get quickFindVouchers => 'Vouchers';
+
+  @override
+  String get quickFindPayments => 'Payments';
+
+  @override
+  String quickFindNothing(String text) {
+    return 'Nothing found for \"$text\". Try the first letters of the name.';
+  }
+
+  @override
+  String get quickFindStart =>
+      'Type a student, parent or teacher name, a voucher code, or the name of a page.';
+
+  @override
+  String get dutyMarking => 'Answers to mark';
+
+  @override
+  String get dutyPromotion => 'Students ready for the next level';
+
+  @override
+  String get twoStepTitle => 'Two-step sign-in';
+
+  @override
+  String get twoStepOffHint =>
+      'Off. Add a code from your phone, so a stolen password alone is not enough.';
+
+  @override
+  String get twoStepOnHint =>
+      'On. Signing in asks for a code from your authenticator app.';
+
+  @override
+  String get twoStepTurnOn => 'Turn on';
+
+  @override
+  String get twoStepTurnOff => 'Turn off';
+
+  @override
+  String get twoStepContinue => 'Continue';
+
+  @override
+  String get twoStepIntro =>
+      'You need an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or similar). First type your password.';
+
+  @override
+  String get twoStepOffBody =>
+      'Your account will be protected by the password only. Type your password to turn it off.';
+
+  @override
+  String get twoStepScan =>
+      'Scan this picture with the authenticator app, then type the 6-digit code it shows.';
+
+  @override
+  String get twoStepKey => 'Cannot scan? Type this key in the app:';
+
+  @override
+  String get twoStepCodeTitle => 'Enter your code';
+
+  @override
+  String get twoStepCodeBody =>
+      'Open the authenticator app on your phone and type the 6-digit code for Easy Study.';
+
+  @override
+  String get twoStepCodeLabel => '6-digit code';
+
+  @override
+  String get twoStepWrong => 'That code is not right. Type the newest one.';
+
+  @override
+  String get twoStepVerifyEmail =>
+      'We sent a link to your email. Open it, then come back and press Turn on again.';
+
+  @override
+  String get twoStepNotReady =>
+      'Two-step sign-in is not switched on for this project yet.';
+
+  @override
+  String get twoStepNowOn => 'Two-step sign-in is on.';
+
+  @override
+  String get twoStepNowOff => 'Two-step sign-in is off.';
 }

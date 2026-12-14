@@ -57,11 +57,7 @@ class DateRangeBar extends StatelessWidget {
       RangePreset.thisYear,
       RangePreset.all,
     ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
+    final chips = [
         Icon(Icons.date_range_outlined, size: 20, color: AppColors.teal),
         for (final p in presets)
           ChoiceChip(
@@ -82,7 +78,25 @@ class DateRangeBar extends StatelessWidget {
             value.describe(locale, allLabel: l.rangeAll),
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
-      ],
+    ];
+    // Review 2026-12-14: on a phone the choices took three lines; now one
+    // line that scrolls sideways.
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final c in chips)
+              Padding(padding: const EdgeInsets.only(right: 8), child: c),
+          ],
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: chips,
     );
   }
 }
@@ -99,7 +113,7 @@ class PagerBar extends StatelessWidget {
     final c = controller;
     final total = c.total;
     final span = c.items.isEmpty
-        ? l.pagingNone
+        ? (c.loading ? '…' : l.pagingNone)
         : total == null
             ? l.pagingSpan(c.firstRow, c.lastRow)
             : l.pagingSpanOf(c.firstRow, c.lastRow, total);

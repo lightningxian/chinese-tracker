@@ -5,6 +5,7 @@ import '../constants/app_constants.dart';
 import '../theme/app_theme.dart';
 import 'theme_toggle.dart';
 import 'app_logo.dart';
+import '../utils/shell_tabs.dart';
 
 /// Breakpoint for Figma Make desktop layout (sidebar + white top bar).
 const kAppShellDesktopBreakpoint = 900.0;
@@ -22,6 +23,31 @@ class AppShellDestination {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+}
+
+/// One line of a menu: a page, or a named group of pages (review
+/// 2026-12-14: the admin's 12 pages in one flat list were hard to scan).
+class AppMenuEntry {
+  /// A page. [also] are pages that light this line up too.
+  const AppMenuEntry.page(int this.index, {this.also = const []})
+      : label = null,
+        icon = null,
+        pages = const [];
+
+  const AppMenuEntry.group({
+    required String this.label,
+    required IconData this.icon,
+    required this.pages,
+  })  : index = null,
+        also = const [];
+
+  final int? index;
+  final List<int> also;
+  final String? label;
+  final IconData? icon;
+  final List<int> pages;
+
+  bool contains(int i) => index == i || also.contains(i) || pages.contains(i);
 }
 
 class AppShellScaffold extends StatelessWidget {
@@ -45,7 +71,18 @@ class AppShellScaffold extends StatelessWidget {
     this.onSignOut,
     this.onBack,
     this.mobileBar,
+    this.menu,
+    this.onSearch,
   });
+
+  /// The menu's order and groups; null = every destination, in order.
+  final List<AppMenuEntry>? menu;
+
+  /// Opens the app-wide search (admins).
+  final VoidCallback? onSearch;
+
+  List<AppMenuEntry> get _menu =>
+      menu ?? [for (var i = 0; i < destinations.length; i++) AppMenuEntry.page(i)];
 
   /// Owner 2026-12-01 ("the apps is in the correct resolutions"): on a phone
   /// the bottom bar holds at most 5 items. With more pages, the bar shows
@@ -72,7 +109,16 @@ class AppShellScaffold extends StatelessWidget {
   final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _HomeFirstBack(
+        // Android's Back on a tab goes to the home tab first; it used to
+        // close the app (review 2026-12-14).
+        onBack: onBack == null && selectedIndex != 0
+            ? () => onSelectedIndexChanged(0)
+            : null,
+        child: _page(context),
+      );
+
+  Widget _page(BuildContext context) {
     final isDesktop =
         MediaQuery.sizeOf(context).width >= kAppShellDesktopBreakpoint;
     // UX review 2026-12-09: the page inside comes from a nested navigator,
@@ -94,6 +140,7 @@ class AppShellScaffold extends StatelessWidget {
               selectedIndex: selectedIndex,
               onSelectedIndexChanged: onSelectedIndexChanged,
               destinations: destinations,
+              menu: _menu,
               userName: userName,
               roleLabel: roleLabel,
               hskLevel: hskLevel,
@@ -108,6 +155,7 @@ class AppShellScaffold extends StatelessWidget {
                     roleLabel: roleLabel,
                     action: topBarAction,
                     onBack: onBack,
+                    onSearch: onSearch,
                     showNotificationBell: showNotificationBell,
                     notificationCount: notificationCount,
                     onNotificationTap: onNotificationTap,
@@ -144,9 +192,17 @@ class AppShellScaffold extends StatelessWidget {
               notificationCount: notificationCount,
               onNotificationTap: onNotificationTap,
               onBack: onBack,
+              onSearch: onSearch,
             )
           : AppBar(
               automaticallyImplyLeading: false,
+              leading: onBack == null
+                  ? null
+                  : IconButton(
+                      icon: Icon(Icons.arrow_back, color: AppColors.navy),
+                      tooltip: context.l10n.appShellBack,
+                      onPressed: onBack,
+                    ),
               title: Row(
                 children: [
                   const AppLogo(variant: AppLogoVariant.mascot, height: 28),
@@ -213,31 +269,41 @@ extension on AppShellScaffold {
   static const _maxBarItems = 5;
 
   Widget _mobileBottomBar(BuildContext context) {
-    if (destinations.length <= _maxBarItems) {
+    final order = [
+      for (final e in _menu) ...[if (e.index != null) e.index!, ...e.pages],
+    ];
+    // The line a page belongs to (Grades lights up "Tests & grades").
+    final current = [
+      for (final e in _menu)
+        if (e.also.contains(selectedIndex)) e.index!,
+      selectedIndex,
+    ].first;
+    if (order.length <= _maxBarItems) {
+      final at = order.indexOf(current);
       return NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: onSelectedIndexChanged,
+        selectedIndex: at < 0 ? 0 : at,
+        onDestinationSelected: (i) => onSelectedIndexChanged(order[i]),
         destinations: [
-          for (final destination in destinations)
+          for (final i in order)
             NavigationDestination(
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selectedIcon),
-              label: destination.label,
+              icon: Icon(destinations[i].icon),
+              selectedIcon: Icon(destinations[i].selectedIcon),
+              label: destinations[i].label,
             ),
         ],
       );
     }
-    final bar = (mobileBar ?? List<int>.generate(_maxBarItems - 1, (i) => i))
+    final bar = (mobileBar ?? order.take(_maxBarItems - 1))
         .where((i) => i >= 0 && i < destinations.length)
         .take(_maxBarItems - 1)
         .toList();
     final rest = [
-      for (var i = 0; i < destinations.length; i++)
+      for (final i in order)
         if (!bar.contains(i)) i,
     ];
-    final inBar = bar.indexOf(selectedIndex);
+    final inBar = bar.indexOf(current);
     // A page from the More list shows its own name and icon on the More slot.
-    final moreSelected = inBar < 0 && rest.contains(selectedIndex);
+    final moreSelected = inBar < 0 && rest.contains(current);
     final l = context.l10n;
     return NavigationBar(
       selectedIndex: inBar >= 0 ? inBar : bar.length,
@@ -245,7 +311,7 @@ extension on AppShellScaffold {
         if (i < bar.length) {
           onSelectedIndexChanged(bar[i]);
         } else {
-          _openMore(context, rest);
+          _openMore(context, rest, current);
         }
       },
       destinations: [
@@ -256,43 +322,69 @@ extension on AppShellScaffold {
             label: destinations[i].label,
           ),
         NavigationDestination(
-          icon: Icon(moreSelected ? destinations[selectedIndex].icon : Icons.more_horiz),
+          icon: Icon(moreSelected ? destinations[current].icon : Icons.more_horiz),
           selectedIcon: Icon(moreSelected
-              ? destinations[selectedIndex].selectedIcon
+              ? destinations[current].selectedIcon
               : Icons.more_horiz),
-          label: moreSelected ? destinations[selectedIndex].label : l.appShellMore,
+          label: moreSelected ? destinations[current].label : l.appShellMore,
         ),
       ],
     );
   }
 
-  void _openMore(BuildContext context, List<int> rest) {
+  void _openMore(BuildContext context, List<int> rest, int current) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: ListView(
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+      builder: (sheet) => CloseOnAddressChange(
+        child: SafeArea(child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.only(bottom: 12),
           children: [
-            for (final i in rest)
-              ListTile(
-                leading: Icon(
-                  i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
-                  color: i == selectedIndex ? AppColors.navy : AppColors.textSecondary,
-                ),
-                title: Text(
-                  destinations[i].label,
-                  style: TextStyle(
-                    fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w500,
+            for (final e in _menu) ...[
+              // Pages of a group stand under the group's name.
+              if (e.label != null && e.pages.any(rest.contains))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      e.label!,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
-                selected: i == selectedIndex,
-                onTap: () {
-                  Navigator.pop(sheet);
-                  onSelectedIndexChanged(i);
-                },
-              ),
+              for (final i in [if (e.index != null) e.index!, ...e.pages])
+                if (rest.contains(i))
+                  ListTile(
+                    dense: e.label != null,
+                    visualDensity: VisualDensity.compact,
+                    leading: Icon(
+                      i == current ? destinations[i].selectedIcon : destinations[i].icon,
+                      color: i == current ? AppColors.navy : AppColors.textSecondary,
+                    ),
+                    title: Text(
+                      destinations[i].label,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    selected: i == current,
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      onSelectedIndexChanged(i);
+                    },
+                  ),
+            ],
+            const Divider(height: 12),
             if (onSignOut != null)
               ListTile(
                 leading: Icon(Icons.logout, color: AppColors.error),
@@ -303,8 +395,33 @@ extension on AppShellScaffold {
                 },
               ),
           ],
-        ),
+        )),
       ),
+    );
+  }
+}
+
+/// Android's Back button: runs [onBack] when set and nothing (a dialog, a
+/// sheet, another page) is open over this one.
+class _HomeFirstBack extends StatelessWidget {
+  const _HomeFirstBack({required this.onBack, required this.child});
+
+  final VoidCallback? onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Router.maybeOf(context)?.backButtonDispatcher == null) return child;
+    return BackButtonListener(
+      onBackButtonPressed: () async {
+        final go = onBack;
+        if (go == null || ModalRoute.of(context)?.isCurrent == false) {
+          return false;
+        }
+        go();
+        return true;
+      },
+      child: child,
     );
   }
 }
@@ -314,11 +431,14 @@ class _AppSidebar extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelectedIndexChanged,
     required this.destinations,
+    required this.menu,
     required this.userName,
     required this.roleLabel,
     this.hskLevel,
     this.onSignOut,
   });
+
+  final List<AppMenuEntry> menu;
 
   final int selectedIndex;
   final ValueChanged<int> onSelectedIndexChanged;
@@ -400,6 +520,7 @@ class _AppSidebar extends StatelessWidget {
           Expanded(
             child: _SidebarNavList(
               destinations: destinations,
+              menu: menu,
               selectedIndex: selectedIndex,
               onSelectedIndexChanged: onSelectedIndexChanged,
             ),
@@ -435,11 +556,13 @@ class _AppSidebar extends StatelessWidget {
 class _SidebarNavList extends StatefulWidget {
   const _SidebarNavList({
     required this.destinations,
+    required this.menu,
     required this.selectedIndex,
     required this.onSelectedIndexChanged,
   });
 
   final List<AppShellDestination> destinations;
+  final List<AppMenuEntry> menu;
   final int selectedIndex;
   final ValueChanged<int> onSelectedIndexChanged;
 
@@ -450,6 +573,30 @@ class _SidebarNavList extends StatefulWidget {
 class _SidebarNavListState extends State<_SidebarNavList> {
   final _scroll = ScrollController();
 
+  /// The open group. One at a time, so the whole menu fits on a laptop.
+  late int _open = _groupOf(widget.selectedIndex);
+
+  int _groupOf(int page) =>
+      widget.menu.indexWhere((e) => e.label != null && e.contains(page));
+
+  @override
+  void didUpdateWidget(_SidebarNavList old) {
+    super.didUpdateWidget(old);
+    if (old.selectedIndex != widget.selectedIndex) {
+      final group = _groupOf(widget.selectedIndex);
+      if (group >= 0) _open = group;
+    }
+  }
+
+  Widget _page(int i, {bool inGroup = false, List<int> also = const []}) =>
+      _SidebarNavItem(
+        label: widget.destinations[i].label,
+        icon: widget.destinations[i].icon,
+        selected: widget.selectedIndex == i || also.contains(widget.selectedIndex),
+        inGroup: inGroup,
+        onTap: () => widget.onSelectedIndexChanged(i),
+      );
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -458,7 +605,7 @@ class _SidebarNavListState extends State<_SidebarNavList> {
 
   @override
   Widget build(BuildContext context) {
-    final items = widget.destinations;
+    final menu = widget.menu;
     return Scrollbar(
       controller: _scroll,
       thumbVisibility: true,
@@ -466,13 +613,22 @@ class _SidebarNavListState extends State<_SidebarNavList> {
         controller: _scroll,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         children: [
-          for (var i = 0; i < items.length; i++)
-            _SidebarNavItem(
-              label: items[i].label,
-              icon: items[i].icon,
-              selected: widget.selectedIndex == i,
-              onTap: () => widget.onSelectedIndexChanged(i),
-            ),
+          for (var g = 0; g < menu.length; g++)
+            if (menu[g].index != null)
+              _page(menu[g].index!, also: menu[g].also)
+            else ...[
+              _SidebarNavItem(
+                label: menu[g].label!,
+                icon: menu[g].icon!,
+                selected: false,
+                // Closed but holding the page on screen: bold, not filled.
+                current: menu[g].contains(widget.selectedIndex),
+                expanded: _open == g,
+                onTap: () => setState(() => _open = _open == g ? -1 : g),
+              ),
+              if (_open == g)
+                for (final i in menu[g].pages) _page(i, inGroup: true),
+            ],
         ],
       ),
     );
@@ -485,6 +641,9 @@ class _SidebarNavItem extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.onTap,
+    this.inGroup = false,
+    this.current = false,
+    this.expanded,
   });
 
   final String label;
@@ -492,10 +651,27 @@ class _SidebarNavItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// A page under a group heading (indented, a little smaller).
+  final bool inGroup;
+
+  /// A group that holds the page on screen.
+  final bool current;
+
+  /// Set on a group heading: open or closed.
+  final bool? expanded;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+    final color = selected
+        ? Colors.white
+        : current
+            ? AppColors.navy
+            : AppColors.textSecondary;
+    return Semantics(
+      expanded: expanded,
+      selected: selected,
+      child: Padding(
+      padding: EdgeInsets.only(bottom: inGroup ? 2 : 4, left: inGroup ? 14 : 0),
       child: Material(
         // Active item is a solid near-black navy pill with white text.
         color: selected ? AppColors.sidebarActive : Colors.transparent,
@@ -504,27 +680,37 @@ class _SidebarNavItem extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(10),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: EdgeInsets.symmetric(
+                horizontal: 14, vertical: inGroup ? 9 : 11),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? Colors.white : AppColors.textSecondary,
-                ),
+                Icon(icon, size: 16, color: color),
                 const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? Colors.white : AppColors.textSecondary,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    fontSize: 14,
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: selected || current
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      fontSize: inGroup ? 13.5 : 14,
+                    ),
                   ),
                 ),
+                if (expanded != null)
+                  Icon(
+                    expanded! ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                    color: color,
+                  ),
               ],
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -563,6 +749,7 @@ class _AppTopBar extends StatelessWidget {
     required this.roleLabel,
     this.action,
     this.onBack,
+    this.onSearch,
     this.showNotificationBell = false,
     this.notificationCount = 0,
     this.onNotificationTap,
@@ -573,6 +760,7 @@ class _AppTopBar extends StatelessWidget {
   final String roleLabel;
   final Widget? action;
   final VoidCallback? onBack;
+  final VoidCallback? onSearch;
   final bool showNotificationBell;
   final int notificationCount;
   final VoidCallback? onNotificationTap;
@@ -629,6 +817,20 @@ class _AppTopBar extends StatelessWidget {
           if (action != null) ...[
             action!,
             const SizedBox(width: 12),
+          ],
+          if (onSearch != null) ...[
+            OutlinedButton.icon(
+              onPressed: onSearch,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+                side: BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size(0, 36),
+              ),
+              icon: const Icon(Icons.search, size: 18),
+              label: Text(context.l10n.quickFindButton),
+            ),
+            const SizedBox(width: 8),
           ],
           const AppearanceMenuButton(),
           const SizedBox(width: 4),
@@ -782,7 +984,10 @@ class _FigmaMobileAppBar extends StatelessWidget
     required this.notificationCount,
     this.onNotificationTap,
     this.onBack,
+    this.onSearch,
   });
+
+  final VoidCallback? onSearch;
 
   final String title;
   final int notificationCount;
@@ -858,7 +1063,14 @@ class _FigmaMobileAppBar extends StatelessWidget
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppearanceMenuButton(iconColor: AppColors.navy),
+                  if (onSearch != null)
+                    IconButton(
+                      icon: Icon(Icons.search, color: AppColors.navy),
+                      tooltip: context.l10n.quickFindButton,
+                      onPressed: onSearch,
+                    )
+                  else
+                    AppearanceMenuButton(iconColor: AppColors.navy),
                   _NotificationBellButton(
                     count: notificationCount,
                     onPressed: onNotificationTap,

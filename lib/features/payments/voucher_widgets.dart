@@ -12,6 +12,7 @@ import '../../services/firestore_service.dart';
 import '../../services/payment_service.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
 
 /// Build 5 (docs/PLAN.md §4, Must 2): what the buy sheet shows, as pure
 /// logic (tested in `test/voucher_purchase_test.dart`).
@@ -300,6 +301,7 @@ class VoucherSection extends StatelessWidget {
                 .where((t) => t.isActive || t.isExpired || t.sessionsRemaining > 0)
                 .take(4)
                 .toList();
+            if (snap.firstLoad) return const LoadingBlock();
             if (terms.isEmpty) {
               return AppCard(
                 child: Text(l.voucherNone, style: TextStyle(color: AppColors.textSecondary)),

@@ -18,6 +18,7 @@ import '../timetable/admin_timetable_screen.dart' show weekdayLabel;
 import '../timetable/teacher_availability_card.dart';
 import 'session_life.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
 
 String _dateKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
@@ -211,6 +212,7 @@ class SessionDayCard extends StatelessWidget {
                   .where((r) => r.inClass)
                   .toList()
                 ..sort((a, b) => (a.studentName ?? '').compareTo(b.studentName ?? ''));
+              if (snap.firstLoad) return const LoadingBlock(height: 24);
               if (rows.isEmpty) {
                 return Text(l.scheduleNoStudents,
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12));
@@ -335,6 +337,7 @@ class _WeekTabState extends State<_WeekTab> {
                     (s.teacherId == widget.user.uid ||
                         s.coTeacherIds.contains(widget.user.uid)))
                 .toList();
+            if (snap.firstLoad) return const LoadingBlock();
             if (mine.isEmpty) {
               return Text(l.scheduleNoSchedules,
                   style: TextStyle(color: AppColors.textSecondary));
@@ -426,6 +429,7 @@ class _WeekTabState extends State<_WeekTab> {
               ..sort((a, b) => a.sessionDate != b.sessionDate
                   ? a.sessionDate.compareTo(b.sessionDate)
                   : a.startMinutes.compareTo(b.startMinutes));
+            if (snap.firstLoad) return const LoadingBlock();
             if (list.isEmpty) {
               return Text(l.scheduleNoSessionsWeek,
                   style: TextStyle(color: AppColors.textSecondary));

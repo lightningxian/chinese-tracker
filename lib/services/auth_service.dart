@@ -13,6 +13,7 @@ import '../models/app_user.dart';
 import '../models/placement.dart';
 import '../services/child_link_service.dart';
 import '../services/teacher_link_code_service.dart';
+import 'two_step_service.dart';
 
 class AuthService extends ChangeNotifier {
   AuthService({
@@ -367,14 +368,17 @@ class AuthService extends ChangeNotifier {
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
+    AskTwoStepCode? askCode,
   }) async {
     final user = _auth.currentUser;
     final email = user?.email;
     if (user == null || email == null || email.isEmpty) {
       throw FirebaseAuthException(code: 'no-current-user');
     }
-    await user.reauthenticateWithCredential(
-        EmailAuthProvider.credential(email: email, password: currentPassword));
+    await TwoStepService.withCode(
+        () => user.reauthenticateWithCredential(
+            EmailAuthProvider.credential(email: email, password: currentPassword)),
+        askCode);
     await user.updatePassword(newPassword);
     if (newPassword != AppConstants.defaultPassword) {
       _signInPassword = null;
@@ -392,25 +396,32 @@ class AuthService extends ChangeNotifier {
   }
 
   /// Owner 2026-11-24: confirms the password before deleting the account.
-  Future<void> reauthenticate(String password) async {
+  Future<void> reauthenticate(String password, {AskTwoStepCode? askCode}) async {
     final user = _auth.currentUser;
     final email = user?.email;
     if (user == null || email == null || email.isEmpty) {
       throw FirebaseAuthException(code: 'no-current-user');
     }
-    await user.reauthenticateWithCredential(
-        EmailAuthProvider.credential(email: email, password: password));
+    await TwoStepService.withCode(
+        () => user.reauthenticateWithCredential(
+            EmailAuthProvider.credential(email: email, password: password)),
+        askCode);
   }
 
+  /// [askCode] asks an admin with two-step sign-in for the code.
   Future<AppUser> signIn({
     required String email,
     required String password,
+    AskTwoStepCode? askCode,
   }) async {
     _profileLoading = true;
     try {
-      final credential = await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
+      final credential = await TwoStepService.withCode(
+        () => _auth.signInWithEmailAndPassword(
+          email: email.trim(),
+          password: password,
+        ),
+        askCode,
       );
       final uid = credential.user!.uid;
       await _loadProfile(uid);

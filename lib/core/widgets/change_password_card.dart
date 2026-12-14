@@ -9,6 +9,7 @@ import '../../services/saved_accounts_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/password_rules.dart';
 import 'app_card.dart';
+import 'two_step_card.dart';
 
 /// Owner 2026-11-23: every role changes their own password from the
 /// profile tab (current password, new password twice).
@@ -86,7 +87,12 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     try {
-      await auth.changePassword(currentPassword: _current.text, newPassword: _next.text);
+      await auth.changePassword(
+        currentPassword: _current.text,
+        newPassword: _next.text,
+        askCode: (wrong) =>
+            mounted ? askTwoStepCode(context, wrong) : Future.value(),
+      );
       final email = auth.appUser?.email ?? '';
       if (email.isNotEmpty) await saved.updateStoredPassword(email, _next.text);
       navigator.pop();

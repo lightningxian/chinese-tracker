@@ -3,9 +3,9 @@
     "short_name": "Easy Study",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F5F6F8",
-    "theme_color": "#1B2A4A",
-    "description": "Chinese tutoring app for teachers and students — lessons, exercises, and progress.",
+    "background_color": "#E6E8E4",
+    "theme_color": "#2F6F62",
+    "description": "Mandarin classes in Surabaya: lessons, exercises, attendance and progress in one app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -13,6 +13,7 @@ import '../../models/attendance_record.dart';
 import '../../models/invoice.dart';
 import '../../models/student_class_term.dart';
 import '../../services/firestore_service.dart';
+import '../../core/widgets/first_load.dart';
 
 /// UX review 2026-12-09: what a parent opens the app for, above the full
 /// report — the child's next class, sessions left, and any bill to pay.
@@ -40,6 +41,10 @@ class ParentGlanceCard extends StatelessWidget {
         'invoices': () => firestore.watchStudentInvoices(child.uid),
       },
       builder: (context, live) {
+        // Review 2026-12-14: say nothing until the three lists are in.
+        if (!live.has('visits') || !live.has('terms') || !live.has('invoices')) {
+          return const LoadingBlock(height: 168);
+        }
         final visits = live.get<List<AttendanceRecord>>('visits', const []);
         final terms = live.get<List<StudentClassTerm>>('terms', const []);
         final invoices = live.get<List<Invoice>>('invoices', const []);

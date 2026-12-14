@@ -9,11 +9,9 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
-import '../../models/leaderboard.dart';
 import '../../models/test_track.dart';
 import '../../services/auth_service.dart';
 import '../../services/marking_service.dart';
-import '../../services/promotion_service.dart';
 import '../../services/test_service.dart';
 import 'test_labels.dart';
 
@@ -88,32 +86,13 @@ class StaffTestsTab extends StatelessWidget {
                 final open = snap.data ?? 0;
                 return OutlinedButton.icon(
                   onPressed: () => context.push('$_base/marking'),
-                  icon: Badge(
-                    isLabelVisible: open > 0,
-                    label: Text('$open'),
-                    child: const Icon(Icons.rate_review_outlined),
-                  ),
-                  label: Text(l.markingTitle),
+                  icon: const Icon(Icons.rate_review_outlined),
+                  label: _CountLabel(text: l.markingTitle, count: open),
                 );
               },
             ),
             if (user.isAdmin) ...[
-              // Build 2B: students ready for the next level.
-              StreamBuilder<List<LevelPromotion>>(
-                stream: PromotionService().watchWaiting(),
-                builder: (context, snap) {
-                  final waiting = snap.data?.length ?? 0;
-                  return OutlinedButton.icon(
-                    onPressed: () => context.push('/admin/tests/promotion'),
-                    icon: Badge(
-                      isLabelVisible: waiting > 0,
-                      label: Text('$waiting'),
-                      child: const Icon(Icons.trending_up),
-                    ),
-                    label: Text(l.promotionTitle),
-                  );
-                },
-              ),
+              // Students ready for the next level: menu → People (2026-12-14).
               OutlinedButton.icon(
                 onPressed: () => context.push('/admin/tests/codes'),
                 icon: const Icon(Icons.qr_code_2_outlined),
@@ -142,6 +121,27 @@ class StaffTestsTab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "Marking 30": the number sits after the words, never on top of them
+/// (review 2026-12-14).
+class _CountLabel extends StatelessWidget {
+  const _CountLabel({required this.text, required this.count});
+
+  final String text;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => count == 0
+      ? Text(text)
+      : Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text),
+            const SizedBox(width: 8),
+            Badge(label: Text('$count')),
+          ],
+        );
 }
 
 class _SessionsList extends StatefulWidget {

@@ -12,7 +12,7 @@ class _AboutSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(
+            _T(
               'ABOUT EASY STUDY',
               style: LandingBrand.body(
                       size: 12,
@@ -21,17 +21,17 @@ class _AboutSection extends StatelessWidget {
                   .copyWith(letterSpacing: 1.6),
             ),
             const SizedBox(width: 10),
-            Text('易华文教中心',
+            _T('易华文教中心',
                 style: LandingBrand.han(size: 14, color: LandingBrand.ink2)),
           ],
         ),
         const SizedBox(height: 12),
-        Text(
+        _T(
           'Built around the HSK.',
           style: LandingBrand.display(size: wide ? 40 : 30, height: 1.05),
         ),
         const SizedBox(height: 14),
-        Text(
+        _T(
           'Easy Study is a Mandarin learning centre that teaches to the HSK '
           'standard, from HSK 1 to HSK 6. Every lesson and exercise is written '
           'for the level it serves, and practice includes past exam questions '
@@ -40,7 +40,7 @@ class _AboutSection extends StatelessWidget {
           style: LandingBrand.body(size: 17, height: 1.6),
         ),
         const SizedBox(height: 10),
-        Text(
+        _T(
           'Classes are face-to-face at our centre, taught by our own teachers. '
           'The app keeps the homework, scores and attendance in one place for '
           'students and their parents.',
@@ -66,9 +66,9 @@ class _AboutSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(big, style: LandingBrand.display(size: 26, height: 1.1)),
+                _T(big, style: LandingBrand.display(size: 26, height: 1.1)),
                 const SizedBox(height: 4),
-                Text(small,
+                _T(small,
                     style: LandingBrand.body(
                         size: 14, color: LandingBrand.ink2, height: 1.4)),
               ],
@@ -178,9 +178,9 @@ class _FeatureCard extends StatelessWidget {
             child: Icon(icon, color: LandingBrand.teal, size: 26),
           ),
           const SizedBox(height: 12),
-          Text(title, style: LandingBrand.display(size: 22, height: 1.1)),
+          _T(title, style: LandingBrand.display(size: 22, height: 1.1)),
           const SizedBox(height: 6),
-          Text(body,
+          _T(body,
               style: LandingBrand.body(size: 14.5, color: LandingBrand.ink2)),
         ],
       ),
@@ -205,14 +205,13 @@ class _RolesSection extends StatelessWidget {
           SizedBox(height: 30),
           _ResponsiveGrid(
             children: [
-              _RoleCard('Murid', 'Students',
+              _RoleCard('Students',
                   'Classes, homework and your HSK progress.'),
-              _RoleCard('Guru', 'Teachers',
+              _RoleCard('Teachers',
                   'Run classes, assign practice, record grades.'),
-              _RoleCard('Orang Tua', 'Parents',
+              _RoleCard('Parents',
                   'Attendance, grades and bills for your child.'),
-              _RoleCard(
-                  'Admin', 'Centre', 'Users, vouchers, payments and reports.'),
+              _RoleCard('Admin', 'Users, vouchers, payments and reports.'),
             ],
           ),
         ],
@@ -222,10 +221,9 @@ class _RolesSection extends StatelessWidget {
 }
 
 class _RoleCard extends StatelessWidget {
-  const _RoleCard(this.who, this.en, this.body);
+  const _RoleCard(this.who, this.body);
 
   final String who;
-  final String en;
   final String body;
 
   @override
@@ -236,16 +234,9 @@ class _RoleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            en.toUpperCase(),
-            style: LandingBrand.body(
-                    size: 12, weight: FontWeight.w700, color: LandingBrand.ink2)
-                .copyWith(letterSpacing: 1.2),
-          ),
-          const SizedBox(height: 4),
-          Text(who, style: LandingBrand.display(size: 28, height: 1.05)),
+          _T(who, style: LandingBrand.display(size: 28, height: 1.05)),
           const SizedBox(height: 8),
-          Text(body,
+          _T(body,
               style: LandingBrand.body(size: 14.5, color: LandingBrand.ink2)),
         ],
       ),
@@ -373,7 +364,7 @@ class _PlanCard extends StatelessWidget {
             Icon(icon, size: 20, color: LandingBrand.teal),
             const SizedBox(width: 10),
             Expanded(
-                child: Text(text,
+                child: _T(text,
                     style: LandingBrand.body(size: 14.5, height: 1.4))),
           ],
         ),
@@ -399,7 +390,7 @@ class _PlanCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Text('$sessions sessions',
+                  _T('$sessions sessions',
                       style: LandingBrand.display(size: 26, height: 1.1)),
                   const Spacer(),
                   if (tag != null)
@@ -410,7 +401,7 @@ class _PlanCard extends StatelessWidget {
                         color: LandingBrand.black,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(
+                      child: _T(
                         tag!,
                         style: LandingBrand.display(
                             size: 13, color: LandingBrand.yellow, height: 1.2),
@@ -424,11 +415,11 @@ class _PlanCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(price,
+                  _T(price,
                       style: LandingBrand.display(
                           size: 40, color: LandingBrand.ink, height: 1)),
                   const SizedBox(height: 4),
-                  Text('per term',
+                  _T('per term',
                       style: LandingBrand.body(
                           size: 14, color: LandingBrand.ink2)),
                   const SizedBox(height: 16),
@@ -438,7 +429,7 @@ class _PlanCard extends StatelessWidget {
                       'Valid for 2 months from the first class'),
                   _row(Icons.groups_outlined, '6–8 students per class'),
                   const SizedBox(height: 8),
-                  Text(note,
+                  _T(note,
                       style: LandingBrand.body(
                           size: 14.5, color: LandingBrand.ink2)),
                   const SizedBox(height: 18),
@@ -468,7 +459,7 @@ class _DownloadAppSection extends StatelessWidget {
     if (!AppConstants.hasAndroidApk) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Android download will be available soon.')),
+            content: _T('Android download will be available soon.')),
       );
       return;
     }
@@ -476,7 +467,7 @@ class _DownloadAppSection extends StatelessWidget {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the download link.')),
+        const SnackBar(content: _T('Could not open the download link.')),
       );
     }
   }
@@ -491,7 +482,7 @@ class _DownloadAppSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Install on iPhone or iPad',
+            _T('Install on iPhone or iPad',
                 style: LandingBrand.display(size: 22, height: 1.1)),
             const SizedBox(height: 16),
             const _IosStep(number: '1', text: 'Open this page in Safari.'),
@@ -512,10 +503,10 @@ class _DownloadAppSection extends StatelessWidget {
         decoration: LandingBrand.card(),
         child: Column(
           children: [
-            Text('Learn on your phone',
+            _T('Learn on your phone',
                 style: LandingBrand.display(size: 30, height: 1.1)),
             const SizedBox(height: 8),
-            Text(
+            _T(
               'Install Easy Study on Android, or add it to your iPhone home screen from Safari.',
               textAlign: TextAlign.center,
               style: LandingBrand.body(size: 15, color: LandingBrand.ink2),
@@ -562,14 +553,14 @@ class _IosStep extends StatelessWidget {
           CircleAvatar(
             radius: 13,
             backgroundColor: LandingBrand.teal,
-            child: Text(
+            child: _T(
               number,
               style: LandingBrand.display(
                   size: 14, color: LandingBrand.white, height: 1.2),
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: LandingBrand.body(size: 15))),
+          Expanded(child: _T(text, style: LandingBrand.body(size: 15))),
         ],
       ),
     );
@@ -590,12 +581,13 @@ class _CtaSection extends StatelessWidget {
       text: TextSpan(
         style: LandingBrand.display(size: wide ? 40 : 30, height: 1.05),
         children: [
-          const TextSpan(text: 'Ready for your first '),
+          TextSpan(text: _tr(context, 'Ready for your first ')),
           TextSpan(
               text: '字',
               style: LandingBrand.han(
                   size: wide ? 44 : 34, color: LandingBrand.green)),
-          const TextSpan(text: '?'),
+          TextSpan(
+              text: context.l10n.localeName == 'id' ? ' pertama Anda?' : '?'),
         ],
       ),
     );
@@ -668,12 +660,12 @@ class _LandingFooter extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              _T(
                 '${content.addressText} · Phone ${content.phoneText} · Instagram @${content.instagramText}',
                 style:
                     LandingBrand.body(size: 13, color: const Color(0xFFE6ECE9)),
               ),
-              Text(
+              _T(
                 'Mandarin Education Center & China Education Consultant · '
                 '© ${DateTime.now().year} Easy Study',
                 style:
@@ -684,7 +676,7 @@ class _LandingFooter extends StatelessWidget {
                 onTap: () => context.push('/privacy'),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(
+                  child: _T(
                     'Privacy Policy · Kebijakan Privasi',
                     style: LandingBrand.body(size: 13, color: const Color(0xFFE6ECE9))
                         .copyWith(decoration: TextDecoration.underline),

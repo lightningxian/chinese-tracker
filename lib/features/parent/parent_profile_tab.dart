@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../core/widgets/first_load.dart';
 
 class ParentProfileTab extends StatelessWidget {
   const ParentProfileTab({super.key, required this.parent});
@@ -60,6 +61,9 @@ class ParentProfileTab extends StatelessWidget {
         StreamBuilder<List<AppUser>>(
           stream: firestore.watchUsersByIds(parent.studentIds),
           builder: (context, snap) {
+            if (snap.firstLoad && parent.studentIds.isNotEmpty) {
+              return const LoadingBlock();
+            }
             final children = snap.data ?? [];
             if (children.isEmpty) {
               return Text(

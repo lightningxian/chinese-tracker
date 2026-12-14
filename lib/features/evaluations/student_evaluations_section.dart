@@ -8,6 +8,7 @@ import '../../models/evaluation.dart';
 import '../../models/org_settings.dart';
 import '../../services/firestore_service.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
 
 /// Staff-facing management of a student's semester evaluations. New/edit is
 /// gated by the `evaluationFormsOpen` org setting.
@@ -65,7 +66,9 @@ class StudentEvaluationsSection extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (evaluations.isEmpty)
+                if (snap.firstLoad)
+                  const LoadingBlock()
+                else if (evaluations.isEmpty)
                   AppCard(
                     child: Text(
                       l.evaluationsEmpty,

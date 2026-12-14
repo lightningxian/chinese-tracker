@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/shell_tabs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_shell.dart';
@@ -13,11 +15,12 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import 'parent_overview_tab.dart';
 import '../progress/student_progress_report_screen.dart';
-import '../timetable/student_sessions_section.dart';
+import '../timetable/classes_tab.dart';
 import 'parent_payments_tab.dart';
 import 'parent_profile_tab.dart';
 import '../announcements/announcements.dart';
 import 'parent_glance_card.dart';
+import '../../core/widgets/first_load.dart';
 
 class ParentShell extends StatefulWidget {
   const ParentShell({super.key});
@@ -27,8 +30,16 @@ class ParentShell extends StatefulWidget {
 }
 
 class _ParentShellState extends State<ParentShell> {
+  static const _tabs = ShellTabs.parent;
+
+  /// The open tab; read from the address on every build.
   int _index = 0;
   String? _selectedChildId;
+  Stream<List<AppNotification>>? _notices;
+  Stream<List<AppUser>>? _children;
+  String? _streamsFor;
+
+  void _open(int index) => context.go(_tabs.location(index));
 
   // Built per frame so the labels follow the UI language.
   List<AppShellDestination> _destinations(AppLocalizations l) => [
@@ -57,6 +68,7 @@ class _ParentShellState extends State<ParentShell> {
   @override
   void initState() {
     super.initState();
+    _tabs.openLaunchTab(context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AuthService>().refreshProfile();
     });
@@ -67,7 +79,7 @@ class _ParentShellState extends State<ParentShell> {
       context: context,
       notifications: notifications,
       role: AppConstants.roleParent,
-      onSelectTab: (i) => setState(() => _index = i),
+      onSelectTab: _open,
     );
   }
 
@@ -78,27 +90,36 @@ class _ParentShellState extends State<ParentShell> {
     if (parent == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final firestore = context.read<FirestoreService>();
+    _index = _tabs.indexOf(GoRouterState.of(context).uri);
+    final key = '${parent.uid}|${parent.studentIds.join(',')}';
+    if (_streamsFor != key) {
+      _streamsFor = key;
+      final firestore = context.read<FirestoreService>();
+      _notices = firestore.watchNotificationsForUser(parent);
+      _children = firestore.watchUsersByIds(parent.studentIds);
+    }
 
     return StreamBuilder<List<AppUser>>(
-      stream: firestore.watchUsersByIds(parent.studentIds),
+      stream: _children,
       builder: (context, childSnap) {
         final children = childSnap.data ?? [];
         final selectedChild = _resolveSelectedChild(children);
 
         return StreamBuilder<List<AppNotification>>(
-          stream: firestore.watchNotificationsForUser(parent),
+          stream: _notices,
           builder: (context, notifSnap) {
             final notifications = notifSnap.data ?? [];
             final unread = notifications.where((n) => !n.read).length;
 
-            final body = _buildBody(parent, children, selectedChild);
+            final body = childSnap.firstLoad && parent.studentIds.isNotEmpty && _index != 3
+                ? const Center(child: CircularProgressIndicator())
+                : _buildBody(parent, children, selectedChild);
             final destinations = _destinations(context.l10n);
 
             return AppShellScaffold(
               title: destinations[_index].label,
               selectedIndex: _index,
-              onSelectedIndexChanged: (i) => setState(() => _index = i),
+              onSelectedIndexChanged: _open,
               destinations: destinations,
               userName: parent.name,
               roleLabel: context.l10n.adminUsersRoleParent,
@@ -152,23 +173,17 @@ class _ParentShellState extends State<ParentShell> {
               const AnnouncementBanner(role: 'parent'),
               ParentGlanceCard(
                 child: child,
-                onOpenClasses: () => setState(() => _index = 1),
-                onOpenPayments: () => setState(() => _index = 2),
+                onOpenClasses: () => _open(1),
+                onOpenPayments: () => _open(2),
               ),
             ],
           ),
         ),
       // Build 6: the child's bookable sessions (the parent books for them).
-      1 => ListView(
+      1 => ClassesTab(
           key: ValueKey('sessions_${child.uid}'),
-          padding: const EdgeInsets.all(20),
-          children: [
-            StudentSessionsSection(
-              studentId: child.uid,
-              studentLevel: child.level ?? '',
-              forStudentId: child.uid,
-            ),
-          ],
+          student: child,
+          forChild: true,
         ),
       2 => ParentPaymentsTab(child: child),
       _ => ParentOverviewTab(child: child),

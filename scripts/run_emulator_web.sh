@@ -29,6 +29,7 @@ flutter build web --release --dart-define=USE_EMULATORS=true \
   --dart-define=APP_CHECK_DEBUG="${APP_CHECK_DEBUG:-false}" \
   --dart-define=APP_CHECK_SITE_KEY="${APP_CHECK_SITE_KEY:-}" \
   --dart-define=FCM_VAPID_KEY="${FCM_VAPID_KEY:-}" \
+  --dart-define=TWO_STEP="${TWO_STEP:-false}" \
   --output "$OUT"
 node tool/web_postbuild.mjs "$OUT" --emulator
 mkdir -p "$OUT/test_uploads"
