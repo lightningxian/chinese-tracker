@@ -3236,7 +3236,7 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       excused,
       locale: localeName,
-      other: '$charged dipotong sesi, $excused izin',
+      other: '$charged dipotong sesi, $excused tidak dipotong',
       zero: '$charged dipotong sesi',
     );
     return '$_temp0';
@@ -3255,6 +3255,11 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String teacherAttStudentAdded(String name) {
     return '$name ditambahkan ke kelas';
+  }
+
+  @override
+  String teacherAttRemoveBookedBody(String name, String title) {
+    return 'Keluarkan $name dari \"$title\"? Sesinya kembali ke voucher.';
   }
 
   @override
@@ -3673,6 +3678,26 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get concludeTitle => 'Tutup kelas';
+
+  @override
+  String get attendanceNotHere => 'Tidak datang';
+
+  @override
+  String get concludeHintCame =>
+      'Tandai siapa yang hadir: 1 sesi terpakai. Murid yang tidak datang dikeluarkan dari kelas ini dan sesinya tidak terpakai.';
+
+  @override
+  String get rulesAbsentTitle => 'Murid yang tidak datang';
+
+  @override
+  String get rulesAbsentHelp =>
+      'Mati: murid yang tidak datang dikeluarkan dari kelas dan sesinya tidak terpakai. Nyala: aturan skripsi, tidak datang tanpa kabar memotong 1 sesi.';
+
+  @override
+  String get rulesAbsentOn => 'Nyala: tidak datang memotong 1 sesi';
+
+  @override
+  String get rulesAbsentOff => 'Mati: tidak datang tidak memotong sesi';
 
   @override
   String get concludeHint =>
@@ -7507,7 +7532,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String closeDone(int credited, int excused) {
-    return 'Sesi ditutup: $credited dipotong, $excused izin.';
+    return 'Sesi ditutup: $credited dipotong, $excused tidak dipotong.';
   }
 
   @override

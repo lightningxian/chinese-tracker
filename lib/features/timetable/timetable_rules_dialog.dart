@@ -27,6 +27,7 @@ class _TimetableRulesDialogState extends State<TimetableRulesDialog> {
   final _min = TextEditingController();
   final _check = TextEditingController();
   bool _readiness = false;
+  bool _absentUses = false;
   bool _loaded = false;
   bool _saving = false;
   String? _error;
@@ -42,6 +43,7 @@ class _TimetableRulesDialogState extends State<TimetableRulesDialog> {
         _min.text = '${v.minStudents}';
         _check.text = '${v.minStudentsHours}';
         _readiness = v.teacherReadiness;
+        _absentUses = v.absentUsesSession;
         _loaded = true;
       });
       _startSig = _sig();
@@ -81,6 +83,7 @@ class _TimetableRulesDialogState extends State<TimetableRulesDialog> {
         minStudents: n(_min)!,
         minStudentsHours: n(_check)!,
         teacherReadiness: _readiness,
+        absentUsesSession: _absentUses,
       ));
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -92,7 +95,7 @@ class _TimetableRulesDialogState extends State<TimetableRulesDialog> {
 
   /// Owner 2026-11-24: what the editor held when it opened (or loaded).
   String? _startSig;
-  String _sig() => [_gap.text, _hours.text, _min.text, _check.text, '$_readiness'].join('|');
+  String _sig() => [_gap.text, _hours.text, _min.text, _check.text, '$_readiness', '$_absentUses'].join('|');
   bool get _dirty => _startSig != null && _sig() != _startSig;
 
   @override
@@ -171,6 +174,17 @@ class _TimetableRulesDialogState extends State<TimetableRulesDialog> {
                             title: l.rulesHoursTitle,
                             help: l.rulesHoursHelp,
                             child: _NumberField(controller: _hours, suffix: l.rulesUnitHoursWeek),
+                          ),
+                          _Section(
+                            icon: Icons.person_off_outlined,
+                            title: l.rulesAbsentTitle,
+                            help: l.rulesAbsentHelp,
+                            child: SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: _absentUses,
+                              onChanged: _saving ? null : (v) => setState(() => _absentUses = v),
+                              title: Text(_absentUses ? l.rulesAbsentOn : l.rulesAbsentOff),
+                            ),
                           ),
                           _Section(
                             icon: Icons.verified_user_outlined,

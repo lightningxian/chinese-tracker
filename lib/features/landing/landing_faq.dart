@@ -28,7 +28,7 @@ class _FaqSection extends StatelessWidget {
     ),
     (
       'What if I can\'t come to a class?',
-      'Cancel in the app before the class starts. Your session is kept, and you can book another day. If you don\'t come and don\'t tell us, the session is used.',
+      'Cancel in the app before the class starts, and you can book another day. If you are too late to cancel, we take your name off the class. Your session is not used.',
     ),
     (
       'How long can I use my sessions?',

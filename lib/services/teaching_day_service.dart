@@ -33,7 +33,9 @@ class CloseResult {
 
   factory CloseResult.fromMap(Map<String, dynamic> m) => CloseResult(
         credited: (m['credited'] as num?)?.toInt() ?? 0,
-        excused: (m['excused'] as num?)?.toInt() ?? 0,
+        // Both came off without using a session.
+        excused: ((m['excused'] as num?)?.toInt() ?? 0) +
+            ((m['removed'] as num?)?.toInt() ?? 0),
         failed: [for (final f in (m['failed'] as List? ?? const [])) '$f'],
         already: m['already'] == true,
       );

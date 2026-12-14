@@ -1872,6 +1872,8 @@ async function schedulingSettings() {
     // thesis's availability check, schedule confirmation, late check-in
     // and teacher recap come back.
     teacherReadiness: d.teacherReadiness === true,
+    // Owner 2026-12-14: an absence uses no session; on = the thesis rule.
+    absentUsesSession: d.absentUsesSession === true,
   };
 }
 

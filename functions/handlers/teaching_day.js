@@ -109,6 +109,8 @@ exports.checkInSession = onCall(async (request) => {
  * student's attendance status, the term counters (hadir / alpa use a
  * session, izin returns the booking), one ledger doc per student with a
  * fixed id, the session `done`, the teacher's month recap.
+ * Owner 2026-12-14: unless `absentUsesSession` is on, whoever did not come is
+ * taken off the class: the booking is cancelled and no session is used.
  * data: {sessionId, statuses: {studentId: 'hadir'|'izin'|'alpa'}}
  */
 exports.closeSession = onCall(async (request) => {
@@ -124,6 +126,7 @@ exports.closeSession = onCall(async (request) => {
   const board = hasBoard ? data.board : {};
   const boardExtras = String(data.boardExtras || "").trim().slice(0, 500);
   const boardMismatches = Math.max(0, Math.min(99, Math.round(Number(data.boardMismatches) || 0)));
+  const {absentUsesSession} = await schedulingSettings();
   const attSnap = await db.collection("attendance").where("sessionId", "==", ref.id).get();
   // Students added by the teacher (no booking) are charged from their
   // oldest usable term, as the old client-side close did.
@@ -176,11 +179,11 @@ exports.closeSession = onCall(async (request) => {
     const recap = await tx.get(recapRef);
     let credited = 0;
     let excused = 0;
+    let removed = 0;
+    let seatsBack = 0;
     const failed = [];
     for (const {ref: aRef, a, termId} of atts) {
-      const st = ["hadir", "izin", "alpa"].includes(statuses[a.studentId]) ?
-        statuses[a.studentId] : (["hadir", "izin", "alpa"].includes(a.attendanceStatus) ?
-          a.attendanceStatus : (a.booked === true ? "alpa" : "hadir"));
+      const st = tday.closeStatus(a, statuses[a.studentId], absentUsesSession);
       const raw = tday.closeEffect(st);
       // Only a booking holds a reserved session to give back.
       const eff = {...raw, booked: a.booked === true ? raw.booked : 0};
@@ -193,6 +196,15 @@ exports.closeSession = onCall(async (request) => {
           sessionsBooked: Math.max(0, (Number(t.sessionsBooked) || 0) + eff.booked),
           sessionsUsed: (Number(t.sessionsUsed) || 0) + eff.used,
           sessionsRemaining: Math.max(0, (Number(t.sessionsRemaining) || 0) + eff.remaining)};
+      }
+      if (st === "removed") {
+        removed += 1;
+        if (a.booked === true) seatsBack += 1;
+        tx.update(aRef, {status: "cancelled", booked: false, attended: false, closed: true,
+          sessionCredited: false, removedAtClose: true,
+          attendanceStatus: FieldValue.delete(),
+          ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
+        continue;
       }
       const charged = usable && eff.used > 0;
       // Owner 2026-12-14: the first class attended starts the 2 months.
@@ -224,6 +236,7 @@ exports.closeSession = onCall(async (request) => {
     }
     tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
       ...(hasBoard ? {boardExtras, boardMismatches} : {}),
+      ...(seatsBack ? {bookedCount: Math.max(0, (Number(s.bookedCount) || 0) - seatsBack)} : {}),
       concludedAt: FieldValue.serverTimestamp()});
     const r = recap.exists ? recap.data() || {} : {};
     tx.set(recapRef, {teacherId: s.teacherId || "", teacherName: s.teacherName || "",
@@ -233,7 +246,7 @@ exports.closeSession = onCall(async (request) => {
       lateCheckIns: (Number(r.lateCheckIns) || 0) + (s.lateCheckIn ? 1 : 0),
       students: (Number(r.students) || 0) + credited,
       updatedAt: FieldValue.serverTimestamp()}, {merge: true});
-    return {status: "done", credited, excused, failed};
+    return {status: "done", credited, excused, removed, failed};
   });
 });
 

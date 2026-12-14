@@ -38,6 +38,8 @@ void main() {
       expect(r.minStudents, 0, reason: 'off until the admin sets it');
       expect(r.minStudentsHours, 3);
       expect(r.teacherReadiness, isFalse);
+      expect(r.absentUsesSession, isFalse, reason: 'owner 2026-12-14');
+      expect(SchedulingRules.fromMap(const {'absentUsesSession': true}).toMap()['absentUsesSession'], isTrue);
       expect(SchedulingRules.fromMap(const {'teacherReadiness': true}).teacherReadiness, isTrue);
       expect(SchedulingRules.invalid(gap: 0, hours: 20, minStudents: 3, checkHours: 3), isNull);
       expect(SchedulingRules.invalid(gap: -1, hours: 20, minStudents: 3, checkHours: 3), 'gap');

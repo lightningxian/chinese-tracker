@@ -116,6 +116,7 @@ class SchedulingRules {
     this.minStudents = 0,
     this.minStudentsHours = 3,
     this.teacherReadiness = false,
+    this.absentUsesSession = false,
   });
 
   final int minGapMinutes;
@@ -123,6 +124,11 @@ class SchedulingRules {
   final int minStudents;
   final int minStudentsHours;
   final bool teacherReadiness;
+
+  /// Owner 2026-12-14: off = a student who did not come is taken off the
+  /// class and loses no session. On = the thesis rule (Present / Excused /
+  /// Absent, where Absent uses a session).
+  final bool absentUsesSession;
 
   factory SchedulingRules.fromMap(Map<String, dynamic> m) {
     int i(String k, int f) => (m[k] as num?)?.toInt() ?? f;
@@ -132,6 +138,7 @@ class SchedulingRules {
       minStudents: i('minStudents', 0),
       minStudentsHours: i('minStudentsHours', 3),
       teacherReadiness: m['teacherReadiness'] == true,
+      absentUsesSession: m['absentUsesSession'] == true,
     );
   }
 
@@ -141,6 +148,7 @@ class SchedulingRules {
         'minStudents': minStudents,
         'minStudentsHours': minStudentsHours,
         'teacherReadiness': teacherReadiness,
+        'absentUsesSession': absentUsesSession,
       };
 
   /// Why the values cannot be saved, or null.

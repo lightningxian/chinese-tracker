@@ -175,8 +175,8 @@ const landingTextsId = <String, String>{
       'Kotak pensil, serta buku dan materi yang kami berikan.',
   'What if I can\'t come to a class?':
       'Bagaimana kalau saya tidak bisa datang?',
-  'Cancel in the app before the class starts. Your session is kept, and you can book another day. If you don\'t come and don\'t tell us, the session is used.':
-      'Batalkan di aplikasi sebelum kelas mulai. Sesi Anda tidak terpakai, dan Anda bisa memesan hari lain. Kalau tidak datang tanpa kabar, sesi tetap terpakai.',
+  'Cancel in the app before the class starts, and you can book another day. If you are too late to cancel, we take your name off the class. Your session is not used.':
+      'Batalkan di aplikasi sebelum kelas mulai, lalu pesan hari lain. Kalau sudah terlambat membatalkan, kami keluarkan nama Anda dari kelas itu. Sesi Anda tidak terpakai.',
   'How long can I use my sessions?':
       'Berapa lama sesi saya berlaku?',
   '2 months, counted from your first class. Sessions you don\'t use in that time are lost. They can\'t be refunded or given to another student.':

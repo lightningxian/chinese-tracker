@@ -7,6 +7,17 @@ const t = require("./teaching_day");
 // VC-01 arithmetic: hadir and alpa use a session, izin only returns the booking.
 assert.deepEqual(t.closeEffect("hadir"), {booked: -1, used: 1, remaining: -1, delta: -1});
 assert.deepEqual(t.closeEffect("alpa"), {booked: -1, used: 1, remaining: -1, delta: -1});
+// Owner 2026-12-14: who did not come is taken off the class, nothing is used.
+assert.deepEqual(t.closeEffect("removed"), {booked: -1, used: 0, remaining: 0, delta: 0});
+assert.equal(t.closeStatus({booked: true}, "hadir", false), "hadir");
+assert.equal(t.closeStatus({booked: true}, "alpa", false), "removed");
+assert.equal(t.closeStatus({booked: true}, "izin", false), "removed");
+assert.equal(t.closeStatus({booked: true}, undefined, false), "removed", "nobody marked them");
+assert.equal(t.closeStatus({attended: true}, undefined, false), "hadir", "added by the teacher");
+// The thesis rule (VC-01).
+assert.equal(t.closeStatus({booked: true}, "alpa", true), "alpa");
+assert.equal(t.closeStatus({booked: true}, "izin", true), "izin");
+assert.equal(t.closeStatus({booked: true}, undefined, true), "alpa");
 assert.deepEqual(t.closeEffect("izin"), {booked: -1, used: 0, remaining: 0, delta: 0});
 assert.deepEqual(t.closeEffect(""), {booked: 0, used: 0, remaining: 0, delta: 0});
 

@@ -20,15 +20,32 @@ function atMs(date, minutes) {
 
 /**
  * What one student's attendance does to their term when a session closes.
- * hadir and alpa use a session; izin only returns the booking.
+ * hadir and alpa use a session; izin and removed only return the booking.
  * @return {{booked: number, used: number, remaining: number, delta: number}}
  */
 function closeEffect(status) {
   if (status === "hadir" || status === "alpa") {
     return {booked: -1, used: 1, remaining: -1, delta: -1};
   }
-  if (status === "izin") return {booked: -1, used: 0, remaining: 0, delta: 0};
+  if (status === "izin" || status === "removed") return {booked: -1, used: 0, remaining: 0, delta: 0};
   return {booked: 0, used: 0, remaining: 0, delta: 0};
+}
+
+/**
+ * Owner 2026-12-14: a student who did not come never loses a session; the
+ * name is taken off the class before it is closed. [absentUsesSession]
+ * (`settings/scheduling`, default off) brings the thesis rule back (hadir /
+ * izin / alpa, where alpa uses a session).
+ * @param {object} a the attendance record
+ * @param {string} given the status sent with the close
+ * @return {string} `hadir`, `izin`, `alpa` or `removed`
+ */
+function closeStatus(a, given, absentUsesSession) {
+  const known = ["hadir", "izin", "alpa"];
+  const st = known.includes(given) ? given :
+    known.includes(a.attendanceStatus) ? a.attendanceStatus :
+      a.booked === true ? "alpa" : "hadir";
+  return absentUsesSession || st === "hadir" ? st : "removed";
 }
 
 /**
@@ -183,6 +200,7 @@ function recapRows(recaps, sessions) {
 }
 
 module.exports = {
+  closeStatus,
   recapRows,
   LATE_MINUTES,
   atMs,

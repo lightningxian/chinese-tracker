@@ -6,6 +6,41 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): a student who does not come loses no session (v0.1.84)
+
+**What changed**
+- Owner: "before ending the class, admin will check manual absent, and then
+  remove the name". Closing a class asks **Present** or **Not here**. Not here
+  takes the name off the class: the booking is cancelled (`status: cancelled`,
+  `removedAtClose`), no session is used, no ledger line, the 2 months do not
+  start. A booked student nobody marked is treated the same way.
+- New switch `settings/scheduling.absentUsesSession` (Timetable rules, default
+  off). On = the thesis rule: Present / Excused / Absent, Absent uses 1 session
+  (VC-01). The flow test runs the thesis steps with it on.
+- The ✕ on a name (class page) works for a student who booked: `cancelBooking`
+  accepts an admin or the class's teacher until the class is closed, also after
+  it started; the session goes back; audit log `booking_removed`. Before, the
+  rules refused it.
+- Close dialog on a phone: the names were not shown and only one student was
+  visible. Now the name is above the two buttons and everything scrolls. The
+  dialog is pinned to the top, so rows do not move under a tap.
+- Names on the class page are no longer cut.
+- Front page answer "What if I can't come to a class?" (both pages, English and
+  Indonesian) and `docs/FAQ_DRAFT.md` follow the rule.
+
+**Why**
+- The app charged a session for an absence; the centre does not.
+
+**For review**
+- Functions changed: `closeSession`, `cancelBooking`. Until they are deployed the
+  new app sends `izin` for Not here, which the old server does not charge; the ✕
+  on a booked student still fails.
+- With the switch off there is no absence record, so attendance percent and the
+  absence warning of the progress report see only classes attended.
+- Flow test 112 steps, Flutter 360 + 3 skipped, node suites, analyzer 16 infos.
+  No rules change.
+
+
 ## 2026-12-14 — Claude (BUILD chat): two fixes after the v0.1.83 review (server only)
 
 **What changed**

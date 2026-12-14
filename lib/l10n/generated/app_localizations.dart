@@ -5303,7 +5303,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherAttConcludeSummary.
   ///
   /// In en, this message translates to:
-  /// **'{excused, plural, =0{{charged} charged} other{{charged} charged, {excused} excused}}'**
+  /// **'{excused, plural, =0{{charged} charged} other{{charged} charged, {excused} not charged}}'**
   String teacherAttConcludeSummary(int charged, int excused);
 
   /// No description provided for @teacherAttConcludedSnack.
@@ -5323,6 +5323,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} added to class'**
   String teacherAttStudentAdded(String name);
+
+  /// No description provided for @teacherAttRemoveBookedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} off \"{title}\"? The session goes back to the voucher.'**
+  String teacherAttRemoveBookedBody(String name, String title);
 
   /// No description provided for @teacherAttRemoveStudentTitle.
   ///
@@ -6037,6 +6043,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conclude class'**
   String get concludeTitle;
+
+  /// No description provided for @attendanceNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Not here'**
+  String get attendanceNotHere;
+
+  /// No description provided for @concludeHintCame.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark who came: 1 session is used. A student who is not here is taken off this class and no session is used.'**
+  String get concludeHintCame;
+
+  /// No description provided for @rulesAbsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Students who do not come'**
+  String get rulesAbsentTitle;
+
+  /// No description provided for @rulesAbsentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: whoever does not come is taken off the class and no session is used. On: the thesis rule, where an absence without notice uses 1 session.'**
+  String get rulesAbsentHelp;
+
+  /// No description provided for @rulesAbsentOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: an absence uses 1 session'**
+  String get rulesAbsentOn;
+
+  /// No description provided for @rulesAbsentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: an absence uses no session'**
+  String get rulesAbsentOff;
 
   /// No description provided for @concludeHint.
   ///
@@ -12255,7 +12297,7 @@ abstract class AppLocalizations {
   /// No description provided for @closeDone.
   ///
   /// In en, this message translates to:
-  /// **'Session closed: {credited} charged, {excused} excused.'**
+  /// **'Session closed: {credited} charged, {excused} not charged.'**
   String closeDone(int credited, int excused);
 
   /// No description provided for @closeDoneWithFailures.

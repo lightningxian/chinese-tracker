@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (BUILD chat, PC): not coming uses no session, v0.1.84
+
+- Owner's rule: a student who does not come is taken off the class before it is closed and
+  loses no session. Close dialog = Present / Not here; the ✕ on a name works for booked
+  students. The thesis rule (Alpa uses a session, VC-01) is a switch in Timetable rules
+  (`absentUsesSession`, default off): turn it on for the thesis demo.
+- Fixed on the way: names missing in the close dialog on phones; cut names on the class page.
+- Web and APK deployed; the two functions wait for the owner's yes (see CHANGELOG).
+
 ### 2026-12-14 — Claude (PLAN chat, Mac): v0.1.83 reviewed, thesis book at v0.1.83
 
 - **v0.1.83 (2 months from the first class, vouchers moved from paper): approved.** Analyzer 16

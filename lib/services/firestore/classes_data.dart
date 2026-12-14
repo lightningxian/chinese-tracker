@@ -384,8 +384,9 @@ extension FirestoreServiceClassesData on FirestoreService {
   /// Concludes a class through the `closeSession` function (Build 7): one
   /// transaction that charges the vouchers, writes the voucher ledger and
   /// closes the session; a second call changes nothing. [statuses] maps
-  /// studentId → `hadir` | `izin` | `alpa`; hadir and alpa use a session,
-  /// izin only returns a booking.
+  /// studentId → `hadir` | `izin` | `alpa`; hadir uses a session; who
+  /// did not come is taken off the class (alpa uses one only with the thesis
+  /// rule `absentUsesSession`).
   Future<ConcludeClassResult> concludeClassSession(
     String sessionId, {
     Map<String, String> statuses = const {},
@@ -469,10 +470,20 @@ extension FirestoreServiceClassesData on FirestoreService {
     await docRef.set(record.toMap());
   }
 
+  /// Staff take a name off a class. A booking holds a voucher session, so the
+  /// `cancelBooking` function gives it back (owner 2026-12-14: also after the
+  /// class started, until it is closed); a walk-in's record is deleted here.
   Future<void> removeStudentFromSession({
     required String sessionId,
     required String studentId,
+    bool booked = false,
   }) async {
+    if (booked) {
+      await FirebaseFunctions.instance
+          .httpsCallable('cancelBooking')
+          .call({'sessionId': sessionId, 'studentId': studentId});
+      return;
+    }
     await leaveSession(sessionId: sessionId, studentId: studentId);
   }
 

@@ -8,13 +8,15 @@ import '../../models/board_check.dart';
 
 export '../../models/board_check.dart';
 import '../../services/firestore_service.dart';
+import '../../services/timetable_service.dart';
 import '../theme/app_theme.dart';
 
 /// Attendance check before a class is concluded.
 ///
-/// Lists every joined student with Hadir / Izin / Alpa. Hadir and Alpa charge
-/// one session from the student's term; Izin (excused before the class) does
-/// not. Returns `studentId → status` for every listed student, or null when
+/// Lists every joined student with Present / Not here. Who did not come is
+/// taken off the class and loses no session (owner 2026-12-14). With
+/// `absentUsesSession` on (the thesis rule) it is Hadir / Izin / Alpa, where
+/// Hadir and Alpa use one session and Izin does not. Returns `studentId → status` for every listed student, or null when
 /// the teacher cancels.
 class ConcludeClassDialog extends StatefulWidget {
   const ConcludeClassDialog({
@@ -67,17 +69,28 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
     _note.dispose();
     super.dispose();
   }
+  bool _absentUses = false;
+  late final Stream<SchedulingRules> _rules = TimetableService().watchSettings();
   late final Stream<List<AppUser>> _students =
       context.read<FirestoreService>().watchAllStudents();
 
   String _statusFor(AttendanceRecord r) =>
-      _statuses[r.studentId] ?? r.normalizedStatus ?? AttendanceRecord.hadir;
+      _valid(_statuses[r.studentId] ?? r.normalizedStatus ?? AttendanceRecord.hadir);
+
+  /// Without the thesis rule there are two answers. "Not here" is sent as
+  /// izin, which uses no session on any version of the server.
+  String _valid(String status) =>
+      _absentUses || status == AttendanceRecord.hadir ? status : AttendanceRecord.izin;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final firestore = context.read<FirestoreService>();
     return AlertDialog(
+      // Pinned to the top: the rows stay in place while the board message
+      // below them changes, so a tap never lands on the wrong button.
+      alignment: Alignment.topCenter,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(l.concludeTitle),
       content: SizedBox(
         width: 560,
@@ -93,7 +106,13 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
                 (r.studentName?.isNotEmpty == true
                     ? r.studentName!
                     : l.commonStudent);
-            return _attendanceList(context, firestore, nameOf);
+            return StreamBuilder<SchedulingRules>(
+              stream: _rules,
+              builder: (context, rules) {
+                _absentUses = rules.data?.absentUsesSession ?? false;
+                return _attendanceList(context, firestore, nameOf);
+              },
+            );
           },
         ),
       ),
@@ -135,7 +154,10 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
         final diffCount = diff.presentNotSigned.length + diff.signedNotPresent.length +
             diff.notBooked.length;
 
-        return Column(
+        // Everything scrolls together: on a phone the list used to shrink to
+        // one student.
+        return SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -145,7 +167,7 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
             ),
             const SizedBox(height: 6),
             Text(
-              l.concludeHint,
+              _absentUses ? l.concludeHint : l.concludeHintCame,
               style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13,
@@ -158,59 +180,10 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
                 style: TextStyle(color: AppColors.textSecondary),
               )
             else
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: pending.length,
-                  separatorBuilder: (_, __) => const Divider(height: 12),
-                  itemBuilder: (context, i) {
-                    final r = pending[i];
-                    return Row(
-                      children: [
-                        // Owner 2026-11-23: ticked when the name is on the
-                        // attendance board in the room.
-                        Tooltip(
-                          message: l.boardSigned,
-                          child: Checkbox(
-                            value: _board[r.studentId] == true,
-                            onChanged: (v) =>
-                                setState(() => _board[r.studentId] = v ?? false),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            nameOf(r),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          style: const ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          segments: [
-                            ButtonSegment(
-                                value: AttendanceRecord.hadir,
-                                label: Text(l.attendancePresent)),
-                            ButtonSegment(
-                                value: AttendanceRecord.izin,
-                                label: Text(l.attendanceExcused)),
-                            ButtonSegment(
-                                value: AttendanceRecord.alpa,
-                                label: Text(l.attendanceAbsent)),
-                          ],
-                          selected: {_statusFor(r)},
-                          onSelectionChanged: (s) => setState(
-                              () => _statuses[r.studentId] = s.first),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+              for (final (i, r) in pending.indexed) ...[
+                if (i > 0) const Divider(height: 12),
+                _studentRow(context, r, nameOf(r)),
+              ],
             if (pending.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
@@ -272,9 +245,56 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
               ),
             ),
           ],
-        );
+        ));
       },
     );
+  }
+
+  /// One student: the board tick, the name and the answer. On a phone the
+  /// answer goes under the name, so the name is always there to read.
+  Widget _studentRow(BuildContext context, AttendanceRecord r, String name) {
+    final l = context.l10n;
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final who = Row(
+      children: [
+        // Owner 2026-11-23: ticked when the name is on the attendance board
+        // in the room.
+        Tooltip(
+          message: l.boardSigned,
+          child: Checkbox(
+            value: _board[r.studentId] == true,
+            onChanged: (v) => setState(() => _board[r.studentId] = v ?? false),
+          ),
+        ),
+        Expanded(
+          child: Text(name, maxLines: narrow ? 2 : 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+    final answer = SegmentedButton<String>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      segments: [
+        ButtonSegment(value: AttendanceRecord.hadir, label: Text(l.attendancePresent)),
+        ButtonSegment(
+            value: AttendanceRecord.izin,
+            label: Text(_absentUses ? l.attendanceExcused : l.attendanceNotHere)),
+        if (_absentUses)
+          ButtonSegment(value: AttendanceRecord.alpa, label: Text(l.attendanceAbsent)),
+      ],
+      selected: {_statusFor(r)},
+      onSelectionChanged: (s) => setState(() => _statuses[r.studentId] = s.first),
+    );
+    if (narrow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [who, answer, const SizedBox(height: 4)],
+      );
+    }
+    return Row(children: [Expanded(child: who), const SizedBox(width: 8), answer]);
   }
 
   List<Widget> _actions(BuildContext context) {
@@ -289,8 +309,8 @@ class _ConcludeClassDialogState extends State<ConcludeClassDialog> {
           context,
           BoardCheck(
             statuses: {
+              for (final e in _statuses.entries) e.key: _valid(e.value),
               for (final r in _pending) r.studentId: _statusFor(r),
-              ..._statuses,
             },
             board: {for (final r in _pending) r.studentId: _board[r.studentId] == true},
             extras: _extras.text.trim(),

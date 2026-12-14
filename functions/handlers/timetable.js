@@ -29,6 +29,9 @@ const {
   scheduledJob,
   requireAdmin,
   requireBookingCaller,
+  requireSessionStaff,
+  loadSession,
+  requireCaller,
   sched,
   scheduleContext,
   scheduleFromInput,
@@ -225,27 +228,39 @@ exports.bookSession = onCall(async (request) => {
 });
 
 /** Cancel a booking before the session starts: the seat and the voucher's
- * booked count come back. */
+ * booked count come back. Owner 2026-12-14: an admin (or the class's teacher)
+ * takes a name off until the class is closed, also after it started. */
 exports.cancelBooking = onCall(async (request) => {
   const data = request.data || {};
-  const studentId = await requireBookingCaller(request, data.studentId);
   const sessionId = String(data.sessionId || "").trim();
   if (!sessionId || sessionId.includes("/")) {
     throw new HttpsError("invalid-argument", "sessionId is required.");
   }
+  const caller = await requireCaller(request);
+  const byStaff = ["admin", "teacher"].includes(caller.profile.role);
+  if (byStaff) await requireSessionStaff(request, (await loadSession(sessionId)).session);
+  const studentId = byStaff ? String(data.studentId || "").trim() :
+    await requireBookingCaller(request, data.studentId);
+  if (!studentId || studentId.includes("/")) {
+    throw new HttpsError("invalid-argument", "studentId is required.");
+  }
   const sessionRef = db.collection(CLASS_SESSIONS).doc(sessionId);
   const attRef = db.collection("attendance").doc(`${sessionId}_${studentId}`);
-  return db.runTransaction(async (tx) => {
+  const done = await db.runTransaction(async (tx) => {
     const [sSnap, aSnap] = [await tx.get(sessionRef), await tx.get(attRef)];
     if (!aSnap.exists || (aSnap.data() || {}).booked !== true) {
       throw new HttpsError("not-found", "No booking to cancel.", {reason: "no_booking"});
     }
     const session = sSnap.data() || {};
-    if (sched.startMs(session.sessionDate, session.startMinutes) <= Date.now()) {
+    if (!byStaff && sched.startMs(session.sessionDate, session.startMinutes) <= Date.now()) {
       throw new HttpsError("failed-precondition", "The class has started.",
           {reason: "too_late"});
     }
     const a = aSnap.data() || {};
+    if (session.isConcluded === true || a.closed === true || a.sessionCredited === true) {
+      throw new HttpsError("failed-precondition", "The class is closed.",
+          {reason: "closed"});
+    }
     const termRef = a.classTermId ? db.collection(CLASS_TERMS).doc(a.classTermId) : null;
     const tSnap = termRef ? await tx.get(termRef) : null;
     tx.delete(attRef);
@@ -253,8 +268,15 @@ exports.cancelBooking = onCall(async (request) => {
     if (tSnap && tSnap.exists && (Number((tSnap.data() || {}).sessionsBooked) || 0) > 0) {
       tx.update(termRef, {sessionsBooked: FieldValue.increment(-1)});
     }
-    return {cancelled: true};
+    return {name: a.studentName || studentId,
+      session: `${session.sessionTitle || "Class"} ${session.sessionDate || ""}`};
   });
+  if (byStaff) {
+    await writeAudit({action: "booking_removed", actorId: caller.uid,
+      actorName: latinName(caller.profile) || "Staff", targetType: "session",
+      targetId: sessionId, detail: `${done.name} · ${done.session}`});
+  }
+  return {cancelled: true};
 });
 
 exports.joinWaitlist = onCall(async (request) => {

@@ -421,7 +421,9 @@ class TeacherClassCardState extends State<TeacherClassCard> {
       builder: (ctx) => AlertDialog(
         title: Text(l.teacherAttRemoveStudentTitle),
         content: Text(
-          l.teacherAttRemoveStudentBody(name, session.sessionTitle),
+          record.booked
+              ? l.teacherAttRemoveBookedBody(name, session.sessionTitle)
+              : l.teacherAttRemoveStudentBody(name, session.sessionTitle),
         ),
         actions: [
           TextButton(
@@ -444,6 +446,7 @@ class TeacherClassCardState extends State<TeacherClassCard> {
       await context.read<FirestoreService>().removeStudentFromSession(
             sessionId: session.id,
             studentId: record.studentId,
+            booked: record.booked,
           );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -903,9 +906,13 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                               );
                             }
 
-                            return InputChip(
+                            // A Chip, not an InputChip: that one fades the
+                            // names once the class is closed. The default
+                            // overflow cut the Chinese characters.
+                            final chip = Chip(
                               label: Text(
                                 name,
+                                overflow: TextOverflow.visible,
                                 style: const TextStyle(fontSize: 12),
                               ),
                               avatar: Icon(
@@ -923,14 +930,13 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                                         : AppColors.textPrimary,
                                 fontWeight: FontWeight.w500,
                               ),
-                              tooltip: status,
-                              visualDensity: VisualDensity.compact,
                               materialTapTargetSize:
                                   MaterialTapTargetSize.shrinkWrap,
                               onDeleted: concluded || busy
                                   ? null
                                   : () => _confirmRemoveStudent(record, name),
                             );
+                            return Tooltip(message: status, child: chip);
                           }).toList(),
                         ),
                       ],

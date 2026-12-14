@@ -12,6 +12,7 @@ import '../../models/attendance_record.dart';
 import '../../models/class_session.dart';
 import '../../models/student_class_term.dart';
 import '../../models/voucher_timeline.dart';
+import '../../services/timetable_service.dart';
 import 'voucher_detail_view_model.dart';
 
 /// Owner 2026-12-11: one voucher as a history. The summary (sessions used,
@@ -781,6 +782,7 @@ class _AddClassDialogState extends State<_AddClassDialog> {
   List<ClassSession>? _classes;
   String? _sessionId;
   String _status = AttendanceRecord.hadir;
+  late final Stream<SchedulingRules> _rules = TimetableService().watchSettings();
   final _reason = TextEditingController();
 
   @override
@@ -870,16 +872,27 @@ class _AddClassDialogState extends State<_AddClassDialog> {
                   ),
                 ),
               const SizedBox(height: 10),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: AttendanceRecord.hadir, label: Text(l.attendancePresent)),
-                  ButtonSegment(value: AttendanceRecord.alpa, label: Text(l.attendanceAbsent)),
-                ],
-                selected: {_status},
-                onSelectionChanged: (v) => setState(() => _status = v.first),
+              // Absent uses a session only with the thesis rule (owner
+              // 2026-12-14), so the choice shows only then.
+              StreamBuilder<SchedulingRules>(
+                stream: _rules,
+                builder: (context, rules) => rules.data?.absentUsesSession != true
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                                value: AttendanceRecord.hadir, label: Text(l.attendancePresent)),
+                            ButtonSegment(
+                                value: AttendanceRecord.alpa, label: Text(l.attendanceAbsent)),
+                          ],
+                          selected: {_status},
+                          onSelectionChanged: (v) => setState(() => _status = v.first),
+                        ),
+                      ),
               ),
-              const SizedBox(height: 12),
               TextField(
                 controller: _reason,
                 maxLength: 300,

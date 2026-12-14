@@ -60,6 +60,8 @@ class AttendanceRecord {
 
   /// `hadir` (present, charged), `izin` (excused before class, not charged),
   /// `alpa` (absent without notice, charged), or null if not marked yet.
+  /// izin and alpa are the thesis rule (`absentUsesSession`); without it a
+  /// student who did not come is taken off the class (`cancelled`).
   /// Legacy values `present` / `absent` read as hadir / izin.
   final String? attendanceStatus;
 

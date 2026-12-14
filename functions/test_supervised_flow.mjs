@@ -1362,11 +1362,12 @@ const mon = (extra) => ({className: "Flow Kelas", weekday: 1, startMinutes: 960,
   endMinutes: 1050, room: "Main", ...june, ...extra});
 
 // The thesis steps run with the teacher-readiness switch on (availability,
-// confirmation, late check-in, recap) and the minimum-students rule off;
+// confirmation, late check-in, recap), an absence that uses a session
+// (VC-01) and the minimum-students rule off;
 // the owner's 2026-11-23 defaults are checked at the end.
 const RULES_THESIS = {minGapMinutes: 0, weeklyHoursWarning: 20, defaultCapacity: 8,
-  teacherReadiness: true, minStudents: 0, minStudentsHours: 3};
-const RULES_OWNER = {...RULES_THESIS, teacherReadiness: false, minStudents: 3};
+  teacherReadiness: true, absentUsesSession: true, minStudents: 0, minStudentsHours: 3};
+const RULES_OWNER = {...RULES_THESIS, teacherReadiness: false, absentUsesSession: false, minStudents: 3};
 await setDocRaw("settings/scheduling", RULES_THESIS);
 
 await step("JD-01 a teacher clash, a room clash, outside availability and a foreign level are refused with the reason", async () => {
@@ -1498,6 +1499,19 @@ await step("cancel before the start gives the seat and the session back; after t
   await patchDoc(`class_sessions/${picks[0].id}`, {sessionDate: {stringValue: "2026-01-05"}});
   const late = await call(s26, "cancelBooking", {sessionId: picks[0].id});
   assert.equal(reasonOf(late), "too_late");
+  // Owner 2026-12-14: the admin takes the name off after the start; another
+  // teacher may not; a second time there is nothing to take off.
+  const off = {sessionId: picks[0].id, studentId: s26.uid};
+  const held = await readDoc(`class_sessions/${picks[0].id}`);
+  const stranger = [andrea, budi, clara].find((t) => t.uid !== held.teacherId &&
+    !(held.coTeacherIds || []).includes(t.uid));
+  assert.equal(reasonOf(await call(stranger, "cancelBooking", off)), "not-yours");
+  const byAdmin = await call(admin, "cancelBooking", off);
+  assert.ok(byAdmin.data, JSON.stringify(byAdmin.error));
+  assert.equal((await readDoc(`student_class_terms/flow_two_${RUN}`)).sessionsBooked, 0);
+  assert.equal((await readDoc(`class_sessions/${picks[0].id}`)).bookedCount, held.bookedCount - 1);
+  assert.equal(await readDoc(`attendance/${picks[0].id}_${s26.uid}`), null);
+  assert.equal(reasonOf(await call(admin, "cancelBooking", off)), "no_booking");
 });
 
 await step("a voucher's class day books its student into each new session", async () => {
@@ -2032,6 +2046,51 @@ await step("owner 2026-11-23: a helper teacher is checked for clashes, is saved 
   assert.equal(after.status, "done");
   assert.equal(after.boardExtras, "Dodi");
   assert.equal(after.boardMismatches, 1);
+});
+
+await step("owner 2026-12-14: who did not come is taken off the class and loses no session", async () => {
+  const id = `flow_absent_${RUN}`;
+  const people = [d20, d21, d22, d24];
+  await setDocRaw(`class_sessions/${id}`, {teacherId: clara.uid, teacherName: "Clara",
+    sessionTitle: "Flow Absent", sessionDate: today7, startMinutes: 0, endMinutes: 60,
+    capacity: 8, bookedCount: 4, status: "ongoing", isOpen: true, isConcluded: false,
+    generated: true, room: "Main", createdAt: new Date()});
+  for (const s of people) {
+    await setDocRaw(`student_class_terms/flow_absent_${s.uid}`, {studentId: s.uid, packageSize: 8,
+      sessionsRemaining: 8, sessionsUsed: 0, sessionsBooked: 1, status: "active",
+      startDate: today7, deadlineDate: "", validDays: 60, createdAt: new Date()});
+    await setDocRaw(`attendance/${id}_${s.uid}`, {sessionId: id, studentId: s.uid,
+      teacherId: clara.uid, sessionDate: today7, sessionTitle: "Flow Absent", startMinutes: 0,
+      endMinutes: 60, attended: false, booked: true, joinedBy: "student", sessionCredited: false,
+      classTermId: `flow_absent_${s.uid}`, studentName: "Student"});
+  }
+  // d20 came; d21 "izin" (the app's Not here), d22 "alpa" (an older app),
+  // d24 nobody marked.
+  const closed = await call(admin, "closeSession", {sessionId: id,
+    statuses: {[d20.uid]: "hadir", [d21.uid]: "izin", [d22.uid]: "alpa"}});
+  assert.ok(closed.data, JSON.stringify(closed.error));
+  assert.deepEqual([closed.data.credited, closed.data.removed, closed.data.excused,
+    closed.data.failed.length], [1, 3, 0, 0]);
+  const term = (s) => readDoc(`student_class_terms/flow_absent_${s.uid}`);
+  const came = await term(d20);
+  assert.deepEqual([came.sessionsUsed, came.sessionsRemaining, came.sessionsBooked], [1, 7, 0]);
+  assert.notEqual(came.deadlineDate, "", "the first class attended starts the 2 months");
+  for (const s of [d21, d22, d24]) {
+    const t = await term(s);
+    assert.deepEqual([t.sessionsUsed, t.sessionsRemaining, t.sessionsBooked, t.deadlineDate],
+        [0, 8, 0, ""]);
+    const a = await readDoc(`attendance/${id}_${s.uid}`);
+    assert.deepEqual([a.status, a.booked, a.sessionCredited, a.removedAtClose],
+        ["cancelled", false, false, true]);
+    assert.equal(await readDoc(`voucher_history/${id}_${s.uid}`), null);
+  }
+  assert.equal((await readDoc(`class_sessions/${id}`)).bookedCount, 1);
+  // A name taken off by mistake: the admin adds the class on the voucher.
+  const back = await call(admin, "editVoucherHistory", {termId: `flow_absent_${d21.uid}`,
+    sessionId: id, reason: "flow", action: "add", status: "hadir"});
+  assert.ok(back.data, JSON.stringify(back.error));
+  assert.equal((await term(d21)).sessionsRemaining, 7);
+  for (const s of people) await deleteDoc(`student_class_terms/flow_absent_${s.uid}`);
 });
 
 await step("owner 2026-11-23: fewer than 3 booked students close a class 3 hours before; 3 keep it", async () => {
