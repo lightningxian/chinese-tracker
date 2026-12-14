@@ -24,7 +24,8 @@ edge cases, and any manual/deploy steps still required).
 - Google gets the centre's name, phone and address (`EducationalOrganization`
   data, written by `landing.js`).
 - Functions: `checkInSession`, `closeSession` and `cancelSession` check who is
-  asking before they look the class up. **Needs a functions deploy.**
+  asking before they look the class up. Deployed 2026-12-14 (owner "Yes,
+  deploy functions"): all 87 active, the three checked on live.
 
 **Why**
 - Owner 2026-12-14: make contact us more visible, privacy policy too wordy,
