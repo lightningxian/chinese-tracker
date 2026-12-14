@@ -19,8 +19,8 @@ edge cases, and any manual/deploy steps still required).
 
 **For review**
 - Nothing reads `removedAtClose` today, so this function change waits for the next
-  functions deploy. Node suites pass; the new flow assertion has not been run
-  here (the nightly flow on GitHub runs it).
+  functions deploy. Node suites pass; flow test 112 steps on GitHub
+  (run 49247416625).
 
 
 ## 2026-12-14 — Claude (BUILD chat): a student who does not come loses no session (v0.1.84)
