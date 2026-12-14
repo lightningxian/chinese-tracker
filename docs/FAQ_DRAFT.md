@@ -52,7 +52,7 @@ Marks: **OK** = from the flyer terms, the prices or how the app works ·
 | **How long can I use my sessions?** | **Berapa lama sesi saya berlaku?** |
 | 2 months. Sessions you don't use in that time are lost. They can't be refunded or given to another student. | 2 bulan. Sesi yang tidak dipakai dalam waktu itu hangus, tidak bisa diuangkan, dan tidak bisa dipindahkan ke siswa lain. |
 
-### 7. How do I pay? · YOU DECIDE (which ways)
+### 7. How do I pay? · OK (owner 2026-12-14)
 
 | English | Indonesian |
 |---|---|
@@ -78,7 +78,7 @@ Marks: **OK** = from the flyer terms, the prices or how the app works ·
 1. **"Pay online … through Midtrans" is shown twice.** The owner decided on
    2026-12-10 that the centre takes no real payments through Midtrans (it
    stays in test mode for the thesis). Visitors are promised something that
-   does not work. Suggestion: "Cash or bank transfer".
+   does not work. **Fixed in v0.1.82** (owner: "Yes, change it").
 2. **Age.** The top says "kids, teens and adults", the prices say "aged 13
    and above". Flyer (2026-11-16): 13 or older.
 3. **The 2 months.** The price cards say "from the first class". The app

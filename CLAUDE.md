@@ -67,14 +67,14 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
   `lib/firebase_options.dart` already points at the live `chinese-tracker` project.
   (The owner creates the staging project himself, docs/STAGING.md part B, 2026-12-11.)
 - Commit the Midtrans **server** key. It lives in Firebase Secret Manager as `MIDTRANS_SERVER_KEY`.
-- Switch Midtrans to production keys. **Owner 2026-12-10:** Midtrans stays in sandbox mode for good; it is in the app for the thesis only, the centre will not take real payments through it.
+- Switch Midtrans to production keys. **Owner 2026-12-10:** Midtrans stays in sandbox mode for good; it is in the app for the thesis only, the centre will not take real payments through it. The front page says **Cash or bank transfer** (2026-12-14), never online payment.
 - Rewrite old commits (the first commit's author name is wrong, and that's accepted).
 - Sign in to the live site with a password yourself; the owner signs in. Local emulator accounts are fine.
 
 ## Conventions
 - **Commit author:** `GIT_AUTHOR_NAME="Wilsin Kuonadi" GIT_AUTHOR_EMAIL=wilsinkarimunwkk@gmail.com`
   (and matching `GIT_COMMITTER_*`) per commit. Don't change global git config.
-- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.81).
+- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.82).
 - **Change log:** after any code, rules, functions or config change, add an entry at the **top** of `docs/CHANGELOG.md` (What changed / Why / For review).
 - **Session log:** when a session ships something, add a dated entry at the top of `docs/SESSION_LOG.md`. Update `docs/THESIS_FEATURE_AUDIT.md` status when a spec item is finished.
 - **Scoped invariants:** `.claude/rules/*.md` (auth and link codes, exercise authoring admin/web-only, worksheet import web-only). Read the matching file before editing those areas.

@@ -139,9 +139,9 @@ class _FeaturesSection extends StatelessWidget {
               ),
               _FeatureCard(
                 icon: Icons.credit_card_outlined,
-                title: 'Pay online',
-                body: 'Card, bank transfer or installments through Midtrans. '
-                    'Sessions are added as soon as payment clears.',
+                title: 'Cash or bank transfer',
+                body: 'Pay at the centre or by bank transfer. We add your sessions '
+                    'when we receive it, and your bills stay in the app.',
               ),
             ],
           ),
@@ -324,10 +324,10 @@ class _PricingSection extends StatelessWidget {
               ),
               const _InfoTile(
                 icon: Icons.credit_card_outlined,
-                title: 'Pay online',
+                title: 'Cash or bank transfer',
                 body:
-                    'Card, bank transfer or installments through Midtrans. Sessions are '
-                    'added to your term as soon as payment clears.',
+                    'Please pay in full before the first class. We add your '
+                    'sessions when we receive the payment.',
               ),
             ],
           ),

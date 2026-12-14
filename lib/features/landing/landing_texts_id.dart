@@ -93,10 +93,10 @@ const landingTextsId = <String, String>{
       'Kemajuan dan nilai',
   'Scores, letter grades and teacher notes, all in one view.':
       'Skor, nilai huruf, dan catatan guru dalam satu tampilan.',
-  'Pay online':
-      'Bayar online',
-  'Card, bank transfer or installments through Midtrans. Sessions are added as soon as payment clears.':
-      'Kartu, transfer bank, atau cicilan lewat Midtrans. Sesi ditambahkan begitu pembayaran diterima.',
+  'Cash or bank transfer':
+      'Tunai atau transfer bank',
+  'Pay at the centre or by bank transfer. We add your sessions when we receive it, and your bills stay in the app.':
+      'Bayar di tempat kami atau lewat transfer bank. Sesi ditambahkan setelah pembayaran kami terima, dan tagihan Anda ada di aplikasi.',
   'One app for the whole family':
       'Satu aplikasi untuk sekeluarga',
   'Students':
@@ -147,8 +147,8 @@ const landingTextsId = <String, String>{
       'Jadwal kelas (WIB)',
   'Tue, Wed, Fri 15:00–16:30 · Sat 10:00–11:30 and 11:30–13:00.':
       'Sel, Rab, Jum 15.00–16.30 · Sab 10.00–11.30 dan 11.30–13.00.',
-  'Card, bank transfer or installments through Midtrans. Sessions are added to your term as soon as payment clears.':
-      'Kartu, transfer bank, atau cicilan lewat Midtrans. Sesi ditambahkan ke paket Anda begitu pembayaran diterima.',
+  'Please pay in full before the first class. We add your sessions when we receive the payment.':
+      'Mohon lunas sebelum kelas pertama. Sesi ditambahkan setelah pembayaran kami terima.',
   'Learn on your phone':
       'Belajar di HP Anda',
   'Install Easy Study on Android, or add it to your iPhone home screen from Safari.':

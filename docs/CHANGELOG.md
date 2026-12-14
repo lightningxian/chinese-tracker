@@ -6,6 +6,20 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): front page says cash or bank transfer (v0.1.82)
+
+**What changed**
+- The two "Pay online … through Midtrans" texts on the front page (HTML and
+  app, English and Indonesian) now say "Cash or bank transfer".
+
+**Why**
+- Midtrans stays in test mode (owner 2026-12-10), so the page promised
+  something that does not work. Owner 2026-12-14: "Yes, change it".
+
+**For review**
+- Text only. The Payments pages inside the app are unchanged.
+
+
 ## 2026-12-14 — Claude (BUILD chat): one-line notices on phones (v0.1.81)
 
 **What changed**
