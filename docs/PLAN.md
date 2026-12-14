@@ -91,9 +91,13 @@ switch off: another teacher and another student are refused, a student cannot ca
 start, the class's teacher takes a name off after the start (session back, audit line), a close
 with one present, one "izin" and one unmarked charges 1 and removes 2 (no ledger line, vouchers
 unchanged, seats 3 to 1), a second close changes nothing, no removal after the close. **Approved,
-no findings.** Remarks for BUILD: `seed_trial.py` does not turn the switch on, so the trial data
-runs the centre rule; `removedAtClose` stays on a record when the admin later adds that class to
-the voucher; a class-day student who never comes still takes a seat every week until the close.
+no findings.** Three remarks; two closed by BUILD in be8fe90 (checked from the Mac: node suites
+pass, checks and the 112-step flow green on GitHub): the emulator trial seed now turns the switch
+on (the live trial seed does not on purpose, it would charge the centre's real students;
+`docs/TRIAL_KIT.md` §1 has the steps for a live VC-01), and `editVoucherHistory` clears
+`removedAtClose` when the admin adds that class to the voucher (**not on live yet**, it goes
+with the next functions deploy; nothing reads the field). Left with the owner: a class-day
+student who never comes still takes a seat every week until the close.
 Thesis: Bab IV to VI carry the switch, Algoritma 5.3 has 14 lines, Segmen Program 6.3 matches
 the code again, Gambar 6.6 and four more screenshots are at v0.1.84 with the switch on. **Open
 for the owner:** Bab III §3.2.3 still says the centre charges a session for an absence without

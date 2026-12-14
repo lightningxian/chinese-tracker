@@ -114,7 +114,7 @@ menyala), §5.7 (persentase dan indikator kehadiran hanya bekerja bila saklar me
 attendance, `absentUsesSession` pada settings); Bab VI §6.1.3 (dialog Hadir dan Tidak datang, tanda silang pada nama)
 dan Segmen Program 6.3 (baris `closeStatus`, hasil `removed`; dicocokkan lagi dengan kode). Gambar 6.6 dan
 tangkapan 14, 21, 22, 23, 31 diambil ulang pada v0.1.84 dengan saklar menyala (dialog penutupan kini menempel di
-atas dan bergulir). Sebelum mengambil gambar, saklar dinyalakan di emulator; `seed_trial.py` belum menyalakannya.
+atas dan bergulir). `seed_trial.py` (emulator) menyalakan saklar sejak be8fe90; seed uji coba di situs langsung sengaja tidak, lihat `docs/TRIAL_KIT.md` §1.
 `emu_prep.mjs`: kelas demo dipendekkan bila kelas guru berikutnya mulai dalam 90 menit.
 **Bab III §3.2.3 masih menulis bahwa pusat kursus memotong sesi murid yang alpa**; pemilik perlu memutuskan apakah
 kalimat itu tetap (aturan lama pada masa kertas) atau diganti.
