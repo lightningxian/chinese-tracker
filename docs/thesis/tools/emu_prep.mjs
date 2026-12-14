@@ -88,14 +88,23 @@ export async function ensureRunningClass({teacher = `teacher${D}`, want = 4, min
     const start = Math.max(0, Math.floor((minutes - minutesAgo) / 5) * 5);
     const base = {className: DEMO_CLASS, weekday, startMinutes: start, endMinutes: Math.min(start + 90, 1439),
       teacherId: teacherUid, capacity: 8, level: "", validFrom: today, validTo: today, active: true};
+    // The teacher's next class of today may start inside the 90 minutes: then the
+    // demo class ends where that one starts (classes need no gap).
+    const next = (await query("class_sessions", "teacherId", teacherUid))
+        .filter((x) => x.sessionDate === today && x.status !== "cancelled" && Number(x.startMinutes) > minutes)
+        .map((x) => Number(x.startMinutes)).sort((a, b) => a - b)[0];
+    const ends = [base.endMinutes, ...(next && next < base.endMinutes ? [next] : [])];
     let saved = null, lastError = null;
-    for (const room of ["Sub Room", "Main"]) {
-      try {
-        saved = await call(admin, "saveSchedule", {...base, room});
-        break;
-      } catch (err) {
-        lastError = err;
+    for (const endMinutes of ends) {
+      for (const room of ["Sub Room", "Main"]) {
+        try {
+          saved = await call(admin, "saveSchedule", {...base, endMinutes, room});
+          break;
+        } catch (err) {
+          lastError = err;
+        }
       }
+      if (saved) break;
     }
     if (!saved) throw new Error(`could not make the demo class: ${lastError.message}`);
     scheduleId = saved.scheduleId;

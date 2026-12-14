@@ -117,7 +117,12 @@ pembayaran untuk voucher yang dipindahkan dari pencatatan kertas.
 
 Pada dialog penutupan kelas (Gambar 6.6) guru menandai murid hadir, izin,
 atau alpa, membandingkannya dengan papan absensi kertas, bila perlu menulis
-catatan untuk admin, lalu menutup sesi (Segmen Program 6.3).
+catatan untuk admin, lalu menutup sesi (Segmen Program 6.3). Gambar 6.6
+diambil dengan aturan alpa memotong sesi dinyalakan pada Aturan jadwal.
+Bila aturan itu dimatikan, dialog hanya memuat pilihan Hadir dan Tidak
+datang, dan murid yang tidak datang dikeluarkan dari kelas tanpa memotong
+sesi. Tanda silang pada nama murid di halaman kelas mengeluarkan murid yang
+sudah memesan sampai sesi ditutup, dan sesinya kembali ke voucher.
 
 [GAMBAR 6.6: halaman sesi dan absensi]
 
@@ -277,23 +282,27 @@ Transaksi closeSession dan Kunci Idempoten voucher_history
 08:   }
 09:   // ... (daftar hadir dan voucher terkait dibaca)
 10:   for (const {ref: aRef, a, termId} of atts) {
-11:     // ... (st = hadir, izin, atau alpa; charged: voucher cukup dan sesi terpakai)
-12:     tx.set(db.collection(VOUCHER_HISTORY).doc(`${ref.id}_${a.studentId}`), {
-13:       // ... (kind, studentId, termId, sessionId, status, sessions, date)
-14:     });
-15:     tx.update(aRef, {attendanceStatus: st, sessionCredited: charged, closed: true,
-16:       ...(usable ? {classTermId: termId} : {}),
-17:       ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
-18:   }
-19:   // ... (tx.update voucher; tx.set rekap guru)
-20:   tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
-21:     concludedAt: FieldValue.serverTimestamp()});
-22:   return {status: "done", credited, excused, failed};
-23: });
+11:     const st = tday.closeStatus(a, statuses[a.studentId], absentUsesSession);
+12:     // ... (st = hadir, izin, alpa, atau removed; removed: pesanan dibatalkan tanpa buku besar)
+13:     // ... (charged: voucher cukup dan sesi terpakai)
+14:     tx.set(db.collection(VOUCHER_HISTORY).doc(`${ref.id}_${a.studentId}`), {
+15:       // ... (kind, studentId, termId, sessionId, status, sessions, date)
+16:     });
+17:     tx.update(aRef, {attendanceStatus: st, sessionCredited: charged, closed: true,
+18:       ...(usable ? {classTermId: termId} : {}),
+19:       ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
+20:   }
+21:   // ... (tx.update voucher; tx.set rekap guru)
+22:   tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
+23:     concludedAt: FieldValue.serverTimestamp()});
+24:   return {status: "done", credited, excused, removed, failed};
+25: });
 
 Semua berada dalam satu transaksi. Buku besar memakai id
 sessionId_studentId dan sesi berstatus done langsung dikembalikan, sehingga
-pemanggilan kedua tidak memotong voucher lagi.
+pemanggilan kedua tidak memotong voucher lagi. Fungsi closeStatus
+mengembalikan removed untuk murid yang tidak hadir bila aturan alpa memotong
+sesi dimatikan.
 
 ### 6.2.3 Penilaian Latihan dan Tes
 

@@ -13,6 +13,26 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (PLAN chat, Mac): v0.1.84 reviewed, thesis book at v0.1.84
+
+- **v0.1.84 (not coming uses no session): approved, no findings.** Analyzer 16 infos; 360 Flutter
+  tests, 3 skipped; all 17 node suites. Live: 87 functions active with the new code, rules equal
+  the repo (no rules change), web and APK 0.1.84 build 315 the same on both addresses, release
+  signer, GitHub checks green.
+- Tried by hand on the emulator with the switch off: only an admin or the class's teacher takes a
+  name off (another teacher and another student are refused), the session goes back with an
+  audit line; a close charges only who was present, the others are cancelled with no ledger
+  line; a second close and a removal after the close change nothing.
+- Remarks sent to BUILD: `seed_trial.py` does not turn `absentUsesSession` on; `removedAtClose`
+  stays when the admin adds that class to the voucher later; a class-day student who never comes
+  still takes a seat every week.
+- **Thesis:** Bab IV to VI describe the switch (on for the trial, off at the centre). Algoritma
+  5.3 has 14 lines, Segmen Program 6.3 matches the code again, Gambar 6.6 and screenshots 14,
+  21, 22, 23, 31 retaken with the switch on. Both Word books rebuilt and checked.
+  `emu_prep.mjs` makes a shorter demo class when the teacher's next class is near.
+- **Open for the owner:** Bab III §3.2.3 says the centre charges a session for an absence
+  without notice; the new rule says it does not. The owner decides which sentence stays.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): not coming uses no session, v0.1.84
 
 - Owner's rule: a student who does not come is taken off the class before it is closed and

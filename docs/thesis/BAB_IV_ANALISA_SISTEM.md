@@ -279,6 +279,9 @@ non-fungsional.
   bila murid memiliki lebih dari satu, serta mengoreksi riwayat itu dengan
   alasan: menghapus sesi yang terpotong keliru atau menambah kelas yang
   terlewat.
+- Menentukan apakah murid yang tidak datang tanpa kabar tetap dipotong satu
+  sesi, dan mengeluarkan nama murid yang tidak datang dari kelas sebelum
+  sesi ditutup.
 - Mengatur aturan kenaikan tingkat dan menyetujui atau menolak rekomendasi
   kenaikan.
 - Melihat laporan progress seluruh murid, laporan bulanan (murid baru,

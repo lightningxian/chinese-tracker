@@ -74,7 +74,31 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.83, all 87 functions and the rules at 5c44f51
+still answers), hosting and all 87 functions at release v0.1.84 (8192a52), the rules at 5c44f51
+(v0.1.84, the PC 2026-12-14: a student who does not come loses no session. The close dialog asks
+Present or Not here; Not here cancels the booking (`tday.closeStatus` gives `removed`, no ledger
+line, the 2 months do not start); an admin or the class's teacher takes a booked name off until
+the close (`cancelBooking`, audit `booking_removed`); the thesis rule hadir / izin / alpa (VC-01)
+is the switch `settings/scheduling.absentUsesSession`, default off. Checked from the Mac the same
+day at 8192a52: analyzer 16 infos, 360 Flutter tests with 3 skipped, all 17 node suites, 87
+exports; no rules or index change, live rules equal the repo; 87 functions on live, all active,
+all with new code since the 5c44f51 check; `main.dart.js` 4,092,379 bytes the same on both
+addresses, `version.json` 0.1.84 build 315, no key inside; the new answer is on the live front
+page in both languages; live APK 114,127,490 bytes, the same SHA-256 on both addresses
+(f0225dab…), `unzip -tq` passes, release signer, versionName 0.1.84, versionCode 315; GitHub
+checks green, release v0.1.84 exists; no secret tracked. Tried by hand on the emulator with the
+switch off: another teacher and another student are refused, a student cannot cancel after the
+start, the class's teacher takes a name off after the start (session back, audit line), a close
+with one present, one "izin" and one unmarked charges 1 and removes 2 (no ledger line, vouchers
+unchanged, seats 3 to 1), a second close changes nothing, no removal after the close. **Approved,
+no findings.** Remarks for BUILD: `seed_trial.py` does not turn the switch on, so the trial data
+runs the centre rule; `removedAtClose` stays on a record when the admin later adds that class to
+the voucher; a class-day student who never comes still takes a seat every week until the close.
+Thesis: Bab IV to VI carry the switch, Algoritma 5.3 has 14 lines, Segmen Program 6.3 matches
+the code again, Gambar 6.6 and four more screenshots are at v0.1.84 with the switch on. **Open
+for the owner:** Bab III §3.2.3 still says the centre charges a session for an absence without
+notice.)
+v0.1.83
 (v0.1.83, the PC 2026-12-14: a voucher's 2 months start at the first class the student attends
 (`validDays`, `firstClassId`, `payments.firstClassPatch` in `closeSession`), an admin may open a
 voucher without a payment while the centre moves from paper (`source: 'before_app'`,
@@ -93,7 +117,7 @@ rules now refuse it, rules tests 109 pass with 1 skipped on the Mac); `progress.
 the old voucher and a "running low" warning when a newer voucher still waited for its first
 class (an empty deadline now counts as the latest). Left as they are: a voucher that waits again
 keeps its old start date until the next attended class; the paper voucher is written in two
-steps. Thesis: Bab IV to VI carry the new validity rule and the paper voucher, Algoritma 5.3 has
+steps. Thesis: Bab IV to VI carry the new validity rule and the paper voucher, Algoritma 5.3 had
 13 lines, 37 screenshots and the twelve book figures are at v0.1.83, Bab VI says 109 rules
 tests.)
 v0.1.82

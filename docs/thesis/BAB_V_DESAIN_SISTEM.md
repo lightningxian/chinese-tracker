@@ -224,23 +224,35 @@ sesi yang terpotong keliru dikembalikan ke voucher, sedangkan barisnya
 tetap tersimpan dengan tanda dihapus beserta alasannya, dan kelas yang
 terlewat ditambahkan dengan memotong satu sesi. Kedua koreksi berjalan
 dalam satu transaksi, mewajibkan alasan, dan tercatat pada jejak audit.
-Contoh perubahan data pada paket delapan sesi ditunjukkan pada Tabel 5.3.
+Pemotongan sesi karena alpa diatur oleh saklar
+settings/scheduling.absentUsesSession pada dialog Aturan jadwal. Bila saklar
+menyala, berlaku aturan pada rancangan ini (hadir dan alpa memotong satu
+sesi, izin tidak), dan keadaan itulah yang dipakai pada uji coba. Pada
+operasional Easy Study saklar dimatikan atas keputusan pemilik: dialog
+penutupan hanya menanyakan hadir atau tidak datang, murid yang tidak datang
+dikeluarkan dari kelas, pesanannya dibatalkan, sesinya kembali ke voucher,
+dan tidak ada baris buku besar yang ditulis. Sampai sesi ditutup, admin
+atau guru kelas itu juga dapat mengeluarkan nama murid yang sudah memesan
+melalui cancelBooking, dan tindakan itu tercatat pada jejak audit.
+Contoh perubahan data pada paket delapan sesi dengan saklar menyala
+ditunjukkan pada Tabel 5.3.
 
 Algoritma 5.3
 Penutupan Sesi dan Pemotongan Voucher
-01: masukan: sesi S dan status kehadiran setiap murid (hadir, izin, alpa)
+01: masukan: sesi S, status kehadiran setiap murid (hadir, izin, alpa), dan saklar alpa memotong sesi
 02: dalam satu transaksi: baca S; jika status S sudah done maka selesai tanpa perubahan
 03: jika S belum dimulai maka tolak "mulai sesi dahulu"
 04: untuk setiap catatan kehadiran A pada S yang belum ditutup:
 05:    status ← status yang dikirim guru; bawaan alpa bila murid memesan tetapi tidak hadir
 06:    V ← term voucher yang dipakai A (atau term aktif terdekat tenggatnya)
-07:    jika status = hadir atau alpa maka sessionsUsed V +1, sessionsRemaining V −1, sessionsBooked V −1
-08:    jika status = hadir dan V belum bertenggat maka startDate V ← tanggal S, deadlineDate V ← tanggal S + validDays
-09:    jika status = izin maka sessionsBooked V −1 (sesi kembali ke voucher)
-10:    tulis voucher_history/{S}_{M} dengan status dan jumlah sesi yang dipotong (1 atau 0)
-11:    tandai A tertutup dan tercatat
-12: tulis setiap V; jika sessionsRemaining V = 0 maka status V ← depleted
-13: status S ← done; rekap guru bulan ini: sesi +1, jam +lama sesi, murid hadir +jumlah hadir
+07:    jika saklar mati dan status bukan hadir maka sessionsBooked V −1, pesanan A dibatalkan tanpa buku besar, lanjut ke A berikutnya
+08:    jika status = hadir atau alpa maka sessionsUsed V +1, sessionsRemaining V −1, sessionsBooked V −1
+09:    jika status = hadir dan V belum bertenggat maka startDate V ← tanggal S, deadlineDate V ← tanggal S + validDays
+10:    jika status = izin maka sessionsBooked V −1 (sesi kembali ke voucher)
+11:    tulis voucher_history/{S}_{M} dengan status dan jumlah sesi yang dipotong (1 atau 0)
+12:    tandai A tertutup dan tercatat
+13: tulis setiap V; jika sessionsRemaining V = 0 maka status V ← depleted
+14: status S ← done; jumlah pemesan S dikurangi pesanan yang dibatalkan; rekap guru bulan ini: sesi +1, jam +lama sesi, murid hadir +jumlah hadir
 
 Tabel 5.3
 Contoh Perubahan Data Voucher Delapan Sesi
@@ -490,13 +502,16 @@ Ringkasan diperbarui oleh pemicu setiap ada hasil latihan, absensi, perubahan
 voucher, catatan guru, atau hasil tes, dan oleh pekerjaan harian pukul 07.00.
 Isinya adalah posisi level dan tingkat beserta kemajuan kenaikan tingkat,
 nilai latihan per minggu dan rata-rata per keterampilan, riwayat tes simulasi
-dengan peringkatnya, persentase kehadiran (hadir dibagi hadir ditambah alpa)
-dan riwayat absensi, sisa sesi dan tenggat voucher, catatan guru, serta
+dengan peringkatnya, persentase kehadiran (hadir dibagi hadir ditambah alpa;
+bila saklar alpa dimatikan tidak ada catatan alpa) dan riwayat absensi,
+sisa sesi dan tenggat voucher, catatan guru, serta
 riwayat kenaikan tingkat. Satu widget laporan yang sama dipakai pada tab
 Progress murid, halaman pertama orang tua, halaman murid pada akun guru dan
 admin, dan cetakan laporan. Lima peringatan pada Tabel 5.10 dihitung menurut
 Algoritma 5.8; setiap murid berstatus baik (tanpa peringatan), perlu perhatian
-(satu), atau perlu tindak lanjut (dua atau lebih).
+(satu), atau perlu tindak lanjut (dua atau lebih). Indikator kehadiran
+dihitung dari catatan alpa, sehingga hanya muncul bila saklar alpa
+dinyalakan.
 
 Tabel 5.10
 Indikator Peringatan Progress Murid
@@ -823,7 +838,7 @@ Koleksi Utama Cloud Firestore
 | users | Akun dan profil semua peran | role, status, active, name, nameChinese, level, levels (guru), availability, linkedParentUid, placementChoice, placementResultCode, rejectReason, mustChangePassword |
 | schedules | Jadwal mingguan | weekday, startMinutes, endMinutes, room, teacherId, coTeacherIds, capacity, level, validFrom, validTo, active |
 | class_sessions | Sesi per tanggal | scheduleId, sessionDate, startMinutes, endMinutes, teacherId, coTeacherIds, room, capacity, bookedCount, status, checkInAt, lateCheckIn, isConcluded, generated, holiday |
-| attendance | Pesanan dan absensi murid per sesi | sessionId, studentId, booked, attended, attendanceStatus, classTermId, sessionCredited, closed, joinedAt |
+| attendance | Pesanan dan absensi murid per sesi | sessionId, studentId, booked, attended, attendanceStatus, status, classTermId, sessionCredited, closed, joinedAt |
 | waitlist | Daftar tunggu kelas penuh | sessionId, studentId, sessionDate, createdAt |
 | student_class_terms | Voucher (term) murid | studentId, packageSize, sessionsUsed, sessionsBooked, sessionsRemaining, sessionsForfeited, startDate, deadlineDate, validDays, firstClassId, status, source, sourceInvoiceId, voucherCode |
 | voucher_history | Buku besar pemakaian voucher | kind, studentId, termId, sessionId, sessionDate, status, sessions, date, removed, removedReason, addedByAdmin, addedReason |
@@ -844,7 +859,7 @@ Koleksi Utama Cloud Firestore
 | teacher_recaps, reports, audit_logs | Rekap guru per bulan, laporan bulanan, jejak audit | held, hours, lateCheckIns, students; newStudents, revenue, activeStudents; action, actorId, targetId |
 | client_errors | Galat aplikasi di perangkat pengguna, untuk diperiksa admin | uid, message, where, page, platform, createdAt |
 | system_health | Detak setiap tugas terjadwal, untuk diperiksa admin | job, label, lastOkAt, runs, lastErrorAt, lastError, failures, lastAlertAt |
-| settings, holidays, schedule_locks, paper_drafts | Pengaturan (harga, jadwal, kenaikan tingkat, isi halaman depan), hari libur, kunci transaksi jadwal, naskah soal yang belum selesai dibaca | items, minGapMinutes, teacherReadiness, minCodes, notices, heroText, classTimes, phone; date, closed; – ; pages, slots |
+| settings, holidays, schedule_locks, paper_drafts | Pengaturan (harga, jadwal, kenaikan tingkat, isi halaman depan), hari libur, kunci transaksi jadwal, naskah soal yang belum selesai dibaca | items, minGapMinutes, teacherReadiness, absentUsesSession, minCodes, notices, heroText, classTimes, phone; date, closed; – ; pages, slots |
 
 ## 5.10 Aturan Akses
 
