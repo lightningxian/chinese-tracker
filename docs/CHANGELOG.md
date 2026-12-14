@@ -64,6 +64,14 @@ edge cases, and any manual/deploy steps still required).
   authenticator codes); only the code loop has tests.
 - Pinch zoom stays off in the app: the Flutter engine sets it.
 - Rules and indexes untouched. Thesis screenshots of the menus are outdated.
+- Deployed 2026-12-14: web + APK 0.1.79 (298), checked on both addresses
+  (same APK hash and `main.dart.js`, release signer). Lighthouse on a
+  simulated slow phone, `/login`: first picture 7.8 s → 0.9 s; the form
+  itself still needs about 7 s there (the app is 4.7 MB). `/id`: performance
+  100, accessibility 100, SEO 100.
+- `package-lock.json` (root) and `rules-tests/`: safe library updates; rules
+  tests 108 pass, 1 skipped. About half of GitHub's 72 alerts are in
+  `.figma-import/` (the old design export, not part of the app).
 
 
 ## 2026-12-11 — Claude (BUILD chat): next level before promotion progress exists (v0.1.78)
