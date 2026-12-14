@@ -18,7 +18,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - A voucher's 2 months start at the first class the student attends. Admins may open a voucher
   without a payment ("moved from paper") with the sessions left. Tables no longer cut the buttons.
 - Questions section live on the front page, age 13+ everywhere (`docs/FAQ_DRAFT.md`).
-- The functions deploy for the first-class rule needs the owner's yes.
+- The functions are live since the same day (87, owner's yes). Two small fixes after the PLAN review
+  (`progress.voucherOf`, teacher rule for `before_app`) wait for a functions and rules deploy.
 - Deployed web + APK (build 309), both addresses checked by hash. On this PC the APK build also needs
   `TEMP`/`TMP` = `C:\Users\Public\jtmp` when Gradle says "Unable to establish loopback connection".
 

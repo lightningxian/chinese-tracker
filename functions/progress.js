@@ -187,11 +187,15 @@ function attendanceOf(records, nowMs) {
   };
 }
 
-/** The active voucher (the active term with the latest deadline). */
+/**
+ * The active voucher (the active term with the latest deadline). One that
+ * waits for its first class has no deadline yet and ends last, so a student
+ * who bought early gets no "running low" warning.
+ */
 function voucherOf(terms, nowMs) {
   const active = (terms || [])
       .filter((t) => (t.status || "active") === "active")
-      .sort((a, b) => String(b.deadlineDate || "").localeCompare(String(a.deadlineDate || "")));
+      .sort((a, b) => String(b.deadlineDate || "9").localeCompare(String(a.deadlineDate || "9")));
   const t = active[0];
   if (!t) return null;
   const days = t.deadlineDate ? daysBetween(jakartaDate(nowMs), String(t.deadlineDate)) : null;

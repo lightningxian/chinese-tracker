@@ -664,7 +664,11 @@ service cloud.firestore {
         (isAdmin() || (
           request.resource.data.get('createdBy', '') == request.auth.uid &&
           request.resource.data.get('status', 'active') == 'active' &&
-          request.resource.data.get('sourceInvoiceId', '') == ''
+          request.resource.data.get('sourceInvoiceId', '') == '' &&
+          // 2026-12-14: only an admin moves a voucher from paper (it has no
+          // payment and is not on the dashboard alert).
+          request.resource.data.get('source', '') != 'before_app' &&
+          !('ledgerBaseUsed' in request.resource.data)
         ));
       allow update: if isAdmin() || (
         isTeacher() &&

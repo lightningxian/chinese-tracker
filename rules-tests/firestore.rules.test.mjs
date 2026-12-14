@@ -1043,6 +1043,14 @@ describe("review hardening (2026-12-09)", () => {
     await assertSucceeds(setDoc(doc(as("admin1"), "student_class_terms", "t6"), term({ createdBy: "admin1", sourceInvoiceId: "inv_a" })));
   });
 
+  it("only an admin opens a voucher moved from paper", async () => {
+    await assertFails(setDoc(doc(as("teacher1"), "student_class_terms", "p1"), term({ source: "before_app" })));
+    await assertFails(setDoc(doc(as("teacher1"), "student_class_terms", "p2"), term({ ledgerBaseUsed: 3 })));
+    const paper = doc(as("admin1"), "student_class_terms", "p3");
+    await assertSucceeds(setDoc(paper, term({ createdBy: "admin1", source: "before_app" })));
+    await assertSucceeds(updateDoc(paper, { sessionsRemaining: 5, sessionsUsed: 3, ledgerBaseUsed: 3 }));
+  });
+
   it("a teacher links an invoice once and cannot change sessions or dates", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), "student_class_terms", "t1"), term());

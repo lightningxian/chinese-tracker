@@ -6,6 +6,25 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): two fixes after the v0.1.83 review (server only)
+
+**What changed**
+- The functions of v0.1.83 are live (87, owner: "Yes, deploy functions").
+- `progress.voucherOf`: a voucher that waits for its first class counts as the
+  one that ends last. Before, a student with 1 session left on an old voucher
+  and a new one waiting got the "running low" warning.
+- `firestore.rules`: only an admin may create a voucher with
+  `source: 'before_app'` or `ledgerBaseUsed`.
+
+**Why**
+- Both found by the PLAN chat in its review of v0.1.83.
+
+**For review**
+- Needs a functions deploy and a rules deploy (owner's yes). The summaries
+  correct themselves at the daily 07:00 job.
+- The app never let a teacher do this; it needed a hand-made request.
+
+
 ## 2026-12-14 — Claude (BUILD chat): 2 months from the first class, vouchers without a payment, questions section (v0.1.83)
 
 **What changed**

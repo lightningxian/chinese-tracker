@@ -145,6 +145,14 @@ assert.equal(s.voucher.daysLeft, 42);
 assert.equal(s.attendance.percent, 100);
 assert.equal(s.latestNote.text, "Good work");
 
+// Owner 2026-12-14: a new voucher waiting for its first class ends last.
+const waiting = p.voucherOf([
+  {id: "old", status: "active", sessionsRemaining: 1, deadlineDate: "2027-01-10"},
+  {id: "new", status: "active", sessionsRemaining: 16, deadlineDate: ""}], NOW);
+assert.equal(waiting.termId, "new");
+assert.equal(waiting.sessionsRemaining, 16);
+assert.equal(waiting.daysLeft, null);
+
 // No promotion_progress yet: the next level follows the student's level.
 const fresh = (level) => p.summarize({user: {level}, promotion: {}, exercises: [],
   attendance: [], terms: [], tests: [], note: null, levelHistory: []}, NOW);
