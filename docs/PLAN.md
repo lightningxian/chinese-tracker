@@ -74,7 +74,15 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting and all 87 functions at release v0.1.81, rules at v0.1.76
+still answers), hosting at release v0.1.82, all 87 functions at v0.1.81, rules at v0.1.76
+(v0.1.82, the PC 2026-12-14, text only: the front page says "Cash or bank transfer" in place of
+"Pay online … through Midtrans", in both languages, on the website and in the app. Checked from
+the Mac the same day at a4bc8e9: analyzer 16 infos, the front page text test passes, GitHub
+checks green; live `landing.js` and `landing_id.js` equal the repo, the live front page holds
+no "Midtrans" and no "Pay online"; `main.dart.js` the same on both addresses, `version.json`
+0.1.82 build 306; live APK 114,012,666 bytes, the same SHA-256 on both addresses (8e492aae…),
+`unzip -tq` passes, release signer, versionName 0.1.82, versionCode 306. No thesis change.)
+v0.1.79 to v0.1.81
 (v0.1.79 to v0.1.81, the PC 2026-12-14: every tab has its own address, grouped admin menu with
 **Find**, one **Classes** tab for students and parents, no false zeros, the front page in
 Indonesian (`/id`) with **Contact us**, a short privacy policy, an instant sign-in page,

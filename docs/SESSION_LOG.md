@@ -33,6 +33,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   tab addresses.
 - **Not done:** the demo video still shows the old menus. It is filmed again after the owner's
   live testing round, because the screens will change again.
+- **v0.1.82 (front page says cash or bank transfer): approved.** Text only; web and APK
+  0.1.82 build 306 on live, the same on both addresses, release signer. No thesis change.
 
 ### 2026-12-14 — Claude (BUILD chat, PC): v0.1.81, one-line notices on phones
 
