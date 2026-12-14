@@ -18,7 +18,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - **v0.1.83 (2 months from the first class, vouchers moved from paper): approved.** Analyzer 16
   infos; 360 Flutter tests, 3 skipped; all 17 node suites. Live: 87 functions with the new code,
   rules equal the repo, web and APK 0.1.83 build 309 the same on both addresses, release signer.
-- **Two findings, fixed by the BUILD chat in 5c44f51, not on live yet:** a teacher could mark a
+- **Two findings, fixed by the BUILD chat in 5c44f51 (on live later the same day):** a teacher could mark a
   voucher `before_app` with a hand-made request (now refused by the rules; 109 rules tests pass
   on the Mac), and the progress summary picked the old voucher while a new one waited for its
   first class (now the waiting one counts as the latest).
@@ -33,7 +33,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   without a payment ("moved from paper") with the sessions left. Tables no longer cut the buttons.
 - Questions section live on the front page, age 13+ everywhere (`docs/FAQ_DRAFT.md`).
 - The functions are live since the same day (87, owner's yes). Two small fixes after the PLAN review
-  (`progress.voucherOf`, teacher rule for `before_app`) wait for a functions and rules deploy.
+  (`progress.voucherOf`, teacher rule for `before_app`) were deployed the same day (functions and rules, owner's yes).
 - Deployed web + APK (build 309), both addresses checked by hash. On this PC the APK build also needs
   `TEMP`/`TMP` = `C:\Users\Public\jtmp` when Gradle says "Unable to establish loopback connection".
 

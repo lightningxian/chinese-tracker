@@ -74,7 +74,7 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting and all 87 functions at release v0.1.83, rules at v0.1.76
+still answers), hosting at release v0.1.83, all 87 functions and the rules at 5c44f51
 (v0.1.83, the PC 2026-12-14: a voucher's 2 months start at the first class the student attends
 (`validDays`, `firstClassId`, `payments.firstClassPatch` in `closeSession`), an admin may open a
 voucher without a payment while the centre moves from paper (`source: 'before_app'`,
@@ -86,8 +86,8 @@ check; `main.dart.js` the same on both addresses, `version.json` 0.1.83 build 30
 inside; the live front page scripts are the repo text with CRLF line ends; live APK 114,061,814
 bytes, the same SHA-256 on both addresses (ecc9749d…), `unzip -tq` passes, release signer,
 versionName 0.1.83, versionCode 309; GitHub checks green, release v0.1.83 exists; no secret
-tracked. Two findings, both fixed in 5c44f51 **in the repo, not on live yet** (the functions and
-rules deploy waits for the owner's yes): a teacher could create a voucher marked `before_app`
+tracked. Two findings, both fixed in 5c44f51 and **on live since 2026-12-14** (functions and
+rules deployed with the owner's yes): a teacher could create a voucher marked `before_app`
 with a hand-made request, which the dashboard's "Vouchers without payment" then skipped (the
 rules now refuse it, rules tests 109 pass with 1 skipped on the Mac); `progress.voucherOf` showed
 the old voucher and a "running low" warning when a newer voucher still waited for its first

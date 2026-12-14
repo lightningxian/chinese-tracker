@@ -20,7 +20,7 @@ edge cases, and any manual/deploy steps still required).
 - Both found by the PLAN chat in its review of v0.1.83.
 
 **For review**
-- Needs a functions deploy and a rules deploy (owner's yes). The summaries
+- Deployed 2026-12-14 with the owner's yes (rules and 87 functions). The summaries
   correct themselves at the daily 07:00 job.
 - The app never let a teacher do this; it needed a hand-made request.
 
