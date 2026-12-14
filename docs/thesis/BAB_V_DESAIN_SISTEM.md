@@ -194,9 +194,9 @@ Pemesanan Sesi oleh Murid
 
 Paket sesi yang dibeli murid disimpan sebagai term pada koleksi
 student_class_terms dengan field packageSize, sessionsUsed, sessionsBooked,
-sessionsRemaining, sessionsForfeited, startDate, deadlineDate, status (active,
-depleted, atau expired), dan sourceInvoiceId yang menautkannya ke invoice
-pembayaran. Sisa sesi yang masih dapat dipesan dihitung dengan Rumus 5.1,
+sessionsRemaining, sessionsForfeited, startDate, deadlineDate, validDays,
+firstClassId, status (active, depleted, atau expired), dan sourceInvoiceId
+yang menautkannya ke invoice pembayaran. Sisa sesi yang masih dapat dipesan dihitung dengan Rumus 5.1,
 sehingga murid tidak dapat memesan lebih banyak sesi daripada sisanya.
 
 Sisa dapat dipesan = sessionsRemaining − sessionsBooked      (5.1)
@@ -211,6 +211,11 @@ pemakaian seperti pada Algoritma 5.3. Setiap pemotongan ditulis sebagai satu
 dokumen buku besar voucher_history dengan ID {sesiId}_{muridId}; karena satu
 ID hanya dapat dibuat sekali dan status sesi diperiksa di awal transaksi,
 pemanggilan ulang closeSession tidak memotong voucher dua kali (idempoten).
+Masa berlaku voucher dihitung sejak kelas pertama yang dihadiri murid:
+voucher baru belum mempunyai tenggat (deadlineDate kosong, validDays dari
+daftar harga), dan closeSession mengisi startDate, deadlineDate, serta
+firstClassId ketika murid itu pertama kali tercatat hadir; alpa memotong
+sesi tetapi tidak memulai masa berlaku.
 Fungsi terjadwal expireVouchers (pukul 00.30 WIB) menghanguskan sisa sesi
 setelah tenggat dua bulan, dan reconcileVouchers memeriksa bahwa
 sessionsUsed setiap term sama dengan jumlah dokumen buku besarnya. Bila
@@ -230,11 +235,12 @@ Penutupan Sesi dan Pemotongan Voucher
 05:    status ← status yang dikirim guru; bawaan alpa bila murid memesan tetapi tidak hadir
 06:    V ← term voucher yang dipakai A (atau term aktif terdekat tenggatnya)
 07:    jika status = hadir atau alpa maka sessionsUsed V +1, sessionsRemaining V −1, sessionsBooked V −1
-08:    jika status = izin maka sessionsBooked V −1 (sesi kembali ke voucher)
-09:    tulis voucher_history/{S}_{M} dengan status dan jumlah sesi yang dipotong (1 atau 0)
-10:    tandai A tertutup dan tercatat
-11: tulis setiap V; jika sessionsRemaining V = 0 maka status V ← depleted
-12: status S ← done; rekap guru bulan ini: sesi +1, jam +lama sesi, murid hadir +jumlah hadir
+08:    jika status = hadir dan V belum bertenggat maka startDate V ← tanggal S, deadlineDate V ← tanggal S + validDays
+09:    jika status = izin maka sessionsBooked V −1 (sesi kembali ke voucher)
+10:    tulis voucher_history/{S}_{M} dengan status dan jumlah sesi yang dipotong (1 atau 0)
+11:    tandai A tertutup dan tercatat
+12: tulis setiap V; jika sessionsRemaining V = 0 maka status V ← depleted
+13: status S ← done; rekap guru bulan ini: sesi +1, jam +lama sesi, murid hadir +jumlah hadir
 
 Tabel 5.3
 Contoh Perubahan Data Voucher Delapan Sesi
@@ -243,7 +249,7 @@ Contoh Perubahan Data Voucher Delapan Sesi
 |---|---|---|---|---|---|
 | 1 | Voucher dibuat dari invoice yang lunas | 0 | 0 | 8 | 8 |
 | 2 | Murid memesan tiga sesi | 0 | 3 | 8 | 5 |
-| 3 | Sesi pertama ditutup, murid hadir | 1 | 2 | 7 | 5 |
+| 3 | Sesi pertama ditutup, murid hadir; masa berlaku mulai | 1 | 2 | 7 | 5 |
 | 4 | Murid izin sebelum sesi kedua | 1 | 1 | 7 | 6 |
 | 5 | Sesi ketiga ditutup, murid alpa | 2 | 0 | 6 | 6 |
 | 6 | closeSession sesi ketiga terpanggil ulang | 2 | 0 | 6 | 6 (tidak berubah) |
@@ -694,8 +700,9 @@ Midtrans, dan notifikasi pembayaran diperiksa tanda tangannya sebelum invoice
 ditandai lunas. Untuk pembayaran tunai atau transfer, admin mengunggah foto
 bukti pembayaran lalu mencatatnya dengan markInvoicePaid, yang menolak
 pencatatan bila foto itu belum tersimpan di Cloud Storage. Kedua jalur
-berakhir pada langkah yang sama: term voucher dibuat dengan masa berlakunya
-dan kode dari penghitung bulanan, lalu dicatat pada voucher_history, dan murid
+berakhir pada langkah yang sama: term voucher dibuat dengan lama berlakunya,
+yang dihitung sejak kelas pertama yang dihadiri, dan kode dari penghitung
+bulanan, lalu dicatat pada voucher_history, dan murid
 diberi tahu; voucher yang sudah terkait dengan tagihan itu dipakai ulang
 sehingga tidak pernah ada voucher kedua. Fungsi expireVouchers menghanguskan
 sisa sesi setelah tenggat.
@@ -752,6 +759,10 @@ Struktur Koleksi Tagihan, Voucher, dan Buku Besar Voucher
 
 Setiap voucher pada student_class_terms menunjuk tagihan asalnya melalui
 sourceInvoiceId, dan satu tagihan menghasilkan paling banyak satu voucher.
+Pengecualiannya adalah voucher peralihan yang dibuka admin tanpa tagihan
+bagi murid yang sudah membayar sebelum aplikasi dipakai (source bernilai
+before_app); sesi yang sudah terpakai di kertas disimpan pada
+ledgerBaseUsed, sehingga pemeriksaan reconcileVouchers tetap cocok.
 Setiap perubahan jumlah sesi dicatat sebagai satu dokumen voucher_history yang
 menunjuk voucher melalui termId. ID buku besar disusun dari kejadiannya: ID
 tagihan untuk pembelian, gabungan ID sesi dan ID murid untuk pemakaian, dan ID
@@ -814,7 +825,7 @@ Koleksi Utama Cloud Firestore
 | class_sessions | Sesi per tanggal | scheduleId, sessionDate, startMinutes, endMinutes, teacherId, coTeacherIds, room, capacity, bookedCount, status, checkInAt, lateCheckIn, isConcluded, generated, holiday |
 | attendance | Pesanan dan absensi murid per sesi | sessionId, studentId, booked, attended, attendanceStatus, classTermId, sessionCredited, closed, joinedAt |
 | waitlist | Daftar tunggu kelas penuh | sessionId, studentId, sessionDate, createdAt |
-| student_class_terms | Voucher (term) murid | studentId, packageSize, sessionsUsed, sessionsBooked, sessionsRemaining, sessionsForfeited, startDate, deadlineDate, status, sourceInvoiceId, voucherCode |
+| student_class_terms | Voucher (term) murid | studentId, packageSize, sessionsUsed, sessionsBooked, sessionsRemaining, sessionsForfeited, startDate, deadlineDate, validDays, firstClassId, status, source, sourceInvoiceId, voucherCode |
 | voucher_history | Buku besar pemakaian voucher | kind, studentId, termId, sessionId, sessionDate, status, sessions, date, removed, removedReason, addedByAdmin, addedReason |
 | session_notes | Catatan guru tentang satu sesi, untuk admin | sessionId, note, updatedBy, updatedByName, updatedAt |
 | invoices | Tagihan dan pembayaran | studentId, kind, item, packageSize, amount, status, paymentMethod, midtransOrderId, paidAt, paidBy, proofPath, classTermId, discardReason, voucherDeleted |

@@ -16,7 +16,8 @@ sebagai HTML biasa yang membaca isinya dan daftar harga dari Cloud
 Firestore, sedangkan aplikasi Flutter baru dimuat ketika pengunjung masuk
 atau membuka halaman lain, dan kode halaman setiap peran dimuat terpisah
 saat pertama kali dibuka. Halaman depan tersedia dalam bahasa Indonesia dan
-Inggris dan langsung menampilkan cara menghubungi pusat belajar. Setiap
+Inggris, langsung menampilkan cara menghubungi pusat belajar, dan memuat
+sembilan pertanyaan yang sering diajukan. Setiap
 menu di dalam aplikasi mempunyai alamat web sendiri, sehingga tombol
 kembali dan muat ulang pada peramban bekerja seperti pada situs web biasa.
 Setiap rilis membawa nomor versi yang tampil
@@ -108,7 +109,9 @@ keadaan setiap tugas terjadwal. Halaman sebuah voucher menampilkan riwayat
 kelasnya, yaitu setiap kelas yang dibayar voucher itu beserta tanggal,
 kehadiran, teman sekelas, dan catatan guru; di halaman itu admin menghapus
 sesi yang terpotong keliru atau menambah kelas yang terlewat dengan
-menuliskan alasannya.
+menuliskan alasannya. Formulir voucher baru menyediakan pilihan masa
+berlaku yang mulai pada kelas pertama yang dihadiri dan pilihan tanpa
+pembayaran untuk voucher yang dipindahkan dari pencatatan kertas.
 
 ### 6.1.3 Halaman Guru
 

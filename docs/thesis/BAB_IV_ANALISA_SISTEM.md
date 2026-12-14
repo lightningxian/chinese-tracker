@@ -136,8 +136,9 @@ Murid Baru per Tahun menurut Daftar Siswa
 | 2026 (sampai 25 November) | 42 |
 
 Paket kursus yang dijual pada 2026 dirangkum pada Tabel 4.3. Kedua paket
-berlaku dua bulan sejak tanggal mulai; sisa pertemuan setelah masa berlaku
-hangus kecuali ada libur resmi atau kesepakatan tertentu. Ketentuan ini
+berlaku dua bulan sejak tanggal mulai, yaitu hari kelas pertama yang
+dihadiri murid; sisa pertemuan setelah masa berlaku hangus kecuali ada
+libur resmi atau kesepakatan tertentu. Ketentuan ini
 disetujui murid pada formulir pendaftaran dan menjadi aturan voucher pada
 sistem baru.
 
@@ -270,6 +271,9 @@ non-fungsional.
 - Mengelola paket voucher dan daftar harga, mencatat pembayaran tunai atau
   transfer disertai foto buktinya, memantau pembayaran daring, dan melihat voucher yang hampir
   habis atau kedaluwarsa.
+- Selama peralihan dari pencatatan kertas, membuka voucher tanpa pembayaran
+  bagi murid yang sudah membayar sebelum aplikasi dipakai, dengan sisa
+  sesinya.
 - Melihat riwayat kelas setiap voucher (kelas, tanggal, kehadiran, teman
   sekelas, dan catatan guru), mengetahui voucher mana yang sedang dipakai
   bila murid memiliki lebih dari satu, serta mengoreksi riwayat itu dengan
