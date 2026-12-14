@@ -17,7 +17,11 @@ class _NoticeBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final notices = _LandingScope.of(context).activeNotices();
     if (notices.isEmpty) return const SizedBox.shrink();
-    final wide = MediaQuery.sizeOf(context).width >= _wideBreak;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= _wideBreak;
+    // Owner 2026-12-14: one row each on a phone, opened by a tap, so a new
+    // visitor still sees what the page is about.
+    final phone = width < _midBreak;
     return DecoratedBox(
       decoration: const BoxDecoration(
         border: Border(
@@ -26,32 +30,61 @@ class _NoticeBand extends StatelessWidget {
       ),
       child: _Section(
         color: LandingBrand.yellowSoft,
-        vertical: wide ? 40 : 28,
+        vertical: wide
+            ? 40
+            : phone
+                ? 14
+                : 28,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Container(
-                  width: wide ? 52 : 44,
-                  height: wide ? 52 : 44,
+                  width: wide
+                      ? 52
+                      : phone
+                          ? 32
+                          : 44,
+                  height: wide
+                      ? 52
+                      : phone
+                          ? 32
+                          : 44,
                   decoration: BoxDecoration(
                     color: LandingBrand.yellow,
                     shape: BoxShape.circle,
                     border: Border.all(color: LandingBrand.black, width: 2),
                   ),
                   child: Icon(Icons.notifications_active_outlined,
-                      color: LandingBrand.black, size: wide ? 28 : 24),
+                      color: LandingBrand.black,
+                      size: wide
+                          ? 28
+                          : phone
+                              ? 18
+                              : 24),
                 ),
-                const SizedBox(width: 14),
-                const Expanded(child: _SectionTitle('Notification')),
+                SizedBox(width: phone ? 10 : 14),
+                Expanded(
+                  child: phone
+                      ? _T('Notification',
+                          style: LandingBrand.display(size: 21, height: 1.05))
+                      : const _SectionTitle('Notification'),
+                ),
               ],
             ),
-            SizedBox(height: wide ? 24 : 18),
+            SizedBox(
+                height: wide
+                    ? 24
+                    : phone
+                        ? 10
+                        : 18),
             for (final n in notices)
               Padding(
-                padding: const EdgeInsets.only(bottom: 16),
+                padding: EdgeInsets.only(bottom: phone ? 9 : 16),
                 child: _NoticeCard(
+                  key: ValueKey(n.id),
+                  phone: phone,
                   notice: n,
                   wide: wide,
                   dates: n.toDate.isEmpty
@@ -68,20 +101,109 @@ class _NoticeBand extends StatelessWidget {
   }
 }
 
-class _NoticeCard extends StatelessWidget {
+class _NoticeCard extends StatefulWidget {
   const _NoticeCard({
+    super.key,
+    required this.phone,
     required this.notice,
     required this.wide,
     required this.dates,
   });
 
   final LandingNotice notice;
+  final bool phone;
   final bool wide;
   final String dates;
 
   @override
+  State<_NoticeCard> createState() => _NoticeCardState();
+}
+
+class _NoticeCardState extends State<_NoticeCard> {
+  var _open = false;
+
+  /// Phones: the title in one row; a tap opens the dates and the text.
+  Widget _row(Color tint, IconData icon, String tag) {
+    final n = widget.notice;
+    final dates = widget.dates;
+    final more = n.body.isNotEmpty || dates.isNotEmpty;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: LandingBrand.lift(3),
+      ),
+      child: Material(
+        color: tint,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: LandingBrand.black, width: 2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              button: more,
+              expanded: more ? _open : null,
+              child: InkWell(
+                onTap: more ? () => setState(() => _open = !_open) : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 20, color: LandingBrand.black),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _T(n.title,
+                              style: LandingBrand.body(
+                                  size: 15,
+                                  weight: FontWeight.w700,
+                                  height: 1.3)),
+                        ),
+                        if (more)
+                          Icon(_open ? Icons.expand_less : Icons.expand_more,
+                              size: 22, color: LandingBrand.black),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (_open)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _NoticeChip(tag, filled: true),
+                        if (dates.isNotEmpty) _NoticeChip(dates),
+                      ],
+                    ),
+                    if (n.body.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _T(n.body, style: LandingBrand.body(height: 1.5)),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final n = notice;
+    final n = widget.notice;
+    final wide = widget.wide;
+    final dates = widget.dates;
     final (Color tint, IconData icon, String tag) = switch (n.tone) {
       LandingNotice.toneHoliday => (
           LandingBrand.tealTint,
@@ -95,7 +217,8 @@ class _NoticeCard extends StatelessWidget {
         ),
       _ => (LandingBrand.white, Icons.campaign_outlined, 'Info'),
     };
-    // Phones: the icon sits in the chip row so the text gets the full width.
+    if (widget.phone) return _row(tint, icon, tag);
+    // Small tablets: the icon sits in the chip row so the text gets the full width.
     final iconBox = Container(
       width: wide ? 64 : 34,
       height: wide ? 64 : 34,

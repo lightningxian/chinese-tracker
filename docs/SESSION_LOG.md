@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (BUILD chat, PC): v0.1.81, one-line notices on phones
+
+- Front-page notices are rows that open on a tap under 600 px; big cards stay on larger screens.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): v0.1.80, contact us and a short privacy policy
 
 - Contact section, menu link and "Chat with us" button; privacy policy in short points; the class

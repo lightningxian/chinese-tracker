@@ -6,6 +6,23 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): one-line notices on phones (v0.1.81)
+
+**What changed**
+- Front page (HTML and app), phones under 600 px: each notice is one row with
+  its icon, title and an arrow; a tap opens the tag, dates and text. Tablets
+  and laptops keep the big cards.
+
+**Why**
+- Three notices filled the first phone screen (the hero started about 980 px
+  down), so a new visitor did not see what Easy Study is. Owner: "Yes, build
+  it". This narrows the 2026-12-04 "make it bigger" to larger screens.
+
+**For review**
+- With the live notices the hero now starts at 326 px on a 375 px phone.
+  351 Flutter tests pass.
+
+
 ## 2026-12-14 — Claude (BUILD chat): contact us, short privacy policy (v0.1.80)
 
 **What changed**

@@ -189,6 +189,8 @@
     });
   }
 
+  // Opened on a phone; kept when the list is drawn again.
+  var openNotices = {};
   function renderNotices(all) {
     var today = jakartaToday();
     var list = all.filter(function (n) {
@@ -208,15 +210,35 @@
         : (from && from !== to ? day(from) + ' – ' + day(to) : day(to));
       var card = el('article', 'notice ' + tone);
       var big = el('span', 'nicon'); big.appendChild(icon(tone)); card.appendChild(big);
-      var col = el('div');
+      // Phones: one row with the title; a tap opens the rest.
+      var body = String(n.body || '').trim();
+      var title = String(n.title).trim();
+      var more = !!(body || dates);
+      var row = el(more ? 'button' : 'div', 'nrow');
+      row.appendChild(icon(tone));
+      row.appendChild(el('span', null, title));
+      if (more) {
+        var key = String(n.id || title);
+        var turn = icon('down');
+        turn.setAttribute('class', 'i turn');
+        row.appendChild(turn);
+        row.type = 'button';
+        row.setAttribute('aria-expanded', String(!!openNotices[key]));
+        row.addEventListener('click', function () {
+          openNotices[key] = !openNotices[key];
+          row.setAttribute('aria-expanded', String(openNotices[key]));
+        });
+      }
+      card.appendChild(row);
+      var col = el('div', 'nmore');
       col.style.flex = '1';
       var chips = el('div', 'nchips');
       var small = el('span', 'nicon'); small.appendChild(icon(tone)); chips.appendChild(small);
       chips.appendChild(el('span', 'nchip fill', tr(tag)));
       if (dates) chips.appendChild(el('span', 'nchip', dates));
       col.appendChild(chips);
-      col.appendChild(el('h3', 'display', String(n.title).trim()));
-      if (String(n.body || '').trim()) col.appendChild(el('p', null, String(n.body)));
+      col.appendChild(el('h3', 'display', title));
+      if (body) col.appendChild(el('p', null, String(n.body)));
       card.appendChild(col);
       holder.appendChild(card);
     });

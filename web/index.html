@@ -238,6 +238,7 @@
     #landing .nchip.fill { background: var(--black); color: #fff; }
     #landing .notice h3 { margin-top: 10px; font-size: 34px; color: var(--ink); line-height: 1.1; }
     #landing .notice p { margin-top: 8px; font-size: 19px; white-space: pre-line; }
+    #landing .nrow { display: none; }
 
     /* hero */
     #landing .hero { background: var(--yellow); }
@@ -411,6 +412,24 @@
     @media (max-width: 599px) { #landing .nav.talk { display: none; } }
     @media (max-width: 379px) { #landing .top img { height: 34px !important; } #landing .top .btn.small { margin-left: 2px !important; } }
     @media (max-width: 599px) {
+      /* Notices on a phone: one row each, opened by a tap (owner 2026-12-14),
+         so a new visitor still sees what the page is about. */
+      #landing .notices { padding-top: 14px; padding-bottom: 14px; }
+      #landing .bellrow { gap: 10px; margin-bottom: 10px; }
+      #landing .bell { width: 32px; height: 32px; font-size: 18px; }
+      #landing .bellrow .title { font-size: 21px; }
+      #landing .notice { display: block; padding: 0; border-radius: 14px; box-shadow: 0 3px 0 var(--black); margin-bottom: 9px; }
+      #landing .notice:last-child { margin-bottom: 4px; }
+      #landing .nrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 12px; border: 0; background: none; font: 700 15px/1.3 Lexend, system-ui, sans-serif; color: var(--ink); text-align: left; }
+      #landing button.nrow { cursor: pointer; }
+      #landing .nrow svg.i { font-size: 20px; }
+      #landing .nrow span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      #landing .nrow .turn { transition: transform .15s; }
+      #landing .nrow[aria-expanded=true] .turn { transform: rotate(180deg); }
+      #landing .nmore { padding: 2px 14px 14px; }
+      #landing .nrow[aria-expanded=false] + .nmore, #landing div.nrow + .nmore { display: none; }
+      #landing .notice h3, #landing .nchips .nicon { display: none; }
+      #landing .notice p { font-size: 16px; }
       #landing .top img { height: 44px; }
       #landing .top .wrap { padding: 0 14px; gap: 2px; }
       #landing .nav { padding: 8px 6px; }
@@ -466,6 +485,7 @@
       <symbol id="i-important" viewBox="0 0 24 24"><path d="M12 3a2 2 0 0 0-2 2v8a2 2 0 0 0 4 0V5a2 2 0 0 0-2-2z"/><circle cx="12" cy="19" r="2"/></symbol>
       <symbol id="i-holiday" viewBox="0 0 24 24"><path d="m13.13 14.56 1.43-1.43 6.44 6.44L19.57 21zm4.29-5.73 2.86-2.86c-3.95-3.95-10.35-3.96-14.3-.02 3.93-1.3 8.31-.25 11.44 2.88zM5.95 5.98c-3.94 3.95-3.93 10.35.02 14.3l2.86-2.86C5.7 14.29 4.65 9.91 5.95 5.98zm.02-.02c-.38 3.01 1.17 6.88 4.3 10.02l5.73-5.73c-3.13-3.13-7.01-4.68-10.03-4.29z"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39l1.2-1.6c-.99-.74-2.24-1.68-3.2-2.4l-1.2 1.61zM20.4 5.6 19.2 4c-.99.74-2.24 1.68-3.2 2.4l1.2 1.6c.96-.72 2.21-1.65 3.2-2.4zM4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></symbol>
       <symbol id="i-store" viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></symbol>
       <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="m3.5 18.49 6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></symbol>
