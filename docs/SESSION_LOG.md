@@ -19,6 +19,21 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   owner's answers (trial class, age, ways to pay, what to bring) and for a decision on the front
   page's "Pay online" texts, which promise Midtrans although it stays in test mode.
 
+### 2026-12-14 — Claude (PLAN chat, Mac): v0.1.79 to v0.1.81 reviewed, thesis book at v0.1.81
+
+- **v0.1.79, v0.1.80, v0.1.81: approved.** Analyzer 16 infos; 351 Flutter tests, 3 skipped; all
+  17 node suites; rules tests 108 pass, 1 skipped. Live: 87 functions as in the repo, rules
+  equal the repo, web 0.1.81 build 304 the same on both addresses, APK 114,012,662 bytes with
+  the same hash on both addresses, release signer, versionCode 304. No secret tracked.
+- Four small notes sent to the BUILD chat (privacy wording on teachers, two shortcut buttons,
+  a broken word on the student home card, siswa / murid). None blocks.
+- **Thesis book:** Bab V §5.12 and Gambar 5.25, 5.26; Bab VI §6.1 to §6.1.4; all 37
+  screenshots and the twelve book figures retaken with the new menus; both books rebuilt and
+  the public one checked (no private data, no tool names). `shots_bab6.mjs` follows the new
+  tab addresses.
+- **Not done:** the demo video still shows the old menus. It is filmed again after the owner's
+  live testing round, because the screens will change again.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): v0.1.81, one-line notices on phones
 
 - Front-page notices are rows that open on a tap under 600 px; big cards stay on larger screens.

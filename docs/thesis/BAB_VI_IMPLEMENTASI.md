@@ -15,7 +15,11 @@ coba. Agar halaman pertama cepat tampil di web, halaman depan disajikan
 sebagai HTML biasa yang membaca isinya dan daftar harga dari Cloud
 Firestore, sedangkan aplikasi Flutter baru dimuat ketika pengunjung masuk
 atau membuka halaman lain, dan kode halaman setiap peran dimuat terpisah
-saat pertama kali dibuka. Setiap rilis membawa nomor versi yang tampil
+saat pertama kali dibuka. Halaman depan tersedia dalam bahasa Indonesia dan
+Inggris dan langsung menampilkan cara menghubungi pusat belajar. Setiap
+menu di dalam aplikasi mempunyai alamat web sendiri, sehingga tombol
+kembali dan muat ulang pada peramban bekerja seperti pada situs web biasa.
+Setiap rilis membawa nomor versi yang tampil
 pada tab profil setiap peran, baik di web maupun di APK, sehingga laporan
 dari pengguna menyebut versi yang dipakainya.
 
@@ -36,7 +40,8 @@ diperlihatkan pada video demonstrasi
 ### 6.1.1 Halaman Umum
 
 Halaman yang dapat dibuka tanpa masuk adalah halaman depan, halaman masuk,
-pendaftaran murid, dan tes penempatan dengan token dari guru. Formulir
+pendaftaran murid, tes penempatan dengan token dari guru, dan kebijakan
+privasi. Formulir
 pendaftaran hanya mewajibkan email, nama, nomor WhatsApp, dan kata sandi
 yang dipilih sendiri (paling sedikit delapan karakter; kata sandi yang
 mudah ditebak ditolak); nama Mandarin dan data orang tua boleh dikosongkan.
@@ -48,7 +53,10 @@ membuka halaman lain.
 ### 6.1.2 Halaman Admin
 
 Dasbor admin pada Gambar 6.1 memuat hal yang perlu ditindaklanjuti hari
-ini, empat angka ringkas, dan grafik murid baru per bulan.
+ini, empat angka ringkas, dan grafik murid baru per bulan. Menu samping
+admin dikelompokkan menjadi Orang, Kelas, Pembelajaran, Keuangan, serta
+Berita & situs web, dan kotak Cari di bilah atas menemukan halaman,
+pengguna, dan voucher dari halaman mana pun.
 
 [GAMBAR 6.1: dashboard admin]
 
@@ -122,9 +130,10 @@ bagian yang sedang dikerjakan setiap murid.
 Gambar 6.7
 Pengawasan Sesi Tes
 
-Beranda guru dibuka dengan kartu kelas hari ini. Guru juga memiliki jadwal
-mengajar, paket latihan, laporan progress murid, dan antrean penilaian
-jawaban ketik dan tulisan bebas.
+Beranda guru, yaitu menu Hari ini, dibuka dengan kartu kelas hari ini.
+Menu guru lainnya adalah Kelas (jadwal mengajar), Murid (laporan progress),
+Latihan (paket latihan), serta Tes & nilai, yang memuat sesi tes dan
+antrean penilaian jawaban ketik dan tulisan bebas.
 
 ### 6.1.4 Halaman Murid
 
@@ -173,8 +182,8 @@ guru.
 Gambar 6.12
 Laporan Progress Murid
 
-Halaman murid lainnya memuat riwayat kelas dan daftar latihan yang
-ditugaskan.
+Halaman murid lainnya adalah menu Kelas, yang memuat pemesanan sesi
+beserta riwayat kelas dan voucher, dan daftar latihan yang ditugaskan.
 
 ## 6.2 Implementasi Program
 

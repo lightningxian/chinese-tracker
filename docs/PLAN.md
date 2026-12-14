@@ -74,7 +74,31 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting and all 87 functions at release v0.1.78, rules at v0.1.76
+still answers), hosting and all 87 functions at release v0.1.81, rules at v0.1.76
+(v0.1.79 to v0.1.81, the PC 2026-12-14: every tab has its own address, grouped admin menu with
+**Find**, one **Classes** tab for students and parents, no false zeros, the front page in
+Indonesian (`/id`) with **Contact us**, a short privacy policy, an instant sign-in page,
+one-line notices on phones, two-step sign-in for admins built but off, and `requireStaff`
+first in `checkInSession`, `closeSession` and `cancelSession`. Checked from the Mac the same
+day at 096038e: analyzer 16 infos, 351 Flutter tests with 3 skipped, all 17 node suites, rules
+tests 108 pass with 1 skipped (updated libraries); rules and indexes untouched and the live
+rules equal the repo; 87 functions on live with the repo's names, Node 22, all active, two
+source groups (85 and the two Midtrans ones); live `main.dart.js` 4,090,001 bytes, the same on
+both addresses, `version.json` 0.1.81 build 304, no key inside; `landing.js`, `landing_id.js`,
+`sitemap.xml`, `robots.txt` and `manifest.json` on live equal the repo, `index.html` differs
+only by the build's own values; live APK 114,012,662 bytes, the same SHA-256 on both addresses
+(aa110ba1…), `unzip -tq` passes, release signer, versionName 0.1.81, versionCode 304, the
+two-step card is not inside; GitHub checks green, release v0.1.81 exists; no secret tracked.
+Read for safety: the front page script writes admin text with `textContent` and builds links
+from digits and encoded text only; the two-step code path keeps three tries. Notes sent to the
+BUILD chat, none blocks: the privacy policy says "Teachers: their students" while the rules
+let a teacher read every student's profile (the old policy said the same); two shortcut
+buttons remain in page headers (Exercises → Question bank, Payments → Price list); the student
+home card breaks a word in a package title; Indonesian mixes "siswa" and "murid". Thesis:
+Bab V §5.12, Gambar 5.25 and 5.26, Bab VI §6.1 to §6.1.4, 37 screenshots and the twelve book
+figures are at v0.1.81; **the demo video still shows the old menus**, to be filmed again after
+the owner's live testing round.)
+v0.1.78
 (v0.1.78, the PC 2026-12-11, the last PLAN note: the progress report and the Tests tab show the
 next level from the student's own level when no `promotion_progress` record exists yet
 (`nextLevelLabel` in `functions/progress.js`, `nextHskLevel` in the app, also for summaries

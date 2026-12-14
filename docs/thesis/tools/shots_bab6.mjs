@@ -97,7 +97,8 @@ console.log(`teacher ${teacherUid} · student1 ${student1Uid} · today ${today} 
 
 // [number, account (null = signed out), start path, tab, deep route, caption, click]
 // click = one target or a list of targets pressed one after the other, after the page
-// is up (the teacher shell has no ?tab=, and a dialog shows more than an empty list).
+// is up (a dialog shows more than an empty list). Since v0.1.79 every shell opens a tab with ?tab=N,
+// in the order of ShellTabs (lib/core/utils/shell_tabs.dart): teacher 2 = exercises, 5 = tests.
 // A target is a point [x, y] or a label: "text" or {text, exact, role, nth} (page_labels.mjs);
 // {scroll: pixels} turns the mouse wheel over the middle of the page instead.
 // The caption is the Indonesian figure title used in BAB_VI_IMPLEMENTASI.md.
@@ -130,14 +131,15 @@ const SHOTS = [
   // Tutup sesi opens the attendance list (hadir, izin, alpa) of the running class; nothing is saved.
   [23, `teacher${D}`, "/", null, todaySession ? `/teacher/session/${todaySession}` : null,
     "Halaman sesi dan absensi", [531, 353]],
-  [24, `teacher${D}`, "/", null, null, "Paket latihan guru", [84, 285]],
-  [25, `teacher${D}`, "/", null, null, "Tes di sisi guru", [66, 435]],
+  [24, `teacher${D}`, "/", 2, null, "Paket latihan guru"],
+  [25, `teacher${D}`, "/", 5, null, "Tes di sisi guru"],
   // Scrolled a little, so the token and the students under it are in one picture.
   [26, `teacher${D}`, "/", null, "SUPERVISE", "Pengawasan sesi tes", {scroll: 88}],
   [27, `teacher${D}`, "/", null, "/teacher/tests/marking", "Antrean penilaian"],
   [28, `teacher${D}`, "/", null, `/teacher/student/${reportUid}/progress`, "Laporan progress murid di sisi guru"],
   [29, `student1${D}`, "/", 0, null, "Beranda murid dan pemesanan sesi"],
-  [30, `student1${D}`, "/", 1, null, "Riwayat kelas dan voucher murid"],
+  // The Classes tab opens on "Pesan kelas"; the history is its second part (v0.1.79).
+  [30, `student1${D}`, "/", 1, null, "Riwayat kelas dan voucher murid", "Riwayat & voucher"],
   [31, `student1${D}`, "/", null, bookedSession ? `/student/class/${bookedSession}` : null,
     "Halaman kelas yang dipesan"],
   [32, `student1${D}`, "/", 2, null, "Daftar latihan murid"],

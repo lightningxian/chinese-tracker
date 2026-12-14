@@ -468,7 +468,7 @@ def peta(name, groups, cols, bw, bh, pitch):
 
 def peta_halaman():
     peta('a14_peta_halaman_umum_admin',
-         [('Umum', [[['Halaman depan (landing)'], ['Login, bahasa ID / EN'], ['Daftar murid baru'],
+         [('Umum', [[['Halaman depan (landing),', 'bahasa ID / EN'], ['Login, bahasa ID / EN'], ['Daftar murid baru'],
                      ['Tes penempatan', 'pengunjung'], ['Menunggu persetujuan'], ['Kebijakan privasi']]]),
           ('Admin', [[['Dashboard: hari ini,', 'angka, berita'], ['Pengguna dan Persetujuan'], ['Bank soal, kode tes,', 'pembaca naskah'], ['Paket latihan']],
                      [['Timetable: jadwal,', 'kalender, libur, aturan'], ['Halaman kelas (sesi)'], ['Voucher, daftar harga,', 'invoice'], ['Promosi tingkat']],
@@ -478,10 +478,10 @@ def peta_halaman():
          [('Guru', [[['Jadwal mengajar:', 'hari ini, minggu,', 'ketersediaan'], ['Pelaksanaan sesi', 'dan absensi'], ['Murid saya:', 'progress, catatan'],
                      ['Bank soal dan', 'lembar kerja'], ['Paket latihan', 'dan penugasan']],
                     [['Sesi tes dan', 'pengawasan'], ['Antrean penilaian'], ['Materi'], ['Profil']]]),
-          ('Murid', [[['Beranda:', 'kelas berikutnya,', 'pengumuman'], ['Pesan sesi: kalender,', 'daftar tunggu'], ['Voucher dan', 'pembayaran:', 'beli paket'],
+          ('Murid', [[['Beranda:', 'kelas berikutnya,', 'pengumuman'], ['Kelas: pesan sesi,', 'daftar tunggu,', 'riwayat, voucher'], ['Voucher dan', 'pembayaran:', 'beli paket'],
                       ['Latihan: ditugaskan,', 'riwayat']],
                      [['Tes: kode tes, hasil,', 'leaderboard'], ['Progress'], ['Profil: bahasa,', 'kata sandi,', 'hapus akun']]]),
-          ('Orang tua', [[['Progress anak'], ['Kehadiran anak'], ['Tagihan dan', 'pembayaran'], ['Profil']]])],
+          ('Orang tua', [[['Progress anak'], ['Kelas anak: pesan,', 'riwayat, voucher'], ['Tagihan dan', 'pembayaran'], ['Profil']]])],
          5, 188, 74, 82)
 
 

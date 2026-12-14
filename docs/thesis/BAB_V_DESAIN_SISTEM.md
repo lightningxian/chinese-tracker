@@ -915,7 +915,12 @@ teks Mandarin memakai Noto Sans SC dengan ketebalan biasa. Setiap peran
 mempunyai halaman beranda dengan bilah bawah berisi paling banyak lima menu
 pada telepon (menu selebihnya di bawah tombol Lainnya) dan menu samping di
 layar lebar; bahasa antarmuka (Indonesia atau Inggris) dipilih pada halaman
-login dan tab profil.
+login dan tab profil, dan halaman depan tersedia dalam kedua bahasa itu.
+Menu samping admin dikelompokkan menjadi Orang, Kelas, Pembelajaran,
+Keuangan, serta Berita & situs web, dengan kotak Cari untuk halaman,
+pengguna, dan voucher. Setiap menu mempunyai alamat web sendiri, sehingga
+tombol kembali dan muat ulang pada peramban tetap membuka halaman yang
+sama.
 
 Daftar yang dapat menjadi panjang, seperti pengguna, tagihan, antrean
 penilaian, jejak audit, dan riwayat kelas, dibaca per halaman berisi 25 baris
@@ -949,6 +954,7 @@ Peta Halaman Guru, Murid, dan Orang Tua
 
 Halaman guru dan murid disusun untuk telepon dan mengikuti urutan pekerjaan
 sehari-hari: guru dari jadwal mengajar sampai antrean penilaian, murid dari
-beranda sampai profil. Orang tua mempunyai empat halaman, yaitu progress anak,
-kehadiran anak, tagihan dan pembayaran, serta profil. Tampilan setiap halaman
-dibahas pada Bab VI.
+beranda sampai profil. Orang tua mempunyai empat halaman, yaitu ringkasan
+progress anak, kelas anak (pemesanan sesi, riwayat kelas, dan voucher),
+tagihan dan pembayaran, serta profil. Tampilan setiap halaman dibahas pada
+Bab VI.
