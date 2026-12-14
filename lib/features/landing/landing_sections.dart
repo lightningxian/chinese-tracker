@@ -571,69 +571,200 @@ class _IosStep extends StatelessWidget {
 // CTA + footer
 // ---------------------------------------------------------------------------
 
-class _CtaSection extends StatelessWidget {
-  const _CtaSection();
+/// Owner 2026-12-14: contact easy to find (was the closing call).
+class _ContactSection extends StatelessWidget {
+  const _ContactSection();
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= _midBreak;
-    final title = RichText(
-      text: TextSpan(
-        style: LandingBrand.display(size: wide ? 40 : 30, height: 1.05),
-        children: [
-          TextSpan(text: _tr(context, 'Ready for your first ')),
-          TextSpan(
-              text: '字',
-              style: LandingBrand.han(
-                  size: wide ? 44 : 34, color: LandingBrand.green)),
-          TextSpan(
-              text: context.l10n.localeName == 'id' ? ' pertama Anda?' : '?'),
-        ],
-      ),
-    );
-    final buttons = Wrap(
-      spacing: 14,
-      runSpacing: 14,
-      children: [
-        _BrandButton(
-            label: 'WhatsApp us',
-            leading: const _WhatsAppMark(size: 20),
-            onPressed: () => _openWhatsApp(context)),
-        _BrandButton(
-            label: 'Sign in',
-            tone: _Tone.white,
-            onPressed: () => context.push(_signInRoute)),
-      ],
-    );
+    final c = _LandingScope.of(context);
     return DecoratedBox(
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: LandingBrand.black, width: 3)),
       ),
       child: _Section(
         color: LandingBrand.yellow,
-        vertical: 44,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Transform.rotate(
-              angle: -8 * math.pi / 180,
-              child: Image.asset(
-                'assets/brand/mascot_pencil.png',
-                height: wide ? 150 : 100,
-                fit: BoxFit.fitHeight,
-              ),
+            Row(
+              children: [
+                Transform.rotate(
+                  angle: -8 * math.pi / 180,
+                  child: Image.asset(
+                    'assets/brand/mascot_pencil.png',
+                    height: wide ? 120 : 92,
+                    fit: BoxFit.fitHeight,
+                  ),
+                ),
+                SizedBox(width: wide ? 24 : 16),
+                const Expanded(
+                  child: _SectionTitle(
+                    'Contact us',
+                    sub: 'Questions about classes, prices or your level? '
+                        'Send us a message or visit the centre.',
+                    subColor: Color(0xFF34433B),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 28),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [title, const SizedBox(height: 16), buttons],
-              ),
+            const SizedBox(height: 28),
+            _ResponsiveGrid(
+              minItemWidth: 230,
+              maxColumns: MediaQuery.sizeOf(context).width >= 1100 ? 4 : 2,
+              children: [
+                _WayCard(
+                  mark: const _WhatsAppMark(size: 28),
+                  title: 'WhatsApp',
+                  value: c.phoneText,
+                  action: 'Send a message',
+                  main: true,
+                  onTap: () => _openWhatsApp(context),
+                ),
+                _WayCard(
+                  mark: const Icon(Icons.phone,
+                      color: LandingBrand.teal, size: 26),
+                  title: 'Call us',
+                  value: c.phoneText,
+                  action: 'Call now',
+                  onTap: () => _openContact(context, c.phoneUri, c.phoneText),
+                ),
+                _WayCard(
+                  mark: const Icon(Icons.place,
+                      color: LandingBrand.teal, size: 26),
+                  title: 'Visit us',
+                  value: c.addressText,
+                  action: 'Open in Google Maps',
+                  onTap: () => _openContact(context, c.mapUri, c.addressText),
+                ),
+                _WayCard(
+                  mark: const Icon(Icons.photo_camera,
+                      color: LandingBrand.teal, size: 26),
+                  title: 'Instagram',
+                  value: '@${c.instagramText}',
+                  action: 'Follow us',
+                  onTap: () => _openContact(
+                      context, c.instagramUri, '@${c.instagramText}'),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// One way to reach the centre; the whole card is the button.
+class _WayCard extends StatelessWidget {
+  const _WayCard({
+    required this.mark,
+    required this.title,
+    required this.value,
+    required this.action,
+    required this.onTap,
+    this.main = false,
+  });
+
+  final Widget mark;
+  final String title;
+  final String value;
+  final String action;
+  final VoidCallback onTap;
+  final bool main;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = main ? LandingBrand.white : LandingBrand.ink;
+    return DecoratedBox(
+      decoration: LandingBrand.card(
+          color: main ? LandingBrand.teal : LandingBrand.white),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: main ? LandingBrand.white : LandingBrand.yellow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: LandingBrand.black, width: 2),
+                  ),
+                  child: mark,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _T(title,
+                          style: LandingBrand.display(
+                              size: 22,
+                              color: main
+                                  ? LandingBrand.white
+                                  : LandingBrand.teal,
+                              height: 1.1)),
+                      const SizedBox(height: 6),
+                      Text(value,
+                          style: LandingBrand.body(
+                              color: ink,
+                              weight: FontWeight.w700,
+                              height: 1.35)),
+                      const SizedBox(height: 6),
+                      _T(action,
+                          style: LandingBrand.body(size: 14, color: ink)
+                              .copyWith(
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: ink)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Phone or address as a link with an icon (hero).
+class _ReachLink extends StatelessWidget {
+  const _ReachLink(this.icon, this.text, this.uri);
+
+  final IconData icon;
+  final String text;
+  final Uri uri;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () => _openContact(context, uri, text),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: LandingBrand.teal),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(text,
+                    style: LandingBrand.body(weight: FontWeight.w700)
+                        .copyWith(decoration: TextDecoration.underline)),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _LandingFooter extends StatelessWidget {

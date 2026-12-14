@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/contact_centre_button.dart';
+import '../../models/landing_content.dart';
 import '../landing/landing_brand.dart';
 
 /// Owner 2026-11-24 (App Store): the public privacy policy at `/privacy`
@@ -59,8 +61,8 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
               children: [
                 Text(
                     id
-                        ? 'Kebijakan Privasi Easy Study'
-                        : 'Easy Study Privacy Policy',
+                        ? 'Privasi Anda di Easy Study'
+                        : 'Your privacy at Easy Study',
                     style: const TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
@@ -68,21 +70,40 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
                 const SizedBox(height: 4),
                 Text(
                     id
-                        ? 'Berlaku sejak 24 November 2026'
-                        : 'Effective 24 November 2026',
+                        ? 'Diperbarui 14 Desember 2026'
+                        : 'Updated 14 December 2026',
                     style: const TextStyle(color: Colors.black54)),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+                  decoration: BoxDecoration(
+                    color: LandingBrand.yellowSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: _PolicySection(
+                    icon: Icons.verified_user_outlined,
+                    title: id ? 'Singkatnya' : 'In short',
+                    points: id ? _shortId : _shortEn,
+                  ),
+                ),
                 for (final s in sections) ...[
-                  const SizedBox(height: 22),
-                  Text(s.$1,
-                      style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: LandingBrand.ink)),
-                  const SizedBox(height: 6),
-                  Text(s.$2,
-                      style: const TextStyle(
-                          fontSize: 15, height: 1.55, color: LandingBrand.ink)),
+                  const SizedBox(height: 24),
+                  _PolicySection(icon: s.$1, title: s.$2, points: s.$3),
                 ],
+                const SizedBox(height: 24),
+                _PolicySection(
+                  icon: Icons.chat_outlined,
+                  title: id ? 'Ada pertanyaan?' : 'Questions?',
+                  points: const [
+                    'WhatsApp: ${LandingContent.defaultPhone}',
+                    'Easy Study (易华文教中心), ${LandingContent.defaultAddress}',
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: ContactCentreButton(),
+                ),
               ],
             ),
           ),
@@ -92,135 +113,207 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
   }
 }
 
-const _contact = 'Easy Study (易华文教中心), Jl. Manyar Tirtomoyo 7/11, Surabaya. '
-    'WhatsApp / phone 0823-3383-6362. Instagram @easystudy.sby.';
+class _PolicySection extends StatelessWidget {
+  const _PolicySection(
+      {required this.icon, required this.title, required this.points});
 
-const _en = <(String, String)>[
+  final IconData icon;
+  final String title;
+
+  /// One short line each; `Word: rest` shows the word in bold.
+  final List<String> points;
+
+  @override
+  Widget build(BuildContext context) {
+    const base =
+        TextStyle(fontSize: 15.5, height: 1.45, color: LandingBrand.ink);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: LandingBrand.teal),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: LandingBrand.ink)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final p in points)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6, left: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('•  ', style: base),
+                Expanded(child: _line(p, base)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  static Widget _line(String p, TextStyle base) {
+    final cut = p.indexOf(': ');
+    if (cut < 0) return Text(p, style: base);
+    return Text.rich(TextSpan(style: base, children: [
+      TextSpan(
+          text: p.substring(0, cut + 1),
+          style: const TextStyle(fontWeight: FontWeight.w700)),
+      TextSpan(text: p.substring(cut + 1)),
+    ]));
+  }
+}
+
+// Owner 2026-12-14: short points instead of paragraphs. Every point is a
+// fact about the app: check the code before changing one.
+const _shortEn = [
+  'We keep only what we need to run your classes.',
+  'We never sell your data. No ads, no tracking.',
+  'You can ask us to correct or delete your data.',
+];
+
+const _shortId = [
+  'Kami hanya menyimpan data yang diperlukan untuk kelas Anda.',
+  'Kami tidak pernah menjual data Anda. Tanpa iklan, tanpa pelacak.',
+  'Anda bisa meminta kami memperbaiki atau menghapus data Anda.',
+];
+
+typedef _Policy = List<(IconData, String, List<String>)>;
+
+const _Policy _en = [
   (
-    'Who we are',
-    'Easy Study is the app of Easy Study (易华文教中心), a Mandarin education centre in '
-        'Surabaya, Indonesia. The centre is responsible for the data in the app. '
-        'Contact: $_contact'
+    Icons.folder_outlined,
+    'What we keep',
+    [
+      'You: name, email, WhatsApp number, HSK level, and your parent\'s name and phone if you add them.',
+      'Learning: bookings, attendance, answers, scores and teacher notes.',
+      'Payments: packages, amounts, and a photo of your receipt or transfer.',
+      'Card details: typed on Midtrans\'s page. We never see or keep them.',
+      'Placement test without an account: name, WhatsApp number and marks.',
+      'Your device: a notification code if you allow notifications, and a report when the app has an error.',
+    ]
   ),
   (
-    'What we collect',
-    '• Account: name (Latin and Chinese), email address, WhatsApp number, the name and '
-        'phone of a parent or guardian when given, role (student, parent, teacher, admin), '
-        'HSK level, and the teacher code used to register.\n'
-        '• Learning: class bookings, attendance, exercise and test answers and scores, '
-        'teachers\' marks and notes, level history and progress reports.\n'
-        '• Payments: invoices and vouchers (package, amount, status). Card or bank details '
-        'are entered on Midtrans\'s payment page and are never stored by Easy Study.\n'
-        '• Parents: the link between a parent account and a child.\n'
-        '• Placement test visitors without an account: name, WhatsApp number and marks.\n'
-        '• Device: a notification token when you allow notifications, and app settings '
-        '(language, theme) kept on your device.'
+    Icons.school_outlined,
+    'Why we need it',
+    [
+      'To run classes and bookings.',
+      'To mark exercises and tests, and show your progress.',
+      'To handle payments.',
+      'To send you notices about classes and results.',
+    ]
   ),
   (
-    'How we use it',
-    'To run classes and bookings, mark exercises and tests, show progress to the student, '
-        'their parent and their teacher, handle payments, and send notices about classes, '
-        'results and the centre. We do not sell data, show advertising or use tracking '
-        'or analytics tools.'
-  ),
-  (
+    Icons.visibility_outlined,
     'Who can see it',
-    'Admins of the centre see all data. Teachers see their own students. A parent sees '
-        'their linked child. Other students see only your Chinese name on a test '
-        'leaderboard. Staff may export a leaderboard (rank, name, marks, finish time) as a '
-        'CSV or PDF file for the centre’s own records; a student may share their own result '
-        'card, which shows no other student. The data is stored with Google Firebase (Google Cloud), with a backup copy on the '
-        'centre’s own storage device, and payments '
-        'are processed by Midtrans (PT Midtrans). Tools that read papers or recordings '
-        'run on the computer of the person using them and send nothing elsewhere.'
+    [
+      'The centre\'s admins: all data.',
+      'Teachers: their students.',
+      'Parents: the child linked to their account.',
+      'Other students: only your Chinese name (or first name) in classes and on test leaderboards.',
+      'Google Firebase stores the data, and Midtrans handles online payments.',
+    ]
   ),
   (
+    Icons.schedule,
     'How long we keep it',
-    'Your account is kept until you or the centre delete it. Invoices, test results and '
-        'attendance are kept as the centre\'s records. Placement details of visitors who '
-        'never register are cleared after 180 days. Backups are kept for 7 days.'
+    [
+      'Your account: until you or the centre delete it.',
+      'Invoices, test results and attendance: kept as the centre\'s records.',
+      'Placement test without an account: cleared after 180 days.',
+      'Backup copies, also on the centre\'s own storage: 7 days.',
+    ]
   ),
   (
+    Icons.tune,
     'Your choices',
-    'You can change your profile and password in the app. Students and parents can delete '
-        'their account in the app (Profile → Delete my account); this removes the sign-in '
-        'and the profile for good. To get a copy of your data or to correct it, contact '
-        'the centre.'
+    [
+      'Change your profile and password: in the app.',
+      'Delete your account (students and parents): Profile → Delete my account. This cannot be undone.',
+      'Get a copy of your data, or correct it: contact us.',
+    ]
   ),
   (
+    Icons.family_restroom,
     'Children',
-    'Many students are children. A parent may link a parent account to follow their '
-        'child. If you are a parent and want your child\'s account removed, contact the '
-        'centre.'
-  ),
-  (
-    'Changes',
-    'We update this page when the app changes. The date at the top shows the latest '
-        'version.'
+    [
+      'Many of our students are children.',
+      'Parents can link an account to follow their child.',
+      'To remove your child\'s account: contact us.',
+    ]
   ),
 ];
 
-const _id = <(String, String)>[
+const _Policy _id = [
   (
-    'Siapa kami',
-    'Easy Study adalah aplikasi milik Easy Study (易华文教中心), pusat pendidikan Mandarin di '
-        'Surabaya, Indonesia. Centre bertanggung jawab atas data di aplikasi ini. '
-        'Kontak: $_contact'
+    Icons.folder_outlined,
+    'Data yang kami simpan',
+    [
+      'Anda: nama, email, nomor WhatsApp, level HSK, serta nama dan telepon orang tua bila diisi.',
+      'Belajar: pemesanan kelas, kehadiran, jawaban, nilai, dan catatan guru.',
+      'Pembayaran: paket, jumlah, dan foto kuitansi atau bukti transfer.',
+      'Data kartu: diisi di halaman Midtrans. Kami tidak melihat atau menyimpannya.',
+      'Tes penempatan tanpa akun: nama, nomor WhatsApp, dan nilai.',
+      'Perangkat Anda: kode notifikasi bila Anda mengizinkannya, dan laporan bila aplikasi bermasalah.',
+    ]
   ),
   (
-    'Data yang kami kumpulkan',
-    '• Akun: nama (Latin dan Mandarin), alamat email, nomor WhatsApp, nama dan telepon '
-        'orang tua atau wali bila diisi, peran (murid, orang tua, guru, admin), level HSK, '
-        'dan kode guru yang dipakai saat mendaftar.\n'
-        '• Belajar: pemesanan kelas, kehadiran, jawaban dan nilai latihan serta tes, '
-        'nilai dan catatan guru, riwayat level, dan laporan perkembangan.\n'
-        '• Pembayaran: tagihan dan voucher (paket, jumlah, status). Data kartu atau bank '
-        'diisi di halaman pembayaran Midtrans dan tidak pernah disimpan oleh Easy Study.\n'
-        '• Orang tua: hubungan antara akun orang tua dan anak.\n'
-        '• Pengunjung tes penempatan tanpa akun: nama, nomor WhatsApp, dan nilai.\n'
-        '• Perangkat: token notifikasi bila Anda mengizinkan notifikasi, dan pengaturan '
-        'aplikasi (bahasa, tema) yang tersimpan di perangkat Anda.'
+    Icons.school_outlined,
+    'Untuk apa',
+    [
+      'Menjalankan kelas dan pemesanan.',
+      'Menilai latihan dan tes, serta menampilkan kemajuan Anda.',
+      'Mengurus pembayaran.',
+      'Mengirim pemberitahuan tentang kelas dan hasil tes.',
+    ]
   ),
   (
-    'Cara kami memakainya',
-    'Untuk menjalankan kelas dan pemesanan, menilai latihan dan tes, menampilkan '
-        'perkembangan kepada murid, orang tuanya, dan gurunya, mengurus pembayaran, serta '
-        'mengirim pemberitahuan tentang kelas, hasil, dan centre. Kami tidak menjual data, '
-        'tidak menampilkan iklan, dan tidak memakai alat pelacak atau analitik.'
+    Icons.visibility_outlined,
+    'Siapa yang bisa melihatnya',
+    [
+      'Admin kami: semua data.',
+      'Guru: siswa mereka.',
+      'Orang tua: anak yang terhubung dengan akunnya.',
+      'Siswa lain: hanya nama Mandarin (atau nama depan) Anda di kelas dan papan peringkat tes.',
+      'Google Firebase menyimpan datanya, dan Midtrans memproses pembayaran online.',
+    ]
   ),
   (
-    'Siapa yang dapat melihatnya',
-    'Admin centre melihat semua data. Guru melihat murid mereka sendiri. Orang tua '
-        'melihat anak yang terhubung. Murid lain hanya melihat nama Mandarin Anda di papan '
-        'peringkat tes. Staf dapat mengekspor papan peringkat (peringkat, nama, nilai, waktu '
-        'selesai) sebagai berkas CSV atau PDF untuk catatan centre sendiri; murid dapat '
-        'membagikan kartu hasilnya sendiri, yang tidak menampilkan murid lain. Data disimpan di Google Firebase (Google Cloud), dengan salinan cadangan di '
-        'perangkat penyimpanan milik centre sendiri, dan pembayaran '
-        'diproses oleh Midtrans (PT Midtrans). Alat pembaca kertas soal dan rekaman berjalan '
-        'di komputer pemakainya dan tidak mengirim apa pun ke tempat lain.'
+    Icons.schedule,
+    'Berapa lama disimpan',
+    [
+      'Akun Anda: sampai dihapus oleh Anda atau oleh kami.',
+      'Tagihan, hasil tes, dan kehadiran: disimpan sebagai catatan kami.',
+      'Tes penempatan tanpa akun: dihapus setelah 180 hari.',
+      'Salinan cadangan, juga di penyimpanan kami sendiri: 7 hari.',
+    ]
   ),
   (
-    'Berapa lama kami menyimpannya',
-    'Akun Anda disimpan sampai Anda atau centre menghapusnya. Tagihan, hasil tes, dan '
-        'kehadiran disimpan sebagai catatan centre. Data tes penempatan pengunjung yang '
-        'tidak pernah mendaftar dihapus setelah 180 hari. Cadangan data disimpan 7 hari.'
-  ),
-  (
+    Icons.tune,
     'Pilihan Anda',
-    'Anda dapat mengubah profil dan kata sandi di aplikasi. Murid dan orang tua dapat '
-        'menghapus akun mereka di aplikasi (Profil → Hapus akun saya); ini menghapus akses '
-        'masuk dan profil untuk selamanya. Untuk meminta salinan data atau memperbaikinya, '
-        'hubungi centre.'
+    [
+      'Mengubah profil dan kata sandi: di aplikasi.',
+      'Menghapus akun (siswa dan orang tua): Profil → Hapus akun saya. Ini tidak bisa dibatalkan.',
+      'Meminta salinan data atau memperbaikinya: hubungi kami.',
+    ]
   ),
   (
+    Icons.family_restroom,
     'Anak-anak',
-    'Banyak murid masih anak-anak. Orang tua dapat menghubungkan akun orang tua untuk '
-        'mengikuti perkembangan anaknya. Bila Anda orang tua dan ingin akun anak Anda '
-        'dihapus, hubungi centre.'
-  ),
-  (
-    'Perubahan',
-    'Kami memperbarui halaman ini bila aplikasi berubah. Tanggal di atas menunjukkan '
-        'versi terbaru.'
+    [
+      'Banyak siswa kami masih anak-anak.',
+      'Orang tua bisa menghubungkan akun untuk mengikuti perkembangan anaknya.',
+      'Untuk menghapus akun anak Anda: hubungi kami.',
+    ]
   ),
 ];

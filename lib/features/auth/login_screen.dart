@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/auth_scaffold.dart';
+import '../../core/widgets/contact_centre_button.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/l10n.dart';
@@ -401,6 +402,8 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => context.push('/register'),
             child: Text(l.commonCreateNewAccount),
           ),
+          const SizedBox(height: 8),
+          const ContactCentreButton(),
           if (kDebugMode)
             TextButton(
               onPressed: () => context.go('/dev-login'),

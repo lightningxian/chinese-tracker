@@ -45,6 +45,16 @@ class _HeroSection extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 18),
+        // Owner 2026-12-14: how to reach us, on the first screen.
+        Wrap(
+          spacing: 22,
+          runSpacing: 6,
+          children: [
+            _ReachLink(Icons.phone, content.phoneText, content.phoneUri),
+            _ReachLink(Icons.place, content.addressText, content.mapUri),
+          ],
+        ),
         const SizedBox(height: 14),
         // Since Build 3 the teacher link code is optional: an admin approves
         // every new student.
@@ -182,7 +192,7 @@ class _SpeechBubble extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 6),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
           decoration: LandingBrand.card(radius: 22, liftBy: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,

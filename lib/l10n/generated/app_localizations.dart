@@ -10860,11 +10860,11 @@ abstract class AppLocalizations {
   /// **'Reason:'**
   String get waitingReason;
 
-  /// No description provided for @waitingWhatsApp.
+  /// No description provided for @contactNeedHelp.
   ///
   /// In en, this message translates to:
-  /// **'WhatsApp the centre ({number})'**
-  String waitingWhatsApp(String number);
+  /// **'Need help? WhatsApp us'**
+  String get contactNeedHelp;
 
   /// No description provided for @approvalChip.
   ///

@@ -64,6 +64,18 @@ Future<void> _openWhatsApp(BuildContext context) async {
   }
 }
 
+/// Phone, map or Instagram: opens the phone's own app.
+Future<void> _openContact(BuildContext context, Uri uri, String shown) async {
+  var ok = false;
+  try {
+    ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!ok && context.mounted) {
+    // No phone app on a computer, for example: show it, to copy by hand.
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(shown)));
+  }
+}
+
 /// WhatsApp mark drawn with widgets (no asset, no icon font): green bubble
 /// with a tail and a white handset.
 class _WhatsAppMark extends StatelessWidget {
@@ -110,35 +122,45 @@ class _WhatsAppMark extends StatelessWidget {
   }
 }
 
-/// Round WhatsApp button pinned to the bottom corner of the landing page.
+/// WhatsApp button pinned to the bottom corner of the landing page.
 class _WhatsAppFab extends StatelessWidget {
   const _WhatsAppFab();
 
   @override
   Widget build(BuildContext context) {
-    // UX review 2026-12-09: smaller on phones, where the 60 px button sat
-    // on top of the section text.
+    // Owner 2026-12-14: with words, so people see it is the way to reach us.
     final phone = MediaQuery.sizeOf(context).width < 600;
-    final box = phone ? 46.0 : 60.0;
     return Tooltip(
       message: _tr(context, 'Chat with us on WhatsApp'),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(999),
           boxShadow: LandingBrand.lift(4),
         ),
         child: Material(
-          color: LandingBrand.white,
-          shape: const CircleBorder(
+          color: LandingBrand.teal,
+          shape: const StadiumBorder(
             side: BorderSide(color: LandingBrand.black, width: 3),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _openWhatsApp(context),
-            child: SizedBox(
-              width: box,
-              height: box,
-              child: Center(child: _WhatsAppMark(size: phone ? 26 : 34)),
+            child: Padding(
+              padding: phone
+                  ? const EdgeInsets.fromLTRB(10, 8, 16, 8)
+                  : const EdgeInsets.fromLTRB(12, 10, 20, 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _WhatsAppMark(size: phone ? 26 : 32),
+                  const SizedBox(width: 9),
+                  _T('Chat with us',
+                      style: LandingBrand.display(
+                          size: phone ? 16 : 18,
+                          color: LandingBrand.white,
+                          height: 1.2)),
+                ],
+              ),
             ),
           ),
         ),
@@ -163,6 +185,7 @@ class _LandingScreenState extends State<LandingScreen> {
   final _rolesKey = GlobalKey();
   final _aboutKey = GlobalKey();
   final _pricingKey = GlobalKey();
+  final _contactKey = GlobalKey();
   final _content = LandingContentStore().watch();
 
   /// Height of the pinned top bar (toolbar + black rule). Sections scroll to
@@ -190,7 +213,7 @@ class _LandingScreenState extends State<LandingScreen> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final showLinks = width >= 760;
+    final showLinks = width >= 960;
 
     return StreamBuilder<LandingContent>(
       stream: _content,
@@ -233,14 +256,20 @@ class _LandingScreenState extends State<LandingScreen> {
               if (showLinks) ...[
                 // Same order as the sections appear down the page.
                 _NavLink('HSK levels', () => _scrollTo(_levelsKey)),
-                _NavLink('About', () => _scrollTo(_aboutKey)),
+                if (width >= 1160) _NavLink('About', () => _scrollTo(_aboutKey)),
                 _NavLink('Classes', () => _scrollTo(_featuresKey)),
-                _NavLink('For parents', () => _scrollTo(_rolesKey)),
+                if (width >= 1160) _NavLink('For parents', () => _scrollTo(_rolesKey)),
                 _NavLink('Prices', () => _scrollTo(_pricingKey)),
+                _NavLink('Contact us', () => _scrollTo(_contactKey),
+                    strong: true),
                 _NavLink('Sign in', () => context.push(_signInRoute)),
                 const SizedBox(width: 8),
-              ] else
+              ] else ...[
+                if (width >= _midBreak)
+                  _NavLink('Contact us', () => _scrollTo(_contactKey),
+                      strong: true),
                 _NavLink('Sign in', () => context.push(_signInRoute)),
+              ],
               Padding(
                 padding: EdgeInsets.only(right: _gutter(width)),
                 child: _BrandButton(
@@ -277,7 +306,10 @@ class _LandingScreenState extends State<LandingScreen> {
                 KeyedSubtree(key: _pricingKey, child: const _PricingSection()),
           ),
           if (kIsWeb) const SliverToBoxAdapter(child: _DownloadAppSection()),
-          const SliverToBoxAdapter(child: _CtaSection()),
+          SliverToBoxAdapter(
+            child:
+                KeyedSubtree(key: _contactKey, child: const _ContactSection()),
+          ),
           const SliverToBoxAdapter(child: _LandingFooter()),
         ],
       ),

@@ -13,6 +13,11 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-14 — Claude (BUILD chat, PC): v0.1.80, contact us and a short privacy policy
+
+- Contact section, menu link and "Chat with us" button; privacy policy in short points; the class
+  functions check the caller first. Details at the top of `docs/CHANGELOG.md`.
+
 ### 2026-12-14 — Claude (BUILD chat, PC): v0.1.79, the team review's points 1–4
 
 - The owner asked for an honest review as a full IT team, then for points 1–4 of its list: quick

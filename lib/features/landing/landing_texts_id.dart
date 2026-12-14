@@ -165,10 +165,28 @@ const landingTextsId = <String, String>{
       'Ketuk Bagikan → "Tambahkan ke Layar Utama".',
   'Close':
       'Tutup',
-  'Ready for your first':
-      'Siap untuk',
-  '?':
-      'pertama Anda?',
+  'Contact us':
+      'Hubungi kami',
+  'Questions about classes, prices or your level? Send us a message or visit the centre.':
+      'Ada pertanyaan tentang kelas, harga, atau level Anda? Kirim pesan atau datang langsung ke tempat kami.',
+  'WhatsApp':
+      'WhatsApp',
+  'Send a message':
+      'Kirim pesan',
+  'Call us':
+      'Telepon kami',
+  'Call now':
+      'Telepon sekarang',
+  'Visit us':
+      'Kunjungi kami',
+  'Open in Google Maps':
+      'Buka di Google Maps',
+  'Instagram':
+      'Instagram',
+  'Follow us':
+      'Ikuti kami',
+  'Chat with us':
+      'Chat kami',
   '· Phone':
       '· Telepon',
   'Mandarin Education Center & China Education Consultant · ©':

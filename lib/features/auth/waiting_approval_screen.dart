@@ -6,8 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/delete_account_card.dart';
-import 'package:url_launcher/url_launcher.dart';
-
+import '../../core/widgets/contact_centre_button.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/auth_scaffold.dart';
@@ -16,10 +15,6 @@ import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../core/utils/load_errors.dart';
-
-/// Centre WhatsApp (the flyer's 0823-3383-6362), as wa.me expects it.
-const centreWhatsAppNumber = '6282333836362';
-const centreWhatsAppDisplay = '0823-3383-6362';
 
 /// Build 3 (Must 3): a self-registered student waits here until an admin
 /// approves them. The router sends a pending or rejected student nowhere
@@ -58,11 +53,6 @@ class _WaitingApprovalScreenState extends State<WaitingApprovalScreen> {
   void dispose() {
     _sub?.cancel();
     super.dispose();
-  }
-
-  Future<void> _whatsApp() async {
-    final uri = Uri.parse('https://wa.me/$centreWhatsAppNumber');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   @override
@@ -136,11 +126,7 @@ class _WaitingApprovalScreenState extends State<WaitingApprovalScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _whatsApp,
-            icon: const Icon(Icons.chat_outlined),
-            label: Text(l.waitingWhatsApp(centreWhatsAppDisplay)),
-          ),
+          const ContactCentreButton(),
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: () async {

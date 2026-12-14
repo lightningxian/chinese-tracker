@@ -2288,14 +2288,7 @@
   },
   "waitingForAdmin": "Waiting for the admin. This page opens the app by itself once you are approved.",
   "waitingReason": "Reason:",
-  "waitingWhatsApp": "WhatsApp the centre ({number})",
-  "@waitingWhatsApp": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
+  "contactNeedHelp": "Need help? WhatsApp us",
   "approvalChip": "Approval",
   "approvalTitle": "Registrations to approve",
   "approvalIntro": "New students wait here. Pick their teacher and starting level, then approve or reject.",

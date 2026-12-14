@@ -6700,9 +6700,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get waitingReason => 'Alasan:';
 
   @override
-  String waitingWhatsApp(String number) {
-    return 'WhatsApp pusat ($number)';
-  }
+  String get contactNeedHelp => 'Butuh bantuan? WhatsApp kami';
 
   @override
   String get approvalChip => 'Persetujuan';

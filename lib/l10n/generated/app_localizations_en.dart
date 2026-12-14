@@ -6735,9 +6735,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingReason => 'Reason:';
 
   @override
-  String waitingWhatsApp(String number) {
-    return 'WhatsApp the centre ($number)';
-  }
+  String get contactNeedHelp => 'Need help? WhatsApp us';
 
   @override
   String get approvalChip => 'Approval';

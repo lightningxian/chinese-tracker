@@ -22,9 +22,10 @@ class _T extends StatelessWidget {
 }
 
 class _NavLink extends StatelessWidget {
-  const _NavLink(this.label, this.onTap);
+  const _NavLink(this.label, this.onTap, {this.strong = false});
 
   final String label;
+  final bool strong;
   final VoidCallback onTap;
 
   @override
@@ -33,11 +34,14 @@ class _NavLink extends StatelessWidget {
       onPressed: onTap,
       style: TextButton.styleFrom(
         foregroundColor: LandingBrand.ink,
+        backgroundColor: strong ? LandingBrand.yellow : null,
         padding: const EdgeInsets.symmetric(horizontal: 12),
       ),
       child: _T(
         label,
-        style: LandingBrand.body(size: 15, weight: FontWeight.w500),
+        style: LandingBrand.body(
+            size: 15,
+            weight: strong ? FontWeight.w700 : FontWeight.w500),
       ),
     );
   }

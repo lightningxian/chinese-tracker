@@ -1824,7 +1824,7 @@
   "waitingResultCode": "Kode hasil {code}",
   "waitingForAdmin": "Menunggu admin. Halaman ini membuka aplikasi sendiri setelah kamu disetujui.",
   "waitingReason": "Alasan:",
-  "waitingWhatsApp": "WhatsApp pusat ({number})",
+  "contactNeedHelp": "Butuh bantuan? WhatsApp kami",
   "approvalChip": "Persetujuan",
   "approvalTitle": "Pendaftaran untuk disetujui",
   "approvalIntro": "Murid baru menunggu di sini. Pilih guru dan level awalnya, lalu setujui atau tolak.",

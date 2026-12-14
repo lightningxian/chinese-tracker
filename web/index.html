@@ -196,9 +196,11 @@
     #landing .top .wrap { height: 72px; display: flex; align-items: center; gap: 4px; padding: 0 48px; max-width: none; }
     #landing .top img { height: 54px; width: auto; display: block; }
     #landing .top .sp { flex: 1; }
-    #landing .nav { font-size: 15px; font-weight: 500; text-decoration: none; padding: 8px 12px; border-radius: 20px; }
+    #landing .nav { font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; padding: 8px 12px; border-radius: 20px; }
     #landing .nav:hover { background: rgba(0,107,84,.08); }
     #landing .nav.sec { display: inline-block; }
+    #landing .nav.talk { background: var(--yellow); font-weight: 700; padding: 6px 14px; margin: 0 4px; }
+    #landing .nav.talk:hover { filter: brightness(1.06); }
     #landing .lang { display: inline-flex; border: 2px solid var(--black); border-radius: 999px; overflow: hidden; flex: none; }
     #landing .lang button { border: 0; background: #fff; color: var(--ink); font: 700 13px Lexend, system-ui, sans-serif; padding: 0 9px; min-width: 34px; height: 32px; cursor: pointer; }
     #landing .lang button[aria-pressed=true] { background: var(--teal); color: #fff; }
@@ -246,6 +248,9 @@
     #landing .hero .row { margin-top: 26px; }
     /* ink2 on yellow is 4.1:1; this grey-green passes 4.5:1. */
     #landing .note { margin-top: 14px; font-size: 13px; color: #34433B; }
+    #landing .reach { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 16px; font-weight: 700; }
+    #landing .reach a { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; text-underline-offset: 3px; }
+    #landing .reach svg.i { font-size: 20px; color: var(--teal); }
     #landing .art { position: relative; height: 420px; container-type: inline-size; }
     /* Flutter: 62% of 78% of the art's height, shrunk to fit left of the pencil (30% of the height). */
     #landing .art .big { position: absolute; left: 0; right: 126px; top: 0; bottom: 0; display: grid; place-items: center; color: var(--green); font-size: min(203px, (100cqw - 126px) / 2.04); line-height: 1; font-weight: 900; white-space: nowrap; }
@@ -254,7 +259,7 @@
     #landing .art .pencil { position: absolute; right: 2%; bottom: 0; height: 80%; width: auto; transform: rotate(8deg); }
     #landing .bubble { position: absolute; top: 2%; left: 4%; padding: 8px 18px 6px; text-align: center; border-radius: 22px; box-shadow: 0 4px 0 var(--black); }
     #landing .bubble .han { font-size: 30px; }
-    #landing .bubble small { display: block; font-size: 13px; color: var(--ink2); line-height: 1.2; }
+    #landing .bubble small { position: relative; z-index: 1; display: block; font-size: 13px; color: var(--ink2); line-height: 1.2; }
     #landing .bubble::after { content: ''; position: absolute; bottom: -11px; right: 24px; width: 20px; height: 20px; background: #fff;
       border-right: 3px solid var(--black); border-bottom: 3px solid var(--black); transform: rotate(45deg); }
     #landing .scallop { height: 26px; background: radial-gradient(circle at 17px 0, var(--yellow) 13px, transparent 13.5px) 0 0 / 34px 26px repeat-x, var(--teal); }
@@ -338,13 +343,24 @@
     #landing dialog li { margin-bottom: 10px; font-size: 15px; }
     #landing dialog .btn { margin-top: 8px; }
 
-    /* closing call */
-    #landing .cta { background: var(--yellow); border-top: 3px solid var(--black); padding-top: 44px; padding-bottom: 44px; }
-    #landing .cta .wrap { display: flex; align-items: center; gap: 28px; }
-    #landing .cta img { height: 150px; width: auto; transform: rotate(-8deg); }
-    #landing .cta h2 { font-size: 40px; line-height: 1.05; }
-    #landing .cta h2 .han { font-size: 44px; color: var(--green); }
-    #landing .cta .row { margin-top: 16px; }
+    /* contact (owner 2026-12-14: easy to find) */
+    #landing .contact { background: var(--yellow); border-top: 3px solid var(--black); }
+    #landing .chead { display: flex; align-items: center; gap: 24px; }
+    #landing .chead img { height: 120px; width: auto; transform: rotate(-8deg); flex: none; }
+    #landing .contact .sub { color: #34433B; font-size: 17px; }
+    #landing .ways { margin-top: 28px; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(max(230px, (100% - 54px) / 4), 1fr)); }
+    #landing .way { display: flex; gap: 14px; align-items: flex-start; padding: 20px 18px; text-decoration: none; }
+    #landing .way:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--black); }
+    #landing .way:active { transform: translateY(2px); box-shadow: 0 3px 0 var(--black); }
+    #landing .way > span:last-child { min-width: 0; }
+    #landing .way b { display: block; font-weight: 400; font-size: 22px; line-height: 1.1; }
+    #landing .way .val { display: block; margin-top: 6px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+    #landing .way .do { display: block; margin-top: 6px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+    #landing .way.main { background: var(--teal); color: #fff; }
+    #landing .way.main b { color: #fff; }
+    #landing .way.main .ficon { background: #fff; }
+    #landing .way .ficon { flex: none; }
+    #landing .way .ficon .wa { width: 28px; height: 28px; }
 
     /* footer */
     #landing footer { background: var(--black); padding: 28px 48px; }
@@ -355,9 +371,11 @@
     #landing footer a { font-size: 13px; color: #E6ECE9; display: inline-block; margin-top: 4px; }
 
     /* WhatsApp button in the corner */
-    #landing .fab { position: fixed; right: 16px; bottom: 16px; z-index: 20; width: 60px; height: 60px; border-radius: 50%; background: #fff;
-      border: 3px solid var(--black); box-shadow: 0 4px 0 var(--black); display: grid; place-items: center; }
-    #landing .fab .wa { width: 34px; height: 34px; }
+    #landing .fab { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: inline-flex; align-items: center; gap: 9px; padding: 10px 20px 10px 12px; border-radius: 999px;
+      background: var(--teal); color: #fff; border: 3px solid var(--black); box-shadow: 0 4px 0 var(--black); font-family: 'Lilita One', Lexend, sans-serif; font-size: 18px; line-height: 1.2; letter-spacing: .3px; text-decoration: none; transition: opacity .15s; }
+    /* The contact cards are on screen: the button would only cover them. */
+    #landing .fab.away { opacity: 0; visibility: hidden; }
+    #landing .fab .wa { width: 32px; height: 32px; }
     #landing :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
 
     @media (max-width: 899px) {
@@ -387,16 +405,19 @@
       #landing .placement .han { display: none; }
       #landing .about .wrap { grid-template-columns: 1fr; gap: 28px; }
     }
-    @media (max-width: 759px) { #landing .nav.sec { display: none; } }
+    @media (min-width: 600px) and (max-width: 1099px) { #landing .ways { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 1159px) { #landing .nav.opt { display: none; } }
+    @media (max-width: 959px) { #landing .nav.sec:not(.talk) { display: none; } }
+    @media (max-width: 599px) { #landing .nav.talk { display: none; } }
     @media (max-width: 379px) { #landing .top img { height: 34px !important; } #landing .top .btn.small { margin-left: 2px !important; } }
     @media (max-width: 599px) {
       #landing .top img { height: 44px; }
       #landing .top .wrap { padding: 0 14px; gap: 2px; }
       #landing .nav { padding: 8px 6px; }
-      #landing .cta h2 { font-size: 30px; }
-      #landing .cta h2 .han { font-size: 34px; }
-      #landing .cta img { height: 100px; }
-      #landing .fab { width: 46px; height: 46px; }
+      #landing .chead { gap: 16px; }
+      #landing .chead img { height: 92px; }
+      #landing .way { padding: 16px; }
+      #landing .fab { right: 12px; bottom: 12px; padding: 8px 16px 8px 10px; font-size: 16px; }
       #landing .fab .wa { width: 26px; height: 26px; }
     }
     @media (prefers-reduced-motion: reduce) { html.es-landing { scroll-behavior: auto; } }
@@ -456,6 +477,9 @@
       <symbol id="i-people" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></symbol>
       <symbol id="i-quiz" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"/></symbol>
       <symbol id="i-android" viewBox="0 0 24 24"><path d="m17.6 9.48 1.84-3.18a.63.63 0 0 0-1.09-.63l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.64.64 0 0 0-1.09.63L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></symbol>
       <symbol id="i-iphone" viewBox="0 0 24 24"><path d="M15.5 1h-8A2.5 2.5 0 0 0 5 3.5v17A2.5 2.5 0 0 0 7.5 23h8a2.5 2.5 0 0 0 2.5-2.5v-17A2.5 2.5 0 0 0 15.5 1zm-4 21a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5-4H7V4h9v14z"/></symbol>
     </defs>
   </svg>
@@ -465,13 +489,14 @@
       <div class="wrap">
         <a href="/" aria-label="Easy Study, 易华文教中心"><img src="assets/assets/brand/logo_primary.png" alt="Easy Study 易华文教中心" width="145" height="54"></a>
         <span class="sp"></span>
-        <span class="lang" role="group" aria-label="Bahasa / Language" translate="no"><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></span>
+        <span class="lang" role="group" aria-label="Bahasa / Language" translate="no"><button type="button" data-lang="id" lang="id" aria-label="ID, Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="EN, English">EN</button></span>
         <nav aria-label="Sections" style="display:contents">
           <a class="nav sec" href="#levels">HSK levels</a>
-          <a class="nav sec" href="#about">About</a>
+          <a class="nav sec opt" href="#about">About</a>
           <a class="nav sec" href="#classes">Classes</a>
-          <a class="nav sec" href="#parents">For parents</a>
+          <a class="nav sec opt" href="#parents">For parents</a>
           <a class="nav sec" href="#prices">Prices</a>
+          <a class="nav sec talk" href="#contact">Contact us</a>
           <a class="nav" href="/login">Sign in</a>
         </nav>
         <a class="btn small" href="/register" style="margin-left:8px">Sign up</a>
@@ -499,6 +524,10 @@
               <a class="btn js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>WhatsApp us</a>
               <a class="btn white" href="/placement"><svg class="i" aria-hidden="true"><use href="#i-quiz"/></svg>Placement test</a>
             </div>
+            <p class="reach">
+              <a class="js-tel" href="tel:+6282333836362"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span data-es="phone">0823-3383-6362</span></a>
+              <a class="js-map" href="https://www.google.com/maps/search/?api=1&amp;query=Jl.%20Manyar%20Tirtomoyo%207%2F11%2C%20Surabaya" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span data-es="address">Jl. Manyar Tirtomoyo 7/11, Surabaya</span></a>
+            </p>
             <p class="note">New here? Sign up with your name and WhatsApp number; the centre approves your account.</p>
           </div>
           <div class="art" aria-hidden="true">
@@ -644,15 +673,20 @@
         </dialog>
       </section>
 
-      <section class="cta">
+      <section class="contact" id="contact" aria-labelledby="contact-title">
         <div class="wrap">
-          <img src="assets/assets/brand/mascot_pencil.png" alt="" width="161" height="382" loading="lazy">
-          <div>
-            <h2 class="display">Ready for your first <span class="han">字</span>?</h2>
-            <div class="row">
-              <a class="btn js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>WhatsApp us</a>
-              <a class="btn white" href="/login">Sign in</a>
+          <div class="chead">
+            <img src="assets/assets/brand/mascot_pencil.png" alt="" width="161" height="382" loading="lazy">
+            <div>
+              <h2 class="display title" id="contact-title">Contact us</h2>
+              <p class="sub">Questions about classes, prices or your level? Send us a message or visit the centre.</p>
             </div>
+          </div>
+          <div class="ways">
+            <a class="card way main js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener"><span class="ficon"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg></span><span><b class="display">WhatsApp</b><span class="val" data-es="phone">0823-3383-6362</span><span class="do">Send a message</span></span></a>
+            <a class="card way js-tel" href="tel:+6282333836362"><span class="ficon"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg></span><span><b class="display">Call us</b><span class="val" data-es="phone">0823-3383-6362</span><span class="do">Call now</span></span></a>
+            <a class="card way js-map" href="https://www.google.com/maps/search/?api=1&amp;query=Jl.%20Manyar%20Tirtomoyo%207%2F11%2C%20Surabaya" target="_blank" rel="noopener"><span class="ficon"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg></span><span><b class="display">Visit us</b><span class="val" data-es="address">Jl. Manyar Tirtomoyo 7/11, Surabaya</span><span class="do">Open in Google Maps</span></span></a>
+            <a class="card way js-ig" href="https://www.instagram.com/easystudy.sby/" target="_blank" rel="noopener"><span class="ficon"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg></span><span><b class="display">Instagram</b><span class="val">@<span data-es="instagram">easystudy.sby</span></span><span class="do">Follow us</span></span></a>
           </div>
         </div>
       </section>
@@ -662,14 +696,14 @@
       <div class="wrap">
         <img src="assets/assets/brand/mascot_writing.png" alt="易华文教中心" width="174" height="32" loading="lazy">
         <div>
-          <p><span data-es="address">Jl. Manyar Tirtomoyo 7/11, Surabaya</span> · Phone <span data-es="phone">0823-3383-6362</span> · Instagram @<span data-es="instagram">easystudy.sby</span></p>
+          <p><a class="js-map" href="https://www.google.com/maps/search/?api=1&amp;query=Jl.%20Manyar%20Tirtomoyo%207%2F11%2C%20Surabaya" target="_blank" rel="noopener"><span data-es="address">Jl. Manyar Tirtomoyo 7/11, Surabaya</span></a> · Phone <a class="js-tel" href="tel:+6282333836362"><span data-es="phone">0823-3383-6362</span></a> · Instagram <a class="js-ig" href="https://www.instagram.com/easystudy.sby/" target="_blank" rel="noopener">@<span data-es="instagram">easystudy.sby</span></a></p>
           <p class="dim">Mandarin Education Center &amp; China Education Consultant · © <span id="year">2026</span> Easy Study</p>
           <a href="/privacy">Privacy Policy · Kebijakan Privasi</a>
         </div>
       </div>
     </footer>
 
-    <a class="fab js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg></a>
+    <a class="fab js-wa" href="https://wa.me/6282333836362" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"><svg class="wa" aria-hidden="true"><use href="#wa"/></svg>Chat with us</a>
   </div>
 
   <script src="landing_id.js"></script>

@@ -57,9 +57,6 @@
       ? 'Easy Study (易华文教中心), Surabaya: Kelas Mandarin tatap muka di Surabaya untuk HSK 1–6, latihan sesuai standar HSK, dan kemajuan belajar yang bisa dilihat orang tua di aplikasi.'
       : META_EN;
     words.forEach(function (w) { w[0].nodeValue = tr(w[1]); });
-    // Word order: "Siap untuk 字 pertama Anda?" needs a space before the end.
-    var q = document.querySelector('#landing .cta h2');
-    if (q && q.lastChild.nodeType === 3) q.lastChild.nodeValue = lang === 'id' ? ' pertama Anda?' : '?';
     var fab = document.querySelector('#landing .fab');
     if (fab) { fab.title = tr('Chat with us on WhatsApp'); fab.setAttribute('aria-label', fab.title); }
     document.querySelectorAll('#landing [data-lang]').forEach(function (b) {
@@ -159,8 +156,37 @@
       n.textContent = tr(set[n.getAttribute('data-es')]);
     });
     var href = 'https://wa.me/' + waNumber(set.phone) + '?text=' + encodeURIComponent(GREETING);
-    document.querySelectorAll('#landing .js-wa').forEach(function (a) { a.href = href; });
+    function link(cls, to) { document.querySelectorAll('#landing .' + cls).forEach(function (a) { a.href = to; }); }
+    var map = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(set.address);
+    var ig = 'https://www.instagram.com/' + encodeURIComponent(set.instagram) + '/';
+    link('js-wa', href);
+    link('js-tel', 'tel:+' + waNumber(set.phone));
+    link('js-map', map);
+    link('js-ig', ig);
+    forSearch(set, ig);
     renderNotices(Array.isArray(c.notices) ? c.notices : []);
+  }
+
+  // What Google may show next to the page: the centre's address and phone.
+  function forSearch(set, ig) {
+    var s = document.getElementById('es-org');
+    if (!s) {
+      s = document.createElement('script');
+      s.id = 'es-org';
+      s.type = 'application/ld+json';
+      document.head.appendChild(s);
+    }
+    s.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'EducationalOrganization',
+      name: 'Easy Study',
+      alternateName: '易华文教中心',
+      url: 'https://easy-study.id/',
+      logo: 'https://easy-study.id/icons/Icon-512.png',
+      telephone: '+' + waNumber(set.phone),
+      address: { '@type': 'PostalAddress', streetAddress: set.address, addressCountry: 'ID' },
+      sameAs: [ig]
+    });
   }
 
   function renderNotices(all) {
@@ -283,6 +309,12 @@
       applyPrices(p);
       save('pricing', p);
     });
+
+    var contact = document.getElementById('contact');
+    var fab = document.querySelector('#landing .fab');
+    if (window.IntersectionObserver) new IntersectionObserver(function (seen) {
+      fab.classList.toggle('away', seen[0].isIntersecting);
+    }, { rootMargin: '0px 0px -120px 0px' }).observe(contact);
 
     var dlg = document.getElementById('ios-steps');
     document.getElementById('ios-open').addEventListener('click', function () {

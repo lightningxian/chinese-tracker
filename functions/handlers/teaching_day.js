@@ -87,6 +87,7 @@ exports.resolveScheduleChange = onCall(async (request) => {
 
 /** Teacher of the session or admin: check in with the server's time. */
 exports.checkInSession = onCall(async (request) => {
+  await requireStaff(request); // before the lookup: strangers learn nothing
   const {ref, session} = await loadSession((request.data || {}).sessionId);
   await requireSessionStaff(request, session);
   const st = session.status || "scheduled";
@@ -110,6 +111,7 @@ exports.checkInSession = onCall(async (request) => {
  * data: {sessionId, statuses: {studentId: 'hadir'|'izin'|'alpa'}}
  */
 exports.closeSession = onCall(async (request) => {
+  await requireStaff(request);
   const data = request.data || {};
   const {ref, session} = await loadSession(data.sessionId);
   const {profile} = await requireSessionStaff(request, session);
@@ -294,6 +296,7 @@ exports.assignSubstitute = onCall(async (request) => {
 
 /** Admin (or the teacher of a one-off): cancel; every booking comes back. */
 exports.cancelSession = onCall(async (request) => {
+  await requireStaff(request);
   const data = request.data || {};
   const {ref, session} = await loadSession(data.sessionId);
   const {profile} = await requireSessionStaff(request, session);

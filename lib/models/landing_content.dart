@@ -105,6 +105,13 @@ class LandingContent {
   /// The phone in the international form wa.me expects (62…).
   String get whatsAppNumber => toWhatsAppNumber(phoneText);
 
+  // Contact links (owner 2026-12-14), the same as in web/landing.js.
+  Uri get phoneUri => Uri.parse('tel:+$whatsAppNumber');
+  Uri get mapUri => Uri.https('www.google.com', '/maps/search/',
+      {'api': '1', 'query': addressText});
+  Uri get instagramUri =>
+      Uri.https('www.instagram.com', '/$instagramText/');
+
   static String toWhatsAppNumber(String phone) {
     final digits = phone.replaceAll(RegExp(r'\D'), '');
     if (digits.startsWith('0')) return '62${digits.substring(1)}';
@@ -191,6 +198,17 @@ class LandingContentStore {
       .snapshots()
       .map((s) => LandingContent.fromMap(s.data()))
       .handleError((Object _) {});
+
+  /// Once, for a contact link on another page; the built-in details when the
+  /// read fails or takes too long.
+  Future<LandingContent> read() async {
+    try {
+      final s = await _doc.get().timeout(const Duration(seconds: 8));
+      return LandingContent.fromMap(s.data());
+    } catch (_) {
+      return const LandingContent();
+    }
+  }
 
   Future<void> save(LandingContent content, {required String byUid}) =>
       _doc.set({

@@ -6,6 +6,36 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): contact us, short privacy policy (v0.1.80)
+
+**What changed**
+- **Contact us** on the front page (HTML and app): a yellow menu link, phone
+  and address on the first screen, a Contact section with four big cards
+  (WhatsApp, call, Google Maps, Instagram; it replaces the closing call), and
+  a corner button that says "Chat with us" and hides while the cards are on
+  screen. Footer details are links. All of it follows the admin's Landing page.
+- `ContactCentreButton` ("Need help? WhatsApp us") on sign in, waiting for
+  approval and privacy. The waiting page had a fixed number; now it follows
+  the Landing page too.
+- **Privacy policy** rewritten as short points under seven small headings with
+  an "In short" box, English and Indonesian. Three facts were missing and are
+  in now: the photo of a receipt or transfer, app error reports, and the first
+  name shown to classmates when there is no Chinese name.
+- Google gets the centre's name, phone and address (`EducationalOrganization`
+  data, written by `landing.js`).
+- Functions: `checkInSession`, `closeSession` and `cancelSession` check who is
+  asking before they look the class up. **Needs a functions deploy.**
+
+**Why**
+- Owner 2026-12-14: make contact us more visible, privacy policy too wordy,
+  "fix the small class check thing too".
+
+**For review**
+- 351 Flutter tests pass; the five class functions were called on the
+  emulator without a sign-in: all answer "Sign in first".
+- Looked at 360, 375, 620, 975, 1175 and 1280 px wide.
+
+
 ## 2026-12-14 — Claude (BUILD chat): IT-team review, points 1–4 (v0.1.79)
 
 **What changed**
