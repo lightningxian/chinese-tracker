@@ -61,10 +61,11 @@ def trial_extras():
         "scheduleId": "trial", "unclosed": True, "lateMinutes": 20,
         "createdAt": base.ts(-2)})
     # The thesis trial and the proposal screenshots run with teacher
-    # readiness on (availability, confirmation, late check-in, recap).
+    # readiness on (availability, confirmation, late check-in, recap) and the
+    # thesis absence rule (VC-01: alpa uses a session). Emulator only.
     base.put("settings", "scheduling", {"minGapMinutes": 0, "weeklyHoursWarning": 20,
         "defaultCapacity": 8, "minStudents": 0, "minStudentsHours": 3,
-        "teacherReadiness": True})
+        "teacherReadiness": True, "absentUsesSession": True})
     print("trial: a late check-in today, an unclosed session yesterday; teacher readiness on")
 
 

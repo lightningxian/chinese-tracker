@@ -2090,6 +2090,9 @@ await step("owner 2026-12-14: who did not come is taken off the class and loses 
     sessionId: id, reason: "flow", action: "add", status: "hadir"});
   assert.ok(back.data, JSON.stringify(back.error));
   assert.equal((await term(d21)).sessionsRemaining, 7);
+  const again = await readDoc(`attendance/${id}_${d21.uid}`);
+  assert.deepEqual([again.status, again.removedAtClose, again.attendanceStatus],
+      [undefined, undefined, "hadir"]);
   for (const s of people) await deleteDoc(`student_class_terms/flow_absent_${s.uid}`);
 });
 

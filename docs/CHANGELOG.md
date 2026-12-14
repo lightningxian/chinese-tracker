@@ -6,6 +6,23 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-14 — Claude (BUILD chat): follow-up to the v0.1.84 review
+
+**What changed**
+- `scripts/seed_trial.py` (emulator) turns `absentUsesSession` on, so VC-01 and the
+  thesis screenshots follow the proposal. The live trial seed does not; the
+  reason and the steps are in `docs/TRIAL_KIT.md` §1.
+- `editVoucherHistory`: adding a class back also clears `removedAtClose`.
+
+**Why**
+- Two remarks of the PLAN chat's review (v0.1.84 approved, no findings).
+
+**For review**
+- Nothing reads `removedAtClose` today, so this function change waits for the next
+  functions deploy. Node suites pass; the new flow assertion has not been run
+  here (the nightly flow on GitHub runs it).
+
+
 ## 2026-12-14 — Claude (BUILD chat): a student who does not come loses no session (v0.1.84)
 
 **What changed**

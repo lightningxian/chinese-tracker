@@ -727,7 +727,8 @@ exports.editVoucherHistory = onCall(async (request) => {
     if (att) {
       tx.update(attRef, {attendanceStatus: status, attended: status === "hadir",
         sessionCredited: true, closed: true, classTermId: termId,
-        status: FieldValue.delete(), removedFromVoucher: FieldValue.delete()});
+        status: FieldValue.delete(), removedFromVoucher: FieldValue.delete(),
+        removedAtClose: FieldValue.delete()});
     } else {
       tx.set(attRef, {
         sessionId, studentId, teacherId: session.teacherId || "",

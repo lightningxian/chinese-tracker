@@ -21,6 +21,13 @@ teacher recap that the proposal promises. Both seed modes turn it on
 (`settings/scheduling.teacherReadiness`); check the switch on the morning of
 the trial, and switch it off again afterwards if the centre prefers.
 
+**Absence rule (2026-12-14):** the centre's rule is that an absence uses no
+session; the thesis rule (VC-01: alpa uses one) is the switch "Students who do
+not come" in the same Timetable rules (`absentUsesSession`). The emulator seed
+turns it on. **The live seed does not**, because it would also charge the
+centre's real students: for a live VC-01 the owner turns it on, closes the
+trial class, and turns it off at once.
+
 Live mode writes the 35 accounts (`trial_admin`, `trial_teacher_1..4`,
 `trial_student_01..30`), rooms, the price list (only if none exists), the
 flyer's timetable (unconfirmed, the Sunday job generates the sessions) and one
