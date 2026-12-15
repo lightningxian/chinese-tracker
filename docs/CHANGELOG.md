@@ -30,7 +30,10 @@ edge cases, and any manual/deploy steps still required).
 - Teachers teach by availability, so a student belongs to the centre.
 
 **For review**
-- Rules + functions deploy needed (owner's yes). The six students approved before
+- Live 2026-12-15 (owner: "Yes, deploy rules and functions"): rules, 87 functions
+  (all ACTIVE, new code), then web + APK 0.1.86 build 325 on both addresses
+  (release signer, same hash). Teacher's marking list opens on live. Flow test on
+  GitHub run 49462987974. The six students approved before
   keep `teacherId` = Stefany in their profile; nothing reads it for access any
   more except the old one-off class rule (harmless). Rules tests 108 + 1 skipped;
   flow test steps for approval and marking updated.

@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-15 — Claude (BUILD chat, PC): no fixed teacher per student, v0.1.86
+
+- Owner: "all student should not be connected to a teacher, because teacher is availability".
+  Owner's choices: every teacher sees every student, any teacher marks, approval without a
+  teacher, any teacher writes notes. Details in CHANGELOG and the CLAUDE.md bullet.
+- Rules + functions first (owner's yes), then web + APK 0.1.86 build 325. Rules tests 108 + 1
+  skipped, flow test passes on GitHub, 360 Flutter tests.
+- Not done: the extra 5 Jan notice (the owner deletes it on News; the Chrome here is a teacher).
+
 ### 2026-12-15 — Claude (BUILD chat, PC): first real students, v0.1.85
 
 - Owner: six real students since 2026-12-14 (more this week); students attend through the
