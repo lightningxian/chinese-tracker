@@ -1,3 +1,4 @@
+import '../refresh/app_refresh.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
@@ -818,6 +819,9 @@ class _AppTopBar extends StatelessWidget {
             action!,
             const SizedBox(width: 12),
           ],
+          // Owner 2026-12-15: one Refresh for the whole page, beside Find.
+          const AppRefreshButton(),
+          const SizedBox(width: 8),
           if (onSearch != null) ...[
             OutlinedButton.icon(
               onPressed: onSearch,
@@ -1063,6 +1067,7 @@ class _FigmaMobileAppBar extends StatelessWidget
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  AppRefreshButton(compact: true, iconColor: AppColors.navy),
                   if (onSearch != null)
                     IconButton(
                       icon: Icon(Icons.search, color: AppColors.navy),

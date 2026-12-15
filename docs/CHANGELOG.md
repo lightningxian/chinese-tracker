@@ -6,9 +6,18 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
-## 2026-12-15 — Claude (BUILD chat): move a student down a level (v0.1.90)
+## 2026-12-15 — Claude (BUILD chat): move a student down a level; one Refresh (v0.1.90)
 
 **What changed**
+- Owner: "remove all the refresh button, just put universal refresh on top … beside find".
+  The top bar has one **Refresh** (beside Find on wide screens, an icon beside search on
+  phones, every role). It bumps `AppRefresh.tick` (`lib/core/refresh/app_refresh.dart`);
+  every `PagedController` and the admin Reports read again (state, page and filters
+  kept). Lists fed by live streams update by themselves. The refresh under each paged
+  list and on Reports are gone (the Reports error state keeps its retry); the rebuild
+  buttons that looked like refresh (monthly report rows, Settings rebuild cards) now
+  show a tool icon. Action buttons (Check now, Recheck, New token, Try again, Read
+  again, Rebuild user search) stay.
 - Promotion page: **Promote a student** is now **Change a student's level** with
   **Move up | Move down**. Move down lists only the levels below the student's (none when
   they have no level), needs a reason, and confirms "Move down to HSK 2".
@@ -25,7 +34,8 @@ edge cases, and any manual/deploy steps still required).
 
 **For review**
 - `test_promotion.js` (down rules) and a new flow step; tried on the emulator (HSK 3 →
-  HSK 2, history row, notice without the reason). Needs a functions deploy (owner's yes);
+  HSK 2, history row, notice without the reason). Refresh tried on the emulator: a student
+  turned inactive behind the page showed Inactive after one press; phone layout checked. Needs a functions deploy (owner's yes);
   until then Move down answers with an error.
 
 

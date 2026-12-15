@@ -146,13 +146,8 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                  )
-                else
-                  TextButton.icon(
-                    onPressed: _vm.refresh,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: Text(l.pagingRefresh),
                   ),
+                // Owner 2026-12-15: Refresh lives in the top bar now.
               ],
             ),
             const SizedBox(height: 10),

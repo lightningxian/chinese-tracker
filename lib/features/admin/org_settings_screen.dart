@@ -445,7 +445,7 @@ class _RebuildSummariesCardState extends State<_RebuildSummariesCard> {
           _busy
               ? const SizedBox(
                   width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(Icons.refresh, color: AppColors.navy),
+              : Icon(Icons.handyman_outlined, color: AppColors.navy),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

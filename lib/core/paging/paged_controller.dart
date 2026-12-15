@@ -1,3 +1,4 @@
+import '../refresh/app_refresh.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -98,7 +99,13 @@ class PagedController<T> extends ChangeNotifier {
   })  : _build = build,
         _range = range ?? DateRangeSel.defaultRange,
         _pageSize = pageSize {
+    // Owner 2026-12-15: the top-bar Refresh reads every list on screen again.
+    AppRefresh.tick.addListener(_onAppRefresh);
     if (autoLoad) reload();
+  }
+
+  void _onAppRefresh() {
+    if (!_disposed) refresh();
   }
 
   static const pageSizes = [10, 25, 50];
@@ -246,6 +253,7 @@ class PagedController<T> extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    AppRefresh.tick.removeListener(_onAppRefresh);
     super.dispose();
   }
 }

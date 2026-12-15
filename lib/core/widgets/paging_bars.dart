@@ -152,11 +152,7 @@ class PagerBar extends StatelessWidget {
               ],
               onChanged: (n) => n == null ? null : c.setPageSize(n),
             ),
-            IconButton(
-              tooltip: l.pagingRefresh,
-              onPressed: c.loading ? null : c.refresh,
-              icon: const Icon(Icons.refresh),
-            ),
+            // Owner 2026-12-15: no refresh here; the top bar has one.
           ],
         ),
       ],

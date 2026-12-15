@@ -452,7 +452,7 @@ class _MonthlyReportCardState extends State<MonthlyReportCard> {
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(strokeWidth: 2))
-                                : Icon(Icons.refresh,
+                                : Icon(Icons.handyman_outlined,
                                     size: 18,
                                     color: e.value == null ? AppColors.teal : null),
                           )),

@@ -1,3 +1,4 @@
+import '../../core/refresh/app_refresh.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/paging/date_range.dart';
@@ -83,7 +84,13 @@ class AdminReportsViewModel extends ChangeNotifier {
     bool autoLoad = true,
   })  : _now = now ?? DateTime.now,
         _period = period ?? MonthPeriod.thisMonth() {
+    // Owner 2026-12-15: the top-bar Refresh reads the period again.
+    AppRefresh.tick.addListener(_onAppRefresh);
     if (autoLoad) load();
+  }
+
+  void _onAppRefresh() {
+    if (!_disposed) refresh();
   }
 
   /// Retention counts a student as active when they came in the last 30 days.
@@ -188,6 +195,7 @@ class AdminReportsViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    AppRefresh.tick.removeListener(_onAppRefresh);
     super.dispose();
   }
 }
