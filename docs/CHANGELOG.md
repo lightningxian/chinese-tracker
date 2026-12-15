@@ -28,7 +28,8 @@ edge cases, and any manual/deploy steps still required).
 - Tried on the emulator: a started, full timetable class (2 seats) → 1 refused, 15
   saved, Add a student enabled; walk-in and booked student taken off and added back;
   a teacher sees no Seats button. Rules tests 109 + 1 skipped; 360 Flutter tests.
-- The function change needs a functions deploy (owner's yes); until then a changed
+- Web + APK 0.1.87 build 327 live on both addresses (release signer, same hash), flow test
+  run 49468483040 passed. The function change needs a functions deploy (owner's yes); until then a changed
   class with no bookings may get the schedule's seats back at the next daily run.
 
 
