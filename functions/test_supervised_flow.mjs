@@ -454,11 +454,7 @@ await step("PN-02/PN-03 package typing: pinyin with tone numbers is full, a homo
       "word order is never queued");
 });
 
-await step("only the queue's teacher or an admin can mark; a student cannot", async () => {
-  const other = await signIn("andrea@test.chinesetracker");
-  const byOther = await call(other, "markAnswer",
-      {itemId: `${typingResultId}_ty_1`, decision: "full"});
-  assert.equal(byOther.error.status, "PERMISSION_DENIED");
+await step("staff mark (any teacher since 2026-12-15); a student cannot", async () => {
   const byStudent = await call(s1, "markAnswer",
       {itemId: `${typingResultId}_ty_1`, decision: "full"});
   assert.equal(byStudent.error.status, "PERMISSION_DENIED");
@@ -495,11 +491,13 @@ await step("free writing in a test: pending with no pass or fail, then the rubri
   const item = await readDoc(`marking_items/${ESSAY}_${s5.uid}_es_w2`);
   assert.equal(item.reason, "free_writing");
   assert.equal(item.maxPoints, 10);
-  // Build 1C Must 8: the session's teacher and the student's own teacher.
+  // The session's teacher is kept for the record; owner 2026-12-15: every
+  // teacher marks, the student's own teacher is no longer added.
   const s5Profile = await readDoc(`users/${s5.uid}`);
   assert.ok(item.teacherIds.includes(teacher.uid), "the session's teacher");
-  assert.ok(s5Profile.teacherId, "the seed gives student5 a teacher");
-  assert.ok(item.teacherIds.includes(s5Profile.teacherId), "the student's own teacher");
+  if (s5Profile.teacherId && s5Profile.teacherId !== teacher.uid) {
+    assert.ok(!item.teacherIds.includes(s5Profile.teacherId), "no own teacher");
+  }
   const m = await call(teacher, "markAnswer", {itemId: `${ESSAY}_${s5.uid}_es_w2`,
     rubric: {grammar: 40, vocabulary: 30, content: 30}});
   assert.ok(m.data, JSON.stringify(m.error));
@@ -816,13 +814,10 @@ await step("a self-registered student is pending: the admins are told, the funct
   assert.equal(reasonOf(r), "not-approved");
 });
 
-await step("decideRegistration: admin only, a teacher and a level are required", async () => {
+await step("decideRegistration: admin only, a level is required (no teacher since 2026-12-15)", async () => {
   const byTeacher = await call(teacher, "decideRegistration",
       {studentId: pl02.uid, approve: true, level: "HSK 1", teacherId: andrea.uid});
   assert.equal(byTeacher.error.status, "PERMISSION_DENIED");
-  const noTeacher = await call(admin, "decideRegistration",
-      {studentId: pl02.uid, approve: true, level: "HSK 1"});
-  assert.equal(reasonOf(noTeacher), "teacher");
   const badLevel = await call(admin, "decideRegistration",
       {studentId: pl02.uid, approve: true, level: "HSK 9", teacherId: andrea.uid});
   assert.equal(reasonOf(badLevel), "level");
@@ -835,13 +830,14 @@ await step("PL-02 approve a 'Mulai dari HSK 1' student: level HSK 1, status acti
   const u = await readDoc(`users/${pl02.uid}`);
   assert.equal(u.status, "active");
   assert.equal(u.level, "HSK 1");
-  assert.equal(u.teacherId, andrea.uid);
+  assert.equal(u.teacherId, "", "no fixed teacher (owner 2026-12-15)");
   assert.equal(u.approvedBy, admin.uid);
   const mine = await queryDocs("notifications", "userId", pl02.uid);
   assert.ok(mine.some((n) => str(n.fields, "kind") === "registration" &&
     str(n.fields, "targetRoute") === "/student"));
-  const theirs = await queryDocs("notifications", "userId", andrea.uid);
-  assert.ok(theirs.some((n) => str(n.fields, "body").includes("Flow pl02")));
+  const theirs = await queryDocs("notifications", "userId", "");
+  assert.ok(theirs.some((n) => str(n.fields, "forRole") === "teacher" &&
+    str(n.fields, "body").includes("Flow pl02")), "every teacher is told");
   const again = await call(admin, "decideRegistration",
       {studentId: pl02.uid, approve: true, level: "HSK 1", teacherId: andrea.uid});
   assert.equal(reasonOf(again), "not-pending");

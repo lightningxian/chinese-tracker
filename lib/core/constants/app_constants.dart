@@ -98,11 +98,9 @@ abstract final class AppConstants {
   /// - Admin → [contentOwnerId] if set, else their uid (UI that spans the
   ///   whole centre should aggregate via each student's teacher instead)
   static String contentOwnerFor(AppUser user) {
-    if (user.isStudent) {
-      final tid = user.teacherId?.trim() ?? '';
-      if (tid.isNotEmpty) return tid;
-      return contentOwnerId;
-    }
+    // Owner 2026-12-15 (no fixed teacher per student): a student reads the
+    // centre's content, whoever teaches today.
+    if (user.isStudent) return contentOwnerId;
     if (user.isTeacher) return user.uid;
     return contentOwnerId.isNotEmpty ? contentOwnerId : user.uid;
   }

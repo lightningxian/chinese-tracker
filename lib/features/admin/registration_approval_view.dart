@@ -119,10 +119,6 @@ class _ApprovalCard extends StatefulWidget {
 
 class _ApprovalCardState extends State<_ApprovalCard> {
   final _service = PlacementService();
-  late String? _teacherId = widget.teachers
-          .any((t) => t.uid == widget.student.teacherId)
-      ? widget.student.teacherId
-      : null;
   String _level = 'HSK 1';
   bool _levelTouched = false;
   PlacementSummary? _placement;
@@ -172,16 +168,10 @@ class _ApprovalCardState extends State<_ApprovalCard> {
 
   Future<void> _approve() async {
     final l = context.l10n;
-    final teacherId = _teacherId;
-    if (teacherId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(l.approvalErrTeacher),
-        backgroundColor: AppColors.error,
-      ));
-      return;
-    }
+    // Owner 2026-12-15 (no fixed teacher per student): approval sets the level
+    // only.
     await _run(
-      () => _service.approve(_s.uid, level: _level, teacherId: teacherId),
+      () => _service.approve(_s.uid, level: _level),
       l.approvalApproved(_s.staffLabel, _level),
     );
   }
@@ -314,19 +304,6 @@ class _ApprovalCardState extends State<_ApprovalCard> {
           ],
           const SizedBox(height: 12),
           LayoutBuilder(builder: (context, c) {
-            final teacher = DropdownButtonFormField<String>(
-              initialValue: _teacherId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l.approvalTeacher),
-              items: [
-                for (final t in widget.teachers)
-                  DropdownMenuItem(
-                    value: t.uid,
-                    child: Text(t.staffLabel, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: _busy ? null : (v) => setState(() => _teacherId = v),
-            );
             final level = DropdownButtonFormField<String>(
               key: ValueKey('level_$_level'),
               initialValue: _level,
@@ -342,13 +319,10 @@ class _ApprovalCardState extends State<_ApprovalCard> {
                         _levelTouched = true;
                       }),
             );
-            if (c.maxWidth < 480) {
-              return Column(children: [teacher, const SizedBox(height: 8), level]);
-            }
+            if (c.maxWidth < 480) return level;
             return Row(children: [
-              Expanded(flex: 3, child: teacher),
-              const SizedBox(width: 12),
-              Expanded(flex: 2, child: level),
+              SizedBox(width: 240, child: level),
+              const Spacer(),
             ]);
           }),
           const SizedBox(height: 12),

@@ -306,27 +306,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ],
                 if (_isStudent) ...[
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _linkCodeController,
-                    textCapitalization: TextCapitalization.characters,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      labelText: l.teacherLinkCodeOptionalLabel,
-                      hintText: l.commonCodeHint,
-                      prefixIcon: const Icon(Icons.link_outlined),
-                      helperText: l.teacherLinkCodeOptionalHelper,
-                      helperMaxLines: 3,
-                    ),
-                    // Optional (Build 3): the admin sets the teacher when
-                    // approving. A typed code must still look like one.
-                    validator: (v) {
-                      final t = v?.trim() ?? '';
-                      return t.isNotEmpty && t.length < 4
-                          ? l.teacherLinkCodeRequired
-                          : null;
-                    },
-                  ),
+                  // Owner 2026-12-15: students are not tied to one teacher, so the
+                  // teacher code box is gone (the link code stays empty).
                   const SizedBox(height: 20),
                   PlacementChoiceFields(
                     value: _choice,

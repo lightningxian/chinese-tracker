@@ -925,8 +925,9 @@ function writeTestResult(writer, {attemptId, attempt, codeId, code, format, spli
     title: code.code || codeId,
     studentId: attempt.studentId,
     studentName: attempt.studentName || "",
-    // The session's teacher and the student's own teacher (Build 1C Must 8).
-    teacherIds: marking.teacherIdsFor(teacherId, attempt.studentTeacherId),
+    // The session's teacher, kept for the record. Owner 2026-12-15 (no fixed
+    // teacher per student): every teacher reads and marks the queue.
+    teacherIds: marking.teacherIdsFor(teacherId),
     createdAt: FieldValue.serverTimestamp(),
   };
   split.forEach((items, i) => {

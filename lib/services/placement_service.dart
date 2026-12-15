@@ -66,13 +66,11 @@ class PlacementService {
     return PlacementSummary.fromMap(m);
   }
 
-  Future<void> approve(String studentId,
-          {required String level, required String teacherId}) =>
+  Future<void> approve(String studentId, {required String level}) =>
       _functions.httpsCallable('decideRegistration').call({
         'studentId': studentId,
         'approve': true,
         'level': level,
-        'teacherId': teacherId,
       });
 
   Future<void> reject(String studentId, String reason) =>

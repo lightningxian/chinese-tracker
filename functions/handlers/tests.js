@@ -553,10 +553,8 @@ exports.markAnswer = onCall(async (request) => {
     const snap = await tx.get(itemRef);
     if (!snap.exists) throw new HttpsError("not-found", "Item not found.");
     const item = snap.data() || {};
-    if (profile.role !== "admin" &&
-        !(Array.isArray(item.teacherIds) && item.teacherIds.includes(uid))) {
-      throw new HttpsError("permission-denied", "This answer is not in your queue.");
-    }
+    // Owner 2026-12-15 (no fixed teacher per student): any teacher marks any
+    // open answer.
     const isTest = item.source === "test";
     const resultRef = db.collection(isTest ? TEST_RESULTS : EXERCISE_RESULTS)
         .doc(String(item.resultId || ""));

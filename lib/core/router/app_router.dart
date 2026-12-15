@@ -529,7 +529,7 @@ class AppRouter {
                     return common.ClassCalendarScreen(
                       title: 'Calendar',
                       showAppBar: false,
-                      sessions: firestore.watchTeacherSessions(user.uid),
+                      sessions: firestore.watchMyTeachingSessions(user.uid),
                       onTapSession: (s) =>
                           context.push('/teacher/session/${s.id}'),
                     );
@@ -872,14 +872,8 @@ class AppRouter {
     String? childId,
   ) {
     if (childId == null || childId.isEmpty) return Stream.value(const []);
-    // Resolve the child's teacher, then stream that teacher's sessions.
-    return firestore
-        .watchUsersByIds([childId])
-        .map((users) => users.isNotEmpty ? users.first : null)
-        .asyncExpand((child) {
-          if (child == null) return Stream.value(<ClassSession>[]);
-          return firestore
-              .watchTeacherSessions(AppConstants.contentOwnerFor(child));
-        });
+    // Owner 2026-12-15 (no fixed teacher per student): the calendar shows the
+    // classes the child is booked in.
+    return firestore.watchStudentBookedSessions(childId);
   }
 }

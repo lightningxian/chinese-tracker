@@ -98,7 +98,10 @@ exports.onExerciseResultCreated = onDocumentCreated(
       read: false,
       createdAt: now,
     };
-    if (teacherId) {
+    // Owner 2026-12-15 (no fixed teacher per student): answers to mark go to
+    // every teacher; a plain score goes to the student's old teacher only if
+    // one is still set.
+    if (teacherId && !pending) {
       teacherNotification.userId = teacherId;
     }
     batch.set(db.collection(NOTIFICATIONS).doc(), teacherNotification);
@@ -333,7 +336,9 @@ exports.finishExercise = onCall(async (request) => {
     submittedAt: FieldValue.serverTimestamp(),
   });
   if (!late) {
-    const teacherIds = marking.teacherIdsFor(exercise.teacherId, profile.teacherId);
+    // Owner 2026-12-15 (no fixed teacher per student): the queue is shared; the
+    // package's author is kept for the record.
+    const teacherIds = marking.teacherIdsFor(exercise.teacherId);
     const queue = marking.queueItems(items, answers, result.points, {
       source: "package",
       resultId: resultRef.id,

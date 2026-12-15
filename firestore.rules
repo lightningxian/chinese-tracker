@@ -278,6 +278,10 @@ service cloud.firestore {
         (isTeacher() && request.auth.uid in resource.data.get('coTeacherIds', [])) ||
         // Build 6: the centre's generated timetable is open to book.
         ((isStudent() || isParent()) && resource.data.get('generated', false) == true) ||
+        // Owner 2026-12-15 (no fixed teacher per student): a student reads a
+        // class they are on, also one a teacher made by hand.
+        (isStudent() &&
+          exists(/databases/$(database)/documents/attendance/$(sessionId + '_' + request.auth.uid))) ||
         (isStudent() &&
           resource.data.get('teacherId', '') != '' &&
           resource.data.get('teacherId', '') ==
@@ -854,9 +858,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Build 4: a teacher's follow-up note on a student's report. A teacher
-    // writes notes only for their own students (users.teacherId), an admin
-    // for anyone; the author or an admin edits or deletes it.
+    // Build 4: a teacher's follow-up note on a student's report. Owner
+    // 2026-12-15 (no fixed teacher per student): any teacher or admin writes
+    // one; the author or an admin edits or deletes it.
     function progressNoteShape(d) {
       return d.keys().hasOnly(['studentId', 'teacherId', 'teacherName', 'text',
           'createdAt', 'updatedAt']) &&
@@ -871,12 +875,7 @@ service cloud.firestore {
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
-      allow create: if progressNoteShape(request.resource.data) && (
-        isAdmin() ||
-        (isTeacher() &&
-          get(/databases/$(database)/documents/users/$(request.resource.data.studentId))
-            .data.get('teacherId', '') == request.auth.uid)
-      );
+      allow create: if progressNoteShape(request.resource.data) && isStaff();
       allow update: if (isAdmin() ||
           (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid)) &&
         request.resource.data.studentId == resource.data.studentId &&
@@ -939,14 +938,11 @@ service cloud.firestore {
     }
 
     // Build 2A: answers waiting for a teacher's mark. They carry the
-    // accepted keys, so students and parents never read them; a teacher
-    // reads only their own queue, admins all. Only Cloud Functions write
-    // (markAnswer stores marks).
+    // accepted keys, so students and parents never read them. Owner
+    // 2026-12-15 (no fixed teacher per student): every teacher reads the
+    // whole queue. Only Cloud Functions write (markAnswer stores marks).
     match /marking_items/{itemId} {
-      allow read: if isSignedIn() && (
-        isAdmin() ||
-        (isTeacher() && request.auth.uid in resource.data.get('teacherIds', []))
-      );
+      allow read: if isSignedIn() && isStaff();
       allow write: if false;
     }
   }

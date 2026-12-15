@@ -26,7 +26,8 @@ Do not regress these when editing the files above. Background in
 - A self-registered student is created with `status: 'pending'` (the rules
   require it, with `level: ''`), and an optional `teacherId` (empty when no
   link code was typed). Only `decideRegistration` (admin) makes them
-  `active`, sets `level` and `teacherId`. `status` missing = an account made
+  `active`, sets `level` and clears `teacherId` (owner 2026-12-15: no fixed
+  teacher per student; the sign-up forms no longer show the teacher code box). `status` missing = an account made
   before Build 3 = approved; keep that default in `statusApproved()`,
   `isApprovedStatus()` and `AppUser.awaitsApproval`.
 - `isStudent()` requires an approved status; `isApprovedUser()` guards the

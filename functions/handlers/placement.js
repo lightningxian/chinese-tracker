@@ -333,7 +333,6 @@ exports.decideRegistration = onCall(async (request) => {
   const approve = data.approve === true;
   const reason = String(data.reason || "").trim().slice(0, 500);
   const level = String(data.level || "").trim();
-  const teacherId = String(data.teacherId || "").trim();
   if (!studentId || studentId.includes("/")) {
     throw new HttpsError("invalid-argument", "studentId is required.");
   }
@@ -343,9 +342,6 @@ exports.decideRegistration = onCall(async (request) => {
   }
   if (approve && !HSK_LEVELS.includes(level)) {
     throw new HttpsError("invalid-argument", "Pick a starting level.", {reason: "level"});
-  }
-  if (approve && !teacherId) {
-    throw new HttpsError("invalid-argument", "Pick a teacher.", {reason: "teacher"});
   }
   const userRef = db.collection(USERS).doc(studentId);
   const pre = await userRef.get();
@@ -375,12 +371,6 @@ exports.decideRegistration = onCall(async (request) => {
       });
       return {student: latinName(user)};
     }
-    const tSnap = await tx.get(db.collection(USERS).doc(teacherId));
-    const teacher = tSnap.exists ? tSnap.data() || {} : null;
-    if (!teacher || teacher.role !== "teacher" || teacher.active === false) {
-      throw new HttpsError("failed-precondition", "Pick an active teacher.",
-          {reason: "teacher"});
-    }
     if (found) {
       const rSnap = await tx.get(found.ref);
       const r = rSnap.data() || {};
@@ -392,7 +382,9 @@ exports.decideRegistration = onCall(async (request) => {
       tx.update(found.ref, {claimedBy: studentId, claimedAt: now});
     }
     tx.update(userRef, {
-      status: "active", level, teacherId, approvedAt: now, approvedBy: uid,
+      // Owner 2026-12-15 (no fixed teacher per student): approval sets the
+      // level and clears any teacher link.
+      status: "active", level, teacherId: "", approvedAt: now, approvedBy: uid,
       rejectReason: FieldValue.delete(), updatedAt: now,
     });
     const key = promo.levelKeyOf(level);
@@ -411,15 +403,15 @@ exports.decideRegistration = onCall(async (request) => {
     });
     tx.set(db.collection(NOTIFICATIONS).doc(), {
       kind: "registration", title: "New student",
-      body: `${name} joined your students at ${level}.`,
-      forRole: "teacher", userId: teacherId, targetRoute: "/teacher",
+      body: `${name} joined the centre at ${level}.`,
+      forRole: "teacher", userId: "", targetRoute: "/teacher",
       read: false, createdAt: now,
     });
-    return {student: name, teacher: latinName(teacher)};
+    return {student: name};
   });
   await writeAudit({action: approve ? "registration.approve" : "registration.reject",
     actorId: uid, actorName: latinName(profile), targetType: "user", targetId: studentId,
-    detail: approve ? `${out.student} · ${level} · ${out.teacher}` :
+    detail: approve ? `${out.student} · ${level}` :
       `${out.student} · ${reason}`});
   if (approve) await safeRefresh(studentId, "registration approved");
   return {status: approve ? "active" : "rejected"};

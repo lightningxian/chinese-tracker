@@ -356,6 +356,40 @@ extension FirestoreServiceClassesData on FirestoreService {
     });
   }
 
+  /// Owner 2026-12-15 (no fixed teacher per student): the classes one student
+  /// is booked in or came to (not the ones taken off), from their attendance
+  /// records.
+  Stream<List<ClassSession>> watchStudentBookedSessions(String studentId) {
+    if (studentId.isEmpty) return Stream.value(const []);
+    return _db
+        .collection(AppConstants.attendanceCollection)
+        .where('studentId', isEqualTo: studentId)
+        .snapshots()
+        .noticeErrors()
+        .asyncMap((snap) async {
+      final ids = <String>{
+        for (final d in snap.docs)
+          if (AttendanceRecord.fromFirestore(d).inClass)
+            (d.data()['sessionId'] as String?) ?? '',
+      }..remove('');
+      final list = ids.toList();
+      final out = <ClassSession>[];
+      for (var i = 0; i < list.length; i += 30) {
+        final chunk = list.sublist(i, i + 30 > list.length ? list.length : i + 30);
+        final s = await _db
+            .collection(AppConstants.classSessionsCollection)
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
+        out.addAll(s.docs.map(ClassSession.fromFirestore));
+      }
+      out.sort((a, b) {
+        final d = b.sessionDate.compareTo(a.sessionDate);
+        return d != 0 ? d : a.startMinutes.compareTo(b.startMinutes);
+      });
+      return out;
+    });
+  }
+
   int totalRemainingClassSessions(List<StudentClassTerm> terms) {
     return terms
         .where((t) => t.isActive && t.isWithinTermDates)

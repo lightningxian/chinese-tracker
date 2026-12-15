@@ -131,7 +131,9 @@ exports.createInvoice = onCall(
       throw new HttpsError("not-found", "Student not found.");
     }
     const student = studentSnap.data() || {};
-    const teacherId = student.teacherId || auth.uid;
+    // Owner 2026-12-15 (no fixed teacher per student): the invoice keeps who
+    // recorded it (a teacher), not the student's teacher.
+    const teacherId = callerRole === "teacher" ? auth.uid : "";
     const studentName = student.nameIndonesian || student.name || "Student";
 
     // One open self-purchase at a time: a second Buy reuses its payment link.
@@ -147,13 +149,6 @@ exports.createInvoice = onCall(
       }
     }
 
-    // Teachers may only invoice their own students.
-    if (callerRole === "teacher" && teacherId !== auth.uid) {
-      throw new HttpsError(
-        "permission-denied",
-        "You can only invoice your own students.",
-      );
-    }
 
     // A linked voucher must be this student's (otherwise the payment would
     // mark someone else's voucher paid).

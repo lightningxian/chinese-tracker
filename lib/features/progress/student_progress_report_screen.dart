@@ -126,8 +126,9 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
           );
         }
         final staff = viewer?.isStaff ?? false;
-        final canNote = viewer != null &&
-            (viewer.isAdmin || (viewer.isTeacher && viewer.uid == s.teacherId));
+        // Owner 2026-12-15 (no fixed teacher per student): any teacher writes a
+        // note.
+        final canNote = viewer != null && (viewer.isAdmin || viewer.isTeacher);
         return LayoutBuilder(builder: (context, c) {
           final wide = c.maxWidth >= 760;
           return ListView(

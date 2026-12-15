@@ -6,6 +6,36 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): no fixed teacher per student (v0.1.86)
+
+**What changed**
+- Owner: "all student should not be connected to a teacher, because teacher is
+  availability". Owner's answers: every teacher sees every student; any teacher
+  marks; approval without a teacher (links cleared); any teacher writes notes.
+- Rules: `marking_items` read = staff; `progress_notes` create = staff (shape
+  unchanged); a student reads a one-off `class_sessions` doc they are on
+  (`attendance/{sessionId}_{uid}` exists).
+- Functions: `decideRegistration` takes no teacher, sets `teacherId: ""`, tells
+  every teacher (`userId ''`); `markAnswer` lets any staff mark; new marking items
+  record only the package author / session teacher; a practice result waiting for
+  marking tells every teacher; `createInvoice` no longer limits a teacher to "own
+  students" and stores the recording teacher (or "").
+- App: approval card has the level only; the teacher code box is gone from sign-up
+  and complete profile; marking queue unfiltered; notes for any teacher;
+  `contentOwnerFor(student)` = the centre's content; manual invoices carry
+  `createdBy` as `teacherId`; parent calendar = the child's booked classes
+  (`watchStudentBookedSessions`); `/teacher/calendar` includes helper classes.
+
+**Why**
+- Teachers teach by availability, so a student belongs to the centre.
+
+**For review**
+- Rules + functions deploy needed (owner's yes). The six students approved before
+  keep `teacherId` = Stefany in their profile; nothing reads it for access any
+  more except the old one-off class rule (harmless). Rules tests 108 + 1 skipped;
+  flow test steps for approval and marking updated.
+
+
 ## 2026-12-15 — Claude (BUILD chat): first days with real students (v0.1.85)
 
 **What changed**

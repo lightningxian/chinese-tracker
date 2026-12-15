@@ -19,12 +19,12 @@ class MarkingService {
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
 
-  /// Build 9A session 2: the open queue of [user] (a teacher: their own;
-  /// an admin: all), newest first, within [range].
+  /// Build 9A session 2: the open queue, newest first, within [range].
+  /// Owner 2026-12-15 (no fixed teacher per student): any teacher marks any
+  /// open answer, so the queue is shared.
   Query<Map<String, dynamic>> openQuery(AppUser user,
       [DateRangeSel range = const DateRangeSel.all()]) {
-    Query<Map<String, dynamic>> q = _db.collection('marking_items');
-    if (!user.isAdmin) q = q.where('teacherIds', arrayContains: user.uid);
+    final Query<Map<String, dynamic>> q = _db.collection('marking_items');
     return applyDateRange(
         q
             .where('status', isEqualTo: 'open')
@@ -42,8 +42,7 @@ class MarkingService {
 
   /// Open answers waiting for [user], newest first.
   Stream<List<MarkingItem>> watchOpen(AppUser user) {
-    Query<Map<String, dynamic>> q = _db.collection('marking_items');
-    if (!user.isAdmin) q = q.where('teacherIds', arrayContains: user.uid);
+    final Query<Map<String, dynamic>> q = _db.collection('marking_items');
     return q
         .where('status', isEqualTo: 'open')
         .orderBy('createdAt', descending: true)

@@ -533,31 +533,16 @@ describe("marking queue (Build 2A)", () => {
       where("studentId", "==", "student1"))));
   });
 
-  it("a teacher reads only their own queue; an admin reads all", async () => {
+  it("owner 2026-12-15: every teacher and admin reads the whole queue", async () => {
     await seed();
     await assertSucceeds(getDoc(doc(as("teacher1"), "marking_items", "m_t1")));
-    await assertFails(getDoc(doc(as("teacher1"), "marking_items", "m_other")));
+    await assertSucceeds(getDoc(doc(as("teacher1"), "marking_items", "m_other")));
+    await assertSucceeds(getDoc(doc(as("teacher3"), "marking_items", "m_t1")));
     await assertSucceeds(getDocs(query(collection(as("teacher1"), "marking_items"),
-      where("teacherIds", "array-contains", "teacher1"), where("status", "==", "open"))));
-    await assertFails(getDocs(query(collection(as("teacher1"), "marking_items"),
       where("status", "==", "open"))));
     await assertSucceeds(getDoc(doc(as("admin1"), "marking_items", "m_other")));
-    await assertFails(getDoc(doc(as("teacher2"), "marking_items", "m_t1")));
   });
 
-  it("Build 1C: a test item is read by the session's teacher and the student's own teacher", async () => {
-    await seed();
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "marking_items", "m_both"),
-        item(["teacher3", "teacher1"]));
-    });
-    // teacher3 opened the session, teacher1 is the student's own teacher.
-    await assertSucceeds(getDoc(doc(as("teacher3"), "marking_items", "m_both")));
-    await assertSucceeds(getDoc(doc(as("teacher1"), "marking_items", "m_both")));
-    await assertSucceeds(getDocs(query(collection(as("teacher1"), "marking_items"),
-      where("teacherIds", "array-contains", "teacher1"), where("status", "==", "open"))));
-    await assertFails(getDoc(doc(as("teacher3"), "marking_items", "m_t1")));
-  });
 
   it("nobody writes a mark from the app (markAnswer does)", async () => {
     await seed();
@@ -759,10 +744,9 @@ describe("progress summary and notes (Build 4)", () => {
     await assertFails(setDoc(doc(as("admin1"), "progress_summary", "student1"), { status: "good" }));
     await assertFails(setDoc(doc(as("student1"), "progress_summary", "student1"), { status: "good" }));
   });
-  it("a teacher adds notes for their own students only; a student never", async () => {
+  it("owner 2026-12-15: any teacher adds notes; a student never", async () => {
     await assertSucceeds(setDoc(doc(as("teacher1"), "progress_notes", "a"), note()));
-    await assertFails(setDoc(doc(as("teacher3"), "progress_notes", "b"), note({ teacherId: "teacher3" })),
-      "student1 belongs to teacher1");
+    await assertSucceeds(setDoc(doc(as("teacher3"), "progress_notes", "b"), note({ teacherId: "teacher3" })));
     await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "c"), note({ teacherId: "teacher3" })));
     await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "d"), note({ text: "x".repeat(501) })));
     await assertFails(setDoc(doc(as("student1"), "progress_notes", "e"), note({ teacherId: "student1" })));
@@ -865,7 +849,12 @@ describe("generated sessions (Build 6)", () => {
     });
     await assertSucceeds(getDoc(doc(as("student1"), "class_sessions", "sch_x_20270105")));
     await assertSucceeds(getDoc(doc(as("parent1"), "class_sessions", "sch_x_20270105")));
-    await assertFails(getDoc(doc(as("student1"), "class_sessions", "oneoff_t3")), "another teacher's one-off");
+    await assertFails(getDoc(doc(as("student1"), "class_sessions", "oneoff_t3")), "a one-off they are not on");
+    // Owner 2026-12-15: a student reads a one-off class they are on.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "attendance", "oneoff_t3_student1"), { sessionId: "oneoff_t3", studentId: "student1" });
+    });
+    await assertSucceeds(getDoc(doc(as("student1"), "class_sessions", "oneoff_t3")));
     await assertFails(setDoc(doc(as("teacher3"), "class_sessions", "fake"), { teacherId: "teacher3", generated: true, sessionDate: "2027-01-06" }));
   });
 });

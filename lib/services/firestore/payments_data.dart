@@ -201,7 +201,7 @@ extension FirestoreServicePaymentsData on FirestoreService {
       'invoiceNumber': number,
       'studentId': student.uid,
       'studentName': student.displayNameIndonesian,
-      'teacherId': student.teacherId ?? createdBy,
+      'teacherId': createdBy,
       'item': item.kind == PriceKind.book ? AppConstants.bookItem : 'package',
       'description': item.name,
       'packageSize': item.sessions,
