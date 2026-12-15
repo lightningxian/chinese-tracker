@@ -1123,8 +1123,9 @@ await step("a teacher's note shows for the student and the parent; others cannot
   const note = {studentId: s1.uid, teacherId: teacher.uid, teacherName: "Test Teacher",
     text: "Flow note: keep reading.", createdAt: new Date()};
   assert.equal(await writeAs(s1, `progress_notes/${id}x`, {...note, teacherId: s1.uid}), 403);
-  assert.equal(await writeAs(andrea, `progress_notes/${id}y`, {...note, teacherId: andrea.uid}), 403,
-      "student1 is not Andrea's student");
+  // Owner 2026-12-15: any teacher may write a note, but only as its author.
+  assert.equal(await writeAs(andrea, `progress_notes/${id}y`, note), 403,
+      "a note carries its own author");
   assert.equal(await writeAs(teacher, `progress_notes/${id}`, note), 200);
   const d = await waitFor(async () => {
     const x = await summaryOf(s1);
