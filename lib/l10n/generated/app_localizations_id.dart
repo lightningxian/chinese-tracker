@@ -2314,6 +2314,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get adminUsersRoleParent => 'Orang tua';
 
   @override
+  String get adminUsersTabStudents => 'Murid';
+
+  @override
+  String get adminUsersTabTeachers => 'Guru';
+
+  @override
+  String get adminUsersTabParents => 'Orang tua';
+
+  @override
+  String get adminUsersTabAdmins => 'Admin';
+
+  @override
   String get adminUsersAllRoles => 'Semua peran';
 
   @override

@@ -2322,6 +2322,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminUsersRoleParent => 'Parent';
 
   @override
+  String get adminUsersTabStudents => 'Students';
+
+  @override
+  String get adminUsersTabTeachers => 'Teachers';
+
+  @override
+  String get adminUsersTabParents => 'Parents';
+
+  @override
+  String get adminUsersTabAdmins => 'Admins';
+
+  @override
   String get adminUsersAllRoles => 'All roles';
 
   @override

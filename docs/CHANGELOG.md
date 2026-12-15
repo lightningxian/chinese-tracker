@@ -6,6 +6,26 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): Users page by role and HSK level (v0.1.88)
+
+**What changed**
+- Admin → Users: the role chips are now tabs, Students first: Students · Teachers ·
+  Parents · Admins · All roles · Approval, each with its count.
+- The Students tab has a second row: All levels · HSK 1 … HSK 6, each with its count;
+  the level is part of the database query (`UsersFilter.level`, `studentLevel`), so
+  paging and search still work inside one level.
+- Two new indexes on `users` (role + listed + level + nameLower, and the same with
+  searchPrefixes) for "all statuses" inside one level.
+
+**Why**
+- Owner 2026-12-15: "every role be segmented … student segmented again to 6 diff class
+  from HSK 1 to HSK 6".
+
+**For review**
+- View model test added (Students first, level query, another tab clears the level).
+  Tried on the emulator: Students (30), HSK 3 (5) lists only HSK 3, Teachers (4).
+
+
 ## 2026-12-15 — Claude (BUILD chat): seats on any class, add a student back (v0.1.87)
 
 **What changed**

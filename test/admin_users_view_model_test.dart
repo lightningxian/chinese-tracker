@@ -132,6 +132,33 @@ void main() {
     vm.dispose();
   });
 
+  test('owner 2026-12-15: Students tab first, split by HSK level', () async {
+    final source = _FakeSource();
+    final vm = AdminUsersViewModel(source,
+        initialFilter: const UsersFilter(role: 'student'));
+    await _settle();
+    expect(source.filters.last.role, 'student');
+    expect(source.filters.last.studentLevel, isNull);
+    vm.setSelected({'s1'});
+    vm.setLevelFilter('HSK 3');
+    expect(vm.selected, isEmpty, reason: 'a new level clears the ticks');
+    await _settle();
+    expect(source.filters.last.studentLevel, 'HSK 3');
+    final reads = source.filters.length;
+    vm.setLevelFilter('HSK 3');
+    await _settle();
+    expect(source.filters.length, reads, reason: 'same level, no new read');
+    vm.setRole('teacher');
+    await _settle();
+    expect(source.filters.last.level, isNull,
+        reason: 'another tab starts without a level');
+    expect(source.filters.last.studentLevel, isNull);
+    // A level is only a query on the Students tab.
+    expect(const UsersFilter(role: 'parent', level: 'HSK 1').studentLevel,
+        isNull);
+    vm.dispose();
+  });
+
   test('the Approval chip shows its page without reading the list', () async {
     final source = _FakeSource();
     final vm = AdminUsersViewModel(source);

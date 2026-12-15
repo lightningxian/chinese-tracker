@@ -40,15 +40,34 @@ class AdminUsersTab extends StatefulWidget {
   State<AdminUsersTab> createState() => _AdminUsersTabState();
 }
 
-class _AdminUsersTabState extends State<AdminUsersTab> {
+class _AdminUsersTabState extends State<AdminUsersTab>
+    with SingleTickerProviderStateMixin {
   final _searchController = TextEditingController();
+
+  /// Owner 2026-12-15: one tab per role, Students first; the Students tab
+  /// splits again into HSK 1 … HSK 6.
+  static const _tabRoles = <String?>[
+    AppConstants.roleStudent,
+    AppConstants.roleTeacher,
+    AppConstants.roleParent,
+    AppConstants.roleAdmin,
+    null,
+    AdminUsersViewModel.approvalFilter,
+  ];
+  late final TabController _tabs =
+      TabController(length: _tabRoles.length, vsync: this)
+        ..addListener(() {
+          if (!_tabs.indexIsChanging) _vm.setRole(_tabRoles[_tabs.index]);
+        });
 
   // Review 2026-12-10: the list logic (query, counts, sorting, selection,
   // bulk actions) lives in AdminUsersViewModel; this screen keeps the
   // layout, dialogs and messages.
   late final FirestoreService _firestore = context.read<FirestoreService>();
-  late final AdminUsersViewModel _vm =
-      AdminUsersViewModel(FirebaseUsersSource(_firestore));
+  late final AdminUsersViewModel _vm = AdminUsersViewModel(
+    FirebaseUsersSource(_firestore),
+    initialFilter: const UsersFilter(role: AppConstants.roleStudent),
+  );
 
   List<String> _csvHeader(AppLocalizations l) => [
         l.adminUsersColName,
@@ -85,14 +104,6 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   static const _colStatusWidth = 84.0;
   static const _colActionsWidth = 196.0;
 
-  Map<String?, String> _roleFilterOptions(AppLocalizations l) => {
-        null: l.adminUsersAllRoles,
-        AppConstants.roleAdmin: l.adminUsersRoleAdmin,
-        AppConstants.roleTeacher: l.adminUsersRoleTeacher,
-        AppConstants.roleStudent: l.adminUsersRoleStudent,
-        AppConstants.roleParent: l.adminUsersRoleParent,
-      };
-
   Map<String?, String> _statusFilterOptions(AppLocalizations l) => {
         null: l.adminUsersAllStatus,
         'active': l.historyStatusActive,
@@ -102,6 +113,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   @override
   void dispose() {
     _searchController.dispose();
+    _tabs.dispose();
     _vm.dispose();
     super.dispose();
   }
@@ -218,34 +230,79 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     );
   }
 
-  /// One chip per role with its count; the selected chip filters the table.
+  String _tabLabel(AppLocalizations l, String? role) => switch (role) {
+        AppConstants.roleStudent => l.adminUsersTabStudents,
+        AppConstants.roleTeacher => l.adminUsersTabTeachers,
+        AppConstants.roleParent => l.adminUsersTabParents,
+        AppConstants.roleAdmin => l.adminUsersTabAdmins,
+        null => l.adminUsersAllRoles,
+        _ => l.approvalChip,
+      };
+
+  /// One tab per role with its count (owner 2026-12-15), then All and
+  /// Approval; the Students tab adds a row of HSK levels.
   Widget _roleTabs(AppLocalizations l) {
     final counts = _vm.counts.byRole;
     final pending = _vm.counts.pending;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        ChoiceChip(
-          avatar: pending > 0
-              ? Badge(
-                  label: Text('$pending'),
-                  backgroundColor: AppColors.error,
-                )
-              : const Icon(Icons.how_to_reg_outlined, size: 18),
-          label: Text(l.approvalChip),
-          selected: _vm.showsApproval,
-          onSelected: (_) => _vm.setRole(AdminUsersViewModel.approvalFilter),
-        ),
-        for (final entry in _roleFilterOptions(l).entries)
-          ChoiceChip(
+    final tabs = TabBar(
+      controller: _tabs,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      labelColor: AppColors.primary,
+      unselectedLabelColor: AppColors.textSecondary,
+      indicatorColor: AppColors.primary,
+      dividerColor: AppColors.border,
+      tabs: [
+        for (final role in _tabRoles)
+          if (role == AdminUsersViewModel.approvalFilter)
+            Tab(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(_tabLabel(l, role)),
+                if (pending > 0) ...[
+                  const SizedBox(width: 6),
+                  Badge(
+                    label: Text('$pending'),
+                    backgroundColor: AppColors.error,
+                  ),
+                ],
+              ]),
+            )
+          else
             // No number until it is known (never a false 0).
-            label: Text(counts.isEmpty
-                ? entry.value
-                : '${entry.value} (${counts[entry.key] ?? 0})'),
-            selected: _vm.filter.role == entry.key,
-            onSelected: (_) => _vm.setRole(entry.key),
-          ),
+            Tab(
+              text: counts.isEmpty
+                  ? _tabLabel(l, role)
+                  : '${_tabLabel(l, role)} (${counts[role] ?? 0})',
+            ),
+      ],
+    );
+    if (_vm.filter.role != AppConstants.roleStudent) return tabs;
+    final byLevel = _vm.counts.byLevel;
+    String withCount(String label, int? n) =>
+        n == null ? label : '$label ($n)';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tabs,
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              label: Text(withCount(l.classAllLevels,
+                  counts.isEmpty ? null : counts[AppConstants.roleStudent])),
+              selected: _vm.filter.level == null,
+              onSelected: (_) => _vm.setLevelFilter(null),
+            ),
+            for (final level in AppConstants.hskLevels)
+              ChoiceChip(
+                label: Text(withCount(level, byLevel[level])),
+                selected: _vm.filter.level == level,
+                onSelected: (_) => _vm.setLevelFilter(level),
+              ),
+          ],
+        ),
       ],
     );
   }

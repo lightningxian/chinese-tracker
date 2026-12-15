@@ -3842,6 +3842,30 @@ abstract class AppLocalizations {
   /// **'Parent'**
   String get adminUsersRoleParent;
 
+  /// No description provided for @adminUsersTabStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get adminUsersTabStudents;
+
+  /// No description provided for @adminUsersTabTeachers.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers'**
+  String get adminUsersTabTeachers;
+
+  /// No description provided for @adminUsersTabParents.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents'**
+  String get adminUsersTabParents;
+
+  /// No description provided for @adminUsersTabAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins'**
+  String get adminUsersTabAdmins;
+
   /// No description provided for @adminUsersAllRoles.
   ///
   /// In en, this message translates to:

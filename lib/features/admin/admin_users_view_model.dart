@@ -14,7 +14,7 @@ enum UserSortColumn { name, role, joined, status }
 /// part of the query (Build 9A), so a person not on page 1 is still found.
 @immutable
 class UsersFilter {
-  const UsersFilter({this.role, this.status, this.search = ''});
+  const UsersFilter({this.role, this.status, this.search = '', this.level});
 
   /// null = every role; [AdminUsersViewModel.approvalFilter] = the Approval
   /// page instead of the list.
@@ -24,6 +24,14 @@ class UsersFilter {
   final String? status;
   final String search;
 
+  /// 'HSK 1' … 'HSK 6' inside the Students tab (owner 2026-12-15); null =
+  /// every level. Ignored for the other roles.
+  final String? level;
+
+  /// The level the query uses: only on the Students tab.
+  String? get studentLevel =>
+      role == AppConstants.roleStudent ? level : null;
+
   bool? get active => status == 'active'
       ? true
       : status == 'inactive'
@@ -31,11 +39,14 @@ class UsersFilter {
           : null;
 
   UsersFilter copyWith({String? role, String? status, String? search,
-          bool clearRole = false, bool clearStatus = false}) =>
+          String? level,
+          bool clearRole = false, bool clearStatus = false,
+          bool clearLevel = false}) =>
       UsersFilter(
         role: clearRole ? null : (role ?? this.role),
         status: clearStatus ? null : (status ?? this.status),
         search: search ?? this.search,
+        level: clearLevel ? null : (level ?? this.level),
       );
 
   @override
@@ -43,10 +54,11 @@ class UsersFilter {
       other is UsersFilter &&
       other.role == role &&
       other.status == status &&
-      other.search == search;
+      other.search == search &&
+      other.level == level;
 
   @override
-  int get hashCode => Object.hash(role, status, search);
+  int get hashCode => Object.hash(role, status, search, level);
 }
 
 /// The numbers on the role chips, the Approval badge and the "not in the
@@ -55,11 +67,15 @@ class UsersFilter {
 class UserCounts {
   const UserCounts({
     this.byRole = const {},
+    this.byLevel = const {},
     this.pending = 0,
     this.notIndexed = 0,
   });
 
   final Map<String?, int> byRole;
+
+  /// Listed students per HSK level ('HSK 1' … 'HSK 6').
+  final Map<String, int> byLevel;
   final int pending;
   final int notIndexed;
 }
@@ -93,7 +109,10 @@ class FirebaseUsersSource implements UsersSource {
   @override
   PageSource<AppUser> page(UsersFilter f) => _firestore.userSource(
         _firestore.userListQuery(
-            role: f.role, active: f.active, search: f.search),
+            role: f.role,
+            active: f.active,
+            search: f.search,
+            level: f.studentLevel),
       );
 
   @override
@@ -101,10 +120,19 @@ class FirebaseUsersSource implements UsersSource {
     final counts = await Future.wait([
       for (final r in roles) _firestore.countOf(_firestore.userListQuery(role: r)),
     ]);
+    final levels = await Future.wait([
+      for (final lv in AppConstants.hskLevels)
+        _firestore.countOf(_firestore.userListQuery(
+            role: AppConstants.roleStudent, level: lv)),
+    ]);
     final pending = await _firestore.pendingRegistrations();
     final notIndexed = await _firestore.usersNotIndexed();
     return UserCounts(
       byRole: {for (var i = 0; i < roles.length; i++) roles[i]: counts[i]},
+      byLevel: {
+        for (var i = 0; i < AppConstants.hskLevels.length; i++)
+          AppConstants.hskLevels[i]: levels[i],
+      },
       pending: pending,
       notIndexed: notIndexed,
     );
@@ -134,7 +162,8 @@ class AdminUsersViewModel extends ChangeNotifier {
     this._source, {
     this.searchDelay = const Duration(milliseconds: 350),
     bool autoLoad = true,
-  }) {
+    UsersFilter initialFilter = const UsersFilter(),
+  }) : filter = initialFilter {
     pages = PagedController<AppUser>(
       build: (_) => _source.page(filter),
       autoLoad: autoLoad,
@@ -150,7 +179,7 @@ class AdminUsersViewModel extends ChangeNotifier {
   Timer? _searchTimer;
   bool _disposed = false;
 
-  UsersFilter filter = const UsersFilter();
+  UsersFilter filter;
   UserSortColumn sortColumn = UserSortColumn.name;
   bool sortAscending = true;
   UserCounts counts = const UserCounts();
@@ -175,10 +204,25 @@ class AdminUsersViewModel extends ChangeNotifier {
   }
 
   void setRole(String? role) {
-    filter = role == null ? filter.copyWith(clearRole: true) : filter.copyWith(role: role);
+    if (role == filter.role) return;
+    // A level belongs to the Students tab; another tab starts without one.
+    filter = role == null
+        ? filter.copyWith(clearRole: true, clearLevel: true)
+        : filter.copyWith(role: role, clearLevel: true);
     selected = {};
     _notify();
     if (!showsApproval) pages.reload();
+  }
+
+  /// The HSK row of the Students tab; null = every level.
+  void setLevelFilter(String? level) {
+    if (level == filter.level) return;
+    filter = level == null
+        ? filter.copyWith(clearLevel: true)
+        : filter.copyWith(level: level);
+    selected = {};
+    _notify();
+    pages.reload();
   }
 
   void setStatus(String? status) {
