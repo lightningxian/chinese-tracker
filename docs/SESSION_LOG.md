@@ -13,6 +13,16 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-15 — Claude (BUILD chat, PC): first real students, v0.1.85
+
+- Owner: six real students since 2026-12-14 (more this week); students attend through the
+  app, WhatsApp check-in kept alongside.
+- Checked live in the owner's Chrome as teacher Stefany (read only): six students, the
+  Tuesday class with one booking. Fixed: the teacher home missed classes she helps teach;
+  a holiday notice could be posted twice (fixed id per day, needs the functions deploy).
+- Seen, not changed: holiday notices are in English on Indonesian screens; "1 menunggu"
+  on a class card means "not yet charged", easy to read as a waiting list.
+
 ### 2026-12-14 — Claude (PLAN chat, Mac): v0.1.84 reviewed, thesis book at v0.1.84
 
 - **v0.1.84 (not coming uses no session): approved, no findings.** Analyzer 16 infos; 360 Flutter

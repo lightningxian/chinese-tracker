@@ -199,7 +199,11 @@ exports.setDayClosed = onCall(async (request) => {
     const body = String(data.body || "").trim().slice(0, 1000) ||
       (closed ? `${name ? `${name}. ` : ""}There are no classes on ${date}.` :
         `${name ? `${name}: ` : ""}the centre is open and classes run as usual.`);
-    const a = await db.collection(ANNOUNCEMENTS).add({title, body, audience: "all",
+    // Live check 2026-12-15: two calls at once (a double tap) both found no
+    // old notice and each added one, so the day showed twice. One fixed id
+    // per day: the latest decision overwrites it.
+    const a = db.collection(ANNOUNCEMENTS).doc(`day_${date}`);
+    await a.set({title, body, audience: "all",
       kind: closed ? "closure" : "opened", date, fromDate: sched.jakartaDate(nowMs), toDate: date,
       createdBy: uid, createdByName: latinName(profile), createdAt: FieldValue.serverTimestamp()});
     announcementId = a.id;

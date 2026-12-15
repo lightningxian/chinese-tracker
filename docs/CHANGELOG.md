@@ -6,6 +6,27 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): first days with real students (v0.1.85)
+
+**What changed**
+- Teacher home: the **Today** card reads `watchMyTeachingSessions` (main and helper
+  classes), not `watchTeacherSessions` (main only).
+- `setDayClosed`: the day's notice has one fixed id, `announcements/day_{date}`,
+  written with `set`; the latest decision overwrites it.
+
+**Why**
+- Owner 2026-12-15: six real students since 2026-12-14, students attend through the
+  app (WhatsApp check-in kept alongside). Checked live as a helper teacher: her
+  home said "no classes today" while she helped teach the Tuesday class, and the
+  5 Jan 2027 holiday notice showed twice (two calls at once each added one).
+
+**For review**
+- The teacher change is web/APK. The function change needs a functions deploy
+  (owner's yes); until then the old function stays. The extra 5 Jan notice
+  already on live is removed on the admin News page (or by the next decision
+  on that day). Flow test reads `announcementId`, still returned.
+
+
 ## 2026-12-14 — Claude (BUILD chat): follow-up to the v0.1.84 review
 
 **What changed**

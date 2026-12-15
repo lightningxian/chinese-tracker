@@ -86,7 +86,9 @@ class TeacherDashboardTab extends StatelessWidget {
         'lessons': () => contentOwnerId.isEmpty
             ? Stream.value(const <Lesson>[])
             : firestore.watchLessons(contentOwnerId),
-        'sessions': () => firestore.watchTeacherSessions(teacherId),
+        // Live check 2026-12-15: a helper teacher's classes count too, or
+        // the Today card says "no classes" on a day she helps teach.
+        'sessions': () => firestore.watchMyTeachingSessions(teacher?.uid ?? ''),
         'attendance': () => firestore.watchRecentAttendance(),
       },
       builder: (context, live) {
