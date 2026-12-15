@@ -18,6 +18,11 @@ edge cases, and any manual/deploy steps still required).
   buttons that looked like refresh (monthly report rows, Settings rebuild cards) now
   show a tool icon. Action buttons (Check now, Recheck, New token, Try again, Read
   again, Rebuild user search) stay.
+- Owner (question bank screenshot): "idk why this looks weird, could you make it more
+  uniform". Pages opened inside the shell (`ShellNestedPage`, embedded) no longer put
+  their buttons in a darker strip with a line under it; the buttons sit on the page,
+  lined up with the content. On the question bank, Type a question and Drafts are
+  outlined like Export CSV.
 - Promotion page: **Promote a student** is now **Change a student's level** with
   **Move up | Move down**. Move down lists only the levels below the student's (none when
   they have no level), needs a reason, and confirms "Move down to HSK 2".

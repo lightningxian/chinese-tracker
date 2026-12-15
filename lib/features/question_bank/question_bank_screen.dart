@@ -414,7 +414,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             builder: (context, snap) {
               final n = snap.data?.length ?? 0;
               if (n == 0) return const SizedBox.shrink();
-              return TextButton.icon(
+              return OutlinedButton.icon(
                 onPressed: () => showPaperDrafts(context, ownerId: ownerId),
                 icon: const Icon(Icons.bookmark_outline, size: 18),
                 label: Text(l.paperDraftsButton(n)),
@@ -422,7 +422,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             },
           ),
         if (canWriteOwn) ...[
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: () => _openEditor(ownerId: ownerId),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: Text(l.bankTypeAQuestion),

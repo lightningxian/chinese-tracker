@@ -29,16 +29,15 @@ class ShellNestedPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Owner 2026-12-15 ("looks weird, make it more uniform"): the
+            // buttons sit on the page itself, lined up with the content
+            // below, not in a darker strip with a line under it.
             if (actions.isNotEmpty)
               Material(
-                color: AppColors.card,
+                color: AppColors.surface,
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   alignment: Alignment.centerRight,
-                  decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: AppColors.border)),
-                  ),
                   // Owner 2026-12-01: on a phone the buttons wrap onto a
                   // second line instead of running off the screen.
                   child: Wrap(
