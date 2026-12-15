@@ -13,6 +13,19 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-15 — Claude (BUILD chat, PC): move down a level, one Refresh, calmer page buttons, v0.1.90
+
+- Promotion page: **Change a student's level** (Move up | Move down, reason required; the
+  notice to the student and parent never shows the reason; history kind `manual_down`).
+  Functions deployed with the owner's yes (87 active, `promoteStudent` updated); flow test
+  passed on GitHub with the new step.
+- One **Refresh** in the top bar beside Find (icon on phones), every role; the per-list
+  refresh buttons are gone (`AppRefresh.tick`).
+- Pages inside the shell show their buttons on the page, not in a darker strip (owner's
+  question bank screenshot).
+- Web + APK 0.1.90 (337) live on both domains, release signer, same hash, update file
+  correct; phones on 0.1.89 are offered the update in the app.
+
 ### 2026-12-15 — Claude (BUILD chat, PC): Users tabs v0.1.88, in-app update v0.1.89
 
 - Owner: Users page split by role (Students first) and students by HSK 1–6; two Firestore
