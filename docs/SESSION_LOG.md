@@ -20,6 +20,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - Checked live in the owner's Chrome as teacher Stefany (read only): six students, the
   Tuesday class with one booking. Fixed: the teacher home missed classes she helps teach;
   a holiday notice could be posted twice (fixed id per day, needs the functions deploy).
+- Live: web + APK 0.1.85 build 321 on both addresses (release signer, same hash); checked in Chrome: Stefany's home shows the Tuesday class.
 - Seen, not changed: holiday notices are in English on Indonesian screens; "1 menunggu"
   on a class card means "not yet charged", easy to read as a waiting list.
 
