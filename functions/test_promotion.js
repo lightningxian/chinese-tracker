@@ -131,12 +131,20 @@ assert.equal(p.sittingNoOf({sittingNo: 3}), 3);
 
 // Owner 2026-11-24 (Q12): the admin promotes straight away, only upwards.
 assert.deepEqual(p.manualPromotion("HSK 2", "HSK 4"),
-    {fromKey: "2", toKey: "4", fromLevel: "HSK 2", toLevel: "HSK 4"});
+    {fromKey: "2", toKey: "4", fromLevel: "HSK 2", toLevel: "HSK 4", direction: "up"});
 assert.deepEqual(p.manualPromotion("HSK 3", "HSK 3"), {error: "not-higher"});
 assert.deepEqual(p.manualPromotion("HSK 5", "HSK 2"), {error: "not-higher"});
 assert.deepEqual(p.manualPromotion("HSK 1", "HSK 9"), {error: "bad-level"});
 assert.deepEqual(p.manualPromotion("", "HSK 1"),
-    {fromKey: "", toKey: "1", fromLevel: "", toLevel: "HSK 1"});
+    {fromKey: "", toKey: "1", fromLevel: "", toLevel: "HSK 1", direction: "up"});
+// Owner 2026-12-15: the admin may also move a student down.
+assert.deepEqual(p.manualLevelChange("HSK 3", "HSK 2", "down"),
+    {fromKey: "3", toKey: "2", fromLevel: "HSK 3", toLevel: "HSK 2", direction: "down"});
+assert.deepEqual(p.manualLevelChange("HSK 3", "HSK 3", "down"), {error: "not-lower"});
+assert.deepEqual(p.manualLevelChange("HSK 3", "HSK 4", "down"), {error: "not-lower"});
+assert.deepEqual(p.manualLevelChange("", "HSK 1", "down"), {error: "not-lower"},
+    "no level yet: nothing to move down from");
+assert.deepEqual(p.manualLevelChange("HSK 3", "HSK 2", "up"), {error: "not-higher"});
 
 // Owner 2026-11-24: the level checklist replaces the code count.
 const items = [

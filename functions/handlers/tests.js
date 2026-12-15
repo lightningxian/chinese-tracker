@@ -775,23 +775,27 @@ exports.decidePromotion = onCall(async (request) => {
 exports.promoteStudent = onCall(async (request) => {
   const {uid, profile} = await requireCaller(request);
   if (profile.role !== "admin") {
-    throw new HttpsError("permission-denied", "Only admins promote students.");
+    throw new HttpsError("permission-denied", "Only admins change a student's level.");
   }
   const data = request.data || {};
   const studentId = String(data.studentId || "").trim();
   const reason = String(data.reason || "").trim().slice(0, 500);
+  // Owner 2026-12-15: "down" moves the student to a lower level.
+  const direction = data.direction === "down" ? "down" : "up";
   if (!studentId) throw new HttpsError("invalid-argument", "studentId is required.");
-  if (!reason) throw new HttpsError("invalid-argument", "Give a reason for the promotion.");
+  if (!reason) throw new HttpsError("invalid-argument", "Give a reason for the level change.");
   const userRef = db.collection(USERS).doc(studentId);
   const out = await db.runTransaction(async (tx) => {
     const userSnap = await tx.get(userRef);
     const user = userSnap.exists ? userSnap.data() || {} : null;
     if (!user || user.role !== "student") throw new HttpsError("not-found", "Student not found.");
-    const m = promo.manualPromotion(user.level, data.toLevel);
+    const m = promo.manualLevelChange(user.level, data.toLevel, direction);
     if (m.error) {
-      throw new HttpsError("invalid-argument", m.error === "not-higher" ?
-        "Choose a level above the student's level." : "Choose a level.", {reason: m.error});
+      const msg = m.error === "not-higher" ? "Choose a level above the student's level." :
+        m.error === "not-lower" ? "Choose a level below the student's level." : "Choose a level.";
+      throw new HttpsError("invalid-argument", msg, {reason: m.error});
     }
+    const down = m.direction === "down";
     const open = await tx.get(db.collection(LEVEL_PROMOTIONS).where("studentId", "==", studentId));
     const now = FieldValue.serverTimestamp();
     for (const d of open.docs) {
@@ -807,11 +811,16 @@ exports.promoteStudent = onCall(async (request) => {
       count: 0, minCodes: await promotionMinCodes(), codes: [], decision: "", updatedAt: now,
     });
     tx.set(userRef.collection("level_history").doc(), {
-      kind: "manual", date: now, from: m.fromLevel, to: m.toLevel,
+      kind: down ? "manual_down" : "manual", date: now, from: m.fromLevel, to: m.toLevel,
       fromGroup: promo.groupOf(m.fromKey), toGroup: promo.groupOf(m.toKey),
       codes: [], reason, approvedBy: uid,
     });
-    const note = {
+    // A move down tells the level, never the admin's reason.
+    const note = down ? {
+      kind: "promotion", title: "Level changed",
+      body: `${latinName(user)} now studies at ${m.toLevel} (was ${m.fromLevel}).`,
+      read: false, createdAt: now,
+    } : {
       kind: "promotion", title: "Level up",
       body: `Congratulations! ${latinName(user)} moves from ${m.fromLevel || "—"} to ${m.toLevel}.`,
       read: false, createdAt: now,
@@ -822,13 +831,14 @@ exports.promoteStudent = onCall(async (request) => {
       tx.set(db.collection(NOTIFICATIONS).doc(),
           {...note, forRole: "parent", userId: user.linkedParentUid, targetRoute: "/parent"});
     }
-    return {student: latinName(user), from: m.fromLevel, to: m.toLevel};
+    return {student: latinName(user), from: m.fromLevel, to: m.toLevel, down};
   });
-  await writeAudit({action: "promotion.manual", actorId: uid, actorName: latinName(profile),
+  await writeAudit({action: out.down ? "promotion.down" : "promotion.manual",
+    actorId: uid, actorName: latinName(profile),
     targetType: "user", targetId: studentId,
     detail: `${out.student} · ${out.from} → ${out.to} · ${reason}`});
-  await safeRefresh(studentId, "manual promotion");
-  return {level: out.to};
+  await safeRefresh(studentId, out.down ? "manual move down" : "manual promotion");
+  return {level: out.to, direction: out.down ? "down" : "up"};
 });
 
 /**

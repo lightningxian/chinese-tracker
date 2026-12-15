@@ -2322,8 +2322,8 @@
   "announcementWhoSees": "Siapa yang melihat",
   "announcementNotify": "Kirim juga notifikasi",
   "announcementNotifyHelp": "Lonceng notifikasi berbunyi untuk semua yang melihatnya.",
-  "promoteManualHint": "Murid yang mampu boleh naik tanpa menunggu kode yang lulus.",
-  "promoteManualButton": "Naikkan level murid",
+  "promoteManualHint": "Naikkan murid yang mampu tanpa menunggu kode yang lulus, atau turunkan satu level bila materinya terlalu sulit.",
+  "promoteManualButton": "Ubah level murid",
   "promoteManualHelp": "Level langsung naik. Murid dan orang tua yang terhubung diberi tahu, alasannya disimpan di riwayat level, dan hitungan kode mulai lagi.",
   "promoteStudentLabel": "Murid",
   "promoteLevelLabel": "Level baru",
@@ -2832,5 +2832,11 @@
   "updateTryBrowser": "Unduh di browser",
   "updateCheck": "Cek pembaruan",
   "updateNewest": "Anda sudah memakai versi terbaru.",
-  "updateCheckFailed": "Tidak bisa cek pembaruan. Coba lagi nanti."
+  "updateCheckFailed": "Tidak bisa cek pembaruan. Coba lagi nanti.",
+  "levelMoveUp": "Naikkan",
+  "levelMoveDown": "Turunkan",
+  "levelDownHelp": "Level langsung turun. Murid dan orang tua yang terhubung diberi tahu level barunya (tanpa alasan), alasannya disimpan di riwayat level, dan hitungan kode mulai lagi.",
+  "levelBottom": "Murid ini sudah di level terendah, atau belum punya level.",
+  "levelDownConfirm": "Turunkan ke {level}",
+  "levelMovedDown": "Selesai. Murid sekarang {level}."
 }

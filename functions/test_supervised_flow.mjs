@@ -2171,6 +2171,32 @@ await step("owner 2026-11-24 (Q12): an admin promotes a student straight away; o
     /HSK 4/.test(str(n.fields, "body"))), "the student is told");
 });
 
+await step("owner 2026-12-15: an admin moves a student down a level; the reason stays out of the notice", async () => {
+  // s26 is HSK 4 after the step above.
+  assert.equal((await call(budi, "promoteStudent", {studentId: s26.uid, toLevel: "HSK 3",
+    reason: "x", direction: "down"})).error.status, "PERMISSION_DENIED");
+  assert.equal((await call(admin, "promoteStudent", {studentId: s26.uid, toLevel: "HSK 5",
+    reason: "x", direction: "down"})).error.status, "INVALID_ARGUMENT", "down means lower");
+  const why = `Needs the basics again ${RUN}`;
+  const r = await call(admin, "promoteStudent", {studentId: s26.uid, toLevel: "HSK 3",
+    reason: why, direction: "down"});
+  assert.ok(r.data, JSON.stringify(r.error));
+  assert.equal(r.data.direction, "down");
+  assert.equal((await readDoc(`users/${s26.uid}`)).level, "HSK 3");
+  const prog = await readDoc(`promotion_progress/${s26.uid}`);
+  assert.equal(prog.levelKey, "3");
+  assert.equal(prog.count, 0, "the code count starts again");
+  const hist = await listDocs(`users/${s26.uid}/level_history`);
+  assert.ok(hist.some((d) => d.fields.kind?.stringValue === "manual_down" &&
+    d.fields.from?.stringValue === "HSK 4" && d.fields.to?.stringValue === "HSK 3" &&
+    d.fields.reason?.stringValue === why), "a move-down history row with the reason");
+  const notes = await queryDocs("notifications", "userId", s26.uid);
+  const told = notes.filter((n) => str(n.fields, "title") === "Level changed");
+  assert.equal(told.length, 1, "the student is told once");
+  assert.match(str(told[0].fields, "body"), /HSK 3/);
+  assert.ok(!str(told[0].fields, "body").includes(why), "never the admin's reason");
+});
+
 await step("owner 2026-11-24: a News post with a notification rings the bell of its audience only", async () => {
   const id = `flow_ann_${RUN}`;
   assert.equal(await writeAs(budi, `announcements/${id}_x`, {title: "x", body: "", audience: "all",

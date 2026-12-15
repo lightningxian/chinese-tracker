@@ -8450,10 +8450,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get promoteManualHint =>
-      'A capable student may move up without waiting for passed codes.';
+      'Move a capable student up without waiting for passed codes, or down a level when the work is too hard.';
 
   @override
-  String get promoteManualButton => 'Promote a student';
+  String get promoteManualButton => 'Change a student\'s level';
 
   @override
   String get promoteManualHelp =>
@@ -10312,4 +10312,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateCheckFailed =>
       'Could not check for updates. Try again later.';
+
+  @override
+  String get levelMoveUp => 'Move up';
+
+  @override
+  String get levelMoveDown => 'Move down';
+
+  @override
+  String get levelDownHelp =>
+      'The level goes down at once. The student and a linked parent are told the new level (not the reason), the reason is kept in the level history, and the code count starts again.';
+
+  @override
+  String get levelBottom =>
+      'This student is already at the lowest level, or has no level yet.';
+
+  @override
+  String levelDownConfirm(String level) {
+    return 'Move down to $level';
+  }
+
+  @override
+  String levelMovedDown(String level) {
+    return 'Done. The student is now $level.';
+  }
 }

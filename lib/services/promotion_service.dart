@@ -137,13 +137,16 @@ class PromotionService {
       .map((s) => s.docs.map(LevelPromotion.fromDoc).toList());
 
   /// Owner 2026-11-24 (Q12): promote a capable student straight away to
-  /// [toLevel] (above their level). [reason] is required and kept in the
-  /// history and the audit log.
-  Future<void> promote(String studentId, {required String toLevel, required String reason}) =>
+  /// [toLevel] (above their level). Owner 2026-12-15: with [down], move them
+  /// to a lower level instead. [reason] is required and kept in the history
+  /// and the audit log (never shown to the student).
+  Future<void> promote(String studentId,
+          {required String toLevel, required String reason, bool down = false}) =>
       _functions.httpsCallable('promoteStudent').call<dynamic>({
         'studentId': studentId,
         'toLevel': toLevel,
         'reason': reason.trim(),
+        if (down) 'direction': 'down',
       });
 
   /// Build 3: the student's placement recommendation, if any.

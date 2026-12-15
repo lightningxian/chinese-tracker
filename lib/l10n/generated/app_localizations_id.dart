@@ -8419,10 +8419,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get promoteManualHint =>
-      'Murid yang mampu boleh naik tanpa menunggu kode yang lulus.';
+      'Naikkan murid yang mampu tanpa menunggu kode yang lulus, atau turunkan satu level bila materinya terlalu sulit.';
 
   @override
-  String get promoteManualButton => 'Naikkan level murid';
+  String get promoteManualButton => 'Ubah level murid';
 
   @override
   String get promoteManualHelp =>
@@ -10248,4 +10248,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get updateCheckFailed => 'Tidak bisa cek pembaruan. Coba lagi nanti.';
+
+  @override
+  String get levelMoveUp => 'Naikkan';
+
+  @override
+  String get levelMoveDown => 'Turunkan';
+
+  @override
+  String get levelDownHelp =>
+      'Level langsung turun. Murid dan orang tua yang terhubung diberi tahu level barunya (tanpa alasan), alasannya disimpan di riwayat level, dan hitungan kode mulai lagi.';
+
+  @override
+  String get levelBottom =>
+      'Murid ini sudah di level terendah, atau belum punya level.';
+
+  @override
+  String levelDownConfirm(String level) {
+    return 'Turunkan ke $level';
+  }
+
+  @override
+  String levelMovedDown(String level) {
+    return 'Selesai. Murid sekarang $level.';
+  }
 }

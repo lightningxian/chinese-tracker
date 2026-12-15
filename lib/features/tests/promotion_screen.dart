@@ -89,9 +89,12 @@ class _PromotionScreenState extends State<PromotionScreen> {
     );
     if (pick == null) return;
     try {
-      await _vm.run('manual', () =>
-          _vm.service.promote(pick.studentId, toLevel: pick.toLevel, reason: pick.reason));
-      messenger.showSnackBar(SnackBar(content: Text(l.promotionApproved(pick.toLevel))));
+      await _vm.run('manual', () => _vm.service.promote(pick.studentId,
+          toLevel: pick.toLevel, reason: pick.reason, down: pick.down));
+      messenger.showSnackBar(SnackBar(
+          content: Text(pick.down
+              ? l.levelMovedDown(pick.toLevel)
+              : l.promotionApproved(pick.toLevel))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(testErrorMessage(l, e))));
     }
@@ -220,7 +223,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
                   Expanded(child: Text(l.promoteManualHint)),
                   FilledButton.icon(
                     onPressed: _vm.busyId == 'manual' ? null : () => _promote(),
-                    icon: const Icon(Icons.trending_up, size: 18),
+                    icon: const Icon(Icons.swap_vert, size: 18),
                     label: Text(l.promoteManualButton),
                   ),
                 ],
@@ -324,13 +327,16 @@ class _PromotionScreenState extends State<PromotionScreen> {
 }
 
 class _PromotePick {
-  const _PromotePick(this.studentId, this.toLevel, this.reason);
+  const _PromotePick(this.studentId, this.toLevel, this.reason, {this.down = false});
   final String studentId;
   final String toLevel;
   final String reason;
+
+  /// Owner 2026-12-15: a move to a lower level.
+  final bool down;
 }
 
-/// Pick a student, a higher level and a reason.
+/// Pick a student, up or down (owner 2026-12-15), a level and a reason.
 class _PromoteDialog extends StatefulWidget {
   const _PromoteDialog({required this.students, this.studentId, this.toLevel});
 
@@ -346,6 +352,7 @@ class _PromoteDialogState extends State<_PromoteDialog> {
   final _reason = TextEditingController();
   AppUser? _student;
   String? _level;
+  bool _down = false;
 
   @override
   void initState() {
@@ -369,10 +376,17 @@ class _PromoteDialogState extends State<_PromoteDialog> {
   List<String> _higher(AppUser u) =>
       AppConstants.hskLevels.where((lv) => _rank(lv) > _rank(u.level)).toList();
 
+  /// Levels below the student's; none when they have no level yet.
+  List<String> _lower(AppUser u) => _rank(u.level) < 0
+      ? const []
+      : AppConstants.hskLevels.where((lv) => _rank(lv) < _rank(u.level)).toList();
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final levels = _student == null ? const <String>[] : _higher(_student!);
+    final levels = _student == null
+        ? const <String>[]
+        : (_down ? _lower(_student!) : _higher(_student!));
     final ok = _student != null && _level != null && _reason.text.trim().isNotEmpty;
     return AlertDialog(
       title: Text(l.promoteManualButton),
@@ -382,7 +396,25 @@ class _PromoteDialogState extends State<_PromoteDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.promoteManualHelp,
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.trending_up),
+                    label: Text(l.levelMoveUp)),
+                ButtonSegment(
+                    value: true,
+                    icon: const Icon(Icons.trending_down),
+                    label: Text(l.levelMoveDown)),
+              ],
+              selected: {_down},
+              onSelectionChanged: (s) => setState(() {
+                _down = s.first;
+                _level = null;
+              }),
+            ),
+            const SizedBox(height: 12),
+            Text(_down ? l.levelDownHelp : l.promoteManualHelp,
                 style: TextStyle(color: AppColors.textSecondary, height: 1.4)),
             const SizedBox(height: 14),
             Autocomplete<AppUser>(
@@ -409,7 +441,8 @@ class _PromoteDialogState extends State<_PromoteDialog> {
             ),
             const SizedBox(height: 12),
             if (_student != null && levels.isEmpty)
-              Text(l.promoteTopLevel, style: TextStyle(color: AppColors.error))
+              Text(_down ? l.levelBottom : l.promoteTopLevel,
+                  style: TextStyle(color: AppColors.error))
             else
               DropdownButtonFormField<String>(
                 initialValue: _level,
@@ -438,9 +471,13 @@ class _PromoteDialogState extends State<_PromoteDialog> {
         FilledButton(
           onPressed: ok
               ? () => Navigator.pop(
-                  context, _PromotePick(_student!.uid, _level!, _reason.text.trim()))
+                  context,
+                  _PromotePick(_student!.uid, _level!, _reason.text.trim(),
+                      down: _down))
               : null,
-          child: Text(_level == null ? l.promoteManualButton : l.promoteConfirm(_level!)),
+          child: Text(_level == null
+              ? l.promoteManualButton
+              : (_down ? l.levelDownConfirm(_level!) : l.promoteConfirm(_level!))),
         ),
       ],
     );

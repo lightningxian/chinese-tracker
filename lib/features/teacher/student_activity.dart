@@ -125,7 +125,7 @@ class _StudentActivityTimelineState extends State<StudentActivityTimeline> {
         final at = (m['date'] as Timestamp?)?.toDate();
         if (at == null) return null;
         return _Event(at, (l) => (
-              Icons.trending_up,
+              m['kind'] == 'manual_down' ? Icons.trending_down : Icons.trending_up,
               AppColors.teal,
               l.activityLevel('${m['from'] ?? '—'}', '${m['to'] ?? '—'}'),
               DateFormat('d MMM yyyy').format(at),

@@ -13851,13 +13851,13 @@ abstract class AppLocalizations {
   /// No description provided for @promoteManualHint.
   ///
   /// In en, this message translates to:
-  /// **'A capable student may move up without waiting for passed codes.'**
+  /// **'Move a capable student up without waiting for passed codes, or down a level when the work is too hard.'**
   String get promoteManualHint;
 
   /// No description provided for @promoteManualButton.
   ///
   /// In en, this message translates to:
-  /// **'Promote a student'**
+  /// **'Change a student\'s level'**
   String get promoteManualButton;
 
   /// No description provided for @promoteManualHelp.
@@ -16913,6 +16913,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not check for updates. Try again later.'**
   String get updateCheckFailed;
+
+  /// No description provided for @levelMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get levelMoveUp;
+
+  /// No description provided for @levelMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get levelMoveDown;
+
+  /// No description provided for @levelDownHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The level goes down at once. The student and a linked parent are told the new level (not the reason), the reason is kept in the level history, and the code count starts again.'**
+  String get levelDownHelp;
+
+  /// No description provided for @levelBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'This student is already at the lowest level, or has no level yet.'**
+  String get levelBottom;
+
+  /// No description provided for @levelDownConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down to {level}'**
+  String levelDownConfirm(String level);
+
+  /// No description provided for @levelMovedDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. The student is now {level}.'**
+  String levelMovedDown(String level);
 }
 
 class _AppLocalizationsDelegate

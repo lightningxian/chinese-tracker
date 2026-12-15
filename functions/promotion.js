@@ -230,12 +230,26 @@ function promotionId(uid, levelKey) {
  * @return {{error: string}|{fromKey: string, toKey: string, fromLevel: string, toLevel: string}}
  */
 function manualPromotion(fromLevel, toLevel) {
+  return manualLevelChange(fromLevel, toLevel, "up");
+}
+
+/**
+ * Owner 2026-12-15: the admin moves a student up (Q12) or down a level.
+ * [direction] "up" needs a higher level, "down" a lower one; a student with
+ * no level can only be given one ("up").
+ */
+function manualLevelChange(fromLevel, toLevel, direction) {
   const fromKey = levelKeyOf(fromLevel);
   const toKey = levelKeyOf(toLevel);
+  const down = direction === "down";
   if (!toKey) return {error: "bad-level"};
-  if (fromKey && Number(toKey) <= Number(fromKey)) return {error: "not-higher"};
+  if (down) {
+    if (!fromKey || Number(toKey) >= Number(fromKey)) return {error: "not-lower"};
+  } else if (fromKey && Number(toKey) <= Number(fromKey)) {
+    return {error: "not-higher"};
+  }
   return {fromKey, toKey, fromLevel: fromKey ? `HSK ${fromKey}` : String(fromLevel || ""),
-    toLevel: `HSK ${toKey}`};
+    toLevel: `HSK ${toKey}`, direction: down ? "down" : "up"};
 }
 
 /**
@@ -277,5 +291,5 @@ module.exports = {
   isFinal, isValid, isPlacement, entryOf, boardEntryOf, rankPrefix, rankKeyOf,
   sittingNoOf, countingSittings, countingOnly,
   compareEntries, rankEntries,
-  countsAt, promotionState, promotionId, manualPromotion,
+  countsAt, promotionState, promotionId, manualPromotion, manualLevelChange,
 };

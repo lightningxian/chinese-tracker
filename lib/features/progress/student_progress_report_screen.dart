@@ -950,7 +950,11 @@ class _LevelHistory extends StatelessWidget {
             dense: true,
             contentPadding: EdgeInsets.zero,
             leading: Icon(
-                h.kind == 'placement' ? Icons.explore_outlined : Icons.trending_up,
+                h.kind == 'placement'
+                    ? Icons.explore_outlined
+                    : h.kind == 'manual_down'
+                        ? Icons.trending_down
+                        : Icons.trending_up,
                 color: AppColors.teal),
             title: Text('${h.from.isEmpty ? '—' : h.from} → ${h.to}'),
             subtitle: Text([

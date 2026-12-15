@@ -6,6 +6,29 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): move a student down a level (v0.1.90)
+
+**What changed**
+- Promotion page: **Promote a student** is now **Change a student's level** with
+  **Move up | Move down**. Move down lists only the levels below the student's (none when
+  they have no level), needs a reason, and confirms "Move down to HSK 2".
+- `promoteStudent` takes `direction: "down"` (`promotion.manualLevelChange`; "up" stays
+  the default, so the old rule and `manualPromotion` are unchanged). A move down writes
+  `level_history` kind `manual_down` (with the reason), resets `promotion_progress`
+  (code count 0), supersedes waiting/declined recommendations, audit `promotion.down`,
+  and tells the student and a linked parent "Level changed: X now studies at HSK 2 (was
+  HSK 3)", never the reason.
+- Level history and the student timeline show a downward arrow for a move down.
+
+**Why**
+- Owner 2026-12-15: "promotion can happen to student but student also can be demoted".
+
+**For review**
+- `test_promotion.js` (down rules) and a new flow step; tried on the emulator (HSK 3 →
+  HSK 2, history row, notice without the reason). Needs a functions deploy (owner's yes);
+  until then Move down answers with an error.
+
+
 ## 2026-12-15 — Claude (BUILD chat): update button inside the app (v0.1.89)
 
 **What changed**
