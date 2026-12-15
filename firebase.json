@@ -64,7 +64,16 @@
         ]
       },
       {
-        "source": "/@(version.json|downloads/easy-study.json)",
+        "source": "/version.json",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/downloads/easy-study.json",
         "headers": [
           {
             "key": "Cache-Control",
