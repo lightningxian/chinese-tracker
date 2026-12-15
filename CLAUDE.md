@@ -123,7 +123,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 108 pass, 1 skipped (Firestore + Storage, 2026-12-15)
+npm --prefix rules-tests run test:emulator      # 109 pass, 1 skipped (Firestore + Storage, 2026-12-15)
 # Restore drill: load a backup export into a throwaway emulator and count every collection
 # (node scripts/restore_drill.mjs <export folder> [--expect counts.json] [--save counts.json]); owner steps in docs/OWNER_PROCEDURES.md §B2
 

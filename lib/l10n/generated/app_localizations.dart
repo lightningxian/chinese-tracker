@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get commonCancel;
 
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
   /// No description provided for @commonOk.
   ///
   /// In en, this message translates to:
@@ -5449,6 +5455,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a student'**
   String get teacherAttAdd;
+
+  /// No description provided for @classSeatsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats: {count}'**
+  String classSeatsEdit(int count);
+
+  /// No description provided for @classSeatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats in this class'**
+  String get classSeatsTitle;
+
+  /// No description provided for @classSeatsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} (students already in the class) to {max}.'**
+  String classSeatsHelper(int min, int max);
+
+  /// No description provided for @classSeatsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This class now has {count} seats.'**
+  String classSeatsSaved(int count);
+
+  /// No description provided for @classSeatsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a number from {min} to {max}.'**
+  String classSeatsInvalid(int min, int max);
 
   /// No description provided for @teacherAttAtCapacity.
   ///

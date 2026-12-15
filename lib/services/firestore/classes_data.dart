@@ -474,8 +474,7 @@ extension FirestoreServiceClassesData on FirestoreService {
     final docRef = _db.collection(AppConstants.attendanceCollection).doc(docId);
     final existing = await docRef.get();
     if (existing.exists) {
-      final data = existing.data();
-      if (data?['attended'] as bool? ?? false) return;
+      if (AttendanceRecord.fromFirestore(existing).inClass) return;
     }
 
     await _assertCanJoinClass(studentId);
@@ -501,8 +500,24 @@ extension FirestoreServiceClassesData on FirestoreService {
       sessionCredited: false,
     );
 
+    // Owner 2026-12-15: a name taken off by mistake can be added again. The old
+    // cancelled record (no booking, nothing charged) is removed first, since
+    // the rules let staff only create a walk-in, not rewrite a record.
+    if (existing.exists) await docRef.delete();
     await docRef.set(record.toMap());
   }
+
+  /// Owner 2026-12-15: the admin sets the seats of one class, also a timetable class
+  /// and one that has started, until it is closed. `capacityOverride` keeps
+  /// the daily timetable job from putting the schedule's number back.
+  Future<void> setSessionCapacity(String sessionId, int capacity) => _db
+      .collection(AppConstants.classSessionsCollection)
+      .doc(sessionId)
+      .update({
+        'capacity': capacity,
+        'capacityOverride': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 
   /// Staff take a name off a class. A booking holds a voucher session, so the
   /// `cancelBooking` function gives it back (owner 2026-12-14: also after the

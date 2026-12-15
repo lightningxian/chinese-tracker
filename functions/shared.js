@@ -2064,6 +2064,8 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
           return "created";
         }
         const c = cur.data() || {};
+        // Owner 2026-12-15: seats the admin set on this one class stay.
+        if (c.capacityOverride === true) fields.capacity = c.capacity;
         const changed = ["startMinutes", "endMinutes", "room", "capacity", "level",
           "teacherId", "sessionTitle"].some((k) => c[k] !== fields[k]) ||
           JSON.stringify(c.coTeacherIds || []) !== JSON.stringify(fields.coTeacherIds);

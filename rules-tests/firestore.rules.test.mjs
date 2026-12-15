@@ -857,6 +857,14 @@ describe("generated sessions (Build 6)", () => {
     await assertSucceeds(getDoc(doc(as("student1"), "class_sessions", "oneoff_t3")));
     await assertFails(setDoc(doc(as("teacher3"), "class_sessions", "fake"), { teacherId: "teacher3", generated: true, sessionDate: "2027-01-06" }));
   });
+  it("owner 2026-12-15: the admin changes the seats of a timetable class", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "class_sessions", "sch_y_20270105"), { teacherId: "teacher3", scheduleId: "sch_y", generated: true, sessionDate: "2027-01-05", status: "ongoing", capacity: 10, bookedCount: 10 });
+    });
+    await assertSucceeds(updateDoc(doc(as("admin1"), "class_sessions", "sch_y_20270105"), { capacity: 15, capacityOverride: true }));
+    await assertFails(updateDoc(doc(as("admin1"), "class_sessions", "sch_y_20270105"), { bookedCount: 3 }), "bookedCount stays the functions'");
+    await assertFails(updateDoc(doc(as("student1"), "class_sessions", "sch_y_20270105"), { capacity: 99 }));
+  });
 });
 
 // Build 7: the session's life and the voucher counters are written by

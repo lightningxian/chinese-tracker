@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonCancel => 'Cancel';
 
   @override
+  String get commonSave => 'Save';
+
+  @override
   String get commonOk => 'OK';
 
   @override
@@ -3349,6 +3352,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherAttAdd => 'Add a student';
+
+  @override
+  String classSeatsEdit(int count) {
+    return 'Seats: $count';
+  }
+
+  @override
+  String get classSeatsTitle => 'Seats in this class';
+
+  @override
+  String classSeatsHelper(int min, int max) {
+    return 'From $min (students already in the class) to $max.';
+  }
+
+  @override
+  String classSeatsSaved(int count) {
+    return 'This class now has $count seats.';
+  }
+
+  @override
+  String classSeatsInvalid(int min, int max) {
+    return 'Type a number from $min to $max.';
+  }
 
   @override
   String get teacherAttAtCapacity => 'Class is at capacity.';

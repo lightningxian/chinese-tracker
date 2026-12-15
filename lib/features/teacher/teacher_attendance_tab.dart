@@ -381,7 +381,9 @@ class TeacherClassCardState extends State<TeacherClassCard> {
             studentNameChinese: student.displayNameChinese,
           );
       if (mounted) {
-        Navigator.pop(context);
+        // The list is a dialog on the root navigator (showDialog's default);
+        // a plain pop here closed the class page instead (found 2026-12-15).
+        Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l.teacherAttStudentAdded(student.staffLabel)),
@@ -539,6 +541,67 @@ class TeacherClassCardState extends State<TeacherClassCard> {
         ],
       ),
     );
+  }
+
+  static const _maxSeats = 200;
+
+  /// Owner 2026-12-15: any number of seats, never fewer than the students
+  /// already in the class.
+  Future<void> _editSeats(int inClass) async {
+    final l = context.l10n;
+    final min = inClass < 1 ? 1 : inClass;
+    final controller = TextEditingController(text: '${session.capacity}');
+    final formKey = GlobalKey<FormState>();
+    final seats = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.classSeatsTitle),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              helperText: l.classSeatsHelper(min, _maxSeats),
+              helperMaxLines: 2,
+            ),
+            validator: (v) {
+              final n = int.tryParse(v?.trim() ?? '');
+              return n == null || n < min || n > _maxSeats
+                  ? l.classSeatsInvalid(min, _maxSeats)
+                  : null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.maybePop(ctx),
+            child: Text(l.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, int.parse(controller.text.trim()));
+              }
+            },
+            child: Text(l.commonSave),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (seats == null || !mounted || seats == session.capacity) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<FirestoreService>().setSessionCapacity(session.id, seats);
+      messenger.showSnackBar(SnackBar(content: Text(l.classSeatsSaved(seats))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(friendlyError(e)),
+        backgroundColor: AppColors.error,
+      ));
+    }
   }
 
   Future<void> _confirmDelete() async {
@@ -764,6 +827,31 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           SessionLifeActions(session: session),
+                          // Owner 2026-12-15: the admin changes the seats of
+                          // any class until it is closed.
+                          if (!concluded &&
+                              !session.isCancelled &&
+                              (context.watch<AuthService>().appUser?.isAdmin ??
+                                  false))
+                            OutlinedButton.icon(
+                              onPressed:
+                                  busy ? null : () => _editSeats(joined),
+                              icon: const Icon(Icons.event_seat_outlined,
+                                  size: 16),
+                              label: Text(l.classSeatsEdit(session.capacity)),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                minimumSize: const Size(0, 34),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                textStyle: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           if (!concluded && !session.generated)
                             OutlinedButton.icon(
                               onPressed: busy

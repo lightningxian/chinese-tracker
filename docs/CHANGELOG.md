@@ -6,6 +6,32 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): seats on any class, add a student back (v0.1.87)
+
+**What changed**
+- Owner: change the seats of a class that has started (e.g. 10 → 15), and the admin
+  adds or removes students until the close. The class page has **Seats: N** for the
+  admin on any class not closed or cancelled, also timetable classes (whose Edit was
+  hidden): from the students already in the class up to 200. Writes `capacity` and
+  `capacityOverride: true` (rules already allowed staff; rules test added).
+- `generateSessionsNow` keeps a class's seats when `capacityOverride` is set, so the
+  daily job neither puts the schedule's number back nor flags "schedule changed".
+- A name taken off by mistake can be added again: `_enrollInSession` removes the old
+  cancelled record first (the rules let staff only create a walk-in).
+- Fixed: adding a student from the class page closed the page instead of the list
+  (pop on the shell navigator; now the root navigator, where `showDialog` puts it).
+
+**Why**
+- Owner 2026-12-15.
+
+**For review**
+- Tried on the emulator: a started, full timetable class (2 seats) → 1 refused, 15
+  saved, Add a student enabled; walk-in and booked student taken off and added back;
+  a teacher sees no Seats button. Rules tests 109 + 1 skipped; 360 Flutter tests.
+- The function change needs a functions deploy (owner's yes); until then a changed
+  class with no bookings may get the schedule's seats back at the next daily run.
+
+
 ## 2026-12-15 — Claude (BUILD chat): no fixed teacher per student (v0.1.86)
 
 **What changed**
