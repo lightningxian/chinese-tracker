@@ -6,6 +6,37 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): update button inside the app (v0.1.89)
+
+**What changed**
+- Owner: "update button inside the app, they don't need to reinstall". A bar at the top
+  of every page says "A new version (x) is ready" with **Update** (Android) or
+  **Refresh** (web) and **Later**; every profile tab has **Check for updates** under the
+  version (`AppUpdateController`, `AppUpdateBar`, `lib/core/update/`).
+- Android: Update downloads the APK inside the app (progress shown), checks its SHA-256
+  and opens Android's install screen (`ota_update` 7.1, MIT); the same signing key means
+  it installs over the old app, sign-in and data stay. If the download fails: **Download
+  in browser**. Manifest: `REQUEST_INSTALL_PACKAGES`, the plugin's file provider and
+  receiver; the plugin's storage, Wi-Fi and system-install permissions are removed.
+  Gradle: core library desugaring on.
+- The app compares its build number (`APP_VERSION` "0.1.89 (N)") with the server: web
+  reads `/version.json`, Android reads `/downloads/easy-study.json`, which
+  `deploy_web.sh` now writes next to the APK (`tool/apk_info.mjs`: version, build and
+  SHA-256 from Gradle's output metadata, only when that build is the APK published; a
+  kept live APK keeps its file when the hash matches). Both files are served no-cache.
+- Checked 5 s after start, on coming back to the front (at most every 5 min) and
+  every 30 min. Never on the emulator bundle or a local run.
+
+**Why**
+- Owner 2026-12-15 (chose the in-app button over a paid code-push service).
+
+**For review**
+- Phones on 0.1.88 or older have no button yet: they update once by hand (the website
+  download), from 0.1.89 on the app offers each new build itself.
+- Android always shows its own install screen for a sideloaded app; the first time it
+  asks to allow installs from Easy Study (one switch).
+
+
 ## 2026-12-15 — Claude (BUILD chat): Users page by role and HSK level (v0.1.88)
 
 **What changed**

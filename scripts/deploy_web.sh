@@ -184,6 +184,13 @@ if [[ "$MODE" != "--web-only" || "$KEEP_LIVE_APK" == 1 ]]; then
   mkdir -p build/web/downloads
   cp "$APK_SRC" build/web/downloads/easy-study.apk
   echo "▶ APK: $(du -h build/web/downloads/easy-study.apk | cut -f1) → $APK_URL"
+  # In-app update (owner 2026-12-15): version + SHA-256 of this APK for the app.
+  if [[ "$KEEP_LIVE_APK" == 1 ]]; then
+    node tool/apk_info.mjs build/web/downloads/easy-study.apk build/web/downloads/easy-study.json \
+      --live "${APK_URL%.apk}.json"
+  else
+    node tool/apk_info.mjs build/web/downloads/easy-study.apk build/web/downloads/easy-study.json
+  fi
 fi
 
 echo "▶ Deploying hosting…"

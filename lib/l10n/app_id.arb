@@ -2821,5 +2821,16 @@
   "twoStepVerifyEmail": "Kami mengirim tautan ke email Anda. Buka tautannya, lalu kembali dan tekan Aktifkan lagi.",
   "twoStepNotReady": "Masuk dua langkah belum diaktifkan untuk proyek ini.",
   "twoStepNowOn": "Masuk dua langkah aktif.",
-  "twoStepNowOff": "Masuk dua langkah mati."
+  "twoStepNowOff": "Masuk dua langkah mati.",
+  "updateReady": "Versi baru ({version}) sudah siap.",
+  "updateButton": "Perbarui",
+  "updateRefresh": "Muat ulang",
+  "updateLater": "Nanti",
+  "updateDownloading": "Mengunduh pembaruan… {percent}%",
+  "updateInstalling": "Ketuk Perbarui di layar Android untuk menyelesaikan.",
+  "updateFailed": "Unduhan tidak selesai.",
+  "updateTryBrowser": "Unduh di browser",
+  "updateCheck": "Cek pembaruan",
+  "updateNewest": "Anda sudah memakai versi terbaru.",
+  "updateCheckFailed": "Tidak bisa cek pembaruan. Coba lagi nanti."
 }

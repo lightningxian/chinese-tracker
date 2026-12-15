@@ -16847,6 +16847,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Two-step sign-in is off.'**
   String get twoStepNowOff;
+
+  /// No description provided for @updateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version ({version}) is ready.'**
+  String updateReady(String version);
+
+  /// No description provided for @updateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateButton;
+
+  /// No description provided for @updateRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get updateRefresh;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the update… {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Update on the Android screen to finish.'**
+  String get updateInstalling;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The download did not finish.'**
+  String get updateFailed;
+
+  /// No description provided for @updateTryBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Download in browser'**
+  String get updateTryBrowser;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// No description provided for @updateNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the newest version.'**
+  String get updateNewest;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Try again later.'**
+  String get updateCheckFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/update/app_update_bar.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
@@ -153,21 +154,25 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
                   // through Theme.of, so a mode change does not reach them
                   // by itself. A new key remounts the page tree in the new
                   // colours; the router keeps the current route.
-                  child: KeyedSubtree(
-                    key: ValueKey(
-                        'theme-${themeController.style.name}-${themeController.brightness.name}'),
-                    // While the saved sign-in is read, a spinner stands in
-                    // for the router. The router then starts once, at the
-                    // right page: going through /splash left an extra
-                    // entry in the browser history, and Back bounced off
-                    // it (found 2026-12-14).
-                    child: Selector<AuthService, bool>(
-                      selector: (_, auth) => auth.isInitializing,
-                      builder: (_, loading, page) => loading
-                          ? const Scaffold(
-                              body: Center(child: CircularProgressIndicator()))
-                          : page!,
-                      child: child ?? const SizedBox.shrink(),
+                  // Owner 2026-12-15: the "new version" bar above every page.
+                  child: AppUpdateBar(
+                    child: KeyedSubtree(
+                      key: ValueKey(
+                          'theme-${themeController.style.name}-${themeController.brightness.name}'),
+                      // While the saved sign-in is read, a spinner stands in
+                      // for the router. The router then starts once, at the
+                      // right page: going through /splash left an extra
+                      // entry in the browser history, and Back bounced off
+                      // it (found 2026-12-14).
+                      child: Selector<AuthService, bool>(
+                        selector: (_, auth) => auth.isInitializing,
+                        builder: (_, loading, page) => loading
+                            ? const Scaffold(
+                                body:
+                                    Center(child: CircularProgressIndicator()))
+                            : page!,
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 );

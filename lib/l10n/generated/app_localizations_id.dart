@@ -10210,4 +10210,42 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get twoStepNowOff => 'Masuk dua langkah mati.';
+
+  @override
+  String updateReady(String version) {
+    return 'Versi baru ($version) sudah siap.';
+  }
+
+  @override
+  String get updateButton => 'Perbarui';
+
+  @override
+  String get updateRefresh => 'Muat ulang';
+
+  @override
+  String get updateLater => 'Nanti';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Mengunduh pembaruan… $percent%';
+  }
+
+  @override
+  String get updateInstalling =>
+      'Ketuk Perbarui di layar Android untuk menyelesaikan.';
+
+  @override
+  String get updateFailed => 'Unduhan tidak selesai.';
+
+  @override
+  String get updateTryBrowser => 'Unduh di browser';
+
+  @override
+  String get updateCheck => 'Cek pembaruan';
+
+  @override
+  String get updateNewest => 'Anda sudah memakai versi terbaru.';
+
+  @override
+  String get updateCheckFailed => 'Tidak bisa cek pembaruan. Coba lagi nanti.';
 }

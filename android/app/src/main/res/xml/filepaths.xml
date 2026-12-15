@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app update (owner 2026-12-15): the downloaded APK lives in the app's own
+     files folder; the ota_update provider shares only that folder with the
+     Android installer. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="internal_apk_storage" path="ota_update/"/>
+</paths>

@@ -10274,4 +10274,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get twoStepNowOff => 'Two-step sign-in is off.';
+
+  @override
+  String updateReady(String version) {
+    return 'A new version ($version) is ready.';
+  }
+
+  @override
+  String get updateButton => 'Update';
+
+  @override
+  String get updateRefresh => 'Refresh';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading the update… $percent%';
+  }
+
+  @override
+  String get updateInstalling => 'Tap Update on the Android screen to finish.';
+
+  @override
+  String get updateFailed => 'The download did not finish.';
+
+  @override
+  String get updateTryBrowser => 'Download in browser';
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateNewest => 'You have the newest version.';
+
+  @override
+  String get updateCheckFailed =>
+      'Could not check for updates. Try again later.';
 }

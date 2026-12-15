@@ -3680,5 +3680,18 @@
   "twoStepVerifyEmail": "We sent a link to your email. Open it, then come back and press Turn on again.",
   "twoStepNotReady": "Two-step sign-in is not switched on for this project yet.",
   "twoStepNowOn": "Two-step sign-in is on.",
-  "twoStepNowOff": "Two-step sign-in is off."
+  "twoStepNowOff": "Two-step sign-in is off.",
+  "updateReady": "A new version ({version}) is ready.",
+  "@updateReady": {"placeholders": {"version": {"type": "String"}}},
+  "updateButton": "Update",
+  "updateRefresh": "Refresh",
+  "updateLater": "Later",
+  "updateDownloading": "Downloading the update… {percent}%",
+  "@updateDownloading": {"placeholders": {"percent": {"type": "int"}}},
+  "updateInstalling": "Tap Update on the Android screen to finish.",
+  "updateFailed": "The download did not finish.",
+  "updateTryBrowser": "Download in browser",
+  "updateCheck": "Check for updates",
+  "updateNewest": "You have the newest version.",
+  "updateCheckFailed": "Could not check for updates. Try again later."
 }
