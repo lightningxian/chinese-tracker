@@ -21,7 +21,7 @@ edge cases, and any manual/deploy steps still required).
   5 Jan 2027 holiday notice showed twice (two calls at once each added one).
 
 **For review**
-- The teacher change is web/APK. The function change needs a functions deploy
+- Functions deployed 2026-12-15 (87 active). The teacher change is web/APK. The function change needed a functions deploy
   (owner's yes); until then the old function stays. The extra 5 Jan notice
   already on live is removed on the admin News page (or by the next decision
   on that day). Flow test reads `announcementId`, still returned.
