@@ -56,12 +56,27 @@ class _AppUpdateBarState extends State<AppUpdateBar> {
     final List<Widget> actions;
     switch (_c.stage) {
       case AppUpdateStage.downloading:
-        text = l.updateDownloading(_c.progress);
+        // The server streams the APK without its size, so there is often
+        // no percentage: a moving bar and a word on the wait instead of 0%.
+        text = _c.progress > 0
+            ? l.updateDownloading(_c.progress)
+            : l.updateDownloadingWait;
         actions = const [];
+      case AppUpdateStage.needsPermission:
+        text = l.updateAllowHelp;
+        actions = [
+          TextButton(onPressed: _c.dismiss, child: Text(l.updateLater)),
+          FilledButton(onPressed: _c.allowInstalls, child: Text(l.updateAllow)),
+        ];
       case AppUpdateStage.installing:
         text = l.updateInstalling;
+        actions = const [];
+      case AppUpdateStage.notFinished:
+        text = l.updateNotFinished;
         actions = [
-          TextButton(onPressed: _c.update, child: Text(l.updateButton)),
+          TextButton(
+              onPressed: _c.openInBrowser, child: Text(l.updateTryBrowser)),
+          FilledButton(onPressed: _c.update, child: Text(l.updateButton)),
         ];
       case AppUpdateStage.failed:
         text = l.updateFailed;

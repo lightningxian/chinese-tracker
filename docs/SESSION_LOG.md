@@ -13,6 +13,13 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-15 — Claude (BUILD chat, PC): in-app update fixed for first-time phones, v0.1.91
+
+- A student's update "broke": the APK was fine; the first-time "Install unknown apps"
+  detour left the student on the app with a misleading bar. The app now checks the
+  permission first, opens the switch, and carries on by itself; a closed install screen
+  shows a clear retry; no more stuck "0%". Tested end to end on the Android emulator.
+
 ### 2026-12-15 — Claude (BUILD chat, PC): move down a level, one Refresh, calmer page buttons, v0.1.90
 
 - Promotion page: **Change a student's level** (Move up | Move down, reason required; the

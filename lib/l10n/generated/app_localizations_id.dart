@@ -10231,11 +10231,26 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get updateDownloadingWait =>
+      'Mengunduh pembaruan. Dengan data seluler ini bisa beberapa menit; biarkan aplikasi tetap terbuka.';
+
+  @override
   String get updateInstalling =>
       'Ketuk Perbarui di layar Android untuk menyelesaikan.';
 
   @override
   String get updateFailed => 'Unduhan tidak selesai.';
+
+  @override
+  String get updateAllowHelp =>
+      'Izinkan Easy Study memasang pembaruannya dulu: ketuk Izinkan, nyalakan “Izinkan dari sumber ini”, lalu kembali. Pembaruan berlanjut sendiri.';
+
+  @override
+  String get updateAllow => 'Izinkan';
+
+  @override
+  String get updateNotFinished =>
+      'Pembaruan belum selesai. Ketuk Perbarui untuk mencoba lagi.';
 
   @override
   String get updateTryBrowser => 'Unduh di browser';

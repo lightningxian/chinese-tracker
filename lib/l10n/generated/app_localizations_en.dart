@@ -10295,10 +10295,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get updateDownloadingWait =>
+      'Downloading the update. On mobile data this can take a few minutes; keep the app open.';
+
+  @override
   String get updateInstalling => 'Tap Update on the Android screen to finish.';
 
   @override
   String get updateFailed => 'The download did not finish.';
+
+  @override
+  String get updateAllowHelp =>
+      'First let Easy Study install its update: tap Allow, switch on “Allow from this source”, then come back. The update carries on by itself.';
+
+  @override
+  String get updateAllow => 'Allow';
+
+  @override
+  String get updateNotFinished =>
+      'The update did not finish. Tap Update to try again.';
 
   @override
   String get updateTryBrowser => 'Download in browser';

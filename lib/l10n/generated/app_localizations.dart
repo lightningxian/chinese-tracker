@@ -16878,6 +16878,12 @@ abstract class AppLocalizations {
   /// **'Downloading the update… {percent}%'**
   String updateDownloading(int percent);
 
+  /// No description provided for @updateDownloadingWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the update. On mobile data this can take a few minutes; keep the app open.'**
+  String get updateDownloadingWait;
+
   /// No description provided for @updateInstalling.
   ///
   /// In en, this message translates to:
@@ -16889,6 +16895,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The download did not finish.'**
   String get updateFailed;
+
+  /// No description provided for @updateAllowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'First let Easy Study install its update: tap Allow, switch on “Allow from this source”, then come back. The update carries on by itself.'**
+  String get updateAllowHelp;
+
+  /// No description provided for @updateAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get updateAllow;
+
+  /// No description provided for @updateNotFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'The update did not finish. Tap Update to try again.'**
+  String get updateNotFinished;
 
   /// No description provided for @updateTryBrowser.
   ///

@@ -6,6 +6,32 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-15 — Claude (BUILD chat): in-app update no longer looks broken (v0.1.91)
+
+**What changed**
+- Owner: "a student try to install and it broke". Tried on the Android emulator from
+  0.1.89: the update itself installs and opens, but the first time Android asks to allow
+  installs from Easy Study, and after switching it on Android returns to the app with no
+  install screen while the bar said "Tap Update on the Android screen to finish" and
+  offered only a small text button. It looked stuck.
+- Now the app asks Android first (`MainActivity` channel `easy_study/install`:
+  `canInstall`, `openInstallSettings`). If installs are not allowed the bar explains the
+  switch with an **Allow** button that opens it; when the student comes back the download
+  starts by itself. If the install screen is closed without installing, the bar says
+  "The update did not finish" with a big **Update** button and Download in browser.
+- The server streams the APK without its size, so the download had no percentage and sat
+  on "0%": it now shows a moving bar and "On mobile data this can take a few minutes".
+
+**Why**
+- A student's update looked broken.
+
+**For review**
+- Tried on the Android emulator with a build-1 copy and the permission off: Allow →
+  switched on → back → download started → Cancel → "did not finish" → Update → installed
+  0.1.90 (337). Phones still on 0.1.89 or 0.1.90 get the new flow only after this update:
+  for them, after switching on "Allow from this source", go back and tap Update again.
+
+
 ## 2026-12-15 — Claude (BUILD chat): move a student down a level; one Refresh (v0.1.90)
 
 **What changed**

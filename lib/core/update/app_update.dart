@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:ota_update/ota_update.dart';
@@ -23,7 +24,17 @@ class AppUpdateInfo {
   final String? sha256;
 }
 
-enum AppUpdateStage { idle, downloading, installing, failed }
+/// `needsPermission`: Android does not yet let Easy Study install its own
+/// update; the bar explains the switch and opens it. `notFinished`: the
+/// Android install screen was closed without installing.
+enum AppUpdateStage {
+  idle,
+  needsPermission,
+  downloading,
+  installing,
+  notFinished,
+  failed,
+}
 
 /// Owner 2026-12-15: "update button inside the app, they don't need to
 /// reinstall". The app compares its own build number (the `(330)` in
@@ -85,9 +96,44 @@ class AppUpdateController extends ChangeNotifier with WidgetsBindingObserver {
     _timer = Timer.periodic(_every, (_) => check());
   }
 
+  static const _install = MethodChannel('easy_study/install');
+
+  /// Android 8+: may this app install APKs ("Install unknown apps")?
+  static Future<bool> _canInstall() async {
+    try {
+      return await _install.invokeMethod<bool>('canInstall') ?? true;
+    } catch (e) {
+      debugPrint('canInstall: $e');
+      return true; // Let Android's own installer ask.
+    }
+  }
+
+  /// Opens Android's "Install unknown apps" switch for Easy Study.
+  Future<void> allowInstalls() async {
+    try {
+      await _install.invokeMethod<bool>('openInstallSettings');
+    } catch (e) {
+      debugPrint('openInstallSettings: $e');
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    // Owner 2026-12-15 (a student's update "broke"): coming back from the
+    // switch, the update carries on by itself; coming back from a closed
+    // install screen, the bar says so instead of waiting for nothing.
+    if (stage == AppUpdateStage.needsPermission) {
+      _canInstall().then((ok) {
+        if (ok && stage == AppUpdateStage.needsPermission) update();
+      });
+      return;
+    }
+    if (stage == AppUpdateStage.installing) {
+      stage = AppUpdateStage.notFinished;
+      notifyListeners();
+      return;
+    }
     final last = _lastCheck;
     if (last == null ||
         DateTime.now().difference(last) > const Duration(minutes: 5)) {
@@ -148,6 +194,7 @@ class AppUpdateController extends ChangeNotifier with WidgetsBindingObserver {
   /// Later: hide the bar until a newer build than this one comes out.
   void dismiss() {
     _dismissedBuild = available?.build;
+    stage = AppUpdateStage.idle;
     notifyListeners();
   }
 
@@ -161,6 +208,11 @@ class AppUpdateController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (stage == AppUpdateStage.downloading) return;
+    if (!await _canInstall()) {
+      stage = AppUpdateStage.needsPermission;
+      notifyListeners();
+      return;
+    }
     stage = AppUpdateStage.downloading;
     progress = 0;
     notifyListeners();
@@ -186,6 +238,8 @@ class AppUpdateController extends ChangeNotifier with WidgetsBindingObserver {
         stage = AppUpdateStage.installing;
       case OtaStatus.CANCELED:
         stage = AppUpdateStage.idle;
+      case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
+        stage = AppUpdateStage.needsPermission;
       default:
         _failed('${event.status}: ${event.value}');
         return;
