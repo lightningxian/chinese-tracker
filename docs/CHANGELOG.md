@@ -29,7 +29,8 @@ edge cases, and any manual/deploy steps still required).
   saved, Add a student enabled; walk-in and booked student taken off and added back;
   a teacher sees no Seats button. Rules tests 109 + 1 skipped; 360 Flutter tests.
 - Web + APK 0.1.87 build 327 live on both addresses (release signer, same hash), flow test
-  run 49468483040 passed. The function change needs a functions deploy (owner's yes); until then a changed
+  run 49468483040 passed. Functions deployed 2026-12-15 (owner: "Yes, deploy functions"; 87
+  active, `generateSessions` new). Before that deploy a changed
   class with no bookings may get the schedule's seats back at the next daily run.
 
 

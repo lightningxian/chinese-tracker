@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-15 — Claude (BUILD chat, PC): seats on any class, v0.1.87
+
+- Owner: change the seats of a started or closed-for-booking class (10 → 15, any number) and
+  add or remove students until the close. Admin-only **Seats** button on the class page;
+  the daily timetable job keeps those seats (`capacityOverride`).
+- Fixed on the way: a student taken off could not be added back; adding a student closed the
+  class page. Tried on the emulator; web, APK and functions live.
+
 ### 2026-12-15 — Claude (BUILD chat, PC): no fixed teacher per student, v0.1.86
 
 - Owner: "all student should not be connected to a teacher, because teacher is availability".
