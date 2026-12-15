@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-15 — Claude (BUILD chat, PC): Users tabs v0.1.88, in-app update v0.1.89
+
+- Owner: Users page split by role (Students first) and students by HSK 1–6; two Firestore
+  indexes added on live with the owner's yes.
+- Owner: update button inside the app. Bar on every page + Check for updates on profile
+  tabs; Android downloads, checks and installs over the old app (tested on the emulator
+  from a build-1 copy to 0.1.89); the web reloads. Phones on 0.1.88 or older update once by hand.
+
 ### 2026-12-15 — Claude (BUILD chat, PC): seats on any class, v0.1.87
 
 - Owner: change the seats of a started or closed-for-booking class (10 → 15, any number) and

@@ -31,6 +31,11 @@ edge cases, and any manual/deploy steps still required).
 - Owner 2026-12-15 (chose the in-app button over a paid code-push service).
 
 **For review**
+- Tried on the Android emulator (Pixel 3a, Android 14): a copy numbered build 1 showed
+  "A new version (0.1.89) is ready", Update downloaded and checked the live APK, Android
+  asked once to allow installs from Easy Study, a second Update opened "Do you want to
+  update this app?", and 0.1.89 (332) installed over it; the bar is gone afterwards.
+  Live 0.1.89 build 332 on both addresses, `easy-study.json` and `version.json` no-cache.
 - Phones on 0.1.88 or older have no button yet: they update once by hand (the website
   download), from 0.1.89 on the app offers each new build itself.
 - Android always shows its own install screen for a sideloaded app; the first time it
