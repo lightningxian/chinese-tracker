@@ -10253,6 +10253,78 @@ class AppLocalizationsId extends AppLocalizations {
       'Pembaruan belum selesai. Ketuk Perbarui untuk mencoba lagi.';
 
   @override
+  String stayDialogTitle(String name) {
+    return 'Berapa lama $name ikut kelas?';
+  }
+
+  @override
+  String get stayDialogHelp =>
+      'Hanya catatan: voucher tetap memakai satu sesi untuk kelas ini.';
+
+  @override
+  String stayWholeClass(String length) {
+    return 'Seluruh kelas ($length)';
+  }
+
+  @override
+  String staySaved(String name, String length) {
+    return '$name: $length dicatat.';
+  }
+
+  @override
+  String stayOfClass(String stayed, String length) {
+    return '$stayed dari $length';
+  }
+
+  @override
+  String get stayTooltip => 'Berapa lama murid ikut kelas';
+
+  @override
+  String get liveClassesTitle => 'Kelas';
+
+  @override
+  String get liveClassesNow => 'Sedang berlangsung';
+
+  @override
+  String get liveClassesLater => 'Nanti hari ini';
+
+  @override
+  String get liveClassesToConclude => 'Perlu diselesaikan';
+
+  @override
+  String get liveClassesToConcludeHelp =>
+      'Kelas ini sudah berakhir tetapi belum diselesaikan. Buka satu kelas untuk memeriksa murid dan menyelesaikannya.';
+
+  @override
+  String get liveClassesNone => 'Tidak ada kelas yang sedang berlangsung.';
+
+  @override
+  String get liveClassesNoneLater => 'Tidak ada kelas lagi hari ini.';
+
+  @override
+  String get liveClassesAllConcluded =>
+      'Semua kelas yang sudah berakhir telah diselesaikan.';
+
+  @override
+  String liveClassesStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count murid',
+      one: '1 murid',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveClassesEndsIn(String time) {
+    return 'Selesai $time';
+  }
+
+  @override
+  String get liveClassesConclude => 'Selesaikan';
+
+  @override
   String get updateTryBrowser => 'Unduh di browser';
 
   @override

@@ -180,6 +180,10 @@ class AppRouter {
                       staff.AdminCreateUserScreen(embedded: true),
                 ),
                 GoRoute(
+                  path: 'classes-now',
+                  builder: (_, __) => staff.AdminLiveClassesPage(embedded: true),
+                ),
+                GoRoute(
                   path: 'timetable',
                   builder: (_, state) => staff.AdminTimetableScreen(
                     embedded: true,

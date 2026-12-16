@@ -712,8 +712,14 @@ service cloud.firestore {
       );
       // Build 7: the status, the voucher link and the booking are written
       // by closeSession / bookSession / cancelSession; staff keep notes.
+      // Owner 2026-12-16: staff also record how long a student stayed
+      // (minutes, or removed for the whole class). No voucher field.
       allow update: if isStaff() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notes']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notes', 'minutesAttended']) &&
+        (!('minutesAttended' in request.resource.data) ||
+          (request.resource.data.minutesAttended is int &&
+           request.resource.data.minutesAttended >= 15 &&
+           request.resource.data.minutesAttended <= 720));
       // Staff remove a walk-in before the close; a booking is cancelled
       // through the functions so its voucher session comes back.
       allow delete: if isStaff() && resource.data.get('booked', false) != true &&

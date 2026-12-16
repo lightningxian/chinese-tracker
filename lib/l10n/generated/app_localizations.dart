@@ -16914,6 +16914,108 @@ abstract class AppLocalizations {
   /// **'The update did not finish. Tap Update to try again.'**
   String get updateNotFinished;
 
+  /// No description provided for @stayDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long did {name} stay?'**
+  String stayDialogTitle(String name);
+
+  /// No description provided for @stayDialogHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a record: the voucher still uses one session for this class.'**
+  String get stayDialogHelp;
+
+  /// No description provided for @stayWholeClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole class ({length})'**
+  String stayWholeClass(String length);
+
+  /// No description provided for @staySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {length} recorded.'**
+  String staySaved(String name, String length);
+
+  /// No description provided for @stayOfClass.
+  ///
+  /// In en, this message translates to:
+  /// **'{stayed} of {length}'**
+  String stayOfClass(String stayed, String length);
+
+  /// No description provided for @stayTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'How long the student stayed'**
+  String get stayTooltip;
+
+  /// No description provided for @liveClassesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get liveClassesTitle;
+
+  /// No description provided for @liveClassesNow.
+  ///
+  /// In en, this message translates to:
+  /// **'In class now'**
+  String get liveClassesNow;
+
+  /// No description provided for @liveClassesLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later today'**
+  String get liveClassesLater;
+
+  /// No description provided for @liveClassesToConclude.
+  ///
+  /// In en, this message translates to:
+  /// **'To conclude'**
+  String get liveClassesToConclude;
+
+  /// No description provided for @liveClassesToConcludeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'These classes have ended but are not concluded yet. Open one to check the students and conclude it.'**
+  String get liveClassesToConcludeHelp;
+
+  /// No description provided for @liveClassesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No class is running now.'**
+  String get liveClassesNone;
+
+  /// No description provided for @liveClassesNoneLater.
+  ///
+  /// In en, this message translates to:
+  /// **'No more classes today.'**
+  String get liveClassesNoneLater;
+
+  /// No description provided for @liveClassesAllConcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Every class that ended has been concluded.'**
+  String get liveClassesAllConcluded;
+
+  /// No description provided for @liveClassesStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student} other{{count} students}}'**
+  String liveClassesStudents(int count);
+
+  /// No description provided for @liveClassesEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {time}'**
+  String liveClassesEndsIn(String time);
+
+  /// No description provided for @liveClassesConclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Conclude'**
+  String get liveClassesConclude;
+
   /// No description provided for @updateTryBrowser.
   ///
   /// In en, this message translates to:

@@ -53,6 +53,7 @@ class _ClassDetailPageState extends State<ClassDetailPage> {
                               key: ValueKey('detail-${session.id}'),
                               session: session,
                               historyMode: session.isConcluded,
+                              listStudents: true,
                             ),
                           ],
                         ),

@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-16 — Claude (BUILD chat, PC): class list, Class page, stay time, v0.1.92
+
+- Class page lists students in rows; new admin **Classes → Class** page (in class now, to
+  conclude, later today); staff record how long each student stayed (`minutesAttended`,
+  record only, the voucher still uses one session). Needs the rules deploy.
+
 ### 2026-12-15 — Claude (BUILD chat, PC): in-app update fixed for first-time phones, v0.1.91
 
 - A student's update "broke": the APK was fine; the first-time "Install unknown apps"

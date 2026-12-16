@@ -4,6 +4,29 @@ part of '../firestore_service.dart';
 /// Same library as the service, so call sites are unchanged.
 extension FirestoreServiceClassesData on FirestoreService {
 
+  /// Owner 2026-12-16: staff record how long a student stayed (null = the
+  /// whole class). Only a record: no voucher field is touched.
+  Future<void> setMinutesAttended(String recordId, int? minutes) => _db
+      .collection(AppConstants.attendanceCollection)
+      .doc(recordId)
+      .update({'minutesAttended': minutes ?? FieldValue.delete()});
+
+  /// Owner 2026-12-16: the admin Class page. Classes from the last
+  /// [days] days up to today; the page sorts out what is running now and
+  /// what still needs concluding.
+  Stream<List<ClassSession>> watchClassesToFollow({int days = 30}) {
+    final today = DateTime.now();
+    return _db
+        .collection(AppConstants.classSessionsCollection)
+        .where('sessionDate',
+            isGreaterThanOrEqualTo:
+                FirestoreService.sessionDateKey(today.subtract(Duration(days: days))))
+        .where('sessionDate', isLessThanOrEqualTo: FirestoreService.sessionDateKey(today))
+        .snapshots()
+        .noticeErrors('classes to follow')
+        .map((snap) => snap.docs.map(ClassSession.fromFirestore).toList());
+  }
+
   Stream<List<AttendanceRecord>> watchRecentAttendance() {
     return _db
         .collection(AppConstants.attendanceCollection)

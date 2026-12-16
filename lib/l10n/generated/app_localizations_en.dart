@@ -10316,6 +10316,78 @@ class AppLocalizationsEn extends AppLocalizations {
       'The update did not finish. Tap Update to try again.';
 
   @override
+  String stayDialogTitle(String name) {
+    return 'How long did $name stay?';
+  }
+
+  @override
+  String get stayDialogHelp =>
+      'Only a record: the voucher still uses one session for this class.';
+
+  @override
+  String stayWholeClass(String length) {
+    return 'Whole class ($length)';
+  }
+
+  @override
+  String staySaved(String name, String length) {
+    return '$name: $length recorded.';
+  }
+
+  @override
+  String stayOfClass(String stayed, String length) {
+    return '$stayed of $length';
+  }
+
+  @override
+  String get stayTooltip => 'How long the student stayed';
+
+  @override
+  String get liveClassesTitle => 'Class';
+
+  @override
+  String get liveClassesNow => 'In class now';
+
+  @override
+  String get liveClassesLater => 'Later today';
+
+  @override
+  String get liveClassesToConclude => 'To conclude';
+
+  @override
+  String get liveClassesToConcludeHelp =>
+      'These classes have ended but are not concluded yet. Open one to check the students and conclude it.';
+
+  @override
+  String get liveClassesNone => 'No class is running now.';
+
+  @override
+  String get liveClassesNoneLater => 'No more classes today.';
+
+  @override
+  String get liveClassesAllConcluded =>
+      'Every class that ended has been concluded.';
+
+  @override
+  String liveClassesStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count students',
+      one: '1 student',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveClassesEndsIn(String time) {
+    return 'Ends $time';
+  }
+
+  @override
+  String get liveClassesConclude => 'Conclude';
+
+  @override
   String get updateTryBrowser => 'Download in browser';
 
   @override

@@ -232,6 +232,7 @@ class _VoucherDetailPageState extends State<VoucherDetailPage> {
                     info: _vm.classInfo[e.sessionId],
                     classmates: _vm.classmates[e.sessionId],
                     note: _vm.notes[e.sessionId] ?? '',
+                    stay: _vm.stays[e.sessionId],
                     onOpenClass: e.sessionId.isEmpty
                         ? null
                         : () => context.push('/admin/session/${e.sessionId}'),
@@ -504,7 +505,11 @@ class _EventTile extends StatelessWidget {
     required this.note,
     required this.onOpenClass,
     required this.onRemove,
+    this.stay,
   });
+
+  /// Owner 2026-12-16: (minutes stayed, class length) when shorter.
+  final (int, int)? stay;
 
   final VoucherEvent event;
   final VoucherClassInfo? info;
@@ -623,6 +628,11 @@ class _EventTile extends StatelessWidget {
                         StatusPill(
                           label: e.usedSession ? l.voucherEventUsedSession : l.voucherEventNoSession,
                           color: e.usedSession ? AppColors.navy : AppColors.textSecondary,
+                        ),
+                      if (stay != null && !e.removed)
+                        StatusPill(
+                          label: l.stayOfClass(stayLabel(stay!.$1), stayLabel(stay!.$2)),
+                          color: AppColors.chipAmberFg,
                         ),
                     ],
                   ),

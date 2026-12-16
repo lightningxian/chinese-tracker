@@ -74,7 +74,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 ## Conventions
 - **Commit author:** `GIT_AUTHOR_NAME="Wilsin Kuonadi" GIT_AUTHOR_EMAIL=wilsinkarimunwkk@gmail.com`
   (and matching `GIT_COMMITTER_*`) per commit. Don't change global git config.
-- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.91).
+- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.92).
 - **Change log:** after any code, rules, functions or config change, add an entry at the **top** of `docs/CHANGELOG.md` (What changed / Why / For review).
 - **Session log:** when a session ships something, add a dated entry at the top of `docs/SESSION_LOG.md`. Update `docs/THESIS_FEATURE_AUDIT.md` status when a spec item is finished.
 - **Scoped invariants:** `.claude/rules/*.md` (auth and link codes, exercise authoring admin/web-only, worksheet import web-only). Read the matching file before editing those areas.
@@ -86,6 +86,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - **Voucher validity and paper vouchers (owner 2026-12-14):** the 2 months start at the first class the student **attends**: a new voucher has `deadlineDate: ""` + `validDays`, `closeSession` sets the dates and `firstClassId` (`payments.firstClassPatch`); an absence starts nothing; old vouchers keep their dates. While the centre moves from paper to the app, an admin may open a voucher **without a payment** (New voucher → "No payment: moved from paper", `source: 'before_app'`, sessions left typed, used ones in `ledgerBaseUsed`); it is not an unpaid voucher and not on the dashboard alert.
 - **Students who do not come (owner 2026-12-14):** an absence never uses a session. Before the class is closed the admin checks the paper list and takes the name off: the ✕ on the class page (`cancelBooking`, staff until the close) or **Not here** in the close dialog (`closeSession` marks the booking `cancelled`, no ledger line). The thesis rule (hadir / izin / alpa, alpa uses a session, VC-01) is the switch `settings/scheduling.absentUsesSession` (Timetable rules, default off; on for the thesis demo and in the flow test).
 - **No fixed teacher (owner 2026-12-15):** students are not tied to one teacher; teachers teach by availability. Every teacher sees every student (list, report), marks any open answer (`marking_items` read = staff, `markAnswer` = any staff; `teacherIds` only records the package author or the session's teacher), writes notes for any student; approval sets the level only and clears `teacherId`; sign-up shows no teacher code; students read the centre's content (`contentOwnerFor`); invoices carry the teacher who recorded them, not the student's; the parent calendar shows the child's booked classes; a student reads a one-off class they are on (attendance exists).
+- **Class page and stay time (owner 2026-12-16, "Record hours only"):** the class page lists students in rows; admin **Classes → Class** (`/admin/classes-now`) shows classes in progress, to conclude and later today. Staff record how long a student stayed (`attendance.minutesAttended`, empty = whole class; rules allow only `notes` and this field); it shows on the class page and the voucher history and is never read by `closeSession` or the voucher maths.
 - **Front page questions (owner 2026-12-14):** nine answers in `web/index.html` (`#faq`) and `landing_faq.dart`, same words (a test compares them). No trial class; students are 13+ (or first year of middle school) and adults.
 - **Refresh (owner 2026-12-15):** one Refresh in the top bar (`AppRefreshButton`, beside Find); never add a refresh button to a page. A screen that reads once listens to `AppRefresh.tick` (as `PagedController` and the Reports view model do); live streams need nothing.
 - **Tables:** `AppDataTable` never scrolls sideways: narrower columns, then cards. Keep the buttons column's id `actions`.
@@ -97,7 +98,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 364 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-15)
+flutter test                          # 367 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-16)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js
@@ -125,7 +126,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 109 pass, 1 skipped (Firestore + Storage, 2026-12-15)
+npm --prefix rules-tests run test:emulator      # 110 pass, 1 skipped (Firestore + Storage, 2026-12-16)
 # Restore drill: load a backup export into a throwaway emulator and count every collection
 # (node scripts/restore_drill.mjs <export folder> [--expect counts.json] [--save counts.json]); owner steps in docs/OWNER_PROCEDURES.md §B2
 

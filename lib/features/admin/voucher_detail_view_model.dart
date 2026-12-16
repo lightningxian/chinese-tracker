@@ -94,6 +94,9 @@ class VoucherDetailViewModel extends ChangeNotifier {
   final Map<String, List<VoucherClassmate>> classmates = {};
   final Map<String, String> notes = {};
 
+  /// Owner 2026-12-16: a shorter stay, by class (minutes stayed, class length).
+  final Map<String, (int, int)> stays = {};
+
   List<VoucherLedgerEntry> _ledger = const [];
   List<AttendanceRecord> _visits = const [];
   final Set<String> _loaded = {};
@@ -143,6 +146,12 @@ class VoucherDetailViewModel extends ChangeNotifier {
 
   void _rebuild() {
     events = VoucherEvent.build(termId: termId, ledger: _ledger, visits: _visits);
+    stays
+      ..clear()
+      ..addAll({
+        for (final v in _visits)
+          if (v.leftEarly) v.sessionId: (v.minutesAttended!, v.classMinutes),
+      });
     loading = false;
     _notify();
     unawaited(_loadDetails());

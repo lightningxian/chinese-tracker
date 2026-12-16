@@ -22,7 +22,27 @@ class AttendanceRecord {
     this.booked = false,
     this.status = '',
     this.closed = false,
+    this.minutesAttended,
   });
+
+  /// Owner 2026-12-16: how long the student stayed when it was not the
+  /// whole class (a 2-hour class, came for 1 hour). Recorded by staff on
+  /// the class page; null = the whole class. Only for the record: the
+  /// voucher still uses one session per class (owner's choice).
+  final int? minutesAttended;
+
+  /// Length of the class in minutes (0 when the times are missing).
+  int get classMinutes =>
+      endMinutes > startMinutes ? endMinutes - startMinutes : 0;
+
+  /// Minutes stayed, the whole class when not recorded.
+  int get stayedMinutes => minutesAttended ?? classMinutes;
+
+  /// A shorter stay was recorded.
+  bool get leftEarly =>
+      minutesAttended != null &&
+      classMinutes > 0 &&
+      minutesAttended! < classMinutes;
 
   /// Build 6: booked through `bookSession` (holds a voucher session).
   final bool booked;
@@ -115,6 +135,7 @@ class AttendanceRecord {
       booked: data['booked'] as bool? ?? false,
       status: data['status'] as String? ?? '',
       closed: data['closed'] as bool? ?? false,
+      minutesAttended: (data['minutesAttended'] as num?)?.toInt(),
     );
   }
 
@@ -150,4 +171,24 @@ class AttendanceRecord {
 
     return '${fmt(startMinutes)}–${fmt(endMinutes)}';
   }
+}
+
+/// Owner 2026-12-16: "1 h", "1.5 h", "45 min" for a stay or a class length.
+String stayLabel(int minutes) {
+  if (minutes <= 0) return '—';
+  if (minutes < 60) return '$minutes min';
+  final h = minutes / 60;
+  final text = h == h.roundToDouble()
+      ? h.toStringAsFixed(0)
+      : (minutes % 30 == 0 ? h.toStringAsFixed(1) : h.toStringAsFixed(2));
+  return '$text h';
+}
+
+/// The stays offered for a class of [classMinutes]: every half hour up to
+/// the class length (at least 30 minutes, at most 12 hours).
+List<int> stayChoices(int classMinutes) {
+  final max = classMinutes <= 0 ? 240 : classMinutes.clamp(30, 720);
+  final out = <int>[for (var m = 30; m < max; m += 30) m];
+  out.add(max);
+  return out;
 }

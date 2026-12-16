@@ -350,11 +350,16 @@ class TeacherClassCard extends StatefulWidget {
     required this.historyMode,
     this.compact = false,
     this.onOpen,
+    this.listStudents = false,
   });
 
   final ClassSession session;
   final bool historyMode;
   final bool compact;
+
+  /// Owner 2026-12-16: the class page shows the students as a list (with
+  /// how long each one stayed); the busy calendar keeps the chips.
+  final bool listStudents;
   final VoidCallback? onOpen;
 
   @override
@@ -367,6 +372,60 @@ class TeacherClassCardState extends State<TeacherClassCard> {
 
   ClassSession get session => widget.session;
   bool get historyMode => widget.historyMode;
+
+  /// Owner 2026-12-16: how long a student stayed (a record only; the
+  /// voucher still uses one session for the class).
+  Future<void> _pickStay(AttendanceRecord record, String name) async {
+    final l = context.l10n;
+    final full = session.endMinutes > session.startMinutes
+        ? session.endMinutes - session.startMinutes
+        : record.classMinutes;
+    final choices = stayChoices(full);
+    final current = record.minutesAttended ?? full;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(l.stayDialogTitle(name)),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(l.stayDialogHelp,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          ),
+          for (final m in choices.reversed)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(m),
+              child: Row(
+                children: [
+                  Icon(
+                    m == current ? Icons.radio_button_checked : Icons.radio_button_off,
+                    size: 20,
+                    color: m == current ? AppColors.teal : AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(m == full ? l.stayWholeClass(stayLabel(m)) : stayLabel(m)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || picked == current || !mounted) return;
+    try {
+      await context
+          .read<FirestoreService>()
+          .setMinutesAttended(record.id, picked >= full ? null : picked);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.staySaved(name, stayLabel(picked)))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
+      );
+    }
+  }
 
   Future<void> _addStudent(AppUser student) async {
     if (_busyStudentIds.contains(student.uid)) return;
@@ -692,8 +751,8 @@ class TeacherClassCardState extends State<TeacherClassCard> {
           child: StreamBuilder<List<AppUser>>(
             stream: firestore.watchAllStudents(),
             builder: (context, studentsSnap) {
-              final studentsById = {
-                for (final s in studentsSnap.data ?? []) s.uid: s,
+              final studentsById = <String, AppUser>{
+                for (final s in studentsSnap.data ?? const <AppUser>[]) s.uid: s,
               };
 
               return StreamBuilder<List<AttendanceRecord>>(
@@ -962,6 +1021,8 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                             fontSize: 12,
                           ),
                         )
+                      else if (widget.listStudents)
+                        _studentList(records, studentsById, concluded, busy)
                       else
                         Wrap(
                           spacing: 6,
@@ -1048,6 +1109,107 @@ class TeacherClassCardState extends State<TeacherClassCard> {
             ),
           ),
       ],
+    );
+  }
+
+  /// Owner 2026-12-16: one row per student: name, charged or not, how long
+  /// they stayed (tap to change), and the remove button before the close.
+  Widget _studentList(
+    List<AttendanceRecord> records,
+    Map<String, AppUser> studentsById,
+    bool concluded,
+    bool busy,
+  ) {
+    final l = context.l10n;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < records.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: AppColors.border),
+            Builder(builder: (context) {
+              final record = records[i];
+              final student = studentsById[record.studentId];
+              final name = student?.staffLabel ??
+                  (record.studentName?.isNotEmpty == true
+                      ? record.studentName!
+                      : l.commonStudent);
+              final removing = _busyStudentIds.contains(record.studentId);
+              final (status, statusColor) = record.sessionCredited
+                  ? (l.teacherAttChipCharged, AppColors.teal)
+                  : concluded
+                      ? (l.teacherAttChipNotCharged, AppColors.error)
+                      : record.joinedByStudent
+                          ? (l.attendanceJoined, AppColors.textSecondary)
+                          : (l.teacherAttChipAdded, AppColors.textSecondary);
+              final full = session.endMinutes > session.startMinutes
+                  ? session.endMinutes - session.startMinutes
+                  : record.classMinutes;
+              final stayed = record.minutesAttended ?? full;
+              final short = record.minutesAttended != null && stayed < full;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 15,
+                      backgroundColor: AppColors.chipGreenBg,
+                      child: Text('${i + 1}',
+                          style: TextStyle(fontSize: 12, color: AppColors.teal)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name,
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                          Text(status, style: TextStyle(fontSize: 12, color: statusColor)),
+                        ],
+                      ),
+                    ),
+                    if (full > 0)
+                      Tooltip(
+                        message: l.stayTooltip,
+                        child: OutlinedButton.icon(
+                          onPressed: busy ? null : () => _pickStay(record, name),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: short ? AppColors.chipAmberFg : AppColors.textSecondary,
+                            side: BorderSide(color: short ? AppColors.chipAmberFg : AppColors.border),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.schedule, size: 16),
+                          label: Text(short
+                              ? l.stayOfClass(stayLabel(stayed), stayLabel(full))
+                              : stayLabel(stayed)),
+                        ),
+                      ),
+                    if (removing)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                            width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    else if (!concluded)
+                      IconButton(
+                        tooltip: l.teacherAttRemoveStudentTitle,
+                        onPressed: busy ? null : () => _confirmRemoveStudent(record, name),
+                        icon: Icon(Icons.close, size: 18, color: AppColors.textSecondary),
+                      )
+                    else
+                      const SizedBox(width: 8),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -12,6 +12,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -894,6 +895,20 @@ describe("teaching day (Build 7)", () => {
     await assertFails(updateDoc(doc(as("admin1"), "attendance", "g7_student1"), { sessionCredited: true }));
     await assertFails(deleteDoc(doc(as("teacher1"), "attendance", "g7_student1")));
     await assertSucceeds(deleteDoc(doc(as("teacher1"), "attendance", "o7_student2")), "a walk-in before the close");
+  });
+  it("owner 2026-12-16: staff record how long a student stayed, nothing else", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "attendance", "g8_student1"), { sessionId: "g8", studentId: "student1", teacherId: "teacher1", booked: true, classTermId: "t1", sessionCredited: true, closed: true });
+    });
+    const ref = (who) => doc(as(who), "attendance", "g8_student1");
+    await assertSucceeds(updateDoc(ref("teacher1"), { minutesAttended: 60 }));
+    await assertSucceeds(updateDoc(ref("admin1"), { minutesAttended: 90 }));
+    await assertSucceeds(updateDoc(ref("admin1"), { minutesAttended: deleteField() }), "back to the whole class");
+    for (const bad of [10, 800, 1.5, "60"]) {
+      await assertFails(updateDoc(ref("admin1"), { minutesAttended: bad }), `refuses ${bad}`);
+    }
+    await assertFails(updateDoc(ref("admin1"), { minutesAttended: 60, sessionCredited: false }), "no voucher field with it");
+    await assertFails(updateDoc(ref("student1"), { minutesAttended: 60 }), "not the student");
   });
   it("change requests and recaps: functions write; the teacher reads their own", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {

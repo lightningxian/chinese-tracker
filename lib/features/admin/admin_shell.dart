@@ -52,6 +52,7 @@ class _AdminShellState extends State<AdminShell> {
     ShellRouteUtils.adminSettingsPage: '/admin/settings',
     ShellRouteUtils.adminApprovalPage: '/admin/users/approval',
     ShellRouteUtils.adminPromotionPage: '/admin/tests/promotion',
+    ShellRouteUtils.adminLiveClassesPage: '/admin/classes-now',
   };
 
   /// Review 2026-12-14: the menu in groups, by what the admin is doing.
@@ -69,7 +70,11 @@ class _AdminShellState extends State<AdminShell> {
         AppMenuEntry.group(
           label: l.navGroupClasses,
           icon: Icons.event_outlined,
-          pages: const [4, ShellRouteUtils.adminTimetablePage],
+          pages: const [
+            ShellRouteUtils.adminLiveClassesPage,
+            4,
+            ShellRouteUtils.adminTimetablePage,
+          ],
         ),
         AppMenuEntry.group(
           label: l.navGroupLearning,
@@ -184,6 +189,12 @@ class _AdminShellState extends State<AdminShell> {
           label: l.promotionTitle,
           icon: Icons.trending_up_outlined,
           selectedIcon: Icons.trending_up,
+        ),
+        // Owner 2026-12-16: classes running now and those to conclude.
+        AppShellDestination(
+          label: l.liveClassesTitle,
+          icon: Icons.co_present_outlined,
+          selectedIcon: Icons.co_present,
         ),
       ];
 

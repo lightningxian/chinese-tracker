@@ -6,6 +6,37 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-16 — Claude (BUILD chat): class page list, Class page, how long a student stayed (v0.1.92)
+
+**What changed**
+- The class page (`/admin/session/:id`) shows the students as a numbered list (name,
+  charged / not charged, how long they stayed, ✕ before the close) instead of chips.
+  The busy calendar keeps its chips (`TeacherClassCard.listStudents`).
+- New admin page **Classes → Class** (`/admin/classes-now`, `AdminLiveClassesPage`, page
+  17): **In class now**, **To conclude** (ended, not closed, last 30 days, oldest first,
+  with a Conclude button that opens the class page) and **Later today**. It sorts again
+  every minute.
+- **How long a student stayed:** the time button on each row (2 h, 1.5 h, 1 h, 30 min, up
+  to the class length) saves `minutesAttended` on `attendance/{sessionId}_{studentId}`;
+  empty = the whole class. It shows as "1 h of 2 h" on the class page and on the
+  voucher's class history. Owner's choice: **record only**. `closeSession`, the ledger and
+  the voucher counters never read it; one class still uses one session.
+- Rules: staff may update `notes` and `minutesAttended` (whole number 15–720, or removed)
+  on attendance, nothing else.
+
+**Why**
+- Owner 2026-12-16: "the class detail i need that student be a list", "a separate tab in
+  classes called Class … active class, and class that need to be concluded", "some
+  student just come class for 1 hour or some people come for 2 hours … doesnt messed up
+  voucher system". Chose "Record hours only".
+
+**For review**
+- Rules change needs a deploy (owner's yes); until then the time button on live says the
+  save was refused. Rules test added (110 pass + 1 skipped). Flutter 367 pass + 3 skipped,
+  analyzer 16 infos.
+- Emulator check: yesterday's class showed under To conclude, the list and the 1 h choice
+  saved, and the stay was still there after Conclude class.
+
 ## 2026-12-15 — Claude (BUILD chat): in-app update no longer looks broken (v0.1.91)
 
 **What changed**

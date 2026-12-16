@@ -27,6 +27,9 @@ abstract final class ShellRouteUtils {
   static const adminSettingsPage = 14;
   static const adminApprovalPage = 15;
   static const adminPromotionPage = 16;
+
+  /// Owner 2026-12-16: Classes → Class (running now, to conclude).
+  static const adminLiveClassesPage = 17;
   static const teacherTestsTab = 5;
 
   static int? adminTabIndexForLocation(String location) {
@@ -38,6 +41,7 @@ abstract final class ShellRouteUtils {
     // 2026-12-11 (PLAN note 6): a sub-page lights up the line it belongs
     // to, not the tab that was open.
     if (location.endsWith('/timetable')) return adminTimetablePage;
+    if (location.endsWith('/classes-now')) return adminLiveClassesPage;
     if (location.endsWith('/settings') ||
         location.endsWith('/audit-logs') ||
         location.endsWith('/app-errors') ||
@@ -99,6 +103,7 @@ abstract final class ShellRouteUtils {
     }
     if (location.endsWith('/progress')) return l.progressReportTitle;
     if (location.endsWith('/timetable')) return l.timetableTitle;
+    if (location.endsWith('/classes-now')) return l.liveClassesTitle;
     if (location.endsWith('/attention')) return l.dutyAttention;
     if (location.endsWith('/users/approval')) return l.approvalTitle;
     if (location.endsWith('/users/new')) return l.routeTitleNewUser;
