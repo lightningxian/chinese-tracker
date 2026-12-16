@@ -10342,6 +10342,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get termSheetStudent => 'Murid';
 
   @override
+  String get termSheetPinyinName => 'Nama Pinyin';
+
+  @override
   String get termSheetChineseName => 'Nama Mandarin';
 
   @override

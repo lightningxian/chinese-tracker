@@ -89,6 +89,7 @@ class _TermSheetPageState extends State<TermSheetPage> {
           title: l.termSheetPrintTitle,
           groupTitle: l.termSheetGroupTitle,
           no: l.termSheetNo,
+          pinyinName: l.termSheetPinyinName,
           chineseName: l.termSheetChineseName,
           latinName: l.termSheetLatinName,
           price: l.termSheetPrice,
@@ -114,6 +115,7 @@ class _TermSheetPageState extends State<TermSheetPage> {
       title: l.termSheetGroupTitle,
       header: [
         l.termSheetNo,
+        l.termSheetPinyinName,
         l.termSheetChineseName,
         l.termSheetLatinName,
         l.termSheetVoucher,
@@ -258,7 +260,7 @@ class _SheetTable extends StatelessWidget {
   final void Function(StudentClassTerm term) onOpen;
 
   static const _no = 40.0;
-  static const _name = 180.0;
+  static const _name = 200.0;
   static const _price = 62.0;
   static const _left = 50.0;
 
@@ -324,8 +326,17 @@ class _SheetTable extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (r.chineseName.isNotEmpty)
-                        Text(r.chineseName,
-                            style: const TextStyle(fontSize: 15)),
+                        Text.rich(TextSpan(children: [
+                          TextSpan(
+                              text: r.chineseName,
+                              style: const TextStyle(fontSize: 15)),
+                          if (r.pinyinName.isNotEmpty)
+                            TextSpan(
+                                text: '  ${r.pinyinName}',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary)),
+                        ])),
                       Text(r.latinName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

@@ -1,3 +1,4 @@
+import '../core/utils/name_pinyin.dart';
 import 'app_user.dart';
 import 'attendance_record.dart';
 import 'student_class_term.dart';
@@ -41,6 +42,7 @@ class TermSheetRow {
     required this.term,
     required this.chineseName,
     required this.latinName,
+    this.pinyinName = '',
     required this.cells,
     required this.left,
     required this.lastDateKey,
@@ -49,6 +51,13 @@ class TermSheetRow {
   final StudentClassTerm term;
   final String chineseName;
   final String latinName;
+
+  /// NAMA PINYIN, made from the Chinese name ("" without one).
+  final String pinyinName;
+
+  /// The paper sheet is in pinyin order; a name without Chinese sorts by its Latin name.
+  String get sortName =>
+      (pinyinName.isNotEmpty ? pinyinName : latinName).toLowerCase();
   final List<TermCell> cells;
 
   /// SISA: sessions left on the voucher (the voucher's own counter).
@@ -103,6 +112,7 @@ class TermSheetRow {
     return TermSheetRow(
       term: term,
       chineseName: student?.displayNameChinese ?? '',
+      pinyinName: NamePinyin.of(student?.displayNameChinese),
       latinName: student?.latinName ?? term.studentId,
       cells: boxes,
       left: term.sessionsRemaining < 0 ? 0 : term.sessionsRemaining,
@@ -157,9 +167,7 @@ abstract final class TermSheet {
           s,
           bySize[s]!
             ..sort((a, b) {
-              final byName = a.latinName
-                  .toLowerCase()
-                  .compareTo(b.latinName.toLowerCase());
+              final byName = a.sortName.compareTo(b.sortName);
               if (byName != 0) return byName;
               return (a.term.voucherCode ?? '')
                   .compareTo(b.term.voucherCode ?? '');
@@ -189,6 +197,7 @@ abstract final class TermSheet {
         n++;
         out.add([
           n,
+          r.pinyinName,
           r.chineseName,
           r.latinName,
           r.term.voucherCode ?? '',

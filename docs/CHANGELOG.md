@@ -6,6 +6,25 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-16 — Claude (BUILD chat): Term sheet pinyin names (v0.1.94)
+
+**What changed**
+- The Term sheet shows **NAMA PINYIN** (on the page beside the Chinese name, its own column
+  on the PDF and in Excel) and sorts rows by it, as the paper sheet does.
+- Made on the device from the Chinese name by `NamePinyin.of` (`lib/core/utils/name_pinyin.dart`)
+  with the `lpinyin` package (2.0.3, BSD-2, a Dart dictionary; nothing is sent anywhere):
+  one capitalised syllable per character, no tones, ü kept; the first character uses the
+  family-name reading for 曾 单 解 仇 朴 区 查 乐 … (Zeng, Shan, Xie …).
+
+**Why**
+- Owner 2026-12-16: "Yes, add pinyin" (after auto mode had blocked adding the package).
+
+**For review**
+- New dependency `lpinyin`. Its dictionary sits in the deferred staff pages: `main.dart.js`
+  grew by 95 bytes. Twelve names from the owner's paper sheet read exactly as written there
+  (`test/name_pinyin_test.dart`). A character with two readings may still come out wrong
+  now and then. Flutter 377 pass + 3 skipped, analyzer 16 infos.
+
 ## 2026-12-16 — Claude (BUILD chat): Term sheet, the paper term list in the app (v0.1.93)
 
 **What changed**

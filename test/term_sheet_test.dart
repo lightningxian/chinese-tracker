@@ -109,6 +109,19 @@ void main() {
     expect(active[1].rows.map((x) => x.term.id), ['a8']);
   });
 
+  test('pinyin name from the Chinese name; rows in pinyin order like the paper', () {
+    TermSheetRow r(String id, String cn, String latin) => TermSheetRow.build(
+          term: _term(id, student: id),
+          ledger: const [],
+          visits: const [],
+          student: AppUser(uid: id, email: '', name: latin, role: 'student', nameChinese: cn),
+        );
+    final rows = [r('a', '谢期娥', 'Aikiyo'), r('b', '蔡国征', 'Felix'), r('c', '', 'Bryan')];
+    expect(rows[0].pinyinName, 'Xie Qi E');
+    final g = TermSheet.group(rows, todayKey: '2026-12-16');
+    expect(g.single.rows.map((x) => x.term.id), ['c', 'b', 'a'], reason: 'Bryan, Cai, Xie');
+  });
+
   test('two vouchers of one student are two rows', () {
     final rows = [
       TermSheetRow.build(term: _term('x1', code: '2026_12_014'), ledger: const [], visits: const []),
@@ -136,7 +149,7 @@ void main() {
         title: (s) => '$s × PERTEMUAN', header: ['No', 'CN', 'ID', 'Voucher', 'Harga']);
     expect(csv[0], ['8 × PERTEMUAN']);
     expect(csv[1].last, 'SISA');
-    expect(csv[2][5], '1/12');
+    expect(csv[2][6], '1/12');
     expect(csv[2].last, 7);
   });
 }

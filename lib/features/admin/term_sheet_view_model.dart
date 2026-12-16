@@ -189,6 +189,7 @@ class TermSheetViewModel extends ChangeNotifier {
             term: _withNote(r.term, note.trim()),
             chineseName: r.chineseName,
             latinName: r.latinName,
+            pinyinName: r.pinyinName,
             cells: r.cells,
             left: r.left,
             lastDateKey: r.lastDateKey,

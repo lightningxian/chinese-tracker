@@ -74,7 +74,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 ## Conventions
 - **Commit author:** `GIT_AUTHOR_NAME="Wilsin Kuonadi" GIT_AUTHOR_EMAIL=wilsinkarimunwkk@gmail.com`
   (and matching `GIT_COMMITTER_*`) per commit. Don't change global git config.
-- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.93).
+- **Push notes:** each commit body has a 2–6 bullet plain-language summary. For milestones and deploys, also `gh release create vX.Y.Z` with the same summary (latest: v0.1.94).
 - **Change log:** after any code, rules, functions or config change, add an entry at the **top** of `docs/CHANGELOG.md` (What changed / Why / For review).
 - **Session log:** when a session ships something, add a dated entry at the top of `docs/SESSION_LOG.md`. Update `docs/THESIS_FEATURE_AUDIT.md` status when a spec item is finished.
 - **Scoped invariants:** `.claude/rules/*.md` (auth and link codes, exercise authoring admin/web-only, worksheet import web-only). Read the matching file before editing those areas.
@@ -87,7 +87,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - **Students who do not come (owner 2026-12-14):** an absence never uses a session. Before the class is closed the admin checks the paper list and takes the name off: the ✕ on the class page (`cancelBooking`, staff until the close) or **Not here** in the close dialog (`closeSession` marks the booking `cancelled`, no ledger line). The thesis rule (hadir / izin / alpa, alpa uses a session, VC-01) is the switch `settings/scheduling.absentUsesSession` (Timetable rules, default off; on for the thesis demo and in the flow test).
 - **No fixed teacher (owner 2026-12-15):** students are not tied to one teacher; teachers teach by availability. Every teacher sees every student (list, report), marks any open answer (`marking_items` read = staff, `markAnswer` = any staff; `teacherIds` only records the package author or the session's teacher), writes notes for any student; approval sets the level only and clears `teacherId`; sign-up shows no teacher code; students read the centre's content (`contentOwnerFor`); invoices carry the teacher who recorded them, not the student's; the parent calendar shows the child's booked classes; a student reads a one-off class they are on (attendance exists).
 - **Class page and stay time (owner 2026-12-16, "Record hours only"):** the class page lists students in rows; admin **Classes → Class** (`/admin/classes-now`) shows classes in progress, to conclude and later today. Staff record how long a student stayed (`attendance.minutesAttended`, empty = whole class; rules allow only `notes` and this field); it shows on the class page and the voucher history and is never read by `closeSession` or the voucher maths.
-- **Term sheet (owner 2026-12-16):** Vouchers → **Term sheet** (`/admin/vouchers/sheet`) is the paper DAFTAR TERM MURID from the vouchers' history: one row per voucher, a date per used class, ✓ for used sessions with no history line, SISA, red = 0 left, orange = 1 left; **Harga** is free text per voucher (`priceNote`, e.g. BARU = new price list); PDF and Excel (CSV). Display only.
+- **Term sheet (owner 2026-12-16):** Vouchers → **Term sheet** (`/admin/vouchers/sheet`) is the paper DAFTAR TERM MURID from the vouchers' history: one row per voucher in pinyin order (`NamePinyin`, lpinyin, owner yes), a date per used class, ✓ for used sessions with no history line, SISA, red = 0 left, orange = 1 left; **Harga** is free text per voucher (`priceNote`, e.g. BARU = new price list); PDF and Excel (CSV). Display only.
 - **Front page questions (owner 2026-12-14):** nine answers in `web/index.html` (`#faq`) and `landing_faq.dart`, same words (a test compares them). No trial class; students are 13+ (or first year of middle school) and adults.
 - **Refresh (owner 2026-12-15):** one Refresh in the top bar (`AppRefreshButton`, beside Find); never add a refresh button to a page. A screen that reads once listens to `AppRefresh.tick` (as `PagedController` and the Reports view model do); live streams need nothing.
 - **Tables:** `AppDataTable` never scrolls sideways: narrower columns, then cards. Keep the buttons column's id `actions`.
@@ -99,7 +99,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 374 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-16)
+flutter test                          # 377 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-16)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js

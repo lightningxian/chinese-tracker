@@ -3723,6 +3723,7 @@
   "@termSheetGroupTitle": {"placeholders": {"size": {"type": "int"}}},
   "termSheetNo": "No",
   "termSheetStudent": "Student",
+  "termSheetPinyinName": "Pinyin name",
   "termSheetChineseName": "Chinese name",
   "termSheetLatinName": "Indonesian name",
   "termSheetVoucher": "Voucher",

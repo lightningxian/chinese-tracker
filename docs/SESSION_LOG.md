@@ -13,6 +13,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-16 — Claude (BUILD chat, PC): Term sheet pinyin, v0.1.94
+
+- Pinyin names on the Term sheet (lpinyin, owner yes), sorted by pinyin like the paper.
+
 ### 2026-12-16 — Claude (BUILD chat, PC): Term sheet, v0.1.93
 
 - Vouchers → Term sheet: the paper term list from the vouchers and their history (dates per

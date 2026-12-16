@@ -12,6 +12,7 @@ class TermSheetPdfLabels {
     required this.title,
     required this.groupTitle,
     required this.no,
+    required this.pinyinName,
     required this.chineseName,
     required this.latinName,
     required this.price,
@@ -22,6 +23,7 @@ class TermSheetPdfLabels {
   final String title;
   final String Function(int size) groupTitle;
   final String no;
+  final String pinyinName;
   final String chineseName;
   final String latinName;
   final String price;
@@ -85,14 +87,15 @@ abstract final class TermSheetPdf {
   static pw.Widget _table(TermSheetGroup g, TermSheetPdfLabels labels) {
     final size = g.packageSize;
     // Wider boxes for an 8-session sheet, like the paper.
-    final box = size <= 8 ? 48.0 : 30.0;
+    final box = size <= 8 ? 46.0 : 28.0;
     final widths = <int, pw.TableColumnWidth>{
       0: const pw.FixedColumnWidth(22),
-      1: const pw.FixedColumnWidth(70),
-      2: const pw.FlexColumnWidth(),
-      3: const pw.FixedColumnWidth(38),
-      for (var i = 0; i < size; i++) 4 + i: pw.FixedColumnWidth(box),
-      4 + size: const pw.FixedColumnWidth(30),
+      1: const pw.FixedColumnWidth(88),
+      2: const pw.FixedColumnWidth(58),
+      3: const pw.FlexColumnWidth(),
+      4: const pw.FixedColumnWidth(36),
+      for (var i = 0; i < size; i++) 5 + i: pw.FixedColumnWidth(box),
+      5 + size: const pw.FixedColumnWidth(28),
     };
     pw.Widget cell(String text,
             {bool bold = false,
@@ -116,6 +119,7 @@ abstract final class TermSheetPdf {
       repeat: true,
       children: [
         cell(labels.no, bold: true),
+        cell(labels.pinyinName, bold: true),
         cell(labels.chineseName, bold: true),
         cell(labels.latinName, bold: true),
         cell(labels.price, bold: true),
@@ -133,6 +137,7 @@ abstract final class TermSheetPdf {
             decoration: bg == null ? null : pw.BoxDecoration(color: bg),
             children: [
               cell('$n'),
+              cell(r.pinyinName, align: pw.Alignment.centerLeft, font: 8.5),
               cell(r.chineseName, font: 10),
               cell(r.latinName, align: pw.Alignment.centerLeft, font: 9),
               cell(r.term.priceNote),

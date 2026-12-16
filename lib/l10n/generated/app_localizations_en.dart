@@ -10405,6 +10405,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termSheetStudent => 'Student';
 
   @override
+  String get termSheetPinyinName => 'Pinyin name';
+
+  @override
   String get termSheetChineseName => 'Chinese name';
 
   @override

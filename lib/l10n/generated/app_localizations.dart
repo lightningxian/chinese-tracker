@@ -17046,6 +17046,12 @@ abstract class AppLocalizations {
   /// **'Student'**
   String get termSheetStudent;
 
+  /// No description provided for @termSheetPinyinName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinyin name'**
+  String get termSheetPinyinName;
+
   /// No description provided for @termSheetChineseName.
   ///
   /// In en, this message translates to:
