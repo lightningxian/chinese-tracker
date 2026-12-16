@@ -6,6 +6,35 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-16 — Claude (BUILD chat): practice exercises keep answers; no screenshots on Android (v0.1.96)
+
+**What changed**
+- **Exercise answers stay on the device** until they are sent (`ExerciseDraft`,
+  `PrefsExerciseDraftStore` in `lib/features/student/exercise_play_view_model.dart`, key per
+  student and exercise): a reload, a closed tab or a phone that drops the page puts back the
+  answers, the "Check again" marks and the question ("Your earlier answers were put back").
+  Kept for a day; a changed package drops it; a new numbered exam attempt starts empty; a
+  failed send keeps it; a sent attempt clears it.
+- **Exercise clock runs from a fixed start moment**, not a stopwatch: a sleeping phone or a
+  reload cannot stop it or give the time back; opened again after the limit, it sends at once.
+  One-attempt exams keep the server clock.
+- **Phones:** the question strip starts with "answered / total"; listening recordings stay
+  pinned above the scrolling question (as in Tests). The leave dialog says answers are kept.
+- **Android app: no screenshots or screen recording** in the test player and the exercise
+  player (`FLAG_SECURE` through the `easy_study/secure` channel in `MainActivity.kt`,
+  `lib/core/utils/screen_guard.dart`; it also blanks the app in the recent-apps list). Result
+  cards stay shareable. Web and iPhone cannot block screenshots.
+
+**Why**
+- Owner 2026-12-16: "build what you can" (exercise fixes from the review) and "lock screenshot
+  or anything that can temper it, in android especially".
+
+**For review**
+- No rules or functions change. Reload checked on the emulator at 375 px (answer and question
+  back, clock kept). FLAG_SECURE needs a check on a real Android phone (a screenshot should be
+  refused in a test). 5 new tests in `test/exercise_play_view_model_test.dart`; Flutter 388
+  pass + 3 skipped, analyzer 16 infos.
+
 ## 2026-12-16 — Claude (BUILD chat): a test that is safe to sit on a phone (v0.1.95)
 
 **What changed** (test player `lib/features/tests/test_player_screen.dart`, shared play widgets)

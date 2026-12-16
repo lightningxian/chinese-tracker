@@ -16011,7 +16011,7 @@ abstract class AppLocalizations {
   /// No description provided for @playLeaveBody.
   ///
   /// In en, this message translates to:
-  /// **'Your answers are not sent yet and will be lost.'**
+  /// **'Your answers are not sent yet. They are kept on this device for a day, so you can come back and finish. A time limit keeps running.'**
   String get playLeaveBody;
 
   /// No description provided for @playLeave.
@@ -17243,6 +17243,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time is up for part {part}. Your answers in it were sent; the next part has started.'**
   String testsPartTimeUp(int part);
+
+  /// No description provided for @playAnswersRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Your earlier answers were put back.'**
+  String get playAnswersRestored;
 
   /// No description provided for @updateTryBrowser.
   ///

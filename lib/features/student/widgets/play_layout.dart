@@ -228,19 +228,40 @@ class QuestionMap extends StatelessWidget {
           onTap: () => onTap(i),
         ),
     ];
+    final answered = [for (var i = 0; i < count; i++) if (isAnswered(i)) i].length;
     if (!rail) {
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            for (final t in tiles)
-              Padding(padding: const EdgeInsets.only(right: 6), child: t),
-          ],
-        ),
+      // Phones (owner 2026-12-16): how many are answered, before the strip.
+      return Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 8),
+            child: Tooltip(
+              message: l.exercisePlayAnsweredOf(answered, count),
+              child: Text(
+                '$answered/$count',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: answered == count ? AppColors.success : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 16),
+              child: Row(
+                children: [
+                  for (final t in tiles)
+                    Padding(padding: const EdgeInsets.only(right: 6), child: t),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     }
-    final answered = [for (var i = 0; i < count; i++) if (isAnswered(i)) i].length;
     final small = TextStyle(color: AppColors.textSecondary, fontSize: 12);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

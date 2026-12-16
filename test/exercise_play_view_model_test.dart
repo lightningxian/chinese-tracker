@@ -96,6 +96,17 @@ class _FakeSource implements ExercisePlaySource {
   }
 }
 
+class _MemoryDrafts implements ExerciseDraftStore {
+  final Map<String, ExerciseDraft> kept = {};
+  @override
+  Future<ExerciseDraft?> read(String exerciseId) async => kept[exerciseId];
+  @override
+  Future<void> write(String exerciseId, ExerciseDraft draft) async =>
+      kept[exerciseId] = draft;
+  @override
+  Future<void> clear(String exerciseId) async => kept.remove(exerciseId);
+}
+
 void main() {
   late Duration elapsed;
   ExercisePlayViewModel vm(_FakeSource source) => ExercisePlayViewModel(
@@ -106,6 +117,7 @@ void main() {
       );
 
   setUp(() => elapsed = Duration.zero);
+  _draftGroup();
 
   test('a student without the exercise sees "not assigned"', () async {
     final m = vm(_FakeSource(access: false));
@@ -336,4 +348,109 @@ class _NoExercise implements ExercisePlaySource {
   @override
   Future<ExercisePlaySession> start(Exercise exercise, {bool newAttempt = false}) =>
       inner.start(exercise, newAttempt: newAttempt);
+
+}
+
+void _draftGroup() {
+  group('answers kept on the device (owner 2026-12-16)', () {
+    late DateTime now;
+    late _MemoryDrafts drafts;
+    ExercisePlayViewModel kept(_FakeSource source) => ExercisePlayViewModel(
+          exerciseId: 'ex1',
+          source: source,
+          drafts: drafts,
+          now: () => now,
+          startTicker: false,
+        );
+
+    setUp(() {
+      now = DateTime(2026, 12, 16, 10);
+      drafts = _MemoryDrafts();
+    });
+
+    test('a reload puts back answers, flags and the question', () async {
+      final first = kept(_FakeSource());
+      await first.load();
+      first.answer(const PlayAnswer.index(1));
+      first.goTo(2);
+      first.toggleFlag('q3');
+      first.dispose();
+
+      now = now.add(const Duration(minutes: 3));
+      final again = kept(_FakeSource());
+      await again.load();
+      expect(again.restored, isTrue);
+      expect(again.session!.answers['q1']?.index, 1);
+      expect(again.flagged, {'q3'});
+      expect(again.currentIndex, 2);
+      expect(again.elapsedSeconds, 180, reason: 'the clock runs from the first start');
+    });
+
+    test('a reload does not give the time back; past the limit it sends', () async {
+      final first = kept(_FakeSource(exercise: _exercise(limit: 10)));
+      await first.load();
+      first.answer(const PlayAnswer.index(0));
+      first.dispose();
+
+      now = now.add(const Duration(minutes: 11));
+      final source = _FakeSource(exercise: _exercise(limit: 10));
+      final again = kept(source);
+      await again.load();
+      await pumpEventQueue();
+      expect(again.timeUp, isTrue);
+      expect(source.session!.finishCalls, 1);
+      expect(source.session!.answers['q1']?.index, 0);
+      expect(drafts.kept, isEmpty, reason: 'sent: the device copy goes');
+    });
+
+    test('a failed send keeps the device copy', () async {
+      final source = _FakeSource()
+        ..session = _FakeSession(_exercise(), fail: Exception('offline'));
+      final m = kept(source);
+      await m.load();
+      m.answer(const PlayAnswer.index(2));
+      await m.submit();
+      expect(m.submitError, isNotNull);
+      expect(drafts.kept['ex1']!.answers['q1']?.index, 2);
+    });
+
+    test('an old draft or a changed package is dropped', () async {
+      drafts.kept['ex1'] = ExerciseDraft(
+        startedAtMs: now.subtract(const Duration(days: 2)).millisecondsSinceEpoch,
+        questionIds: const ['q1', 'q2', 'q3'],
+        answers: const {'q1': PlayAnswer.index(1)},
+      );
+      final m = kept(_FakeSource());
+      await m.load();
+      expect(m.restored, isFalse);
+      expect(m.session!.answers, isEmpty);
+
+      drafts.kept['ex1'] = ExerciseDraft(
+        startedAtMs: now.millisecondsSinceEpoch,
+        questionIds: const ['q1', 'qX'],
+        answers: const {'q1': PlayAnswer.index(1)},
+      );
+      final n = kept(_FakeSource());
+      await n.load();
+      expect(n.restored, isFalse);
+    });
+
+    test('draft survives a round trip through JSON', () {
+      const d = ExerciseDraft(
+        startedAtMs: 5,
+        questionIds: ['a', 'b'],
+        answers: {
+          'a': PlayAnswer.order(['x', 'y']),
+          'b': PlayAnswer.text('你好'),
+        },
+        flagged: {'b'},
+        index: 1,
+      );
+      final back = ExerciseDraft.fromJson(d.toJson())!;
+      expect(back.answers['a']?.order, ['x', 'y']);
+      expect(back.answers['b']?.text, '你好');
+      expect(back.flagged, {'b'});
+      expect(back.index, 1);
+    });
+  });
 }

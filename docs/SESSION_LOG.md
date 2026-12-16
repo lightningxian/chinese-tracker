@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-16 — Claude (BUILD chat, PC): exercise drafts + Android screenshot block, v0.1.96
+
+- Practice exercises keep answers on the device and run the clock from a fixed start.
+- Android app blocks screenshots in tests and exercises (FLAG_SECURE).
+- Owner asked for a game-like **Quiz** (HSK 1–6, levels of 10 questions, 7/10 to pass, an
+  exam level every 10th). Owner answers: questions made from the HSK word list; levels follow
+  the word list; exam levels must be passed; students open their own HSK and below.
+
 ### 2026-12-16 — Claude (BUILD chat, PC): safe test sitting on phones, v0.1.95
 
 - Honest review of the exercise and test players (walked through on the emulator at 375 px).

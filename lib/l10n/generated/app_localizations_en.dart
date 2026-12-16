@@ -9758,7 +9758,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playLeaveTitle => 'Leave this exercise?';
 
   @override
-  String get playLeaveBody => 'Your answers are not sent yet and will be lost.';
+  String get playLeaveBody =>
+      'Your answers are not sent yet. They are kept on this device for a day, so you can come back and finish. A time limit keeps running.';
 
   @override
   String get playLeave => 'Leave';
@@ -10523,6 +10524,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String testsPartTimeUp(int part) {
     return 'Time is up for part $part. Your answers in it were sent; the next part has started.';
   }
+
+  @override
+  String get playAnswersRestored => 'Your earlier answers were put back.';
 
   @override
   String get updateTryBrowser => 'Download in browser';

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/utils/load_errors.dart';
 import '../../models/app_user.dart';
@@ -9,6 +11,7 @@ import '../../models/exercise.dart';
 import '../../models/exercise_category.dart';
 import '../../services/exercise_play_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/test_service.dart' show playAnswerFromJson;
 
 /// Where [ExercisePlayViewModel] gets its data. The app uses
 /// [FirebaseExercisePlaySource]; tests pass a fake.
@@ -70,6 +73,113 @@ class PlayAudioTracker {
   }
 }
 
+/// What a student has done in an exercise that is not sent yet: kept on
+/// the device so a reload, a closed tab or a phone that drops the page does
+/// not lose the answers (owner 2026-12-16).
+@immutable
+class ExerciseDraft {
+  const ExerciseDraft({
+    required this.startedAtMs,
+    required this.questionIds,
+    this.answers = const {},
+    this.flagged = const {},
+    this.index = 0,
+  });
+
+  /// When the questions first appeared (the clock runs from here).
+  final int startedAtMs;
+
+  /// The questions it belongs to; a changed package drops the draft.
+  final List<String> questionIds;
+  final Map<String, PlayAnswer> answers;
+  final Set<String> flagged;
+  final int index;
+
+  /// A practice draft is kept for a day.
+  static const maxAge = Duration(hours: 24);
+
+  bool fits(List<PlayQuestion> questions) =>
+      listEquals(questionIds, [for (final q in questions) q.id]);
+
+  Map<String, dynamic> toJson() => {
+        'startedAtMs': startedAtMs,
+        'questionIds': questionIds,
+        'answers': answers.map((k, v) => MapEntry(k, v.toJson())),
+        'flagged': flagged.toList(),
+        'index': index,
+      };
+
+  static ExerciseDraft? fromJson(Map<String, dynamic> m) {
+    final started = (m['startedAtMs'] as num?)?.toInt();
+    final ids = m['questionIds'];
+    if (started == null || ids is! List) return null;
+    final answers = <String, PlayAnswer>{};
+    final raw = m['answers'];
+    if (raw is Map) {
+      for (final e in raw.entries) {
+        final v = e.value;
+        if (v is! Map) continue;
+        final a = playAnswerFromJson(Map<String, dynamic>.from(v));
+        if (a != null) answers['${e.key}'] = a;
+      }
+    }
+    return ExerciseDraft(
+      startedAtMs: started,
+      questionIds: [for (final id in ids) '$id'],
+      answers: answers,
+      flagged: {for (final f in (m['flagged'] as List? ?? const [])) '$f'},
+      index: (m['index'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Where drafts are kept. The app uses [PrefsExerciseDraftStore]; tests
+/// keep them in memory.
+abstract class ExerciseDraftStore {
+  Future<ExerciseDraft?> read(String exerciseId);
+  Future<void> write(String exerciseId, ExerciseDraft draft);
+  Future<void> clear(String exerciseId);
+}
+
+/// Drafts in the browser's / phone's local storage, per student, so a
+/// shared computer never shows someone else's answers.
+class PrefsExerciseDraftStore implements ExerciseDraftStore {
+  PrefsExerciseDraftStore(this.uid);
+
+  final String uid;
+
+  String _key(String exerciseId) => 'exercise_draft_v1_${uid}_$exerciseId';
+
+  @override
+  Future<ExerciseDraft?> read(String exerciseId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key(exerciseId));
+      if (raw == null) return null;
+      return ExerciseDraft.fromJson(
+          Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String exerciseId, ExerciseDraft draft) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key(exerciseId), jsonEncode(draft.toJson()));
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> clear(String exerciseId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_key(exerciseId));
+    } catch (_) {}
+  }
+}
+
 abstract class ExercisePlaySource {
   Future<bool> canAccess(String exerciseId);
   Future<Exercise?> getExercise(String exerciseId);
@@ -116,19 +226,31 @@ class ExercisePlayViewModel extends ChangeNotifier {
   ExercisePlayViewModel({
     required this.exerciseId,
     required ExercisePlaySource source,
+    ExerciseDraftStore? drafts,
     Duration Function()? elapsed,
+    DateTime Function()? now,
     bool startTicker = true,
   })  : _source = source,
+        _drafts = drafts,
         _elapsedOverride = elapsed,
+        _now = now ?? DateTime.now,
         _startTicker = startTicker;
 
   final String exerciseId;
   final ExercisePlaySource _source;
+  final ExerciseDraftStore? _drafts;
   final Duration Function()? _elapsedOverride;
+  final DateTime Function() _now;
   final bool _startTicker;
-  final _clock = Stopwatch();
   Timer? _ticker;
   bool _disposed = false;
+
+  /// The clock runs from a fixed moment, not a stopwatch: a phone that
+  /// sleeps or a page that reloads cannot stop it (owner 2026-12-16).
+  DateTime? _startedAt;
+
+  /// Answers came back from the device after a reload.
+  bool restored = false;
 
   ExercisePlaySession? session;
   bool loading = true;
@@ -167,6 +289,8 @@ class ExercisePlayViewModel extends ChangeNotifier {
     // One-attempt exams: the server clock (survives a reload).
     final remaining = session?.remainingSeconds;
     if (remaining != null) return remaining;
+    // Practice: the package's limit, counted from the first start (a reload
+    // keeps the start moment, so it does not give the time back).
     final minutes = exercise?.timeLimitMinutes;
     return minutes == null || minutes <= 0 ? null : minutes * 60;
   }
@@ -187,7 +311,7 @@ class ExercisePlayViewModel extends ChangeNotifier {
   /// Submitting now should ask first (something missing or flagged).
   bool get submitNeedsConfirm => unansweredCount > 0 || flaggedNumbers.isNotEmpty;
 
-  /// Answers live only on this page until they are sent: leaving asks first.
+  /// Answers not sent yet: leaving asks first (they stay on the device).
   bool get inProgress =>
       session != null && questions.isNotEmpty && !finished && answeredCount > 0;
 
@@ -211,7 +335,14 @@ class ExercisePlayViewModel extends ChangeNotifier {
     return r == null ? null : HskMarks.of(session?.category, r);
   }
 
-  Duration get _elapsed => _elapsedOverride?.call() ?? _clock.elapsed;
+  Duration get _elapsed {
+    final o = _elapsedOverride;
+    if (o != null) return o();
+    final at = _startedAt;
+    if (at == null) return Duration.zero;
+    final d = _now().difference(at);
+    return d.isNegative ? Duration.zero : d;
+  }
 
   void _changed() {
     if (!_disposed) notifyListeners();
@@ -262,6 +393,8 @@ class ExercisePlayViewModel extends ChangeNotifier {
     final newAttempt = peek?.finished == true;
     loading = true;
     _changed();
+    // A new numbered attempt never takes the answers of the one before.
+    if (newAttempt) await _drafts?.clear(exerciseId);
     try {
       await _open(ex, newAttempt: newAttempt);
     } on FirebaseFunctionsException catch (e) {
@@ -280,8 +413,61 @@ class ExercisePlayViewModel extends ChangeNotifier {
     peek = null;
     loading = false;
     currentIndex = 0;
-    if (s.questions.isNotEmpty) _startClock();
+    if (s.questions.isNotEmpty) {
+      final draft = await _restoreDraft(s);
+      if (_disposed) return;
+      // A one-attempt exam keeps the server clock: it runs from now with the
+      // time the server says is left. Practice runs from the first start.
+      _startClock(s.remainingSeconds == null && draft != null
+          ? DateTime.fromMillisecondsSinceEpoch(draft.startedAtMs)
+          : _now());
+      if (draft == null) _saveDraft();
+    }
     _changed();
+    // Opened again after the time ran out: send what was kept.
+    if (s.questions.isNotEmpty) tick();
+  }
+
+  /// Puts back the answers kept on this device, when they belong to these
+  /// questions and are recent enough.
+  Future<ExerciseDraft?> _restoreDraft(ExercisePlaySession s) async {
+    final store = _drafts;
+    if (store == null) return null;
+    final d = await store.read(exerciseId);
+    if (d == null) return null;
+    final age = _now().difference(DateTime.fromMillisecondsSinceEpoch(d.startedAtMs));
+    final fresh = s.remainingSeconds != null || age < ExerciseDraft.maxAge;
+    if (!d.fits(s.questions) || !fresh) {
+      await store.clear(exerciseId);
+      return null;
+    }
+    for (final q in s.questions) {
+      final a = d.answers[q.id];
+      if (a != null) s.answer(q, a);
+    }
+    flagged
+      ..clear()
+      ..addAll(d.flagged);
+    currentIndex = d.index.clamp(0, s.questions.length - 1);
+    restored = d.answers.isNotEmpty;
+    return d;
+  }
+
+  void _saveDraft() {
+    final store = _drafts;
+    final s = session;
+    final at = _startedAt;
+    if (store == null || s == null || finished) return;
+    unawaited(store.write(
+      exerciseId,
+      ExerciseDraft(
+        startedAtMs: (at ?? _now()).millisecondsSinceEpoch,
+        questionIds: [for (final q in s.questions) q.id],
+        answers: Map.of(s.answers),
+        flagged: Set.of(flagged),
+        index: currentIndex,
+      ),
+    ));
   }
 
   void _loadFailure(FirebaseFunctionsException e) {
@@ -295,10 +481,9 @@ class ExercisePlayViewModel extends ChangeNotifier {
     _changed();
   }
 
-  void _startClock() {
-    _clock
-      ..reset()
-      ..start();
+  void _startClock(DateTime from) {
+    _startedAt = from;
+    elapsedSeconds = _elapsed.inSeconds;
     _ticker?.cancel();
     if (_startTicker) {
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => tick());
@@ -321,12 +506,14 @@ class ExercisePlayViewModel extends ChangeNotifier {
   void answer(PlayAnswer? answer) {
     if (questions.isEmpty || finished) return;
     session!.answer(question, answer);
+    _saveDraft();
     _changed();
   }
 
   void goTo(int index) {
     if (index < 0 || index >= questions.length) return;
     currentIndex = index;
+    _saveDraft();
     _changed();
   }
 
@@ -334,13 +521,13 @@ class ExercisePlayViewModel extends ChangeNotifier {
 
   void toggleFlag(String questionId) {
     if (!flagged.remove(questionId)) flagged.add(questionId);
+    _saveDraft();
     _changed();
   }
 
   Future<void> submit({bool timeUp = false}) async {
     if (submitting || result != null || session == null) return;
     _ticker?.cancel();
-    _clock.stop();
     finished = true;
     submitting = true;
     submitError = null;
@@ -350,7 +537,9 @@ class ExercisePlayViewModel extends ChangeNotifier {
     try {
       // Grading notifications are created server-side by the
       // onExerciseResultCreated function; students cannot write them.
-      result = await session!.finish(durationSeconds: _elapsed.inSeconds);
+      result = await session!.finish(durationSeconds: elapsedSeconds);
+      // Sent: the device copy is no longer needed.
+      await _drafts?.clear(exerciseId);
     } on FirebaseFunctionsException catch (e) {
       submitError = e.message;
     } catch (e) {

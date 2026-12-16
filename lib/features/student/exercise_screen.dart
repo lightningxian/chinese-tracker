@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/screen_guard.dart';
 import '../../core/utils/exercise_utils.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/confetti_burst.dart';
@@ -83,6 +84,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   void initState() {
     super.initState();
+    ScreenGuard.hold(this);
     final student = context.read<AuthService>().appUser;
     _vm = ExercisePlayViewModel(
       exerciseId: widget.exerciseId,
@@ -91,13 +93,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         student: student ??
             const AppUser(uid: '', email: '', name: '', role: AppConstants.roleStudent),
       ),
+      // Owner 2026-12-16: answers stay on the device until they are sent.
+      drafts: student == null ? null : PrefsExerciseDraftStore(student.uid),
     )..addListener(_onVm);
     if (student != null) _vm.load();
   }
 
+  bool _restoredShown = false;
+
   void _onVm() {
     if (!mounted) return;
     setState(() {});
+    if (_vm.restored && !_restoredShown && !_vm.finished) {
+      _restoredShown = true;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.l10n.playAnswersRestored),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+      ));
+    }
     if (_vm.finished && !_audioStopped) {
       _audioStopped = true;
       unawaited(_sectionPlayer.stop());
@@ -241,6 +255,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   @override
   void dispose() {
+    ScreenGuard.release(this);
     _vm
       ..removeListener(_onVm)
       ..dispose();
@@ -527,20 +542,23 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ),
         const SizedBox(height: 10),
       ],
-      if (question.sectionAudioUrl.isNotEmpty) ...[
+    ];
+
+    // The recordings stay in view while the question scrolls (owner
+    // 2026-12-16, as in Tests).
+    final pinned = <Widget>[
+      if (question.sectionAudioUrl.isNotEmpty)
         _AudioBar(
           player: _sectionPlayer,
           label: l.exercisePlayListeningRecording,
         ),
-        const SizedBox(height: 12),
-      ],
-      if (question.audioUrl.isNotEmpty) ...[
+      if (question.sectionAudioUrl.isNotEmpty && question.audioUrl.isNotEmpty)
+        const SizedBox(height: 8),
+      if (question.audioUrl.isNotEmpty)
         _AudioBar(
           player: _questionPlayer,
           label: l.exercisePlayQuestionAudio,
         ),
-        const SizedBox(height: 12),
-      ],
     ];
 
     // The reading text and the lesson text: their own page on a wide
@@ -689,6 +707,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           isFlagged: (i) => _flagged.contains(_questions[i].id),
           onTap: _goTo,
         ),
+        pinned: pinned,
         top: top,
         side: side,
         main: main,

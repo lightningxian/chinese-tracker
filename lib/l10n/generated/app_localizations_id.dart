@@ -9703,7 +9703,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get playLeaveTitle => 'Keluar dari latihan ini?';
 
   @override
-  String get playLeaveBody => 'Jawabanmu belum dikirim dan akan hilang.';
+  String get playLeaveBody =>
+      'Jawabanmu belum dikirim. Jawaban disimpan di perangkat ini selama sehari, jadi kamu bisa kembali dan menyelesaikannya. Batas waktu tetap berjalan.';
 
   @override
   String get playLeave => 'Keluar';
@@ -10460,6 +10461,9 @@ class AppLocalizationsId extends AppLocalizations {
   String testsPartTimeUp(int part) {
     return 'Waktu bagian $part habis. Jawabanmu di bagian itu sudah terkirim; bagian berikutnya sudah dimulai.';
   }
+
+  @override
+  String get playAnswersRestored => 'Jawabanmu sebelumnya sudah dikembalikan.';
 
   @override
   String get updateTryBrowser => 'Unduh di browser';

@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/router/leave_guard.dart';
+import '../../core/utils/screen_guard.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
@@ -603,6 +604,7 @@ class _PlayerViewState extends State<_PlayerView> {
   @override
   void initState() {
     super.initState();
+    ScreenGuard.hold(this);
     // On the web, leaving the tab or the window changes the lifecycle state.
     _lifecycle = AppLifecycleListener(onStateChange: (state) {
       final vm = context.read<TestPlayerViewModel>();
@@ -616,6 +618,7 @@ class _PlayerViewState extends State<_PlayerView> {
   @override
   void dispose() {
     LeaveGuard.release(this);
+    ScreenGuard.release(this);
     _lifecycle.dispose();
     super.dispose();
   }
