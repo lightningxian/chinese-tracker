@@ -19,6 +19,7 @@ class PlayLayout extends StatelessWidget {
     required this.bottomBar,
     this.side = const [],
     this.top = const [],
+    this.pinned = const [],
   });
 
   /// The [QuestionMap].
@@ -29,6 +30,9 @@ class PlayLayout extends StatelessWidget {
 
   /// What the question is about: passage, recording, lesson text button.
   final List<Widget> side;
+
+  /// Stays in view above the scrolling question (a test's recording).
+  final List<Widget> pinned;
 
   /// The question and its answers.
   final List<Widget> main;
@@ -93,6 +97,27 @@ class PlayLayout extends StatelessWidget {
       } else {
         content = column([...top, ...side, ...main]);
       }
+      final Widget body = pinned.isEmpty
+          ? content
+          : Column(
+              children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                        maxWidth: spread ? spreadWidth : paperWidth),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: pinned,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(child: content),
+              ],
+            );
 
       final bar = Material(
         color: AppColors.card,
@@ -136,7 +161,7 @@ class PlayLayout extends StatelessWidget {
                       child: map,
                     ),
                   ),
-                  Expanded(child: content),
+                  Expanded(child: body),
                 ],
               ),
             ),
@@ -157,7 +182,7 @@ class PlayLayout extends StatelessWidget {
               child: map,
             ),
           ),
-          Expanded(child: content),
+          Expanded(child: body),
           bar,
         ],
       );

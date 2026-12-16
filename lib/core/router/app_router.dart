@@ -24,6 +24,7 @@ import '../../services/firestore_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import 'deferred_page.dart';
+import 'leave_guard.dart';
 import 'route_guard.dart';
 import 'pages/common.dart' deferred as common;
 import 'pages/landing.dart' deferred as landing;
@@ -66,7 +67,8 @@ class AppRouter {
       initialLocation: '/',
       refreshListenable: auth,
       // Review 2026-12-09: the rules live in route_guard.dart (tested).
-      redirect: (context, state) => routeGuard(
+      // Owner 2026-12-16: a running test part stays on screen (Back).
+      redirect: (context, state) => LeaveGuard.redirect(state.uri) ?? routeGuard(
         location: state.matchedLocation,
         fullUri: state.uri.toString(),
         fromParam: state.uri.queryParameters['from'],
@@ -122,6 +124,7 @@ class AppRouter {
         ),
         GoRoute(
           path: '/placement/test',
+          onExit: LeaveGuard.onExit,
           builder: (_, state) => placement.placementTestPage(state.extra),
         ),
         GoRoute(
@@ -643,6 +646,7 @@ class AppRouter {
             // Supervised tests (Build 1).
             GoRoute(
               path: 'test',
+              onExit: LeaveGuard.onExit,
               builder: (_, state) => tests.TestPlayerScreen(
                 token: state.uri.queryParameters['token'],
                 codeId: state.uri.queryParameters['code'],

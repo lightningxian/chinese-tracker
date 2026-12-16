@@ -6,6 +6,48 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-16 — Claude (BUILD chat): a test that is safe to sit on a phone (v0.1.95)
+
+**What changed** (test player `lib/features/tests/test_player_screen.dart`, shared play widgets)
+- **Recording that does not start (iPhone):** the player checks 3 s after `play()` that the
+  sound really moves; if not (Safari refuses sound that does not follow a tap), a big amber
+  card "Tap to start the recording" appears. The tap calls `play()` before anything is
+  awaited. A recording that does not load shows "could not load" with **Try again**.
+- **Sending a part with a bad connection:** shows "Sending your answers… do not close", tries
+  4 times (2, 4, 6 s apart), then asks the server where the test stands; still nothing =
+  a **Send again** screen. Answers stay on the device until the server has them. A failed
+  open has **Try again** / **Back to Tests**. Connection errors read "No connection to the
+  server…" instead of "internal".
+- **Back cannot leave a running part:** `LeaveGuard` (`lib/core/router/leave_guard.dart`) keeps
+  the test on screen for the browser's Back / iPhone edge swipe (router redirect) and
+  Android back / pops (route `onExit`), with "The test is still running" at the bottom.
+  Signing out is never held. (go_router does not call `onExit` for the browser's Back on a
+  pushed page, so asking "Leave?" was not possible there.)
+- **Phone layout:** two bottom buttons (Back, then Next question, or Next part / Finish on
+  the last question; the map still jumps ahead); picture choices two a row; the recording
+  bar stays pinned above the scrolling question (`PlayLayout.pinned`); typed answers no
+  longer open the phone keyboard on every question; a question picture is never cropped
+  (contain) and says so when it does not load.
+- **Time:** "5 minutes left" and "1 minute left" messages (floating above the buttons), the
+  clock turns amber at 5 minutes, red at 1; a part closed by the clock says "Time is up for
+  part N, your answers were sent" on the next part.
+- **Result card on a phone:** scores become rows below 440 px (合格 was cut off).
+- **Saved answers per sitting:** device storage is keyed by the attempt id (code + student +
+  sitting), so a shared computer or a second sitting never shows someone else's answers.
+- **Students' Tests tab:** no more "Some information could not load" for a student without a
+  placement recommendation (the rules refuse a missing doc; the stream now reads that as none).
+
+**Why**
+- Owner 2026-12-16: honest review of exercises and tests, "make the test available, test it
+  next Monday"; owner "Yes, build them" on the nine must-fix points.
+
+**For review**
+- No rules or functions change. iPhone sound was simulated in Chrome (play refused unless
+  right after a tap) and the network cut by blocking the test calls; both paths checked on
+  the emulator at 375 px, plus Back during a part, time-up to the result card, a wrong token.
+  **A real iPhone must still be tried** before Monday. New `test/test_player_view_model_test.dart`
+  (6). Flutter 383 pass + 3 skipped, analyzer 16 infos.
+
 ## 2026-12-16 — Claude (BUILD chat): Term sheet pinyin names (v0.1.94)
 
 **What changed**

@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../../core/utils/load_errors.dart';
 import '../../l10n/l10n.dart';
 import '../../models/test_track.dart';
 
@@ -49,10 +50,18 @@ String testErrorMessage(AppLocalizations l, Object error) {
       'not-pending' => l.approvalErrNotPending,
       'teacher' => l.approvalErrTeacher,
       'level' => l.approvalErrLevel,
-      _ => error.message ?? l.testsErrorGeneric,
+      _ => switch (error.code) {
+          // The request or its answer got lost: say so in plain words.
+          'unavailable' || 'deadline-exceeded' || 'internal' || 'unknown' ||
+          'cancelled' =>
+            l.errorNetwork,
+          _ => (error.message ?? '').trim().isEmpty
+              ? l.testsErrorGeneric
+              : error.message!,
+        },
     };
   }
-  return '$error';
+  return friendlyError(error);
 }
 
 /// Build 9D: "Sitting 2 · practice" (a repeat) or "Sitting 2" (it counts,

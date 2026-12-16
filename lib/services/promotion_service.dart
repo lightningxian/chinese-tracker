@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
@@ -149,12 +151,25 @@ class PromotionService {
         if (down) 'direction': 'down',
       });
 
-  /// Build 3: the student's placement recommendation, if any.
+  /// Build 3: the student's placement recommendation, if any. A student
+  /// with none is refused by the rules (they check the document's own
+  /// `studentId`), which only means "no recommendation": no error banner
+  /// (owner test 2026-12-16, every student's Tests tab showed one).
   Stream<LevelPromotion?> watchPlacement(String uid) => _db
       .collection('level_promotions')
       .doc('${uid}_placement')
-      .snapshots().noticeErrors()
-      .map((d) => d.exists ? LevelPromotion.fromDoc(d) : null);
+      .snapshots()
+      .map<LevelPromotion?>((d) => d.exists ? LevelPromotion.fromDoc(d) : null)
+      .transform(StreamTransformer<LevelPromotion?, LevelPromotion?>.fromHandlers(
+        handleError: (error, stack, sink) {
+          if (error is FirebaseException && error.code == 'permission-denied') {
+            sink.add(null);
+            return;
+          }
+          LoadErrors.notice(error, stack);
+          sink.addError(error, stack);
+        },
+      ));
 
   /// "2 of 3 codes passed" of one student (null before the first result).
   Stream<PromotionProgress?> watchProgress(String uid) => _db

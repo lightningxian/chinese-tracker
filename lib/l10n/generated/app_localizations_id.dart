@@ -10402,6 +10402,66 @@ class AppLocalizationsId extends AppLocalizations {
   String get termSheetEmpty => 'Tidak ada voucher aktif.';
 
   @override
+  String get testsStillRunning =>
+      'Tes masih berjalan. Selesaikan atau kirim bagian ini dulu.';
+
+  @override
+  String get testsSending => 'Mengirim jawabanmu… Jangan tutup halaman ini.';
+
+  @override
+  String get testsTryAgain => 'Coba lagi';
+
+  @override
+  String get testsBackToTests => 'Kembali ke Tes';
+
+  @override
+  String get testsSendFailedTitle => 'Jawabanmu belum terkirim';
+
+  @override
+  String get testsSendFailedBody =>
+      'Jawaban tetap tersimpan di perangkat ini. Periksa koneksi internet, lalu tekan Kirim lagi. Jika tetap gagal, beri tahu gurumu.';
+
+  @override
+  String get testsSendAgain => 'Kirim lagi';
+
+  @override
+  String get testsRecordingNeedsTap =>
+      'Perangkatmu tidak memutar rekaman dengan sendirinya.';
+
+  @override
+  String get testsRecordingPaused =>
+      'Rekaman berhenti. Ketuk untuk melanjutkan sesuai waktu.';
+
+  @override
+  String get testsStartRecording => 'Ketuk untuk memutar rekaman';
+
+  @override
+  String get testsRecordingFailed => 'Rekaman gagal dimuat.';
+
+  @override
+  String get playImageFailed => 'Gambar gagal dimuat. Beri tahu gurumu.';
+
+  @override
+  String testsTimeWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sisa $count menit di bagian ini',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String testsPartSent(int part) {
+    return 'Bagian $part terkirim.';
+  }
+
+  @override
+  String testsPartTimeUp(int part) {
+    return 'Waktu bagian $part habis. Jawabanmu di bagian itu sudah terkirim; bagian berikutnya sudah dimulai.';
+  }
+
+  @override
   String get updateTryBrowser => 'Unduh di browser';
 
   @override

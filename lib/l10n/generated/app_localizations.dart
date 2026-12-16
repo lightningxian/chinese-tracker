@@ -17154,6 +17154,96 @@ abstract class AppLocalizations {
   /// **'No active vouchers.'**
   String get termSheetEmpty;
 
+  /// No description provided for @testsStillRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'The test is still running. Finish or send this part first.'**
+  String get testsStillRunning;
+
+  /// No description provided for @testsSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending your answers… Do not close this page.'**
+  String get testsSending;
+
+  /// No description provided for @testsTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get testsTryAgain;
+
+  /// No description provided for @testsBackToTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Tests'**
+  String get testsBackToTests;
+
+  /// No description provided for @testsSendFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers have not been sent yet'**
+  String get testsSendFailedTitle;
+
+  /// No description provided for @testsSendFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They are kept on this device. Check the internet connection, then press Send again. If it keeps failing, tell your teacher.'**
+  String get testsSendFailedBody;
+
+  /// No description provided for @testsSendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get testsSendAgain;
+
+  /// No description provided for @testsRecordingNeedsTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device did not start the recording by itself.'**
+  String get testsRecordingNeedsTap;
+
+  /// No description provided for @testsRecordingPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording stopped. Tap to continue where the clock is.'**
+  String get testsRecordingPaused;
+
+  /// No description provided for @testsStartRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start the recording'**
+  String get testsStartRecording;
+
+  /// No description provided for @testsRecordingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not load.'**
+  String get testsRecordingFailed;
+
+  /// No description provided for @playImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture did not load. Tell your teacher.'**
+  String get playImageFailed;
+
+  /// No description provided for @testsTimeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute left in this part} other{{count} minutes left in this part}}'**
+  String testsTimeWarning(int count);
+
+  /// No description provided for @testsPartSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {part} sent.'**
+  String testsPartSent(int part);
+
+  /// No description provided for @testsPartTimeUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is up for part {part}. Your answers in it were sent; the next part has started.'**
+  String testsPartTimeUp(int part);
+
   /// No description provided for @updateTryBrowser.
   ///
   /// In en, this message translates to:

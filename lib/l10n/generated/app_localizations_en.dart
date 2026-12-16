@@ -10464,6 +10464,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termSheetEmpty => 'No active vouchers.';
 
   @override
+  String get testsStillRunning =>
+      'The test is still running. Finish or send this part first.';
+
+  @override
+  String get testsSending => 'Sending your answers… Do not close this page.';
+
+  @override
+  String get testsTryAgain => 'Try again';
+
+  @override
+  String get testsBackToTests => 'Back to Tests';
+
+  @override
+  String get testsSendFailedTitle => 'Your answers have not been sent yet';
+
+  @override
+  String get testsSendFailedBody =>
+      'They are kept on this device. Check the internet connection, then press Send again. If it keeps failing, tell your teacher.';
+
+  @override
+  String get testsSendAgain => 'Send again';
+
+  @override
+  String get testsRecordingNeedsTap =>
+      'Your device did not start the recording by itself.';
+
+  @override
+  String get testsRecordingPaused =>
+      'The recording stopped. Tap to continue where the clock is.';
+
+  @override
+  String get testsStartRecording => 'Tap to start the recording';
+
+  @override
+  String get testsRecordingFailed => 'The recording could not load.';
+
+  @override
+  String get playImageFailed => 'The picture did not load. Tell your teacher.';
+
+  @override
+  String testsTimeWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes left in this part',
+      one: '1 minute left in this part',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String testsPartSent(int part) {
+    return 'Part $part sent.';
+  }
+
+  @override
+  String testsPartTimeUp(int part) {
+    return 'Time is up for part $part. Your answers in it were sent; the next part has started.';
+  }
+
+  @override
   String get updateTryBrowser => 'Download in browser';
 
   @override

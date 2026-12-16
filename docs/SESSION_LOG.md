@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-16 — Claude (BUILD chat, PC): safe test sitting on phones, v0.1.95
+
+- Honest review of the exercise and test players (walked through on the emulator at 375 px).
+- Built the nine Monday fixes: iPhone tap-to-start recording, retry + Send again, Back held
+  during a part, two-button bar, pictures two a row, pinned recording, time warnings,
+  result card on phones, saved answers per sitting, Tests-tab false error.
+- Still to do: a rehearsal on a real iPhone and Android phone before the test on 2026-12-21.
+  Later (not done): exercise player keeps answers on the device and uses a deadline clock.
+
 ### 2026-12-16 — Claude (BUILD chat, PC): Term sheet pinyin, v0.1.94
 
 - Pinyin names on the Term sheet (lpinyin, owner yes), sorted by pinyin like the paper.

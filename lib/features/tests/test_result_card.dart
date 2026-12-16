@@ -160,7 +160,77 @@ class TestResultCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          SingleChildScrollView(
+          // Owner 2026-12-16: on a phone the wide score row ran off the card
+          // (合格 cut off); below 440 px the parts become rows instead.
+          LayoutBuilder(builder: (context, box) {
+            final outcome = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                children: [
+                  Text(
+                    r.valid ? passedText : '无效',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: !r.valid
+                          ? AppColors.error
+                          : pending
+                              ? AppColors.chipAmberFg
+                              : r.passed
+                                  ? AppColors.success
+                                  : AppColors.error,
+                    ),
+                  ),
+                  Text(
+                    r.valid ? passedLocal : l.testsInvalid,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            );
+            if (box.maxWidth < 440) {
+              return Table(
+                border: TableBorder.all(color: line),
+                columnWidths: const {
+                  0: FlexColumnWidth(),
+                  1: IntrinsicColumnWidth(),
+                },
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  for (final p in r.parts)
+                    TableRow(children: [
+                      label(p.skill.chinese, p.skill.localized(l)),
+                      value('${p.mark} / ${p.maxScore}', big: true),
+                    ]),
+                  TableRow(children: [
+                    label('总分', l.testsCardTotal),
+                    value('${r.total} / ${r.max}', big: true),
+                  ]),
+                  TableRow(children: [
+                    label('合格情况', l.testsCardOutcome),
+                    Column(
+                      children: [
+                        outcome,
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            l.testsCardPassMark(r.passMark),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ]),
+                ],
+              );
+            }
+            return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 300),
@@ -178,35 +248,7 @@ class TestResultCard extends StatelessWidget {
                     for (final p in r.parts)
                       centred(value('${p.mark}', big: true)),
                     centred(value('${r.total}', big: true)),
-                    centred(Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
-                      child: Column(
-                        children: [
-                          Text(
-                            r.valid ? passedText : '无效',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: !r.valid
-                                  ? AppColors.error
-                                  : pending
-                                      ? AppColors.chipAmberFg
-                                      : r.passed
-                                          ? AppColors.success
-                                          : AppColors.error,
-                            ),
-                          ),
-                          Text(
-                            r.valid ? passedLocal : l.testsInvalid,
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )),
+                    centred(outcome),
                   ]),
                   TableRow(children: [
                     for (final p in r.parts)
@@ -217,7 +259,8 @@ class TestResultCard extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          );
+          }),
           if (!r.valid) ...[
             const SizedBox(height: 12),
             Container(

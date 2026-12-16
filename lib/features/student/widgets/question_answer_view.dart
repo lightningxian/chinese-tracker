@@ -233,8 +233,9 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
             child: Image.network(
               question.imageUrl,
               height: 220,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              // Contain, not cover: an HSK picture must not lose its edges.
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const ImageFailedNote(),
             ),
           ),
           const SizedBox(height: 16),
@@ -333,8 +334,9 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
             child: Image.network(
               question.imageUrl,
               height: 220,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              // Contain, not cover: an HSK picture must not lose its edges.
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const ImageFailedNote(),
             ),
           ),
           const SizedBox(height: 16),
@@ -428,8 +430,9 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
             child: Image.network(
               question.imageUrl,
               height: 220,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              // Contain, not cover: an HSK picture must not lose its edges.
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const ImageFailedNote(),
             ),
           ),
           const SizedBox(height: 16),
@@ -472,7 +475,8 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
         const SizedBox(height: 16),
         TextField(
           controller: _typedController,
-          autofocus: true,
+          // A phone keyboard on every question hides the question itself.
+          autofocus: MediaQuery.sizeOf(context).width >= 700,
           enabled: widget.enabled,
           maxLines: isPicture ? 3 : 1,
           style: AppTextStyles.question.copyWith(fontSize: 22),
@@ -609,14 +613,21 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 10),
-        Wrap(
+        // Two pictures a row on a phone (owner 2026-12-16: one per row meant
+        // scrolling past big pictures while the recording plays once).
+        LayoutBuilder(builder: (context, box) {
+          final tile = box.maxWidth >= 3 * 168 + 24
+              ? 168.0
+              : ((box.maxWidth - 12) / 2).clamp(100.0, 220.0);
+          final picture = (tile - 28).clamp(72.0, 120.0);
+          return Wrap(
           spacing: 12,
           runSpacing: 12,
           children: List.generate(question.options.length, (i) {
             final selected = _selectedIndex == i;
             final url = i < urls.length ? urls[i] : '';
             return SizedBox(
-              width: 168,
+              width: tile,
               child: AppCard(
                 onTap: () => _selectAnswer(i),
                 padding: const EdgeInsets.all(8),
@@ -636,17 +647,17 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
                           borderRadius: BorderRadius.circular(6),
                           child: Image.network(
                             url,
-                            height: 120,
+                            height: picture,
                             fit: BoxFit.contain,
                             errorBuilder: (_, __, ___) => SizedBox(
-                              height: 120,
+                              height: picture,
                               child: Icon(Icons.broken_image_outlined,
                                   color: AppColors.textSecondary),
                             ),
                           ),
                         )
                       else
-                        const SizedBox(height: 120),
+                        SizedBox(height: picture),
                       const SizedBox(height: 8),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -665,7 +676,8 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
               ),
             );
           }),
-        ),
+        );
+        }),
       ],
     );
   }
@@ -788,5 +800,34 @@ abstract final class QuestionAnswerViewOrders {
     // Picture choices and the word bank are shown in their own order.
     if (q.usesWordBank || q.hasPictureOptions) return position;
     return order(q.id, count)[position];
+  }
+}
+
+/// A question picture that did not load: say so, so the student asks the
+/// teacher instead of answering without it.
+class ImageFailedNote extends StatelessWidget {
+  const ImageFailedNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.broken_image_outlined, color: AppColors.textSecondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.l10n.playImageFailed,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
