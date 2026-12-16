@@ -236,6 +236,11 @@ class AppRouter {
                     embedded: true,
                   ),
                 ),
+                // Owner 2026-12-16: the paper term list, filled by the app.
+                GoRoute(
+                  path: 'vouchers/sheet',
+                  builder: (_, __) => staff.TermSheetPage(embedded: true),
+                ),
                 GoRoute(
                   path: 'vouchers/new',
                   builder: (_, __) =>

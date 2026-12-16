@@ -17016,6 +17016,138 @@ abstract class AppLocalizations {
   /// **'Conclude'**
   String get liveClassesConclude;
 
+  /// No description provided for @termSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Term sheet'**
+  String get termSheetTitle;
+
+  /// No description provided for @termSheetPrintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DAFTAR TERM MURID EASY STUDY'**
+  String get termSheetPrintTitle;
+
+  /// No description provided for @termSheetGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} × PERTEMUAN'**
+  String termSheetGroupTitle(int size);
+
+  /// No description provided for @termSheetNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get termSheetNo;
+
+  /// No description provided for @termSheetStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get termSheetStudent;
+
+  /// No description provided for @termSheetChineseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese name'**
+  String get termSheetChineseName;
+
+  /// No description provided for @termSheetLatinName.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian name'**
+  String get termSheetLatinName;
+
+  /// No description provided for @termSheetVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher'**
+  String get termSheetVoucher;
+
+  /// No description provided for @termSheetPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get termSheetPrice;
+
+  /// No description provided for @termSheetPriceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price note · {code}'**
+  String termSheetPriceTitle(String code);
+
+  /// No description provided for @termSheetPriceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Free text, e.g. BARU for the new price list. Leave empty to clear.'**
+  String get termSheetPriceHelp;
+
+  /// No description provided for @termSheetPriceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a price note'**
+  String get termSheetPriceTooltip;
+
+  /// No description provided for @termSheetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get termSheetLeft;
+
+  /// No description provided for @termSheetPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed'**
+  String get termSheetPrinted;
+
+  /// No description provided for @termSheetPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get termSheetPdf;
+
+  /// No description provided for @termSheetExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel'**
+  String get termSheetExcel;
+
+  /// No description provided for @termSheetWithFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Also finished (last {days} days)'**
+  String termSheetWithFinished(int days);
+
+  /// No description provided for @termSheetLegendFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left'**
+  String get termSheetLegendFinished;
+
+  /// No description provided for @termSheetLegendLastOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 left'**
+  String get termSheetLegendLastOne;
+
+  /// No description provided for @termSheetLegendPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'used, no date (paper or typed)'**
+  String get termSheetLegendPaper;
+
+  /// No description provided for @termSheetLegendBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'booked, not taken yet'**
+  String get termSheetLegendBooked;
+
+  /// No description provided for @termSheetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No active vouchers.'**
+  String get termSheetEmpty;
+
   /// No description provided for @updateTryBrowser.
   ///
   /// In en, this message translates to:

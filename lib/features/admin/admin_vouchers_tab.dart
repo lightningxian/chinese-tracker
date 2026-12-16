@@ -670,6 +670,12 @@ class _AdminVouchersTabState extends State<AdminVouchersTab> {
                   icon: const Icon(Icons.download_outlined, size: 18),
                   label: Text(l.pagingExportCsv),
                 ),
+                // Owner 2026-12-16: the paper term list, filled by the app.
+                FilledButton.icon(
+                  onPressed: () => context.push('/admin/vouchers/sheet'),
+                  icon: const Icon(Icons.grid_on_outlined, size: 18),
+                  label: Text(l.termSheetTitle),
+                ),
               ],
             ),
             if (_searchResults == null) ...[

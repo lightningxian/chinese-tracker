@@ -113,6 +113,7 @@ abstract final class ShellRouteUtils {
     // Owner 2026-11-24: every user has a profile page.
     if (location.contains('/users/')) return l.routeTitleProfile;
     if (location.endsWith('/vouchers/new')) return l.routeTitleNewVoucher;
+    if (location.endsWith('/vouchers/sheet')) return l.termSheetTitle;
     if (location.contains('/vouchers/') && location.endsWith('/edit')) {
       return l.routeTitleEditVoucher;
     }

@@ -10325,6 +10325,80 @@ class AppLocalizationsId extends AppLocalizations {
   String get liveClassesConclude => 'Selesaikan';
 
   @override
+  String get termSheetTitle => 'Daftar term';
+
+  @override
+  String get termSheetPrintTitle => 'DAFTAR TERM MURID EASY STUDY';
+
+  @override
+  String termSheetGroupTitle(int size) {
+    return '$size × PERTEMUAN';
+  }
+
+  @override
+  String get termSheetNo => 'No';
+
+  @override
+  String get termSheetStudent => 'Murid';
+
+  @override
+  String get termSheetChineseName => 'Nama Mandarin';
+
+  @override
+  String get termSheetLatinName => 'Nama Indonesia';
+
+  @override
+  String get termSheetVoucher => 'Voucher';
+
+  @override
+  String get termSheetPrice => 'Harga';
+
+  @override
+  String termSheetPriceTitle(String code) {
+    return 'Catatan harga · $code';
+  }
+
+  @override
+  String get termSheetPriceHelp =>
+      'Teks bebas, mis. BARU untuk daftar harga baru. Kosongkan untuk menghapus.';
+
+  @override
+  String get termSheetPriceTooltip => 'Ketik catatan harga';
+
+  @override
+  String get termSheetLeft => 'Sisa';
+
+  @override
+  String get termSheetPrinted => 'Dicetak';
+
+  @override
+  String get termSheetPdf => 'PDF';
+
+  @override
+  String get termSheetExcel => 'Excel';
+
+  @override
+  String termSheetWithFinished(int days) {
+    return 'Termasuk yang habis ($days hari terakhir)';
+  }
+
+  @override
+  String get termSheetLegendFinished => 'Habis';
+
+  @override
+  String get termSheetLegendLastOne => 'Sisa 1';
+
+  @override
+  String get termSheetLegendPaper =>
+      'terpakai, tanpa tanggal (kertas atau diketik)';
+
+  @override
+  String get termSheetLegendBooked => 'dipesan, belum diikuti';
+
+  @override
+  String get termSheetEmpty => 'Tidak ada voucher aktif.';
+
+  @override
   String get updateTryBrowser => 'Unduh di browser';
 
   @override

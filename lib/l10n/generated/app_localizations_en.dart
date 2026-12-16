@@ -10388,6 +10388,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveClassesConclude => 'Conclude';
 
   @override
+  String get termSheetTitle => 'Term sheet';
+
+  @override
+  String get termSheetPrintTitle => 'DAFTAR TERM MURID EASY STUDY';
+
+  @override
+  String termSheetGroupTitle(int size) {
+    return '$size × PERTEMUAN';
+  }
+
+  @override
+  String get termSheetNo => 'No';
+
+  @override
+  String get termSheetStudent => 'Student';
+
+  @override
+  String get termSheetChineseName => 'Chinese name';
+
+  @override
+  String get termSheetLatinName => 'Indonesian name';
+
+  @override
+  String get termSheetVoucher => 'Voucher';
+
+  @override
+  String get termSheetPrice => 'Price';
+
+  @override
+  String termSheetPriceTitle(String code) {
+    return 'Price note · $code';
+  }
+
+  @override
+  String get termSheetPriceHelp =>
+      'Free text, e.g. BARU for the new price list. Leave empty to clear.';
+
+  @override
+  String get termSheetPriceTooltip => 'Type a price note';
+
+  @override
+  String get termSheetLeft => 'Left';
+
+  @override
+  String get termSheetPrinted => 'Printed';
+
+  @override
+  String get termSheetPdf => 'PDF';
+
+  @override
+  String get termSheetExcel => 'Excel';
+
+  @override
+  String termSheetWithFinished(int days) {
+    return 'Also finished (last $days days)';
+  }
+
+  @override
+  String get termSheetLegendFinished => 'Nothing left';
+
+  @override
+  String get termSheetLegendLastOne => '1 left';
+
+  @override
+  String get termSheetLegendPaper => 'used, no date (paper or typed)';
+
+  @override
+  String get termSheetLegendBooked => 'booked, not taken yet';
+
+  @override
+  String get termSheetEmpty => 'No active vouchers.';
+
+  @override
   String get updateTryBrowser => 'Download in browser';
 
   @override

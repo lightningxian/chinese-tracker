@@ -6,6 +6,36 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-16 — Claude (BUILD chat): Term sheet, the paper term list in the app (v0.1.93)
+
+**What changed**
+- Vouchers → **Term sheet** (`/admin/vouchers/sheet`, `TermSheetPage`, `TermSheetViewModel`,
+  logic in `lib/models/term_sheet.dart`): the paper "DAFTAR TERM MURID" filled by the app.
+  One table per size (16 × / 8 × PERTEMUAN), one row per voucher (two vouchers = two rows,
+  owner), sorted by name. Boxes 1…N hold the date of each class the voucher paid for
+  (`12/9`), from its history (`voucher_history`, plus attendance charged before the history
+  existed); used sessions with no history line (moved from paper, typed) show as ✓ first;
+  booked classes show as `(19/12)`. SISA = the voucher's sessions left. Red row = nothing
+  left, orange = 1 left; the last two boxes are greyed like the paper.
+- **Harga:** a free-text note per voucher (`priceNote` on `student_class_terms`, e.g. BARU
+  for the new price list), typed by tapping the box. Admins already may update vouchers;
+  no rules change.
+- Shows every active voucher, plus (switch, on by default) vouchers finished with a class
+  or deadline in the last 30 days. Reads once (active vouchers + vouchers with a recent or
+  future deadline, then their history, visits and students in `in` queries of 30); the
+  top-bar Refresh reads again.
+- **PDF** (A4 landscape, `TermSheetPdf`) and **Excel** (CSV with the same layout).
+
+**Why**
+- Owner 2026-12-16: "i want a report like this, basically showing how many left on the
+  term"; "we have 2 price list, so basically new price, just make it we can enter
+  something"; "2 rows".
+
+**For review**
+- Pinyin names are not shown: adding the `lpinyin` package was blocked by auto mode, so the
+  owner decides. Flutter 374 pass + 3 skipped, analyzer 16 infos. Emulator: sheet, BARU
+  saved, red/orange rows, PDF built with Chinese names.
+
 ## 2026-12-16 — Claude (BUILD chat): class page list, Class page, how long a student stayed (v0.1.92)
 
 **What changed**

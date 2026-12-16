@@ -22,7 +22,12 @@ class StudentClassTerm {
     this.sessionsForfeited = 0,
     this.classDay = '',
     this.validDays = 0,
+    this.priceNote = '',
   });
+
+  /// Owner 2026-12-16: the HARGA column of the Term sheet, typed by the
+  /// admin (the centre has two price lists: "BARU" = the new one, "*" ...).
+  final String priceNote;
 
   /// How many days the voucher is valid, from the first class (0 = unknown,
   /// vouchers with typed dates).
@@ -154,6 +159,7 @@ class StudentClassTerm {
       sessionsForfeited: (data['sessionsForfeited'] as num?)?.toInt() ?? 0,
       classDay: data['classDay'] as String? ?? '',
       validDays: (data['validDays'] as num?)?.toInt() ?? 0,
+      priceNote: data['priceNote'] as String? ?? '',
     );
   }
 
