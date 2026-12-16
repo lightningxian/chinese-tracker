@@ -10466,6 +10466,126 @@ class AppLocalizationsId extends AppLocalizations {
   String get playAnswersRestored => 'Jawabanmu sebelumnya sudah dikembalikan.';
 
   @override
+  String get quizTitle => 'Kuis';
+
+  @override
+  String get quizEntryBody =>
+      'Naikkan level kosakata HSK: 10 soal per level, 7 benar untuk lulus.';
+
+  @override
+  String get quizPlay => 'Main';
+
+  @override
+  String get quizHomeIntro =>
+      'Setiap level berisi 10 soal kosakata HSK. Jawab 7 dengan benar untuk membuka level berikutnya. Setiap level ke-10 adalah ujian: lulus untuk melanjutkan.';
+
+  @override
+  String get quizCredits =>
+      'Daftar kata: complete-hsk-vocabulary (MIT). Arti kata: CC-CEDICT (CC BY-SA 4.0), dalam bahasa Inggris.';
+
+  @override
+  String get quizStartFailed => 'Kuis tidak dapat dibuka.';
+
+  @override
+  String get quizTryAgain => 'Coba lagi';
+
+  @override
+  String quizPathTitle(int hsk) {
+    return 'Kuis HSK $hsk';
+  }
+
+  @override
+  String quizLevelsProgress(int done, int total) {
+    return '$done dari $total level lulus';
+  }
+
+  @override
+  String get quizLockedHsk => 'Terbuka setelah kamu mencapai level HSK ini.';
+
+  @override
+  String quizContinueLevel(int level) {
+    return 'Main level $level';
+  }
+
+  @override
+  String quizLevel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String quizExamLevel(int level) {
+    return 'Ujian · level $level';
+  }
+
+  @override
+  String get quizLevelLocked =>
+      'Lulus level sebelumnya untuk membuka level ini.';
+
+  @override
+  String get quizChecking => 'Memeriksa jawabanmu…';
+
+  @override
+  String get quizNotOpen => 'Level ini belum terbuka.';
+
+  @override
+  String quizQuestionOf(int n, int total) {
+    return 'Soal $n dari $total';
+  }
+
+  @override
+  String get quizAskMeaning => 'Apa artinya?';
+
+  @override
+  String get quizAskHanzi => 'Kata mana yang artinya ini?';
+
+  @override
+  String get quizAskPinyin => 'Pinyin mana yang benar?';
+
+  @override
+  String get quizAskReading => 'Kata mana yang dibaca seperti ini?';
+
+  @override
+  String get quizPassed => 'Level lulus!';
+
+  @override
+  String quizNotPassed(int pass, int total) {
+    return 'Belum: kamu perlu $pass dari $total benar.';
+  }
+
+  @override
+  String get quizExamPassed => 'Ujian lulus! Level berikutnya sudah terbuka.';
+
+  @override
+  String quizExamNotPassed(int pass, int total) {
+    return 'Lulus ujian ini ($pass dari $total benar) untuk membuka level berikutnya.';
+  }
+
+  @override
+  String quizScore(int correct, int total) {
+    return '$correct / $total benar';
+  }
+
+  @override
+  String get quizPathDone => 'Kamu menyelesaikan jalur HSK ini!';
+
+  @override
+  String get quizNextLevel => 'Level berikutnya';
+
+  @override
+  String get quizBackToMap => 'Kembali ke peta';
+
+  @override
+  String get quizReview => 'Jawaban';
+
+  @override
+  String get quizNoAnswer => 'Tidak dijawab';
+
+  @override
+  String quizYourAnswer(String answer) {
+    return 'Jawabanmu: $answer';
+  }
+
+  @override
   String get updateTryBrowser => 'Unduh di browser';
 
   @override

@@ -606,6 +606,22 @@ describe("leaderboard, promotion, level, teacher bank (Build 2B)", () => {
     await assertFails(setDoc(doc(as("student1"), "promotion_progress", "student1"), { count: 3 }));
   });
 
+  it("Quiz: the path is read by its student, staff and parent; nobody writes it; the seed stays hidden", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "quiz_progress", "student1"), { hsk1: { unlocked: 3, best: { 1: 80 } } });
+      await setDoc(doc(db, "quiz_attempts", "student1"), { hsk: 1, levelNo: 3, seed: "abc" });
+    });
+    await assertSucceeds(getDoc(doc(as("student1"), "quiz_progress", "student1")));
+    await assertSucceeds(getDoc(doc(as("parent1"), "quiz_progress", "student1")));
+    await assertSucceeds(getDoc(doc(as("teacher1"), "quiz_progress", "student1")));
+    await assertFails(getDoc(doc(as("student2"), "quiz_progress", "student1")));
+    await assertFails(setDoc(doc(as("student1"), "quiz_progress", "student1"), { hsk1: { unlocked: 99 } }));
+    await assertFails(setDoc(doc(as("admin1"), "quiz_progress", "student1"), { hsk1: { unlocked: 99 } }));
+    await assertFails(getDoc(doc(as("student1"), "quiz_attempts", "student1")));
+    await assertFails(setDoc(doc(as("student1"), "quiz_attempts", "student1"), { seed: "x" }));
+  });
+
   it("the level is the admin's: a student cannot change their own", async () => {
     await assertFails(updateDoc(doc(as("student1"), "users", "student1"), { level: "HSK 6" }));
     await assertSucceeds(updateDoc(doc(as("student1"), "users", "student1"), { phone: "0812" }));

@@ -151,8 +151,11 @@ function buildLevel(words, levelNo, seed, earlier = []) {
     for (const w of shuffle(pool, rand)) {
       if (wrong.length === 3) break;
       if (w.s === word.s) continue;
-      const c = sides(type, w).choice;
-      if (!c || taken.has(c)) continue;
+      const other = sides(type, w);
+      const c = other.choice;
+      // A word that fits the same prompt (same pinyin or meaning) would be a
+      // second right answer.
+      if (!c || taken.has(c) || other.prompt === prompt) continue;
       taken.add(c);
       wrong.push(c);
     }
@@ -227,7 +230,22 @@ function progressAfter(progress, hsk, levelNo, wordCount, result) {
   return {unlocked, best, passed, total: totalLevels(wordCount)};
 }
 
+/** Words per HSK level in the bundled lists (quiz_words/hsk<n>.json). */
+function loadWords(dir = `${__dirname}/quiz_words`) {
+  const out = {};
+  for (let n = 1; n <= 6; n++) out[n] = require(`${dir}/hsk${n}.json`);
+  return out;
+}
+
+/** The lower HSK levels' words, for wrong choices. */
+function earlierWords(all, hsk) {
+  const out = [];
+  for (let n = 1; n < hsk; n++) out.push(...(all[n] || []));
+  return out;
+}
+
 module.exports = {
+  loadWords, earlierWords,
   NEW_PER_LEVEL, QUESTIONS, PASS, BLOCK,
   rng, learnLevels, totalLevels, levelInfo, shortMeaning, buildLevel,
   publicQuestions, checkLevel, hskOf, unlockedOf, playRefusal, progressAfter,

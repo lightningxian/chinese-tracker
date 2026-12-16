@@ -17250,6 +17250,198 @@ abstract class AppLocalizations {
   /// **'Your earlier answers were put back.'**
   String get playAnswersRestored;
 
+  /// No description provided for @quizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get quizTitle;
+
+  /// No description provided for @quizEntryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up your HSK words: 10 questions a level, 7 right to pass.'**
+  String get quizEntryBody;
+
+  /// No description provided for @quizPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get quizPlay;
+
+  /// No description provided for @quizHomeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each level has 10 questions about HSK words. Get 7 right to open the next level. Every 10th level is an exam: pass it to go on.'**
+  String get quizHomeIntro;
+
+  /// No description provided for @quizCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Word lists: complete-hsk-vocabulary (MIT). Meanings: CC-CEDICT (CC BY-SA 4.0), in English.'**
+  String get quizCredits;
+
+  /// No description provided for @quizStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Quiz could not be opened.'**
+  String get quizStartFailed;
+
+  /// No description provided for @quizTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get quizTryAgain;
+
+  /// No description provided for @quizPathTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HSK {hsk} Quiz'**
+  String quizPathTitle(int hsk);
+
+  /// No description provided for @quizLevelsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} levels passed'**
+  String quizLevelsProgress(int done, int total);
+
+  /// No description provided for @quizLockedHsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens when you reach this HSK level.'**
+  String get quizLockedHsk;
+
+  /// No description provided for @quizContinueLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Play level {level}'**
+  String quizContinueLevel(int level);
+
+  /// No description provided for @quizLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String quizLevel(int level);
+
+  /// No description provided for @quizExamLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam · level {level}'**
+  String quizExamLevel(int level);
+
+  /// No description provided for @quizLevelLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass the level before to open this one.'**
+  String get quizLevelLocked;
+
+  /// No description provided for @quizChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your answers…'**
+  String get quizChecking;
+
+  /// No description provided for @quizNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'This level is not open yet.'**
+  String get quizNotOpen;
+
+  /// No description provided for @quizQuestionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {n} of {total}'**
+  String quizQuestionOf(int n, int total);
+
+  /// No description provided for @quizAskMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'What does it mean?'**
+  String get quizAskMeaning;
+
+  /// No description provided for @quizAskHanzi.
+  ///
+  /// In en, this message translates to:
+  /// **'Which word means this?'**
+  String get quizAskHanzi;
+
+  /// No description provided for @quizAskPinyin.
+  ///
+  /// In en, this message translates to:
+  /// **'Which pinyin is right?'**
+  String get quizAskPinyin;
+
+  /// No description provided for @quizAskReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Which word is read like this?'**
+  String get quizAskReading;
+
+  /// No description provided for @quizPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Level passed!'**
+  String get quizPassed;
+
+  /// No description provided for @quizNotPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet: you need {pass} of {total} right.'**
+  String quizNotPassed(int pass, int total);
+
+  /// No description provided for @quizExamPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam passed! The next levels are open.'**
+  String get quizExamPassed;
+
+  /// No description provided for @quizExamNotPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass this exam ({pass} of {total} right) to open the next levels.'**
+  String quizExamNotPassed(int pass, int total);
+
+  /// No description provided for @quizScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} / {total} right'**
+  String quizScore(int correct, int total);
+
+  /// No description provided for @quizPathDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished this HSK path!'**
+  String get quizPathDone;
+
+  /// No description provided for @quizNextLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next level'**
+  String get quizNextLevel;
+
+  /// No description provided for @quizBackToMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the map'**
+  String get quizBackToMap;
+
+  /// No description provided for @quizReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers'**
+  String get quizReview;
+
+  /// No description provided for @quizNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get quizNoAnswer;
+
+  /// No description provided for @quizYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer: {answer}'**
+  String quizYourAnswer(String answer);
+
   /// No description provided for @updateTryBrowser.
   ///
   /// In en, this message translates to:

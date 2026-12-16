@@ -89,6 +89,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - **Class page and stay time (owner 2026-12-16, "Record hours only"):** the class page lists students in rows; admin **Classes → Class** (`/admin/classes-now`) shows classes in progress, to conclude and later today. Staff record how long a student stayed (`attendance.minutesAttended`, empty = whole class; rules allow only `notes` and this field); it shows on the class page and the voucher history and is never read by `closeSession` or the voucher maths.
 - **Term sheet (owner 2026-12-16):** Vouchers → **Term sheet** (`/admin/vouchers/sheet`) is the paper DAFTAR TERM MURID from the vouchers' history: one row per voucher in pinyin order (`NamePinyin`, lpinyin, owner yes), a date per used class, ✓ for used sessions with no history line, SISA, red = 0 left, orange = 1 left; **Harga** is free text per voucher (`priceNote`, e.g. BARU = new price list); PDF and Excel (CSV). Display only.
 - **Test sitting on phones (owner 2026-12-16, "Yes, build them"):** a running test part cannot be left by Back (`LeaveGuard`: router redirect + route `onExit`, never on sign-out); a recording that did not start gets a big tap button (3 s check after `play()`, `play()` before any await on the tap); a failed send is tried 4 times, then **Send again** with the answers kept on the device; device answers are keyed by the attempt id (code + student + sitting); two bottom buttons; pictures two a row; the recording bar is `PlayLayout.pinned`; warnings at 5 and 1 minutes. Try new test-player changes on a real iPhone. **Exercises (2026-12-16):** answers are kept on the device per student and exercise (`ExerciseDraft`, a day), the clock runs from the first start moment; the Android app blocks screenshots in the test and exercise players (`ScreenGuard` → `FLAG_SECURE`), never on result cards.
+- **Quiz (owner 2026-12-16):** a game-like path per HSK level for students (`/student/quiz`, card on Exercises): own HSK and below; ~5 new words a level, every 10th level and the last an exam that must be passed; 10 questions, 7 right opens the next level; stars at 70/80/100. Built from the old HSK 2.0 word lists in `functions/quiz_words/` (complete-hsk-vocabulary, MIT; meanings CC-CEDICT CC BY-SA 4.0, English; `tool/quiz_words/build.mjs`, credits on the page and in `NOTICE.md`). Answers never reach the device: `startQuizLevel` / `finishQuizLevel` rebuild the level from a seed in `quiz_attempts` (no client access); `quiz_progress` is functions-only. Pure logic `functions/quiz.js`.
 - **Front page questions (owner 2026-12-14):** nine answers in `web/index.html` (`#faq`) and `landing_faq.dart`, same words (a test compares them). No trial class; students are 13+ (or first year of middle school) and adults.
 - **Refresh (owner 2026-12-15):** one Refresh in the top bar (`AppRefreshButton`, beside Find); never add a refresh button to a page. A screen that reads once listens to `AppRefresh.tick` (as `PagedController` and the Reports view model do); live streams need nothing.
 - **Tables:** `AppDataTable` never scrolls sideways: narrower columns, then cards. Keep the buttons column's id `actions`.
@@ -100,7 +101,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 388 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-16)
+flutter test                          # 393 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-16)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js
@@ -119,6 +120,7 @@ node functions/test_reports.js                  # Build 8 monthly report
 node functions/test_list_index.js               # Build 9 part 2 worksheet index, package list fields
 node functions/test_health.js                   # error alerts: failing / late jobs, app-error spike
 node functions/test_voucher_history.js          # admin removes / adds a class on a voucher
+node functions/test_quiz.js                     # Quiz levels, questions, pass rule; builds every level of the real lists
 node tool/test_sus_score.mjs && node tool/test_import_questions.mjs   # Build 8 SUS scoring, question import
 # Build 8 trial kit: py -I scripts/seed_trial.py emulator|live|verify; node scripts/import_questions.mjs <csv> --dry-run;
 # node tool/trial_kit/build_kit.mjs (731-row checklist, black-box tables); node tool/screenshots/run.mjs (emulator bundle on :5181)
@@ -128,7 +130,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 110 pass, 1 skipped (Firestore + Storage, 2026-12-16)
+npm --prefix rules-tests run test:emulator      # 111 pass, 1 skipped (Firestore + Storage, 2026-12-16)
 # Restore drill: load a backup export into a throwaway emulator and count every collection
 # (node scripts/restore_drill.mjs <export folder> [--expect counts.json] [--save counts.json]); owner steps in docs/OWNER_PROCEDURES.md §B2
 

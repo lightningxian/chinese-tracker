@@ -10529,6 +10529,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playAnswersRestored => 'Your earlier answers were put back.';
 
   @override
+  String get quizTitle => 'Quiz';
+
+  @override
+  String get quizEntryBody =>
+      'Level up your HSK words: 10 questions a level, 7 right to pass.';
+
+  @override
+  String get quizPlay => 'Play';
+
+  @override
+  String get quizHomeIntro =>
+      'Each level has 10 questions about HSK words. Get 7 right to open the next level. Every 10th level is an exam: pass it to go on.';
+
+  @override
+  String get quizCredits =>
+      'Word lists: complete-hsk-vocabulary (MIT). Meanings: CC-CEDICT (CC BY-SA 4.0), in English.';
+
+  @override
+  String get quizStartFailed => 'The Quiz could not be opened.';
+
+  @override
+  String get quizTryAgain => 'Try again';
+
+  @override
+  String quizPathTitle(int hsk) {
+    return 'HSK $hsk Quiz';
+  }
+
+  @override
+  String quizLevelsProgress(int done, int total) {
+    return '$done of $total levels passed';
+  }
+
+  @override
+  String get quizLockedHsk => 'Opens when you reach this HSK level.';
+
+  @override
+  String quizContinueLevel(int level) {
+    return 'Play level $level';
+  }
+
+  @override
+  String quizLevel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String quizExamLevel(int level) {
+    return 'Exam · level $level';
+  }
+
+  @override
+  String get quizLevelLocked => 'Pass the level before to open this one.';
+
+  @override
+  String get quizChecking => 'Checking your answers…';
+
+  @override
+  String get quizNotOpen => 'This level is not open yet.';
+
+  @override
+  String quizQuestionOf(int n, int total) {
+    return 'Question $n of $total';
+  }
+
+  @override
+  String get quizAskMeaning => 'What does it mean?';
+
+  @override
+  String get quizAskHanzi => 'Which word means this?';
+
+  @override
+  String get quizAskPinyin => 'Which pinyin is right?';
+
+  @override
+  String get quizAskReading => 'Which word is read like this?';
+
+  @override
+  String get quizPassed => 'Level passed!';
+
+  @override
+  String quizNotPassed(int pass, int total) {
+    return 'Not yet: you need $pass of $total right.';
+  }
+
+  @override
+  String get quizExamPassed => 'Exam passed! The next levels are open.';
+
+  @override
+  String quizExamNotPassed(int pass, int total) {
+    return 'Pass this exam ($pass of $total right) to open the next levels.';
+  }
+
+  @override
+  String quizScore(int correct, int total) {
+    return '$correct / $total right';
+  }
+
+  @override
+  String get quizPathDone => 'You finished this HSK path!';
+
+  @override
+  String get quizNextLevel => 'Next level';
+
+  @override
+  String get quizBackToMap => 'Back to the map';
+
+  @override
+  String get quizReview => 'Answers';
+
+  @override
+  String get quizNoAnswer => 'No answer';
+
+  @override
+  String quizYourAnswer(String answer) {
+    return 'Your answer: $answer';
+  }
+
+  @override
   String get updateTryBrowser => 'Download in browser';
 
   @override

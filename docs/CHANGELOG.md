@@ -6,6 +6,40 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-16 — Claude (BUILD chat): Quiz, a game-like HSK word path (v0.1.97)
+
+**What changed**
+- **Quiz** for students (card at the top of Exercises → `/student/quiz`): six HSK paths; a
+  student opens their own HSK level and below. Each path is a level map (`/student/quiz/:hsk`):
+  about 5 new words a level, every 10th level (and the last) an **exam** over the 9 before;
+  10 questions a level (meaning, word, pinyin, reading), **7 right** opens the next level;
+  stars for the best score (70 / 80 / 100). Result screen: stars, score, Next level / Try
+  again, every answer with the right one. Levels per path: 34 / 34 / 67 / 134 / 289 / 556.
+- **Answers stay on the server** (`functions/handlers/quiz.js`: `quizOverview`,
+  `startQuizLevel`, `finishQuizLevel`; pure logic `functions/quiz.js`): a level is built from a
+  random seed kept in `quiz_attempts/{uid}` (no client access), the student gets questions
+  without answers, sends once; `quiz_progress/{uid}` is written only by the function (read:
+  the student, staff, parent). A new try builds new questions. Homophones and same-meaning
+  words are never a second right choice.
+- **Word lists:** old HSK 2.0 lists 1–6 (150 / 147 / 298 / 598 / 1,298 / 2,500 words) from
+  drkameleon/complete-hsk-vocabulary (MIT), meanings from CC-CEDICT (CC BY-SA 4.0, English
+  only), pinned to one commit by `tool/quiz_words/build.mjs` → `functions/quiz_words/`
+  (credited in `NOTICE.md` and on the Quiz page). The Android app blocks screenshots in a level.
+
+**Why**
+- Owner 2026-12-16: a Quiz with HSK 1–6, levels of 10 questions, 7/10 to pass, an exam every
+  10 levels, "like a game". Owner answers: made from the word list; levels follow the list;
+  exam must be passed; own level and below; "Yes, download it" for the word list.
+
+**For review**
+- **Needs a functions + rules deploy** (3 new functions → 90 on live; rules for
+  `quiz_progress` / `quiz_attempts`). Web and APK wait for it, so the Quiz card never shows
+  a dead button. Checked on the emulator at 375 px: Exercises card, paths (HSK 2–6 locked for
+  an HSK 1 student), map, a level played to 8/10 (2 stars, level 2 opened, wrong answers
+  listed), a typed address of a locked level refused by the server. `functions/test_quiz.js`
+  builds every level of all six real lists; `test/quiz_play_view_model_test.dart` (5); rules
+  test "Quiz". Flutter 393 pass + 3 skipped, rules 111 + 1 skipped, analyzer 16 infos.
+
 ## 2026-12-16 — Claude (BUILD chat): practice exercises keep answers; no screenshots on Android (v0.1.96)
 
 **What changed**

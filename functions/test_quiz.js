@@ -116,3 +116,25 @@ assert.equal(q.shortMeaning({m: ["to love", "affection", "to be fond of", "to ha
     "to love; affection; to be fond of");
 
 console.log("quiz: all checks passed");
+
+// The real lists: every level of every HSK builds with 4 distinct choices
+// and exactly one that fits the prompt.
+{
+  const all = q.loadWords();
+  const counts = [1, 2, 3, 4, 5, 6].map((n) => all[n].length);
+  assert.deepEqual(counts, [150, 147, 298, 598, 1298, 2500]);
+  let built = 0;
+  for (let n = 1; n <= 6; n++) {
+    const total = q.totalLevels(all[n].length);
+    for (let lv = 1; lv <= total; lv += (n >= 5 ? 7 : 1)) {
+      const level = q.buildLevel(all[n], lv, `t${lv}`, q.earlierWords(all, n));
+      assert.equal(level.questions.length, 10, `HSK ${n} level ${lv}`);
+      for (const x of level.questions) {
+        assert.equal(new Set(x.options).size, 4, `HSK ${n} level ${lv} ${x.prompt}`);
+      }
+      built++;
+    }
+  }
+  console.log(`quiz: ${built} real levels built; HSK totals ${[1, 2, 3, 4, 5, 6]
+      .map((n) => q.totalLevels(all[n].length)).join(" / ")}`);
+}

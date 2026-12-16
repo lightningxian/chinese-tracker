@@ -16,6 +16,7 @@ import '../../models/lesson.dart';
 import '../../models/student_progress.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/first_load.dart';
+import '../quiz/quiz_home_screen.dart';
 
 class StudentLessonsTab extends StatelessWidget {
   const StudentLessonsTab({
@@ -50,14 +51,22 @@ class StudentLessonsTab extends StatelessWidget {
                 ProgressUtils.lessonsForStudent(allLessons, student);
 
             if (lessons.isEmpty && availableExercises.isEmpty) {
-              return EmptyState(
-                icon: Icons.menu_book_outlined,
-                title: l.studentLessonsNoContentTitle,
-                subtitle: contentOwnerId.isEmpty
-                    ? l.studentLessonsNoDemoData
-                    : student.level == null
-                        ? l.studentLessonsSetLevel
-                        : l.studentLessonsWillAppear(student.level!),
+              // The Quiz is open to every student, with or without homework.
+              return ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  const QuizEntryCard(),
+                  const SizedBox(height: 16),
+                  EmptyState(
+                    icon: Icons.menu_book_outlined,
+                    title: l.studentLessonsNoContentTitle,
+                    subtitle: contentOwnerId.isEmpty
+                        ? l.studentLessonsNoDemoData
+                        : student.level == null
+                            ? l.studentLessonsSetLevel
+                            : l.studentLessonsWillAppear(student.level!),
+                  ),
+                ],
               );
             }
 
@@ -97,6 +106,8 @@ class StudentLessonsTab extends StatelessWidget {
                         return ListView(
                           padding: const EdgeInsets.all(20),
                           children: [
+                            const QuizEntryCard(),
+                            const SizedBox(height: 16),
                             if (sortedExercises.isNotEmpty) ...[
                               SectionHeader(
                                 title: l.studentLessonsExercisesHeader(

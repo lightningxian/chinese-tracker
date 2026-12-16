@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-16 — Claude (BUILD chat, PC): Quiz, v0.1.97 (waits for the functions deploy)
+
+- Quiz built end to end (paths, level map, play, result; server-checked answers; word lists
+  from complete-hsk-vocabulary / CC-CEDICT, English meanings). Emulator check done.
+- Waiting for the owner's yes to deploy 3 functions + the rules; web and APK go out after.
+
 ### 2026-12-16 — Claude (BUILD chat, PC): exercise drafts + Android screenshot block, v0.1.96
 
 - Practice exercises keep answers on the device and run the clock from a fixed start.

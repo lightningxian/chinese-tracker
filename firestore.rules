@@ -933,6 +933,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Quiz (owner 2026-12-16): the path is written only by finishQuizLevel;
+    // the open level's seed (quiz_attempts) is never readable, so the
+    // answers cannot be rebuilt on the device.
+    match /quiz_progress/{uid} {
+      allow read: if isApprovedUser() &&
+        (request.auth.uid == uid || isStaff() || isParentOf(uid));
+      allow write: if false;
+    }
+    match /quiz_attempts/{uid} {
+      allow read, write: if false;
+    }
+
     match /test_results/{resultId} {
       allow read: if isApprovedUser() && (
         resource == null ||

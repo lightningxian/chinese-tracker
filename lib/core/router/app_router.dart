@@ -643,6 +643,28 @@ class AppRouter {
                 exerciseId: state.pathParameters['id']!,
               ),
             ),
+            // Quiz (owner 2026-12-16): the HSK paths, a path's level map, a level.
+            GoRoute(
+              path: 'quiz',
+              builder: (_, __) => student.QuizHomeScreen(),
+              routes: [
+                GoRoute(
+                  path: ':hsk',
+                  builder: (_, state) => student.QuizPathScreen(
+                    hsk: int.tryParse(state.pathParameters['hsk']!) ?? 1,
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: ':level',
+                      builder: (_, state) => student.QuizPlayScreen(
+                        hsk: int.tryParse(state.pathParameters['hsk']!) ?? 1,
+                        levelNo: int.tryParse(state.pathParameters['level']!) ?? 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
             // Supervised tests (Build 1).
             GoRoute(
               path: 'test',
