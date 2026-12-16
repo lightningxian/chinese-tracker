@@ -32,9 +32,8 @@ edge cases, and any manual/deploy steps still required).
   exam must be passed; own level and below; "Yes, download it" for the word list.
 
 **For review**
-- **Needs a functions + rules deploy** (3 new functions → 90 on live; rules for
-  `quiz_progress` / `quiz_attempts`). Web and APK wait for it, so the Quiz card never shows
-  a dead button. Checked on the emulator at 375 px: Exercises card, paths (HSK 2–6 locked for
+- **Deployed 2026-12-16 (owner yes):** 3 new functions (90 on live) and the rules for
+  `quiz_progress` / `quiz_attempts`, then web + APK build 346. Checked on the emulator at 375 px: Exercises card, paths (HSK 2–6 locked for
   an HSK 1 student), map, a level played to 8/10 (2 stars, level 2 opened, wrong answers
   listed), a typed address of a locked level refused by the server. `functions/test_quiz.js`
   builds every level of all six real lists; `test/quiz_play_view_model_test.dart` (5); rules
