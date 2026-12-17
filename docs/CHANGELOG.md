@@ -33,9 +33,8 @@ edge cases, and any manual/deploy steps still required).
   parents).
 
 **For review**
-- Needs a **functions deploy** (`quizOverview`, `startQuizLevel`, `finishQuizLevel`;
-  no new functions, no rules change). Until then the app works as before: no listening
-  questions and no mistakes button.
+- **Deployed 2026-12-17 (owner yes):** `quizOverview`, `startQuizLevel`,
+  `finishQuizLevel` updated (still 90 functions, no rules change), then web + APK 348.
 - A student with browser tools can read the `say` word of a listening question: the
   device must speak it. Progress is still checked and saved only on the server.
 - Real voices need a real phone: the PC browser pane has none (the screen correctly

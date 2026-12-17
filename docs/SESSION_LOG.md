@@ -19,7 +19,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - Checked: node tests, Flutter 398 pass + 3 skipped, analyzer 16 infos; emulator: missed
   words 5 → 2 → cleared, teacher report shows HSK 1 row; listening questions from the
   emulator functions (only with `listen`, answer by the spoken word counts).
-- Waits for the owner's yes to deploy the 3 Quiz functions; then web + APK.
+- Owner said yes: 3 Quiz functions updated, then web + APK 348 live on both domains.
 
 ### 2026-12-16 — Claude (BUILD chat, PC): Quiz, v0.1.97 (live)
 
