@@ -7,16 +7,20 @@ import '../../core/widgets/confetti_burst.dart';
 import '../../l10n/l10n.dart';
 import '../../services/quiz_service.dart';
 import 'quiz_play_view_model.dart';
+import 'quiz_voice.dart';
 
 /// `/student/quiz/:hsk/:level`: one level, a question at a time; a tap on
 /// a choice moves on; the result shows the stars, what was right, and
 /// opens the next level after a pass (owner 2026-12-16).
 class QuizPlayScreen extends StatefulWidget {
-  const QuizPlayScreen({super.key, required this.hsk, required this.levelNo, this.source});
+  const QuizPlayScreen({super.key, required this.hsk, required this.levelNo, this.source, this.voice});
 
   final int hsk;
+
+  /// 0 = practise the missed words ([quizMistakesLevel]).
   final int levelNo;
   final QuizSource? source;
+  final QuizVoice? voice;
 
   @override
   State<QuizPlayScreen> createState() => _QuizPlayScreenState();
@@ -33,6 +37,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       hsk: widget.hsk,
       levelNo: widget.levelNo,
       source: widget.source ?? QuizService(),
+      voice: widget.voice ?? DeviceQuizVoice.instance,
     )..addListener(_changed);
     _vm.load();
   }
@@ -54,7 +59,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final level = _vm.level;
-    final title = level?.exam == true ? l.quizExamLevel(_vm.levelNo) : l.quizLevel(_vm.levelNo);
+    final title = _vm.mistakes
+        ? l.quizMistakesTitle
+        : (level?.exam == true ? l.quizExamLevel(_vm.levelNo) : l.quizLevel(_vm.levelNo));
     return Scaffold(
       appBar: AppBar(
         title: Text('HSK ${widget.hsk} · $title'),
@@ -81,6 +88,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                 Text(l.quizChecking, style: TextStyle(color: AppColors.textSecondary)),
               ],
             ),
+          ),
+        QuizPhase.failed when _vm.noMistakes => EmptyState(
+            icon: Icons.task_alt,
+            title: l.quizMistakesCleared,
+            subtitle: l.quizNoMistakes,
+            action: OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(l.quizBackToMap)),
           ),
         QuizPhase.failed => EmptyState(
             icon: _vm.notOpen ? Icons.lock_outline : Icons.cloud_off_outlined,
@@ -114,8 +127,10 @@ class _QuestionView extends StatelessWidget {
       'hanzi' => l.quizAskHanzi,
       'pinyin' => l.quizAskPinyin,
       'reading' => l.quizAskReading,
+      'listen' => l.quizAskListen,
       _ => l.quizAskMeaning,
     };
+    final sayNow = vm.canSpeak ? q.sayBeforeAnswer : '';
     final promptStyle = q.promptIsHanzi
         ? AppTextStyles.question.copyWith(fontSize: 48, height: 1.3, color: AppColors.navy)
         : TextStyle(fontSize: q.type == 'reading' ? 32 : 20, fontWeight: FontWeight.w700, color: AppColors.navy, height: 1.4);
@@ -133,7 +148,34 @@ class _QuestionView extends StatelessWidget {
             const SizedBox(height: 20),
             Text(ask, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary, fontSize: 15)),
             const SizedBox(height: 12),
-            Text(q.prompt, textAlign: TextAlign.center, style: promptStyle),
+            if (q.isListen)
+              Center(
+                child: Tooltip(
+                  message: l.quizPlaySound,
+                  child: Material(
+                    color: AppColors.teal,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => vm.speak(q.say),
+                      child: const Padding(
+                        padding: EdgeInsets.all(26),
+                        child: Icon(Icons.volume_up_rounded, size: 48, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Text(q.prompt, textAlign: TextAlign.center, style: promptStyle),
+            if (sayNow.isNotEmpty && !q.isListen)
+              Center(
+                child: IconButton(
+                  tooltip: l.quizHearWord,
+                  onPressed: () => vm.speak(sayNow),
+                  icon: Icon(Icons.volume_up_outlined, color: AppColors.teal),
+                ),
+              ),
             const SizedBox(height: 28),
             for (final (i, option) in q.options.indexed) ...[
               _OptionButton(
@@ -227,10 +269,12 @@ class _ResultView extends StatelessWidget {
     final r = vm.result!;
     final level = vm.level!;
     final stars = quizStars(r.score);
-    final lastDone = r.passed && !vm.hasNext;
-    final message = level.exam
-        ? (r.passed ? l.quizExamPassed : l.quizExamNotPassed(r.pass, r.total))
-        : (r.passed ? l.quizPassed : l.quizNotPassed(r.pass, r.total));
+    final lastDone = r.passed && !vm.hasNext && !vm.mistakes;
+    final message = vm.mistakes
+        ? (r.missed == 0 ? l.quizMistakesCleared : l.quizMistakesLeft(r.missed))
+        : level.exam
+            ? (r.passed ? l.quizExamPassed : l.quizExamNotPassed(r.pass, r.total))
+            : (r.passed ? l.quizPassed : l.quizNotPassed(r.pass, r.total));
     final body = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -274,12 +318,13 @@ class _ResultView extends StatelessWidget {
                 label: Text(l.quizNextLevel),
               ),
             if (vm.hasNext) const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: vm.retry,
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-              icon: const Icon(Icons.replay),
-              label: Text(l.quizTryAgain),
-            ),
+            if (!vm.mistakes || r.missed > 0)
+              OutlinedButton.icon(
+                onPressed: vm.retry,
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                icon: const Icon(Icons.replay),
+                label: Text(vm.mistakes ? l.quizPractiseAgain : l.quizTryAgain),
+              ),
             const SizedBox(height: 10),
             TextButton(onPressed: onBack, child: Text(l.quizBackToMap)),
             const SizedBox(height: 20),
@@ -289,7 +334,12 @@ class _ResultView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             for (final (i, q) in level.questions.indexed)
-              _ReviewRow(number: i + 1, question: q, line: i < r.review.length ? r.review[i] : null),
+              _ReviewRow(
+                number: i + 1,
+                question: q,
+                line: i < r.review.length ? r.review[i] : null,
+                onSay: vm.canSpeak ? vm.speak : null,
+              ),
           ],
         ),
       ),
@@ -300,11 +350,12 @@ class _ResultView extends StatelessWidget {
 }
 
 class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.number, required this.question, required this.line});
+  const _ReviewRow({required this.number, required this.question, required this.line, this.onSay});
 
   final int number;
   final QuizQuestion question;
   final QuizReviewLine? line;
+  final void Function(String word)? onSay;
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +366,9 @@ class _ReviewRow extends StatelessWidget {
     final givenText = given == null || given >= question.options.length ? null : question.options[given];
     final ok = r?.correct == true;
     final hanziPrompt = question.promptIsHanzi;
+    final word = r == null ? '' : question.wordAfterAnswer(r.answer);
+    // A listening question has no prompt text: say what it asked.
+    final promptText = question.isListen ? l.quizAskListen : question.prompt;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: AppCard(
@@ -329,7 +383,7 @@ class _ReviewRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$number. ${question.prompt}',
+                    '$number. $promptText',
                     style: hanziPrompt
                         ? AppTextStyles.question.copyWith(fontSize: 18, color: AppColors.navy)
                         : TextStyle(fontWeight: FontWeight.w600, color: AppColors.navy),
@@ -349,6 +403,13 @@ class _ReviewRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (onSay != null && word.isNotEmpty)
+              IconButton(
+                tooltip: context.l10n.quizHearWord,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onSay!(word),
+                icon: Icon(Icons.volume_up_outlined, color: AppColors.teal),
+              ),
           ],
         ),
       ),

@@ -17442,6 +17442,78 @@ abstract class AppLocalizations {
   /// **'Your answer: {answer}'**
   String quizYourAnswer(String answer);
 
+  /// No description provided for @quizAskListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Which word did you hear?'**
+  String get quizAskListen;
+
+  /// No description provided for @quizPlaySound.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the sound'**
+  String get quizPlaySound;
+
+  /// No description provided for @quizHearWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear the word'**
+  String get quizHearWord;
+
+  /// No description provided for @quizMistakesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise my mistakes'**
+  String get quizMistakesTitle;
+
+  /// No description provided for @quizMistakesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise my mistakes ({n} words)'**
+  String quizMistakesButton(int n);
+
+  /// No description provided for @quizMistakesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} words to practise'**
+  String quizMistakesLeft(int n);
+
+  /// No description provided for @quizMistakesCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'All mistakes cleared. Well done!'**
+  String get quizMistakesCleared;
+
+  /// No description provided for @quizNoMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'No words to practise right now. Words you get wrong in a level come here.'**
+  String get quizNoMistakes;
+
+  /// No description provided for @quizPractiseAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise again'**
+  String get quizPractiseAgain;
+
+  /// No description provided for @quizProgressNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Has not played the Quiz yet.'**
+  String get quizProgressNone;
+
+  /// No description provided for @quizProgressExams.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams passed: {passed} of {total}'**
+  String quizProgressExams(int passed, int total);
+
+  /// No description provided for @quizProgressLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last played {date}'**
+  String quizProgressLast(String date);
+
   /// No description provided for @updateTryBrowser.
   ///
   /// In en, this message translates to:

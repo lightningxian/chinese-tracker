@@ -138,3 +138,54 @@ console.log("quiz: all checks passed");
   console.log(`quiz: ${built} real levels built; HSK totals ${[1, 2, 3, 4, 5, 6]
       .map((n) => q.totalLevels(all[n].length)).join(" / ")}`);
 }
+
+// Listening (2026-12-17): only when asked for; the word to speak travels
+// wrapped, never as the prompt; no second word with the same sound.
+{
+  const ws = [
+    {s: "是", p: "shì", m: ["to be"]}, {s: "事", p: "shì", m: ["matter"]},
+    ...make(60),
+  ];
+  const plain = q.buildLevel(ws, 12, "x", []);
+  assert.ok(plain.questions.every((x) => x.type !== "listen"), "no listening unless asked");
+  let listens = 0;
+  for (let s = 0; s < 40; s++) {
+    const lv = q.buildLevel(ws, 12, `l${s}`, [], {listen: true});
+    for (const x of lv.questions.filter((x) => x.type === "listen")) {
+      listens++;
+      assert.equal(x.prompt, "");
+      const said = Buffer.from(x.say, "base64").toString("utf8");
+      assert.equal(said, x.options[x.answer]);
+      const sounds = x.options.map((o) => ws.find((w) => w.s === o).p);
+      assert.equal(new Set(sounds).size, 4, "four different sounds");
+    }
+    assert.ok(q.publicQuestions(lv).every((x) => !("word" in x) && !("answer" in x)));
+  }
+  assert.ok(listens > 10, `listening questions appear (${listens})`);
+}
+
+// Missed words: wrong ones go to the front, right ones leave, at most 100.
+{
+  const lv = q.buildLevel(words, 3, "m", earlier);
+  const ans = Object.fromEntries(lv.questions.map((x, i) => [x.id, i < 2 ? (x.answer + 1) % 4 : x.answer]));
+  const res = q.checkLevel(lv, ans);
+  const missed = q.missedAfter(["w1", lv.questions[5].word, "zz"], lv, res);
+  assert.deepEqual(missed.slice(0, 2), [lv.questions[0].word, lv.questions[1].word]);
+  assert.ok(!missed.includes(lv.questions[5].word), "answered right: leaves the list");
+  assert.ok(missed.includes("zz"), "words not asked stay");
+  assert.equal(q.missedAfter(make(150).map((w) => w.s), lv, res).length, 100);
+
+  // A mistakes level: only missed words, up to 10, same 70% share to pass.
+  const ml = q.buildMistakeLevel(words, ["w3", "w7", "w9"], "s", earlier);
+  assert.equal(ml.kind, "mistakes");
+  assert.equal(ml.questions.length, 3);
+  assert.deepEqual(new Set(ml.questions.map((x) => x.word)), new Set(["w3", "w7", "w9"]));
+  assert.equal(q.buildMistakeLevel(words, ["nope"], "s", earlier), null);
+  const big = q.buildMistakeLevel(words, words.slice(0, 30).map((w) => w.s), "s", earlier);
+  assert.equal(big.questions.length, 10);
+  const two = Object.fromEntries(ml.questions.map((x, i) => [x.id, i < 2 ? x.answer : (x.answer + 1) % 4]));
+  assert.equal(q.checkLevel(ml, two).passed, false, "2 of 3 is below 70%");
+  const three = Object.fromEntries(ml.questions.map((x) => [x.id, x.answer]));
+  assert.equal(q.checkLevel(ml, three).passed, true);
+}
+console.log("quiz: listening and missed words passed");

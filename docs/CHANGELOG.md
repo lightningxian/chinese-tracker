@@ -6,6 +6,41 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-17 — Claude (BUILD chat): Quiz sounds, missed words, progress for staff (v0.1.98)
+
+**What changed**
+- **Word sounds:** the Quiz speaks words with the device's own Mandarin voice
+  (`flutter_tts`, MIT; `lib/features/quiz/quiz_voice.dart`, mainland voice first, never
+  Cantonese). A speaker button on "What does it mean?" questions and on every review row.
+  A device with a voice also gets a fifth question kind, **listen** (hear the word, pick
+  it); the word travels base64-wrapped in `say`, never as the prompt; no two choices
+  share a sound. No voice = no buttons and no listening questions. Android manifest
+  gains the `TTS_SERVICE` query (Android 11+).
+- **Practise my mistakes:** every level updates `quiz_progress.missed.hsk<n>` (wrong
+  words to the front, right ones leave, max 100). The path map shows **Practise my
+  mistakes (N words)**; level 0 (`/student/quiz/<hsk>/mistakes`, `mistakes: true` on
+  the callables) builds up to 10 questions from those words, never opens levels, and
+  needs the same 70% share. `pass` now follows the question count.
+- **Quiz in the progress report** (`QuizProgressSection`): per HSK level played, levels
+  passed, stars, exams passed, words to practise, last played. Shown to the student,
+  linked parent, teachers and admins (existing `quiz_progress` read rule), also when
+  the report summary does not exist yet.
+- Old started levels still check the same way: without `listen` the random draws are
+  unchanged.
+
+**Why**
+- Owner 2026-12-17: "Build top 3" (sounds, mistakes practice, progress for teachers and
+  parents).
+
+**For review**
+- Needs a **functions deploy** (`quizOverview`, `startQuizLevel`, `finishQuizLevel`;
+  no new functions, no rules change). Until then the app works as before: no listening
+  questions and no mistakes button.
+- A student with browser tools can read the `say` word of a listening question: the
+  device must speak it. Progress is still checked and saved only on the server.
+- Real voices need a real phone: the PC browser pane has none (the screen correctly
+  hides the speaker buttons there).
+
 ## 2026-12-16 — Claude (BUILD chat): Quiz, a game-like HSK word path (v0.1.97)
 
 **What changed**

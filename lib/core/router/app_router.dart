@@ -656,9 +656,12 @@ class AppRouter {
                   routes: [
                     GoRoute(
                       path: ':level',
+                      // `mistakes` = practise the missed words (level 0).
                       builder: (_, state) => student.QuizPlayScreen(
                         hsk: int.tryParse(state.pathParameters['hsk']!) ?? 1,
-                        levelNo: int.tryParse(state.pathParameters['level']!) ?? 1,
+                        levelNo: state.pathParameters['level'] == 'mistakes'
+                            ? 0
+                            : (int.tryParse(state.pathParameters['level']!) ?? 1).clamp(1, 1000),
                       ),
                     ),
                   ],

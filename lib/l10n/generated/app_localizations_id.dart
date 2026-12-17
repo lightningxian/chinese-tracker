@@ -10586,6 +10586,51 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get quizAskListen => 'Kata mana yang kamu dengar?';
+
+  @override
+  String get quizPlaySound => 'Putar suara';
+
+  @override
+  String get quizHearWord => 'Dengar katanya';
+
+  @override
+  String get quizMistakesTitle => 'Latih kesalahanku';
+
+  @override
+  String quizMistakesButton(int n) {
+    return 'Latih kesalahanku ($n kata)';
+  }
+
+  @override
+  String quizMistakesLeft(int n) {
+    return '$n kata untuk dilatih';
+  }
+
+  @override
+  String get quizMistakesCleared => 'Semua kesalahan sudah benar. Hebat!';
+
+  @override
+  String get quizNoMistakes =>
+      'Belum ada kata untuk dilatih. Kata yang salah di sebuah level akan muncul di sini.';
+
+  @override
+  String get quizPractiseAgain => 'Latih lagi';
+
+  @override
+  String get quizProgressNone => 'Belum pernah bermain Kuis.';
+
+  @override
+  String quizProgressExams(int passed, int total) {
+    return 'Ujian lulus: $passed dari $total';
+  }
+
+  @override
+  String quizProgressLast(String date) {
+    return 'Terakhir bermain $date';
+  }
+
+  @override
   String get updateTryBrowser => 'Unduh di browser';
 
   @override

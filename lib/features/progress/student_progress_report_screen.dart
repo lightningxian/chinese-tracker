@@ -18,6 +18,7 @@ import '../../services/student_report_service.dart';
 import '../tests/promotion_screen.dart' show levelGroupName;
 import '../tests/test_labels.dart';
 import '../tests/test_player_screen.dart' show PlacementChip;
+import '../quiz/quiz_progress_section.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
 
@@ -119,10 +120,18 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
             title: l.progressReportEmptyTitle,
             subtitle: l.progressReportEmptySubtitle,
           );
-          if (widget.header == null) return empty;
+          // The Quiz has its own record: it shows even before the summary.
           return ListView(
             padding: const EdgeInsets.all(16),
-            children: [widget.header!, const SizedBox(height: 24), empty],
+            children: [
+              if (widget.header != null) ...[widget.header!, const SizedBox(height: 24)],
+              empty,
+              const SizedBox(height: 16),
+              _Section(
+                title: l.quizTitle,
+                child: QuizProgressSection(studentId: widget.studentId),
+              ),
+            ],
           );
         }
         final staff = viewer?.isStaff ?? false;
@@ -189,6 +198,12 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
               _Section(
                 title: l.progressTestHistory,
                 child: _TestHistory(summary: s, viewer: viewer),
+              ),
+              const SizedBox(height: 12),
+              // Owner 2026-12-17: the Quiz path, for staff, parent and student.
+              _Section(
+                title: l.quizTitle,
+                child: QuizProgressSection(studentId: s.studentId),
               ),
               const SizedBox(height: 12),
               _Section(

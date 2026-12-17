@@ -232,8 +232,10 @@ class _QuizPathScreenState extends State<QuizPathScreen> {
     super.dispose();
   }
 
+  /// [level] 0 = practise the missed words.
   Future<void> _play(int level) async {
-    await context.push('/student/quiz/${widget.hsk}/$level');
+    final part = level == quizMistakesLevel ? 'mistakes' : '$level';
+    await context.push('/student/quiz/${widget.hsk}/$part');
     if (mounted) _reload();
   }
 
@@ -297,6 +299,18 @@ class _QuizPathScreenState extends State<QuizPathScreen> {
                     ],
                   ),
                 ),
+                if (path.missed > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _play(quizMistakesLevel),
+                        icon: const Icon(Icons.replay_circle_filled_outlined),
+                        label: Text(l.quizMistakesButton(path.missed)),
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: GridView.builder(
                     controller: _scroll,

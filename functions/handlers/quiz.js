@@ -33,13 +33,20 @@ async function requireStudent(request) {
   return caller;
 }
 
+/** Level 0 = the student's missed words of that HSK level (2026-12-17). */
 function readArgs(data) {
   const hsk = Math.floor(Number(data && data.hsk));
-  const levelNo = Math.floor(Number(data && data.levelNo));
-  if (!(hsk >= 1 && hsk <= 6) || !(levelNo >= 1)) {
+  const mistakes = !!(data && data.mistakes === true);
+  const levelNo = mistakes ? 0 : Math.floor(Number(data && data.levelNo));
+  if (!(hsk >= 1 && hsk <= 6) || !(mistakes || levelNo >= 1)) {
     throw new HttpsError("invalid-argument", "hsk (1-6) and levelNo are required.");
   }
-  return {hsk, levelNo};
+  return {hsk, levelNo, mistakes};
+}
+
+function missedOf(progress, hsk) {
+  const m = progress && progress.missed && progress.missed[`hsk${hsk}`];
+  return Array.isArray(m) ? m.map(String) : [];
 }
 
 /** The six paths with the student's progress and which are open. */
@@ -60,6 +67,7 @@ exports.quizOverview = onCall(async (request) => {
         words: WORDS[hsk].length,
         unlocked: quiz.unlockedOf(progress, hsk),
         best: p.best || {},
+        missed: missedOf(progress, hsk).length,
       };
     }),
   };
@@ -68,24 +76,36 @@ exports.quizOverview = onCall(async (request) => {
 /** Builds a level with a new seed and returns its questions (no answers). */
 exports.startQuizLevel = onCall(async (request) => {
   const {uid, profile} = await requireStudent(request);
-  const {hsk, levelNo} = readArgs(request.data);
+  const {hsk, levelNo, mistakes} = readArgs(request.data);
+  // The device has a Chinese voice: listening questions may come.
+  const listen = !!(request.data && request.data.listen === true);
   const snap = await db.collection(QUIZ_PROGRESS).doc(uid).get();
   const progress = snap.exists ? snap.data() || {} : {};
   const refusal = quiz.playRefusal({
-    hsk, levelNo, studentLevel: profile.level, progress, wordCount: WORDS[hsk].length,
+    hsk, levelNo: mistakes ? 1 : levelNo, studentLevel: profile.level, progress,
+    wordCount: WORDS[hsk].length,
   });
   if (refusal) {
     throw new HttpsError("failed-precondition", "This level is not open yet.",
         {reason: refusal});
   }
   const seed = crypto.randomBytes(8).toString("hex");
-  const level = quiz.buildLevel(WORDS[hsk], levelNo, seed, quiz.earlierWords(WORDS, hsk));
+  const earlier = quiz.earlierWords(WORDS, hsk);
+  const missed = mistakes ? missedOf(progress, hsk) : [];
+  const level = mistakes ?
+    quiz.buildMistakeLevel(WORDS[hsk], missed, seed, earlier, {listen}) :
+    quiz.buildLevel(WORDS[hsk], levelNo, seed, earlier, {listen});
+  if (!level) {
+    throw new HttpsError("failed-precondition", "No missed words to practise.",
+        {reason: "no-mistakes"});
+  }
   await db.collection(QUIZ_ATTEMPTS).doc(uid).set({
-    hsk, levelNo, seed, startedAt: FieldValue.serverTimestamp(),
+    hsk, levelNo, seed, listen, ...(mistakes ? {missed} : {}),
+    startedAt: FieldValue.serverTimestamp(),
   });
   return {
     hsk, levelNo, kind: level.kind, total: quiz.totalLevels(WORDS[hsk].length),
-    pass: quiz.PASS, questions: quiz.publicQuestions(level),
+    pass: Math.ceil((level.questions.length * quiz.PASS) / quiz.QUESTIONS), questions: quiz.publicQuestions(level),
   };
 });
 
@@ -105,20 +125,33 @@ exports.finishQuizLevel = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Start this level again.",
           {reason: "no-attempt"});
     }
-    const level = quiz.buildLevel(WORDS[hsk], levelNo, attempt.seed, quiz.earlierWords(WORDS, hsk));
+    const opts = {listen: attempt.listen === true};
+    const earlier = quiz.earlierWords(WORDS, hsk);
+    const level = levelNo === 0 ?
+      quiz.buildMistakeLevel(WORDS[hsk], attempt.missed || [], attempt.seed, earlier, opts) :
+      quiz.buildLevel(WORDS[hsk], levelNo, attempt.seed, earlier, opts);
+    if (!level) {
+      throw new HttpsError("failed-precondition", "Start this level again.",
+          {reason: "no-attempt"});
+    }
     const result = quiz.checkLevel(level, answers);
     const progress = progressSnap.exists ? progressSnap.data() || {} : {};
-    const entry = quiz.progressAfter(progress, hsk, levelNo, wordCount, result);
+    // A mistakes level never opens levels; every level updates the missed words.
+    const entry = levelNo === 0 ?
+      {unlocked: quiz.unlockedOf(progress, hsk), total: quiz.totalLevels(wordCount)} :
+      quiz.progressAfter(progress, hsk, levelNo, wordCount, result);
+    const missed = quiz.missedAfter(missedOf(progress, hsk), level, result);
     tx.set(progressRef, {
-      [`hsk${hsk}`]: entry,
+      ...(levelNo === 0 ? {} : {[`hsk${hsk}`]: entry}),
+      missed: {[`hsk${hsk}`]: missed},
       updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
     tx.delete(attemptRef);
     return {
       hsk, levelNo, kind: level.kind,
       correct: result.correct, total: result.total, score: result.score,
-      passed: result.passed, pass: quiz.PASS,
-      unlocked: entry.unlocked, lastLevel: entry.total,
+      passed: result.passed, pass: Math.ceil((level.questions.length * quiz.PASS) / quiz.QUESTIONS),
+      unlocked: entry.unlocked, lastLevel: entry.total, missed: missed.length,
       review: result.review.map((r) => ({id: r.id, given: r.given, answer: r.answer, correct: r.correct})),
     };
   });

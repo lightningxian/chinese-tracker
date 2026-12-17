@@ -10648,6 +10648,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get quizAskListen => 'Which word did you hear?';
+
+  @override
+  String get quizPlaySound => 'Play the sound';
+
+  @override
+  String get quizHearWord => 'Hear the word';
+
+  @override
+  String get quizMistakesTitle => 'Practise my mistakes';
+
+  @override
+  String quizMistakesButton(int n) {
+    return 'Practise my mistakes ($n words)';
+  }
+
+  @override
+  String quizMistakesLeft(int n) {
+    return '$n words to practise';
+  }
+
+  @override
+  String get quizMistakesCleared => 'All mistakes cleared. Well done!';
+
+  @override
+  String get quizNoMistakes =>
+      'No words to practise right now. Words you get wrong in a level come here.';
+
+  @override
+  String get quizPractiseAgain => 'Practise again';
+
+  @override
+  String get quizProgressNone => 'Has not played the Quiz yet.';
+
+  @override
+  String quizProgressExams(int passed, int total) {
+    return 'Exams passed: $passed of $total';
+  }
+
+  @override
+  String quizProgressLast(String date) {
+    return 'Last played $date';
+  }
+
+  @override
   String get updateTryBrowser => 'Download in browser';
 
   @override

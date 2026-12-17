@@ -13,6 +13,10 @@ const PASS = 7;
 const BLOCK = 10; // 9 learning levels + 1 exam
 const LEARN_PER_BLOCK = BLOCK - 1;
 const TYPES = ["meaning", "hanzi", "pinyin", "reading"];
+// Owner 2026-12-17: "listen" plays the word with the device's Chinese voice
+// and asks which word it was; only when the device has such a voice.
+const LISTEN = "listen";
+const MAX_MISSED = 100;
 
 /** FNV-1a hash of a string, as a 32-bit seed. */
 function hashSeed(seed) {
@@ -100,6 +104,7 @@ function sides(type, word) {
     case "hanzi": return {prompt: shortMeaning(word), choice: word.s};
     case "pinyin": return {prompt: word.s, choice: word.p};
     case "reading": return {prompt: word.p, choice: word.s};
+    case LISTEN: return {prompt: "", choice: word.s};
     default: return {prompt: word.s, choice: shortMeaning(word)};
   }
 }
@@ -111,7 +116,7 @@ function sides(type, word) {
  * questions from one try to the next.
  * @return {{kind: string, questions: Array<Object>}|null}
  */
-function buildLevel(words, levelNo, seed, earlier = []) {
+function buildLevel(words, levelNo, seed, earlier = [], opts = {}) {
   const info = levelInfo(levelNo, words.length);
   if (!info) return null;
   const rand = rng(`${levelNo}|${seed}`);
@@ -138,13 +143,21 @@ function buildLevel(words, levelNo, seed, earlier = []) {
   // Wrong choices come from words the student has met: this HSK level up
   // to this level, and the levels below.
   const pool = [...earlier, ...words.slice(0, info.to)];
-  const seen = new Map();
-  const questions = targets.map((word, i) => {
-    const times = seen.get(word.s) || 0;
-    seen.set(word.s, times + 1);
-    // A new word's first question asks its meaning; the rest vary.
-    const type = info.kind === "learn" && i < block.length ? "meaning" :
-      TYPES[Math.floor(rand() * TYPES.length)];
+  const firstMeaning = info.kind === "learn" ? block.length : 0;
+  return {kind: info.kind, questions: makeQuestions(targets, pool, rand, firstMeaning, opts)};
+}
+
+/**
+ * The questions for [targets]: the first [firstMeaning] ask the meaning,
+ * the rest a random kind; three wrong choices from [pool].
+ */
+function makeQuestions(targets, pool, rand, firstMeaning, opts = {}) {
+  // Without "listen" the random draws stay exactly as before 2026-12-17, so
+  // a level started before that deploy is still checked against the same
+  // questions.
+  const types = opts.listen ? [...TYPES, LISTEN] : TYPES;
+  return targets.map((word, i) => {
+    const type = i < firstMeaning ? "meaning" : types[Math.floor(rand() * types.length)];
     const {prompt, choice} = sides(type, word);
     const wrong = [];
     const taken = new Set([choice]);
@@ -153,21 +166,59 @@ function buildLevel(words, levelNo, seed, earlier = []) {
       if (w.s === word.s) continue;
       const other = sides(type, w);
       const c = other.choice;
-      // A word that fits the same prompt (same pinyin or meaning) would be a
-      // second right answer.
-      if (!c || taken.has(c) || other.prompt === prompt) continue;
+      // A word that fits the same prompt (same pinyin or meaning; for
+      // listening, the same sound) would be a second right answer.
+      if (!c || taken.has(c)) continue;
+      if (type === LISTEN ? w.p === word.p : other.prompt === prompt) continue;
       taken.add(c);
       wrong.push(c);
     }
     const options = shuffle([choice, ...wrong], rand);
-    return {id: `q${i + 1}`, type, prompt, options, answer: options.indexOf(choice)};
+    const q = {id: `q${i + 1}`, type, prompt, options, answer: options.indexOf(choice), word: word.s};
+    // The word to speak (not shown; lightly wrapped so it is not plain text).
+    if (type === LISTEN) q.say = Buffer.from(word.s, "utf8").toString("base64");
+    return q;
   });
-  return {kind: info.kind, questions};
 }
 
-/** The questions as the student may see them: no answers. */
+/**
+ * A short level from the student's missed words of one HSK level ([missed]
+ * = simplified words, newest first): up to 10, in a new order each time.
+ * @return {{kind: string, questions: Array<Object>}|null} null when none fit
+ */
+function buildMistakeLevel(words, missed, seed, earlier = [], opts = {}) {
+  const want = new Set(missed || []);
+  const found = words.filter((w) => want.has(w.s));
+  if (!found.length) return null;
+  const rand = rng(`mistakes|${seed}`);
+  const targets = shuffle(found, rand).slice(0, QUESTIONS);
+  return {kind: "mistakes", questions: makeQuestions(targets, [...earlier, ...words], rand, 0, opts)};
+}
+
+/**
+ * The missed-words list after a level: words answered wrong go to the
+ * front, words answered right leave it; at most 100 are kept.
+ */
+function missedAfter(oldList, level, result) {
+  const right = new Set();
+  const wrong = [];
+  level.questions.forEach((q, i) => {
+    if (result.review[i] && result.review[i].correct) right.add(q.word);
+    else if (q.word) wrong.push(q.word);
+  });
+  const out = [];
+  for (const w of [...wrong, ...(oldList || [])]) {
+    if (!w || out.includes(w)) continue;
+    if (right.has(w) && !wrong.includes(w)) continue;
+    out.push(w);
+  }
+  return out.slice(0, MAX_MISSED);
+}
+
+/** The questions as the student may see them: no answers, no target word. */
 function publicQuestions(level) {
-  return level.questions.map(({id, type, prompt, options}) => ({id, type, prompt, options}));
+  return level.questions.map(({id, type, prompt, options, say}) =>
+    (say ? {id, type, prompt, options, say} : {id, type, prompt, options}));
 }
 
 /**
@@ -183,8 +234,9 @@ function checkLevel(level, answers = {}) {
   });
   const correct = review.filter((r) => r.correct).length;
   const total = level.questions.length;
+  // 7 of 10; a shorter mistakes level needs the same share.
   return {correct, total, score: Math.round((correct / Math.max(1, total)) * 100),
-    passed: correct >= PASS, review};
+    passed: correct >= Math.ceil((total * PASS) / QUESTIONS), review};
 }
 
 /** The HSK number (1–6) of a student level such as `HSK 3`; 0 when none. */
@@ -248,5 +300,6 @@ module.exports = {
   loadWords, earlierWords,
   NEW_PER_LEVEL, QUESTIONS, PASS, BLOCK,
   rng, learnLevels, totalLevels, levelInfo, shortMeaning, buildLevel,
+  buildMistakeLevel, missedAfter,
   publicQuestions, checkLevel, hskOf, unlockedOf, playRefusal, progressAfter,
 };

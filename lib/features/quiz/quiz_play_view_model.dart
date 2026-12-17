@@ -5,25 +5,33 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/utils/load_errors.dart';
 import '../../services/quiz_service.dart';
+import 'quiz_voice.dart';
 
 enum QuizPhase { loading, playing, checking, result, failed }
 
 /// One Quiz level: load the questions, answer one after another (a tap
 /// moves on), send once, show the result. A new try builds new questions.
+/// Level 0 practises the student's missed words (2026-12-17).
 class QuizPlayViewModel extends ChangeNotifier {
   QuizPlayViewModel({
     required this.hsk,
     required int levelNo,
     required QuizSource source,
+    QuizVoice? voice,
     @visibleForTesting Duration? advanceDelay,
   })  : _levelNo = levelNo,
         _source = source,
+        _voice = voice,
         _advanceDelay = advanceDelay ?? const Duration(milliseconds: 350);
 
   final int hsk;
   int _levelNo;
   final QuizSource _source;
+  final QuizVoice? _voice;
   final Duration _advanceDelay;
+
+  /// The device can say Mandarin words (speaker buttons, listening questions).
+  bool canSpeak = false;
   bool _disposed = false;
   Timer? _advance;
 
@@ -42,7 +50,11 @@ class QuizPlayViewModel extends ChangeNotifier {
   /// The server refused: this level is not open for the student.
   bool notOpen = false;
 
+  /// Practise-mistakes level with no missed words left.
+  bool noMistakes = false;
+
   int get levelNo => _levelNo;
+  bool get mistakes => _levelNo == quizMistakesLevel;
   QuizQuestion? get question {
     final qs = level?.questions ?? const [];
     return index < qs.length ? qs[index] : null;
@@ -53,7 +65,19 @@ class QuizPlayViewModel extends ChangeNotifier {
   /// There is a next level to play after a pass.
   bool get hasNext {
     final r = result;
-    return r != null && r.passed && _levelNo < r.lastLevel;
+    return r != null && r.passed && !mistakes && _levelNo < r.lastLevel;
+  }
+
+  /// Says [text] with the device voice (a speaker button).
+  void speak(String text) {
+    final voice = _voice;
+    if (canSpeak && voice != null && text.isNotEmpty) unawaited(voice.say(text));
+  }
+
+  /// A listening question says its word as soon as it shows.
+  void _sayIfListening() {
+    final q = question;
+    if (phase == QuizPhase.playing && q != null && q.isListen) speak(q.say);
   }
 
   void _changed() {
@@ -65,6 +89,7 @@ class QuizPlayViewModel extends ChangeNotifier {
     phase = QuizPhase.loading;
     error = null;
     notOpen = false;
+    noMistakes = false;
     result = null;
     level = null;
     answers.clear();
@@ -72,12 +97,16 @@ class QuizPlayViewModel extends ChangeNotifier {
     picked = null;
     _changed();
     try {
-      final l = await _source.start(hsk, _levelNo);
+      canSpeak = await (_voice?.ready() ?? Future.value(false));
+      final l = await _source.start(hsk, _levelNo, listen: canSpeak);
       if (_disposed) return;
       level = l;
       phase = QuizPhase.playing;
+      _sayIfListening();
     } on FirebaseFunctionsException catch (e) {
       notOpen = e.code == 'failed-precondition';
+      final details = e.details;
+      noMistakes = details is Map && details['reason'] == 'no-mistakes';
       error = friendlyError(e);
       phase = QuizPhase.failed;
     } catch (e) {
@@ -104,6 +133,7 @@ class QuizPlayViewModel extends ChangeNotifier {
     if (index + 1 < count) {
       index++;
       _changed();
+      _sayIfListening();
     } else {
       unawaited(send());
     }
@@ -141,6 +171,8 @@ class QuizPlayViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _advance?.cancel();
+    final voice = _voice;
+    if (voice != null) unawaited(voice.stop());
     super.dispose();
   }
 }

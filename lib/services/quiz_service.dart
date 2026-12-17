@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
@@ -29,6 +31,7 @@ class QuizPath {
     required this.words,
     required this.unlocked,
     this.best = const {},
+    this.missed = 0,
   });
 
   final int hsk;
@@ -41,6 +44,9 @@ class QuizPath {
 
   /// Best score (0–100) per level number.
   final Map<int, int> best;
+
+  /// Words answered wrong and not yet answered right again (2026-12-17).
+  final int missed;
 
   int get passed => best.values.where((s) => s >= quizPassScore).length;
 
@@ -60,6 +66,7 @@ class QuizPath {
       words: _int(m['words']),
       unlocked: _int(m['unlocked'], 1),
       best: best,
+      missed: _int(m['missed']),
     );
   }
 }
@@ -88,7 +95,8 @@ class QuizOverview {
 }
 
 /// What a question shows: `meaning` (word → meaning), `hanzi` (meaning →
-/// word), `pinyin` (word → pinyin), `reading` (pinyin → word).
+/// word), `pinyin` (word → pinyin), `reading` (pinyin → word), `listen`
+/// (the device says the word → word; 2026-12-17).
 @immutable
 class QuizQuestion {
   const QuizQuestion({
@@ -96,6 +104,7 @@ class QuizQuestion {
     required this.type,
     required this.prompt,
     required this.options,
+    this.say = '',
   });
 
   final String id;
@@ -103,18 +112,44 @@ class QuizQuestion {
   final String prompt;
   final List<String> options;
 
+  /// The word the device says (listening questions only).
+  final String say;
+
+  bool get isListen => type == 'listen';
+
   /// The prompt is Chinese characters (shown big).
   bool get promptIsHanzi => type == 'meaning' || type == 'pinyin';
 
   /// The choices are Chinese characters.
-  bool get optionsAreHanzi => type == 'hanzi' || type == 'reading';
+  bool get optionsAreHanzi => type == 'hanzi' || type == 'reading' || type == 'listen';
 
-  factory QuizQuestion.fromServer(Map<String, dynamic> m) => QuizQuestion(
-        id: '${m['id']}',
-        type: '${m['type'] ?? 'meaning'}',
-        prompt: '${m['prompt'] ?? ''}',
-        options: [for (final o in (m['options'] as List? ?? const [])) '$o'],
-      );
+  /// The word a speaker button may say while the question is open without
+  /// giving the answer away: only when the prompt is the word itself and
+  /// the choices are meanings.
+  String get sayBeforeAnswer => isListen ? say : (type == 'meaning' ? prompt : '');
+
+  /// The Chinese word of the question, once answered (for the review).
+  String wordAfterAnswer(int answer) {
+    if (promptIsHanzi) return prompt;
+    return answer >= 0 && answer < options.length ? options[answer] : '';
+  }
+
+  factory QuizQuestion.fromServer(Map<String, dynamic> m) {
+    var say = '';
+    final raw = m['say'];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        say = utf8.decode(base64.decode(raw));
+      } catch (_) {}
+    }
+    return QuizQuestion(
+      id: '${m['id']}',
+      type: '${m['type'] ?? 'meaning'}',
+      prompt: '${m['prompt'] ?? ''}',
+      options: [for (final o in (m['options'] as List? ?? const [])) '$o'],
+      say: say,
+    );
+  }
 }
 
 @immutable
@@ -126,11 +161,15 @@ class QuizLevel {
     required this.total,
     required this.pass,
     required this.questions,
+    this.mistakes = false,
   });
 
   final int hsk;
   final int levelNo;
   final bool exam;
+
+  /// A level made from the student's missed words (level number 0).
+  final bool mistakes;
 
   /// Levels on this path.
   final int total;
@@ -143,6 +182,7 @@ class QuizLevel {
         hsk: _int(m['hsk'], 1),
         levelNo: _int(m['levelNo'], 1),
         exam: m['kind'] == 'exam',
+        mistakes: m['kind'] == 'mistakes',
         total: _int(m['total']),
         pass: _int(m['pass'], 7),
         questions: [
@@ -178,6 +218,7 @@ class QuizResult {
     required this.unlocked,
     required this.lastLevel,
     this.review = const [],
+    this.missed = 0,
   });
 
   final int correct;
@@ -189,6 +230,9 @@ class QuizResult {
   final int lastLevel;
   final List<QuizReviewLine> review;
 
+  /// Words left on the student's missed list for this HSK level.
+  final int missed;
+
   factory QuizResult.fromServer(Map<String, dynamic> m) => QuizResult(
         correct: _int(m['correct']),
         total: _int(m['total'], 10),
@@ -197,6 +241,7 @@ class QuizResult {
         pass: _int(m['pass'], 7),
         unlocked: _int(m['unlocked'], 1),
         lastLevel: _int(m['lastLevel']),
+        missed: _int(m['missed']),
         review: [
           for (final r in (m['review'] as List? ?? const []))
             if (r is Map)
@@ -210,10 +255,15 @@ class QuizResult {
       );
 }
 
+/// Level number 0 = practise the missed words of that HSK level.
+const quizMistakesLevel = 0;
+
 /// Where the Quiz screens get their data; tests pass a fake.
 abstract class QuizSource {
   Future<QuizOverview> overview();
-  Future<QuizLevel> start(int hsk, int levelNo);
+
+  /// [listen]: the device can speak Mandarin, so listening questions may come.
+  Future<QuizLevel> start(int hsk, int levelNo, {bool listen = false});
   Future<QuizResult> finish(int hsk, int levelNo, Map<String, int> answers);
 }
 
@@ -231,15 +281,16 @@ class QuizService implements QuizSource {
   @override
   Future<QuizOverview> overview() async => QuizOverview.fromServer(await _call('quizOverview'));
 
+  Map<String, dynamic> _level(int hsk, int levelNo) => {
+        'hsk': hsk,
+        if (levelNo == quizMistakesLevel) 'mistakes': true else 'levelNo': levelNo,
+      };
+
   @override
-  Future<QuizLevel> start(int hsk, int levelNo) async =>
-      QuizLevel.fromServer(await _call('startQuizLevel', {'hsk': hsk, 'levelNo': levelNo}));
+  Future<QuizLevel> start(int hsk, int levelNo, {bool listen = false}) async =>
+      QuizLevel.fromServer(await _call('startQuizLevel', {..._level(hsk, levelNo), 'listen': listen}));
 
   @override
   Future<QuizResult> finish(int hsk, int levelNo, Map<String, int> answers) async =>
-      QuizResult.fromServer(await _call('finishQuizLevel', {
-        'hsk': hsk,
-        'levelNo': levelNo,
-        'answers': answers,
-      }));
+      QuizResult.fromServer(await _call('finishQuizLevel', {..._level(hsk, levelNo), 'answers': answers}));
 }

@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-17 — Claude (BUILD chat, PC): Quiz sounds, missed words, progress (v0.1.98)
+- Owner tested the Quiz, then chose "Build top 3": word sounds + listening questions,
+  Practise my mistakes, Quiz part in the progress report.
+- Checked: node tests, Flutter 398 pass + 3 skipped, analyzer 16 infos; emulator: missed
+  words 5 → 2 → cleared, teacher report shows HSK 1 row; listening questions from the
+  emulator functions (only with `listen`, answer by the spoken word counts).
+- Waits for the owner's yes to deploy the 3 Quiz functions; then web + APK.
+
 ### 2026-12-16 — Claude (BUILD chat, PC): Quiz, v0.1.97 (live)
 
 - Quiz built end to end (paths, level map, play, result; server-checked answers; word lists
