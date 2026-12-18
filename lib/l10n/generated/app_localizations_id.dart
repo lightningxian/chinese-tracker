@@ -9685,10 +9685,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get playLegendAnswered => 'Sudah dijawab';
 
   @override
-  String get playCheckAgain => 'Cek lagi';
+  String get playCheckAgain => 'Tandai untuk ditinjau';
 
   @override
-  String get playCheckAgainOn => 'Ditandai untuk dicek';
+  String get playCheckAgainOn => 'Ditandai untuk ditinjau';
 
   @override
   String get playKeysHint =>
@@ -9696,7 +9696,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String playFlaggedWarning(String numbers) {
-    return 'Ditandai untuk dicek lagi: $numbers';
+    return 'Ditandai untuk ditinjau: $numbers';
   }
 
   @override
@@ -10628,6 +10628,25 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String quizProgressLast(String date) {
     return 'Terakhir bermain $date';
+  }
+
+  @override
+  String get playAllQuestions => 'Semua soal';
+
+  @override
+  String get playLegendOpen => 'Belum dijawab';
+
+  @override
+  String playFirstUnanswered(int n) {
+    return 'Ke soal $n';
+  }
+
+  @override
+  String get playReviewAll => 'Semua';
+
+  @override
+  String playReviewWrongOnly(int n) {
+    return 'Salah ($n)';
   }
 
   @override

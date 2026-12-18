@@ -9741,17 +9741,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playLegendAnswered => 'Answered';
 
   @override
-  String get playCheckAgain => 'Check again';
+  String get playCheckAgain => 'Mark to review';
 
   @override
-  String get playCheckAgainOn => 'Marked to check';
+  String get playCheckAgainOn => 'Marked to review';
 
   @override
   String get playKeysHint => 'Keys: 1–4 or A–D choose · Enter next · ← → move';
 
   @override
   String playFlaggedWarning(String numbers) {
-    return 'Marked to check again: $numbers';
+    return 'Marked to review: $numbers';
   }
 
   @override
@@ -10690,6 +10690,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String quizProgressLast(String date) {
     return 'Last played $date';
+  }
+
+  @override
+  String get playAllQuestions => 'All questions';
+
+  @override
+  String get playLegendOpen => 'Not answered';
+
+  @override
+  String playFirstUnanswered(int n) {
+    return 'Go to question $n';
+  }
+
+  @override
+  String get playReviewAll => 'All';
+
+  @override
+  String playReviewWrongOnly(int n) {
+    return 'Wrong ($n)';
   }
 
   @override

@@ -6,7 +6,33 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
-## 2026-12-17 — Claude (BUILD chat): Quiz sounds, missed words, progress for staff (v0.1.98)
+## 2026-12-18 — Claude (BUILD chat): exercises easier to get around (v0.1.99)
+
+**What changed**
+- **Question map (`QuestionMap`, shared with Tests):** the phone strip scrolls the current
+  number into view, marks where each section starts (`一、选择`; a lone 一 read as a dash),
+  and its count button opens **All questions** (`QuestionOverviewSheet`): every number by
+  section, answered / not answered / marked, **Go to question N** (first open), **Submit
+  answers**. The rail groups numbers by section with a Submit button. Answered numbers are
+  filled more strongly.
+- **Answering:** no green tick on a chosen answer (it read as "right"); "Submit all answers
+  now" is gone from the middle of each question (Submit = last question, the sheet, the
+  rail); always "Question N of 30" and "Next question"; "Check again" is now **Mark to
+  review**; the pinyin help text wraps; the instructions card shows only at the start of a
+  section. The submit dialog offers **Go to question N** when some are open.
+- **Result page:** **Try again** and **Done** under the score; **All / Wrong (n)** filter;
+  the review grouped by section; text answers shown without letters (the choices were
+  shuffled, so "B hello" came back as "A. hello"); the clock chip is hidden.
+
+**Why**
+- Owner 2026-12-18: "the exercise sheet still hard to navigate"; review on a 30-question
+  Standard Course style package at phone size; owner: "Build all three".
+
+**For review**
+- App only: no functions, rules or index change.
+- Tests share the map (follow, sections, sheet without Submit); try a test part on a real
+  iPhone before the next sitting.
+- "Practise the wrong ones" was not built: a package is checked as a whole on the server., missed words, progress for staff (v0.1.98)
 
 **What changed**
 - **Word sounds:** the Quiz speaks words with the device's own Mandarin voice

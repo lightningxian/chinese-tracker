@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-18 — Claude (BUILD chat, PC): exercises easier to get around (v0.1.99)
+- Owner: the exercise sheet is still hard to navigate. Reviewed a 30-question package at
+  phone size (emulator), listed 11 problems in three groups; owner: "Build all three".
+- Built: map follows the current question, section marks, All questions sheet, first-open
+  jump, Submit out of the question body, no "right" tick, one label, Mark to review,
+  instructions once per section; result page with Try again / Done on top, Wrong filter,
+  sections, answer text without shuffled letters, no clock.
+- Checked: Flutter 401 pass + 3 skipped, analyzer 16 infos; emulator at 390 px and 1280 px.
+
 ### 2026-12-17 — Claude (BUILD chat, PC): Quiz sounds, missed words, progress (v0.1.98)
 - Owner tested the Quiz, then chose "Build top 3": word sounds + listening questions,
   Practise my mistakes, Quiz part in the progress report.

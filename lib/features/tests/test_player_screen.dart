@@ -1165,6 +1165,7 @@ class _PartView extends StatelessWidget {
           isAnswered: (i) => vm.answers.containsKey(qs[i].id),
           isFlagged: (i) => vm.flagged.contains(qs[i].id),
           onTap: vm.goTo,
+          sections: [for (final q in qs) q.section],
         ),
         top: top,
         // The recording stays in view while the student scrolls through

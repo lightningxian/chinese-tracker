@@ -280,16 +280,14 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
                     children: [
                       OptionLetter(index: k, selected: selected, size: 32),
                       const SizedBox(width: 12),
+                      // Owner 2026-12-18: no tick on a chosen answer; a
+                      // green tick read as "right". Green is for the result.
                       Expanded(
                         child: Text(
                           options[i],
                           style: AppTextStyles.question.copyWith(fontSize: 20),
                         ),
                       ),
-                      if (selected) ...[
-                        const SizedBox(width: 8),
-                        Icon(Icons.check_circle, color: AppColors.teal),
-                      ],
                     ],
                   ),
                 ),
@@ -489,6 +487,7 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
                     ? '用这个词写一个句子…'
                     : '写汉字…',
             helperText: isPinyin ? l.playPinyinHelper : null,
+            helperMaxLines: 3,
             border: const OutlineInputBorder(),
           ),
         ),
@@ -663,11 +662,6 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           OptionLetter(index: i, selected: selected, size: 28),
-                          if (selected) ...[
-                            const SizedBox(width: 8),
-                            Icon(Icons.check_circle,
-                                color: AppColors.teal, size: 20),
-                          ],
                         ],
                       ),
                     ],

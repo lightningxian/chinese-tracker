@@ -61,6 +61,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   int _audioIndex = -1;
   bool _audioStopped = false;
 
+  /// Result page: only the questions not fully right (owner 2026-12-18).
+  bool _wrongOnly = false;
+
   ExercisePlaySession? get _session => _vm.session;
   String? get _loadError => _vm.hskSimulationInTests
       ? context.l10n.testsHskSimulationInTests
@@ -196,7 +199,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       final l = context.l10n;
       final missing = _vm.unansweredCount;
       final flagged = _vm.flaggedNumbers;
-      final submit = await showDialog<bool>(
+      final firstOpen = _questions.indexWhere((q) => !_session!.answers.containsKey(q.id));
+      // null = keep answering, 'go' = to the first open question.
+      final choice = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.exercisePlaySubmitNowTitle),
@@ -205,18 +210,29 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             if (flagged.isNotEmpty) l.playFlaggedWarning(flagged.join(', ')),
           ].join('\n\n')),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l.exercisePlayKeepAnswering),
-            ),
+            if (firstOpen >= 0)
+              TextButton(
+                onPressed: () => Navigator.of(context).pop('go'),
+                child: Text(l.playFirstUnanswered(firstOpen + 1)),
+              )
+            else
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l.exercisePlayKeepAnswering),
+              ),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () => Navigator.of(context).pop('send'),
               child: Text(l.exercisePlaySubmit),
             ),
           ],
         ),
       );
-      if (submit != true || !mounted) return;
+      if (!mounted) return;
+      if (choice == 'go' && firstOpen >= 0) {
+        _goTo(firstOpen);
+        return;
+      }
+      if (choice != 'send') return;
     }
     await _submit();
   }
@@ -298,7 +314,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               )
             : null,
         actions: [
-          if (showClock)
+          if (showClock && _vm.view != PlayView.result)
             _ClockChip(
               elapsedSeconds: _elapsedSeconds,
               limitSeconds: _limitSeconds,
@@ -457,6 +473,13 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
 
     final answers = _session!.answers;
+    bool right(PlayQuestion q) => result.review[q.id]?.correct == true;
+    final wrongCount = _questions.where((q) => !right(q)).length;
+    final shown = [
+      for (final (i, q) in _questions.indexed)
+        if (!_wrongOnly || !right(q)) (i, q),
+    ];
+    final hasSections = _questions.any((q) => q.section.isNotEmpty);
     final summary = ScoreSummary(
       scorePercent: result.score,
       correctCount: result.correct,
@@ -474,29 +497,72 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               : _exercise!.title,
       timeLabel: ExerciseUtils.formatClock(result.durationSeconds),
       onPrimaryPressed: () => context.pop(),
+      // Owner 2026-12-18: what to do next, above a long review.
+      actions: [
+        if (_peek == null)
+          OutlinedButton.icon(
+            onPressed: () => context.pushReplacement('/student/exercise/${widget.exerciseId}'),
+            icon: const Icon(Icons.replay, size: 18),
+            label: Text(l.exercisePlayTryAgain),
+          ),
+        FilledButton.icon(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.check, size: 18),
+          label: Text(l.exercisePlayDone),
+        ),
+      ],
       // No review when the server did not send one (older function build).
       details: result.review.isEmpty
           ? _hskMarks(result)
           : [
               ..._hskMarks(result),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  l.exercisePlayReview,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                    fontSize: 16,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.exercisePlayReview,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                        fontSize: 16,
+                      ),
+                    ),
                   ),
-                ),
+                  if (wrongCount > 0 && wrongCount < _questions.length)
+                    SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+                      segments: [
+                        ButtonSegment(value: false, label: Text(l.playReviewAll)),
+                        ButtonSegment(value: true, label: Text(l.playReviewWrongOnly(wrongCount))),
+                      ],
+                      selected: {_wrongOnly},
+                      onSelectionChanged: (v) => setState(() => _wrongOnly = v.first),
+                    ),
+                ],
               ),
-              for (final (i, question) in _questions.indexed)
+              for (final (k, (i, question)) in shown.indexed) ...[
+                // The section heading where a new section starts.
+                if (hasSections &&
+                    question.section.isNotEmpty &&
+                    (k == 0 || shown[k - 1].$2.section != question.section))
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        question.section,
+                        style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.teal),
+                      ),
+                    ),
+                  ),
                 _ReviewTile(
                   number: i + 1,
                   question: question,
                   check: result.review[question.id],
                   given: answers[question.id],
                 ),
+              ],
             ],
     );
     if (result.score < 70 || result.pendingMarking) return summary;
@@ -512,17 +578,17 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final l = context.l10n;
     final exercise = _exercise!;
     final question = _question;
-    final isCompose = question.isCompose;
-    final isCloze = question.type == ExerciseType.readingCloze;
-    // Fill in the blank plays like matching: one shared bank, pick a letter.
-    final isMatching = question.usesWordBank;
     final isLast = _currentIndex + 1 >= _questions.length;
     final passage = _session!.passage;
     final wide = MediaQuery.sizeOf(context).width >= PlayLayout.wideAt;
     final flagged = _flagged.contains(question.id);
 
+    // The instructions once, at the start of each section (owner 2026-12-18:
+    // the same card on every question pushed the question down).
+    final sectionStart = _currentIndex == 0 ||
+        _questions[_currentIndex - 1].section != question.section;
     final top = <Widget>[
-      if (exercise.instructions.isNotEmpty) ...[
+      if (exercise.instructions.isNotEmpty && sectionStart) ...[
         AppCard(
           child: Text(
             exercise.instructions,
@@ -613,16 +679,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       Row(
         children: [
           Expanded(
+            // One way to say where you are (owner 2026-12-18).
             child: Text(
-              isCompose
-                  ? l.exercisePlaySentenceOf(_currentIndex + 1, _questions.length)
-                  : isCloze
-                      ? l.exercisePlayBlankOf(_currentIndex + 1, _questions.length)
-                      : isMatching
-                          ? l.exercisePlayMatchOf(
-                              _currentIndex + 1, _questions.length)
-                          : l.exercisePlayQuestionOf(
-                              _currentIndex + 1, _questions.length),
+              l.exercisePlayQuestionOf(_currentIndex + 1, _questions.length),
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontWeight: FontWeight.w600,
@@ -644,18 +703,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         onSubmitted: _next,
         enabled: !_finished,
       ),
-      if (!isLast) ...[
-        const SizedBox(height: 20),
-        Center(
-          child: TextButton(
-            onPressed: _confirmSubmit,
-            child: Text(
-              l.exercisePlaySubmitAllNow,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-        ),
-      ],
     ];
 
     final bottomBar = Row(
@@ -677,15 +724,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
             icon: Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
-            label: Text(
-              isLast
-                  ? l.exercisePlaySubmitAnswers
-                  : isCompose
-                      ? l.exercisePlayNextSentence
-                      : isMatching
-                          ? l.exercisePlayNextMatch
-                          : l.exercisePlayNextQuestion,
-            ),
+            label: Text(isLast ? l.exercisePlaySubmitAnswers : l.exercisePlayNextQuestion),
           ),
         ),
       ],
@@ -706,6 +745,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           isAnswered: (i) => answers.containsKey(_questions[i].id),
           isFlagged: (i) => _flagged.contains(_questions[i].id),
           onTap: _goTo,
+          sections: [for (final q in _questions) q.section],
+          // Owner 2026-12-18: Submit lives in the overview and the rail, not
+          // in the middle of every question.
+          onSubmit: _finished ? null : _confirmSubmit,
         ),
         pinned: pinned,
         top: top,
@@ -896,13 +939,16 @@ class _ReviewTile extends StatelessWidget {
     return null;
   }
 
+  /// A choice as the review shows it. Text choices are shuffled on screen,
+  /// so their letter would not match what the student saw (owner 2026-12-18:
+  /// "B hello" came back as "A. hello"): the text alone. Pictures and the
+  /// word bank keep their letters, which are shown in their own order.
   String _option(int index) {
     final options = question.options;
     final letter = String.fromCharCode(65 + index);
     if (question.hasPictureOptions) return letter;
-    return index >= 0 && index < options.length
-        ? '$letter. ${options[index]}'
-        : letter;
+    if (index < 0 || index >= options.length) return letter;
+    return question.usesWordBank ? '$letter. ${options[index]}' : options[index];
   }
 
   @override

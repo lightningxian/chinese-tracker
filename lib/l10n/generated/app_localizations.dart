@@ -15981,13 +15981,13 @@ abstract class AppLocalizations {
   /// No description provided for @playCheckAgain.
   ///
   /// In en, this message translates to:
-  /// **'Check again'**
+  /// **'Mark to review'**
   String get playCheckAgain;
 
   /// No description provided for @playCheckAgainOn.
   ///
   /// In en, this message translates to:
-  /// **'Marked to check'**
+  /// **'Marked to review'**
   String get playCheckAgainOn;
 
   /// No description provided for @playKeysHint.
@@ -15999,7 +15999,7 @@ abstract class AppLocalizations {
   /// No description provided for @playFlaggedWarning.
   ///
   /// In en, this message translates to:
-  /// **'Marked to check again: {numbers}'**
+  /// **'Marked to review: {numbers}'**
   String playFlaggedWarning(String numbers);
 
   /// No description provided for @playLeaveTitle.
@@ -17513,6 +17513,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last played {date}'**
   String quizProgressLast(String date);
+
+  /// No description provided for @playAllQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'All questions'**
+  String get playAllQuestions;
+
+  /// No description provided for @playLegendOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get playLegendOpen;
+
+  /// No description provided for @playFirstUnanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to question {n}'**
+  String playFirstUnanswered(int n);
+
+  /// No description provided for @playReviewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get playReviewAll;
+
+  /// No description provided for @playReviewWrongOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong ({n})'**
+  String playReviewWrongOnly(int n);
 
   /// No description provided for @updateTryBrowser.
   ///

@@ -85,6 +85,83 @@ void main() {
     expect(find.byType(ListView), findsOneWidget);
   });
 
+  // Owner 2026-12-18: the strip follows you, shows sections, opens every
+  // question at once.
+  test('sections: groups in order and a short mark for the strip', () {
+    final groups = questionGroups(5, ['一、选择', '一、选择', '二、写拼音', '', '']);
+    expect(groups.map((g) => g.$1), ['一、选择', '二、写拼音', '']);
+    expect(groups.map((g) => g.$2), [
+      [0, 1],
+      [2],
+      [3, 4],
+    ]);
+    expect(sectionMark('一、选择正确的意思'), '一、选择');
+    expect(sectionMark('一、听力 · 第一部分'), '一、听力');
+    expect(sectionMark('Reading'), 'Reading');
+    expect(sectionMark('A very long heading'), 'A');
+    expect(sectionMark(''), '');
+  });
+
+  testWidgets('phone: the current number is scrolled into view', (tester) async {
+    await sized(tester, const Size(400, 800));
+    Widget strip(int current) => app(
+          QuestionMap(
+            count: 30,
+            current: current,
+            rail: false,
+            isAnswered: (i) => i < 3,
+            isFlagged: (_) => false,
+            onTap: (_) {},
+          ),
+          const Size(400, 800),
+        );
+    await tester.pumpWidget(strip(0));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('25')).dx, greaterThan(400));
+    await tester.pumpWidget(strip(24));
+    await tester.pumpAndSettle();
+    final x = tester.getCenter(find.text('25')).dx;
+    expect(x, inInclusiveRange(0, 400));
+  });
+
+  testWidgets('phone: the count opens every question; first open, submit', (tester) async {
+    await sized(tester, const Size(400, 800));
+    int? went;
+    var sent = 0;
+    await tester.pumpWidget(app(
+      QuestionMap(
+        count: 12,
+        current: 0,
+        rail: false,
+        isAnswered: (i) => i != 4,
+        isFlagged: (_) => false,
+        onTap: (i) => went = i,
+        sections: [for (var i = 0; i < 12; i++) i < 6 ? '一、选择正确的意思' : '二、写拼音'],
+        onSubmit: () => sent++,
+      ),
+      const Size(400, 800),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('一、选择'), findsOneWidget);
+    expect(find.text('二、写拼'), findsOneWidget);
+    await tester.tap(find.text('11/12'));
+    await tester.pumpAndSettle();
+    expect(find.text('All questions'), findsOneWidget);
+    expect(find.text('一、选择正确的意思'), findsOneWidget);
+    expect(find.text('二、写拼音'), findsOneWidget);
+    await tester.tap(find.text('Go to question 5'));
+    await tester.pumpAndSettle();
+    expect(went, 4);
+    expect(find.text('All questions'), findsNothing);
+
+    await tester.tap(find.text('11/12'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Submit answers'));
+    await tester.tap(find.text('Submit answers'));
+    await tester.pumpAndSettle();
+    expect(sent, 1);
+  });
+
   testWidgets('keys choose and move; not while typing', (tester) async {
     int? chosen;
     var next = 0;

@@ -17,6 +17,7 @@ class ScoreSummary extends StatelessWidget {
     this.subtitle,
     this.timeLabel,
     this.details = const [],
+    this.actions = const [],
   });
 
   final int scorePercent;
@@ -32,6 +33,10 @@ class ScoreSummary extends StatelessWidget {
 
   /// Widgets shown between the score card and the button (the review).
   final List<Widget> details;
+
+  /// Buttons right under the score card, so a long review need not be
+  /// scrolled to the end (owner 2026-12-18).
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +134,15 @@ class ScoreSummary extends StatelessWidget {
                   ],
                 ),
               ),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: actions,
+                ),
+              ],
               for (final detail in details) ...[
                 const SizedBox(height: 12),
                 detail,
