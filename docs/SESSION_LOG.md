@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-18 — Claude (BUILD chat, PC): test day rehearsal plan, CI fixed
+- Owner chose to rehearse Monday's test (2026-12-21). `docs/TEST_DAY_REHEARSAL.md`: a
+  rehearsal code `LATIH1` (same worksheet, 7-minute parts, not counting), three test accounts
+  on Android / iPhone / laptop, drills (recording tap, Back, leaving the page, no internet →
+  Send again, closed browser → Continue, part clock, new token, spare device, Reset attempt,
+  End for everyone, results and print), and a Monday morning checklist.
+- GitHub checks and the nightly flow had failed since 2026-12-17: the newest firebase-tools
+  need Java 25. Pinned to 15.36.0 in both workflows.
+
 ### 2026-12-18 — Claude (BUILD chat, PC): exercises easier to get around (v0.1.99)
 - Owner: the exercise sheet is still hard to navigate. Reviewed a 30-question package at
   phone size (emulator), listed 11 problems in three groups; owner: "Build all three".
