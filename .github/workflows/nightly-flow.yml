@@ -35,7 +35,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci --prefix functions
-      - run: npm install -g firebase-tools
+      # Pinned (2026-12-18): newer firebase-tools refuse Java before 25. Raise with the PC and Mac.
+      - run: npm install -g firebase-tools@15.36.0
       - name: Emulator-only settings (not secrets)
         run: |
           echo "MIDTRANS_SERVER_KEY=emulator-only-midtrans-key" > functions/.secret.local

@@ -6,6 +6,20 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-18 — Claude (BUILD chat): GitHub checks pinned to firebase-tools 15.36.0
+
+**What changed**
+- `checks.yml` and `nightly-flow.yml` install `firebase-tools@15.36.0` instead of the newest.
+
+**Why**
+- Since 2026-12-17 the newest firebase-tools refuse Java before 25, so the rules tests and the
+  nightly emulator flow stopped at start-up (the app itself was not the cause).
+
+**For review**
+- When the PC and Mac move to JDK 25, raise the pin and `java-version` together.
+
+---
+
 ## 2026-12-18 — Claude (BUILD chat): exercises easier to get around (v0.1.99)
 
 **Live 2026-12-18:** web and APK 0.1.99 (build 350, release signer, SHA-256 `67bcb3ef…`) on
