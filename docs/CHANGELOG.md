@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-18 — Claude (BUILD chat): exercises easier to get around (v0.1.99)
 
+**Live 2026-12-18:** web and APK 0.1.99 (build 350, release signer, SHA-256 `67bcb3ef…`) on
+easy-study.id and chinese-tracker.web.app; release v0.1.99.
+
 **What changed**
 - **Question map (`QuestionMap`, shared with Tests):** the phone strip scrolls the current
   number into view, marks where each section starts (`一、选择`; a lone 一 read as a dash),
