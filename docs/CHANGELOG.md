@@ -6,6 +6,48 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-21 — Claude (BUILD chat): Quiz on the centre's HSK 3.0 lists, and a Quiz editor (v0.1.103)
+
+**What changed**
+- The Quiz words are now the centre's own HSK 3.0 lists (the "kosakata 3.0" Word files the
+  owner sent): HSK 1 300, HSK 2 199, HSK 3 500, HSK 4 999, HSK 5 1,598, HSK 6 1,798 words,
+  each with the centre's Indonesian meaning and an English meaning matched from
+  complete-hsk-vocabulary (CC-CEDICT). 157 words have no English match yet; they show
+  Indonesian only and are marked red in the editor. Converter: `tool/quiz_words/build.py`
+  (replaces `build.mjs`); sources in `functions/quiz_words/NOTICE.md`.
+- A question shows both meanings, the app's language first ("to love / Cinta" in English,
+  "Cinta / to love" in Indonesian). The language is sent with `startQuizLevel`.
+- New admin page **Quiz words** (sidebar, Learning group, `/admin/quiz-words`): HSK 1–6 tabs
+  with word counts, search (Chinese, pinyin without tones, meaning), add / edit / delete a word,
+  **Import list** (a Word file in the centre's format `爱 = ài → Cinta; Suka`, or pasted lines,
+  or spreadsheet columns; preview before replacing the level), **Back to built-in list**, and
+  **Quiz rules** (new words a level, questions a level, right answers to pass, an exam every
+  N levels).
+- Server: new callables `quizAdmin`, `saveQuizWords` (version check: a save over another
+  admin's newer save is refused), `saveQuizRules` (range check), all audit-logged. An edited
+  level lives in `quiz_words/hsk<n>` (no client read or write); rules in `settings/quiz`.
+  `quizOverview`, `startQuizLevel` and `finishQuizLevel` read both (60 s cache). An attempt
+  stores its rules, language and list version; finishing after the list changed asks to
+  start the level again.
+- Students keep their level numbers; a level past the end of a shorter list is closed and the
+  path shows the new total.
+
+**Why**
+- Owner 2026-12-21: "the quiz i want you to update it from here, also make an editor for the
+  quiz", meanings "Indonesia / English, a lot of our student their indonesian is not good",
+  progress "Keep their levels", editor "Word, import and quiz rules too".
+
+**For review**
+- Deploy needs functions (3 new, 3 changed) and Firestore rules (`quiz_words` closed).
+- Tests: `node functions/test_quiz.js` (lists, meanings, rules, editor checks),
+  `test/quiz_editor_test.dart` (import of a real .docx, view model, page), rules test for
+  `quiz_words`. Emulator: edited a word, imported the HSK 2 Word file (199 words, English
+  filled by the server), set 8 to pass, played level 1 as a student (both languages, "you
+  need 8 of 10 right").
+- A rules change applies to new attempts; an attempt in progress keeps its rules.
+
+---
+
 ## 2026-12-21 — Claude (BUILD chat): answers follow the paper's numbers (v0.1.102)
 
 **Live 2026-12-21:** web and APK 0.1.102 (build 358, release signer, SHA-256 `95369183…`) on both

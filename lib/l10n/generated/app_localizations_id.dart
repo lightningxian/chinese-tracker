@@ -10481,7 +10481,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get quizCredits =>
-      'Daftar kata: complete-hsk-vocabulary (MIT). Arti kata: CC-CEDICT (CC BY-SA 4.0), dalam bahasa Inggris.';
+      'Daftar kata dan arti bahasa Indonesia: Easy Study (HSK 3.0). Arti bahasa Inggris: CC-CEDICT (CC BY-SA 4.0) lewat complete-hsk-vocabulary (MIT).';
 
   @override
   String get quizStartFailed => 'Kuis tidak dapat dibuka.';
@@ -10720,6 +10720,195 @@ class AppLocalizationsId extends AppLocalizations {
   String paperMissingAnswersBody(String numbers) {
     return 'Hasil pindaian belum punya jawaban untuk nomor $numbers. Isi sekarang? Bisa juga nanti di lembar soal.';
   }
+
+  @override
+  String get quizEdTitle => 'Kata Kuis';
+
+  @override
+  String get quizEdSaveFailed => 'Tidak tersimpan:';
+
+  @override
+  String get quizEdDeleted => 'Kata dihapus.';
+
+  @override
+  String get quizEdSaved => 'Tersimpan.';
+
+  @override
+  String quizEdImported(int count) {
+    return '$count kata tersimpan.';
+  }
+
+  @override
+  String quizEdResetTitle(int hsk) {
+    return 'Kembali ke daftar bawaan HSK $hsk?';
+  }
+
+  @override
+  String quizEdResetBody(int count) {
+    return 'Perubahan Anda di level ini diganti dengan daftar bawaan ($count kata). Nomor level siswa tetap.';
+  }
+
+  @override
+  String get quizEdReset => 'Kembali ke daftar bawaan';
+
+  @override
+  String get quizEdResetDone => 'Daftar bawaan dipakai lagi.';
+
+  @override
+  String get quizEdRulesSaved => 'Aturan tersimpan.';
+
+  @override
+  String get quizEdSearch => 'Cari hanzi, pinyin, atau arti';
+
+  @override
+  String get quizEdAdd => 'Tambah kata';
+
+  @override
+  String get quizEdImport => 'Impor daftar';
+
+  @override
+  String quizEdListInfo(int words, int levels) {
+    return '$words kata · $levels level';
+  }
+
+  @override
+  String get quizEdBuiltIn => 'daftar bawaan';
+
+  @override
+  String get quizEdEdited => 'sudah diubah';
+
+  @override
+  String quizEdNoEnglishCount(int count) {
+    return '$count tanpa bahasa Inggris';
+  }
+
+  @override
+  String get quizEdNoMatch => 'Tidak ada kata yang cocok.';
+
+  @override
+  String quizEdHskCount(int hsk, int count) {
+    return 'HSK $hsk · $count';
+  }
+
+  @override
+  String get quizEdRules => 'Aturan kuis';
+
+  @override
+  String quizEdRulesLine(int perLevel, int questions, int pass, int every) {
+    return '$perLevel kata baru per level · $questions soal · lulus dengan $pass benar · ujian tiap $every level';
+  }
+
+  @override
+  String get quizEdChange => 'Ubah';
+
+  @override
+  String get quizEdNoEnglish =>
+      'Belum ada bahasa Inggris: siswa hanya melihat bahasa Indonesia';
+
+  @override
+  String get quizEdNeedHanzi => 'Huruf Mandarin (maks. 16)';
+
+  @override
+  String get quizEdNeedPinyin => 'Pinyin wajib diisi';
+
+  @override
+  String get quizEdNeedMeaning => 'Isi artinya';
+
+  @override
+  String quizEdDeleteTitle(String word) {
+    return 'Hapus $word?';
+  }
+
+  @override
+  String get quizEdDeleteBody =>
+      'Kata sesudahnya naik satu tempat, jadi level berikutnya sedikit berubah.';
+
+  @override
+  String get quizEdDelete => 'Hapus';
+
+  @override
+  String get quizEdAddTitle => 'Tambah kata';
+
+  @override
+  String get quizEdEditTitle => 'Ubah kata';
+
+  @override
+  String get quizEdHanzi => 'Hanzi (sederhana)';
+
+  @override
+  String get quizEdPinyin => 'Pinyin';
+
+  @override
+  String get quizEdIndonesian => 'Arti bahasa Indonesia';
+
+  @override
+  String get quizEdEnglish => 'Arti bahasa Inggris';
+
+  @override
+  String get quizEdMeaningHelp => 'Pisahkan arti dengan ;';
+
+  @override
+  String get quizEdNotWordFile => 'Ini bukan file Word (.docx).';
+
+  @override
+  String quizEdImportTitle(int hsk) {
+    return 'Impor daftar HSK $hsk';
+  }
+
+  @override
+  String get quizEdImportHelp =>
+      'Pilih file Word dengan satu kata per baris (爱 = ài → Cinta; Suka) atau tempel barisnya. Dari spreadsheet: hanzi, pinyin, arti Indonesia dan Inggris dalam kolom. Kata tanpa bahasa Inggris mendapatkannya dari daftar bawaan bila ada.';
+
+  @override
+  String get quizEdChooseFile => 'Pilih file';
+
+  @override
+  String get quizEdPasteLabel => 'Atau tempel kata di sini';
+
+  @override
+  String quizEdImportRead(int words, int skipped) {
+    return '$words kata terbaca, $skipped baris dilewati';
+  }
+
+  @override
+  String quizEdImportReplaces(int current, int count) {
+    return '$current kata di level ini diganti dengan $count kata ini. Nomor level siswa tetap.';
+  }
+
+  @override
+  String get quizEdReplaceList => 'Ganti daftar';
+
+  @override
+  String get quizEdRulesTitle => 'Aturan kuis';
+
+  @override
+  String get quizEdPerLevel => 'Kata baru per level';
+
+  @override
+  String get quizEdQuestions => 'Soal per level';
+
+  @override
+  String get quizEdPass => 'Jawaban benar untuk lulus';
+
+  @override
+  String quizEdPassHelp(int questions) {
+    return '1 sampai $questions';
+  }
+
+  @override
+  String get quizEdExamEvery => 'Ujian setiap … level';
+
+  @override
+  String quizEdRange(int min, int max) {
+    return '$min sampai $max';
+  }
+
+  @override
+  String get quizEdRulesMoveNote =>
+      'Mengubah kata baru per level atau jarak ujian mengubah kata di tiap level. Nomor level siswa tetap.';
+
+  @override
+  String get quizEdRulesDefault => 'Bawaan';
 
   @override
   String get updateTryBrowser => 'Unduh di browser';

@@ -16,6 +16,8 @@ class QuizPathSummary {
     required this.total,
     required this.best,
     this.missed = 0,
+    this.examEvery = 10,
+    this.passScore = quizPassScore,
   });
 
   final int hsk;
@@ -23,14 +25,19 @@ class QuizPathSummary {
   final Map<int, int> best;
   final int missed;
 
-  int get passed => best.values.where((s) => s >= quizPassScore).length;
-  int get stars => best.values.fold(0, (total, s) => total + quizStars(s));
-  int get examsPassed =>
-      best.entries.where((e) => quizIsExam(e.key, total) && e.value >= quizPassScore).length;
+  /// The rules the path was last played with (2026-12-21; older entries: 10 / 70).
+  final int examEvery;
+  final int passScore;
+
+  int get passed => best.values.where((s) => s >= passScore).length;
+  int get stars => best.values.fold(0, (total, s) => total + quizStars(s, pass: passScore));
+  int get examsPassed => best.entries
+      .where((e) => quizIsExam(e.key, total, every: examEvery) && e.value >= passScore)
+      .length;
   int get examsTotal {
     if (total <= 0) return 0;
-    var n = total ~/ 10;
-    if (total % 10 != 0) n++;
+    var n = total ~/ examEvery;
+    if (total % examEvery != 0) n++;
     return n;
   }
 
@@ -58,6 +65,8 @@ class QuizPathSummary {
         total: entry['total'] is num ? (entry['total'] as num).toInt() : 0,
         best: best,
         missed: missedCount,
+        examEvery: entry['examEvery'] is num ? (entry['examEvery'] as num).toInt() : 10,
+        passScore: entry['passScore'] is num ? (entry['passScore'] as num).toInt() : quizPassScore,
       ));
     }
     return out;

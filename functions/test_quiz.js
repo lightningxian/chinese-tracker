@@ -122,7 +122,13 @@ console.log("quiz: all checks passed");
 {
   const all = q.loadWords();
   const counts = [1, 2, 3, 4, 5, 6].map((n) => all[n].length);
-  assert.deepEqual(counts, [150, 147, 298, 598, 1298, 2500]);
+  // HSK 3.0 lists of the centre (2026-12-21): 300 / 200 / 500 / 1000 / 1600 /
+  // 1800 lines, the same word with the same tones twice on one level merged.
+  assert.deepEqual(counts, [300, 199, 500, 999, 1598, 1798]);
+  for (let n = 1; n <= 6; n++) {
+    assert.ok(all[n].every((w) => w.s && w.p && Array.isArray(w.i) && w.i.length && Array.isArray(w.m)),
+        `HSK ${n}: every word has Indonesian`);
+  }
   let built = 0;
   for (let n = 1; n <= 6; n++) {
     const total = q.totalLevels(all[n].length);
@@ -189,3 +195,61 @@ console.log("quiz: all checks passed");
   assert.equal(q.checkLevel(ml, three).passed, true);
 }
 console.log("quiz: listening and missed words passed");
+
+// Owner 2026-12-21: meanings in both languages, the app language first.
+{
+  const w = {s: "爱", p: "ài", i: ["Cinta", "Suka"], m: ["to love", "affection"]};
+  assert.equal(q.meaningOf(w, "id"), "Cinta; Suka / to love; affection");
+  assert.equal(q.meaningOf(w, "en"), "to love; affection / Cinta; Suka");
+  assert.equal(q.meaningOf({s: "你好", p: "nǐ hǎo", i: ["Halo"], m: []}, "en"), "Halo",
+      "no English: Indonesian only");
+  assert.equal(q.meaningOf({s: "八", p: "bā", m: ["eight"]}), "eight", "old lists: English");
+  const lv = q.buildLevel(q.loadWords()[1], 1, "lang", [], {lang: "en"});
+  const meaning = lv.questions.find((x) => x.type === "meaning");
+  assert.ok(meaning.options.every((o) => o.length <= 72), "two short halves");
+}
+
+// Owner 2026-12-21: the rules come from settings/quiz, made safe.
+{
+  assert.deepEqual(q.normalizeRules(null), q.DEFAULT_RULES);
+  assert.deepEqual(q.normalizeRules({perLevel: 99, questions: 2, pass: 50, examEvery: 1}),
+      {perLevel: 20, questions: 4, pass: 4, examEvery: 2});
+  assert.equal(q.normalizeRules({questions: 20}).pass, 14, "pass follows the questions by default");
+  const rules = q.normalizeRules({perLevel: 4, questions: 8, pass: 6, examEvery: 5});
+  const ws = make(40);
+  // 40 words / 4 = 10 learning levels, 4 per block + an exam: 2 full blocks + 2 + exam.
+  assert.equal(q.totalLevels(40, rules), 13);
+  assert.deepEqual(q.levelInfo(5, 40, rules), {kind: "exam", from: 0, to: 16});
+  assert.deepEqual(q.levelInfo(6, 40, rules), {kind: "learn", from: 16, to: 20});
+  const lv = q.buildLevel(ws, 6, "r", [], {rules});
+  assert.equal(lv.questions.length, 8);
+  const ans = Object.fromEntries(lv.questions.map((x, i) => [x.id, i < 2 ? (x.answer + 1) % 4 : x.answer]));
+  const res = q.checkLevel(lv, ans, rules);
+  assert.equal(res.correct, 6);
+  assert.equal(res.passed, true, "6 of 8 passes with pass 6");
+  assert.equal(q.checkLevel(lv, {}, rules).passed, false);
+  const p = q.progressAfter({}, 1, 6, 40, res, rules);
+  assert.equal(p.unlocked, 7);
+  assert.equal(p.total, 13);
+  assert.equal(p.passed, 1, "75% is a pass when 6 of 8 pass");
+  assert.equal(q.playRefusal({hsk: 1, levelNo: 14, studentLevel: "HSK 1", progress: {}, wordCount: 40, rules}),
+      "bad-level");
+}
+
+// Owner 2026-12-21: what the editor sends is checked; missing English comes
+// from the built-in list.
+{
+  const all = q.loadWords();
+  const index = new Map();
+  for (const w of all[1]) index.set(w.s, [...(index.get(w.s) || []), w]);
+  const ok = q.cleanWords([{s: " 爱 ", p: "ài", i: "Cinta; Suka"}, {s: "新词", p: "xīn  cí", i: ["Kata baru"], m: []}], index);
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.words[0].i, ["Cinta", "Suka"]);
+  assert.ok(ok.words[0].m.length && /love/.test(ok.words[0].m[0]), "English filled in");
+  assert.deepEqual(ok.words[1], {s: "新词", p: "xīn cí", i: ["Kata baru"], m: []}, "English left empty on purpose");
+  const bad = q.cleanWords([{s: "abc", p: "x", i: ["y"]}, {s: "龘", p: "", i: []}], index);
+  assert.deepEqual(bad.errors, ["1: Chinese word", "2: pinyin", "2: meaning"]);
+  assert.deepEqual(bad.words, []);
+  assert.deepEqual(q.cleanWords([], index).errors, ["The list is empty."]);
+}
+console.log("quiz: meanings, rules and the editor's checks passed");

@@ -622,6 +622,15 @@ describe("leaderboard, promotion, level, teacher bank (Build 2B)", () => {
     await assertFails(setDoc(doc(as("student1"), "quiz_attempts", "student1"), { seed: "x" }));
   });
 
+  it("Quiz words (2026-12-21): only the functions read and write the edited lists", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "quiz_words", "hsk1"), { words: [{ s: "爱", p: "ài" }], version: 1 });
+    });
+    await assertFails(getDoc(doc(as("student1"), "quiz_words", "hsk1")));
+    await assertFails(getDoc(doc(as("admin1"), "quiz_words", "hsk1")));
+    await assertFails(setDoc(doc(as("admin1"), "quiz_words", "hsk1"), { words: [] }));
+  });
+
   it("the level is the admin's: a student cannot change their own", async () => {
     await assertFails(updateDoc(doc(as("student1"), "users", "student1"), { level: "HSK 6" }));
     await assertSucceeds(updateDoc(doc(as("student1"), "users", "student1"), { phone: "0812" }));

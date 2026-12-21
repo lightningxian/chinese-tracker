@@ -2,22 +2,28 @@ import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
 /// Quiz (owner 2026-12-16): a game-like path per HSK level, made from the
 /// HSK word list on the server (`functions/handlers/quiz.js`). The answers
 /// never come to the device before the level is sent.
 
-/// Passed levels: a best score of 70 or more.
+/// Passed levels: a best score of 70 or more (the admin may change the
+/// rules since 2026-12-21; the server sends the pass score with each path).
 const quizPassScore = 70;
 
-/// Every 10th level is an exam, and so is the last level of a path.
-bool quizIsExam(int levelNo, int total) => levelNo % 10 == 0 || levelNo == total;
+/// An exam every [every] levels (10 unless the admin changed it), and the
+/// last level of a path.
+bool quizIsExam(int levelNo, int total, {int every = 10}) =>
+    (every > 0 && levelNo % every == 0) || levelNo == total;
 
-/// Stars for a best score: 70–79 one, 80–99 two, 100 three.
-int quizStars(int? score) {
-  if (score == null || score < quizPassScore) return 0;
+/// Stars for a best score: from the pass score one, from 80 (or 10 over the
+/// pass score) two, 100 three.
+int quizStars(int? score, {int pass = quizPassScore}) {
+  if (score == null || score < pass) return 0;
   if (score >= 100) return 3;
-  return score >= 80 ? 2 : 1;
+  final two = pass + 10 > 80 ? pass + 10 : 80;
+  return score >= two && two < 100 ? 2 : 1;
 }
 
 int _int(Object? v, [int fallback = 0]) => v is num ? v.toInt() : fallback;
@@ -32,6 +38,8 @@ class QuizPath {
     required this.unlocked,
     this.best = const {},
     this.missed = 0,
+    this.examEvery = 10,
+    this.passScore = quizPassScore,
   });
 
   final int hsk;
@@ -48,7 +56,11 @@ class QuizPath {
   /// Words answered wrong and not yet answered right again (2026-12-17).
   final int missed;
 
-  int get passed => best.values.where((s) => s >= quizPassScore).length;
+  /// The admin's rules (2026-12-21): an exam every N levels, the score that passes.
+  final int examEvery;
+  final int passScore;
+
+  int get passed => best.values.where((s) => s >= passScore).length;
 
   factory QuizPath.fromServer(Map<String, dynamic> m) {
     final best = <int, int>{};
@@ -67,6 +79,8 @@ class QuizPath {
       unlocked: _int(m['unlocked'], 1),
       best: best,
       missed: _int(m['missed']),
+      examEvery: _int(m['examEvery'], 10),
+      passScore: _int(m['passScore'], quizPassScore),
     );
   }
 }
@@ -255,6 +269,11 @@ class QuizResult {
       );
 }
 
+/// "id" when the app is in Indonesian, else "en" (LocaleController sets
+/// [Intl.defaultLocale] with the language switch).
+String quizMeaningLanguage(String? locale) =>
+    (locale ?? '').toLowerCase().startsWith('id') ? 'id' : 'en';
+
 /// Level number 0 = practise the missed words of that HSK level.
 const quizMistakesLevel = 0;
 
@@ -288,7 +307,12 @@ class QuizService implements QuizSource {
 
   @override
   Future<QuizLevel> start(int hsk, int levelNo, {bool listen = false}) async =>
-      QuizLevel.fromServer(await _call('startQuizLevel', {..._level(hsk, levelNo), 'listen': listen}));
+      QuizLevel.fromServer(await _call('startQuizLevel', {
+        ..._level(hsk, levelNo),
+        'listen': listen,
+        // Meanings in both languages, the app's first (owner 2026-12-21).
+        'lang': quizMeaningLanguage(Intl.defaultLocale),
+      }));
 
   @override
   Future<QuizResult> finish(int hsk, int levelNo, Map<String, int> answers) async =>

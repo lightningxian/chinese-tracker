@@ -30,6 +30,9 @@ abstract final class ShellRouteUtils {
 
   /// Owner 2026-12-16: Classes → Class (running now, to conclude).
   static const adminLiveClassesPage = 17;
+
+  /// Owner 2026-12-21: Learning → Quiz words (the Quiz editor).
+  static const adminQuizPage = 18;
   static const teacherTestsTab = 5;
 
   static int? adminTabIndexForLocation(String location) {
@@ -42,6 +45,7 @@ abstract final class ShellRouteUtils {
     // to, not the tab that was open.
     if (location.endsWith('/timetable')) return adminTimetablePage;
     if (location.endsWith('/classes-now')) return adminLiveClassesPage;
+    if (location.endsWith('/quiz-words')) return adminQuizPage;
     if (location.endsWith('/settings') ||
         location.endsWith('/audit-logs') ||
         location.endsWith('/app-errors') ||

@@ -17277,7 +17277,7 @@ abstract class AppLocalizations {
   /// No description provided for @quizCredits.
   ///
   /// In en, this message translates to:
-  /// **'Word lists: complete-hsk-vocabulary (MIT). Meanings: CC-CEDICT (CC BY-SA 4.0), in English.'**
+  /// **'Word lists and Indonesian meanings: Easy Study (HSK 3.0). English meanings: CC-CEDICT (CC BY-SA 4.0) via complete-hsk-vocabulary (MIT).'**
   String get quizCredits;
 
   /// No description provided for @quizStartFailed.
@@ -17663,6 +17663,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The scan has no answer for question {numbers}. Add them now? You can also do it later on the worksheet.'**
   String paperMissingAnswersBody(String numbers);
+
+  /// No description provided for @quizEdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz words'**
+  String get quizEdTitle;
+
+  /// No description provided for @quizEdSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved:'**
+  String get quizEdSaveFailed;
+
+  /// No description provided for @quizEdDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Word deleted.'**
+  String get quizEdDeleted;
+
+  /// No description provided for @quizEdSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get quizEdSaved;
+
+  /// No description provided for @quizEdImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words saved.'**
+  String quizEdImported(int count);
+
+  /// No description provided for @quizEdResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the built-in HSK {hsk} list?'**
+  String quizEdResetTitle(int hsk);
+
+  /// No description provided for @quizEdResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to this level are replaced by the built-in list ({count} words). Students keep their level numbers.'**
+  String quizEdResetBody(int count);
+
+  /// No description provided for @quizEdReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to built-in list'**
+  String get quizEdReset;
+
+  /// No description provided for @quizEdResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in list restored.'**
+  String get quizEdResetDone;
+
+  /// No description provided for @quizEdRulesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules saved.'**
+  String get quizEdRulesSaved;
+
+  /// No description provided for @quizEdSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Chinese, pinyin or meaning'**
+  String get quizEdSearch;
+
+  /// No description provided for @quizEdAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add word'**
+  String get quizEdAdd;
+
+  /// No description provided for @quizEdImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import list'**
+  String get quizEdImport;
+
+  /// No description provided for @quizEdListInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{words} words · {levels} levels'**
+  String quizEdListInfo(int words, int levels);
+
+  /// No description provided for @quizEdBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'built-in list'**
+  String get quizEdBuiltIn;
+
+  /// No description provided for @quizEdEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get quizEdEdited;
+
+  /// No description provided for @quizEdNoEnglishCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} without English'**
+  String quizEdNoEnglishCount(int count);
+
+  /// No description provided for @quizEdNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No word matches.'**
+  String get quizEdNoMatch;
+
+  /// No description provided for @quizEdHskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'HSK {hsk} · {count}'**
+  String quizEdHskCount(int hsk, int count);
+
+  /// No description provided for @quizEdRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz rules'**
+  String get quizEdRules;
+
+  /// No description provided for @quizEdRulesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{perLevel} new words a level · {questions} questions · {pass} right to pass · an exam every {every} levels'**
+  String quizEdRulesLine(int perLevel, int questions, int pass, int every);
+
+  /// No description provided for @quizEdChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get quizEdChange;
+
+  /// No description provided for @quizEdNoEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'No English yet: students see Indonesian only'**
+  String get quizEdNoEnglish;
+
+  /// No description provided for @quizEdNeedHanzi.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese characters (up to 16)'**
+  String get quizEdNeedHanzi;
+
+  /// No description provided for @quizEdNeedPinyin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinyin is needed'**
+  String get quizEdNeedPinyin;
+
+  /// No description provided for @quizEdNeedMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a meaning'**
+  String get quizEdNeedMeaning;
+
+  /// No description provided for @quizEdDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {word}?'**
+  String quizEdDeleteTitle(String word);
+
+  /// No description provided for @quizEdDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The words after it move up one place, so later levels change a little.'**
+  String get quizEdDeleteBody;
+
+  /// No description provided for @quizEdDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get quizEdDelete;
+
+  /// No description provided for @quizEdAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a word'**
+  String get quizEdAddTitle;
+
+  /// No description provided for @quizEdEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit word'**
+  String get quizEdEditTitle;
+
+  /// No description provided for @quizEdHanzi.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese (simplified)'**
+  String get quizEdHanzi;
+
+  /// No description provided for @quizEdPinyin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinyin'**
+  String get quizEdPinyin;
+
+  /// No description provided for @quizEdIndonesian.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian meaning'**
+  String get quizEdIndonesian;
+
+  /// No description provided for @quizEdEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English meaning'**
+  String get quizEdEnglish;
+
+  /// No description provided for @quizEdMeaningHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate meanings with ;'**
+  String get quizEdMeaningHelp;
+
+  /// No description provided for @quizEdNotWordFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a Word file (.docx).'**
+  String get quizEdNotWordFile;
+
+  /// No description provided for @quizEdImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the HSK {hsk} list'**
+  String quizEdImportTitle(int hsk);
+
+  /// No description provided for @quizEdImportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Word file with one word per line (爱 = ài → Cinta; Suka) or paste the lines. From a spreadsheet: Chinese, pinyin, Indonesian and English in columns. A word with no English gets it from the built-in list when it is there.'**
+  String get quizEdImportHelp;
+
+  /// No description provided for @quizEdChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get quizEdChooseFile;
+
+  /// No description provided for @quizEdPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste the words here'**
+  String get quizEdPasteLabel;
+
+  /// No description provided for @quizEdImportRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{words} words read, {skipped, plural, =1{1 line} other{{skipped} lines}} skipped'**
+  String quizEdImportRead(int words, int skipped);
+
+  /// No description provided for @quizEdImportReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'The {current} words now on this level are replaced by these {count}. Students keep their level numbers.'**
+  String quizEdImportReplaces(int current, int count);
+
+  /// No description provided for @quizEdReplaceList.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the list'**
+  String get quizEdReplaceList;
+
+  /// No description provided for @quizEdRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz rules'**
+  String get quizEdRulesTitle;
+
+  /// No description provided for @quizEdPerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'New words per level'**
+  String get quizEdPerLevel;
+
+  /// No description provided for @quizEdQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions per level'**
+  String get quizEdQuestions;
+
+  /// No description provided for @quizEdPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Right answers to pass'**
+  String get quizEdPass;
+
+  /// No description provided for @quizEdPassHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to {questions}'**
+  String quizEdPassHelp(int questions);
+
+  /// No description provided for @quizEdExamEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'An exam every … levels'**
+  String get quizEdExamEvery;
+
+  /// No description provided for @quizEdRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max}'**
+  String quizEdRange(int min, int max);
+
+  /// No description provided for @quizEdRulesMoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing new words per level or the exam spacing changes which words each level has. Students keep their level numbers.'**
+  String get quizEdRulesMoveNote;
+
+  /// No description provided for @quizEdRulesDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults'**
+  String get quizEdRulesDefault;
 
   /// No description provided for @updateTryBrowser.
   ///

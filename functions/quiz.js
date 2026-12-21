@@ -6,12 +6,18 @@
 // level is an EXAM over the 9 levels before it and must be passed to go on;
 // a student opens their own HSK level and below. 10 questions a level,
 // 7 right to pass. Pure logic, no Firebase: tested by test_quiz.js.
+// Owner 2026-12-21: the HSK 3.0 lists of the centre (Indonesian meanings,
+// English added); meanings show in both languages, the app's language first;
+// the admin edits the words and these rules (settings/quiz).
 
 const NEW_PER_LEVEL = 5;
 const QUESTIONS = 10;
 const PASS = 7;
 const BLOCK = 10; // 9 learning levels + 1 exam
-const LEARN_PER_BLOCK = BLOCK - 1;
+/** The rules unless the admin changed them (settings/quiz). */
+const DEFAULT_RULES = Object.freeze({
+  perLevel: NEW_PER_LEVEL, questions: QUESTIONS, pass: PASS, examEvery: BLOCK,
+});
 const TYPES = ["meaning", "hanzi", "pinyin", "reading"];
 // Owner 2026-12-17: "listen" plays the word with the device's Chinese voice
 // and asks which word it was; only when the device has such a voice.
@@ -49,17 +55,50 @@ function shuffle(list, rand) {
   return out;
 }
 
+function clampInt(value, min, max, fallback) {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+/**
+ * The rules from settings/quiz, made safe: new words per level 1–20,
+ * questions 4–30, right answers to pass 1–questions, an exam every 2–30
+ * levels. Anything missing takes the default.
+ */
+function normalizeRules(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const questions = clampInt(r.questions, 4, 30, QUESTIONS);
+  const passDefault = Math.min(questions, Math.ceil((questions * PASS) / QUESTIONS));
+  return {
+    perLevel: clampInt(r.perLevel, 1, 20, NEW_PER_LEVEL),
+    questions,
+    pass: clampInt(r.pass, 1, questions, passDefault),
+    examEvery: clampInt(r.examEvery, 2, 30, BLOCK),
+  };
+}
+
+/** Right answers needed out of [total] questions (the same share as the rules). */
+function passNeeded(total, rules = DEFAULT_RULES) {
+  return Math.ceil((total * rules.pass) / rules.questions);
+}
+
+/** The score (0–100) that passes a level under [rules]: 70 by default. */
+function passScore(rules = DEFAULT_RULES) {
+  return Math.ceil((rules.pass * 100) / rules.questions);
+}
+
 /** Number of learning levels for a word list of [wordCount] words. */
-function learnLevels(wordCount) {
-  return Math.ceil(Math.max(0, wordCount) / NEW_PER_LEVEL);
+function learnLevels(wordCount, rules = DEFAULT_RULES) {
+  return Math.ceil(Math.max(0, wordCount) / rules.perLevel);
 }
 
 /** All levels (learning + exams) of one HSK path. */
-function totalLevels(wordCount) {
-  const learn = learnLevels(wordCount);
-  const full = Math.floor(learn / LEARN_PER_BLOCK);
-  const rest = learn % LEARN_PER_BLOCK;
-  return full * BLOCK + (rest ? rest + 1 : 0);
+function totalLevels(wordCount, rules = DEFAULT_RULES) {
+  const learn = learnLevels(wordCount, rules);
+  const perBlock = rules.examEvery - 1;
+  const full = Math.floor(learn / perBlock);
+  const rest = learn % perBlock;
+  return full * rules.examEvery + (rest ? rest + 1 : 0);
 }
 
 /**
@@ -68,15 +107,16 @@ function totalLevels(wordCount) {
  * @return {{kind: string, from: number, to: number}|null} word index range
  *   [from, to) in the HSK word list; null when out of range.
  */
-function levelInfo(levelNo, wordCount) {
+function levelInfo(levelNo, wordCount, rules = DEFAULT_RULES) {
   const n = Math.floor(Number(levelNo));
-  if (!(n >= 1) || n > totalLevels(wordCount)) return null;
-  const learn = learnLevels(wordCount);
-  const block = Math.floor((n - 1) / BLOCK);
-  const pos = (n - 1) % BLOCK;
-  const firstLearn = block * LEARN_PER_BLOCK;
-  const inBlock = Math.min(LEARN_PER_BLOCK, learn - firstLearn);
-  const words = (i) => Math.min(i * NEW_PER_LEVEL, wordCount);
+  if (!(n >= 1) || n > totalLevels(wordCount, rules)) return null;
+  const learn = learnLevels(wordCount, rules);
+  const perBlock = rules.examEvery - 1;
+  const block = Math.floor((n - 1) / rules.examEvery);
+  const pos = (n - 1) % rules.examEvery;
+  const firstLearn = block * perBlock;
+  const inBlock = Math.min(perBlock, learn - firstLearn);
+  const words = (i) => Math.min(i * rules.perLevel, wordCount);
   if (pos === inBlock) {
     return {kind: "exam", from: words(firstLearn), to: words(firstLearn + inBlock)};
   }
@@ -84,28 +124,47 @@ function levelInfo(levelNo, wordCount) {
   return {kind: "learn", from: words(i), to: words(i + 1)};
 }
 
-/** The meaning shown for a word: its first senses, kept short. */
-function shortMeaning(word) {
-  const m = Array.isArray(word.m) ? word.m : [word.m || ""];
+/** First senses of a list, kept to about [soft] characters, never over [hard]. */
+function shortSenses(list, soft = 40, hard = 60) {
+  const m = Array.isArray(list) ? list : [list || ""];
   let out = "";
   for (const sense of m) {
     const s = String(sense || "").trim();
     if (!s) continue;
     const next = out ? `${out}; ${s}` : s;
-    if (out && next.length > 40) break;
+    if (out && next.length > soft) break;
     out = next;
   }
-  return out.length > 60 ? `${out.slice(0, 57)}…` : out;
+  return out.length > hard ? `${out.slice(0, hard - 3)}…` : out;
+}
+
+/** The English meaning shown for a word: its first senses, kept short. */
+function shortMeaning(word) {
+  return shortSenses(word.m);
+}
+
+/**
+ * The meaning shown for a word (owner 2026-12-21, "Indonesia / English"):
+ * both languages, the student's app language first; one when the other is
+ * missing. [lang] "id" or "en"; none = English only (lists before 3.0).
+ */
+function meaningOf(word, lang) {
+  const id = shortSenses(word.i, 22, 34);
+  const en = shortSenses(word.m, 22, 34);
+  if (!lang) return shortMeaning(word) || id;
+  const [first, second] = lang === "en" ? [en, id] : [id, en];
+  if (first && second) return `${first} / ${second}`;
+  return first || second;
 }
 
 /** What a question type shows, and what its choices are. */
-function sides(type, word) {
+function sides(type, word, lang) {
   switch (type) {
-    case "hanzi": return {prompt: shortMeaning(word), choice: word.s};
+    case "hanzi": return {prompt: meaningOf(word, lang), choice: word.s};
     case "pinyin": return {prompt: word.s, choice: word.p};
     case "reading": return {prompt: word.p, choice: word.s};
     case LISTEN: return {prompt: "", choice: word.s};
-    default: return {prompt: word.s, choice: shortMeaning(word)};
+    default: return {prompt: word.s, choice: meaningOf(word, lang)};
   }
 }
 
@@ -117,7 +176,9 @@ function sides(type, word) {
  * @return {{kind: string, questions: Array<Object>}|null}
  */
 function buildLevel(words, levelNo, seed, earlier = [], opts = {}) {
-  const info = levelInfo(levelNo, words.length);
+  const rules = opts.rules || DEFAULT_RULES;
+  const questions = rules.questions;
+  const info = levelInfo(levelNo, words.length, rules);
   if (!info) return null;
   const rand = rng(`${levelNo}|${seed}`);
   const block = words.slice(info.from, info.to);
@@ -125,7 +186,7 @@ function buildLevel(words, levelNo, seed, earlier = [], opts = {}) {
   if (info.kind === "exam") {
     const pick = shuffle(block, rand);
     targets = [];
-    while (targets.length < QUESTIONS && pick.length) {
+    while (targets.length < questions && pick.length) {
       targets.push(pick[targets.length % pick.length]);
     }
   } else {
@@ -134,7 +195,7 @@ function buildLevel(words, levelNo, seed, earlier = [], opts = {}) {
     const review = shuffle(words.slice(0, info.from), rand);
     targets = [...block];
     let r = 0;
-    while (targets.length < QUESTIONS) {
+    while (targets.length < questions) {
       targets.push(review.length ? review[r % review.length] : block[r % block.length]);
       r++;
     }
@@ -158,13 +219,13 @@ function makeQuestions(targets, pool, rand, firstMeaning, opts = {}) {
   const types = opts.listen ? [...TYPES, LISTEN] : TYPES;
   return targets.map((word, i) => {
     const type = i < firstMeaning ? "meaning" : types[Math.floor(rand() * types.length)];
-    const {prompt, choice} = sides(type, word);
+    const {prompt, choice} = sides(type, word, opts.lang);
     const wrong = [];
     const taken = new Set([choice]);
     for (const w of shuffle(pool, rand)) {
       if (wrong.length === 3) break;
       if (w.s === word.s) continue;
-      const other = sides(type, w);
+      const other = sides(type, w, opts.lang);
       const c = other.choice;
       // A word that fits the same prompt (same pinyin or meaning; for
       // listening, the same sound) would be a second right answer.
@@ -191,7 +252,7 @@ function buildMistakeLevel(words, missed, seed, earlier = [], opts = {}) {
   const found = words.filter((w) => want.has(w.s));
   if (!found.length) return null;
   const rand = rng(`mistakes|${seed}`);
-  const targets = shuffle(found, rand).slice(0, QUESTIONS);
+  const targets = shuffle(found, rand).slice(0, (opts.rules || DEFAULT_RULES).questions);
   return {kind: "mistakes", questions: makeQuestions(targets, [...earlier, ...words], rand, 0, opts)};
 }
 
@@ -226,7 +287,7 @@ function publicQuestions(level) {
  * @return {{correct: number, total: number, score: number, passed: boolean,
  *   review: Array<Object>}}
  */
-function checkLevel(level, answers = {}) {
+function checkLevel(level, answers = {}, rules = DEFAULT_RULES) {
   const review = level.questions.map((q) => {
     const raw = answers[q.id];
     const given = Number.isInteger(raw) ? raw : null;
@@ -236,7 +297,7 @@ function checkLevel(level, answers = {}) {
   const total = level.questions.length;
   // 7 of 10; a shorter mistakes level needs the same share.
   return {correct, total, score: Math.round((correct / Math.max(1, total)) * 100),
-    passed: correct >= Math.ceil((total * PASS) / QUESTIONS), review};
+    passed: correct >= passNeeded(total, rules), review};
 }
 
 /** The HSK number (1–6) of a student level such as `HSK 3`; 0 when none. */
@@ -255,12 +316,12 @@ function unlockedOf(progress, hsk) {
  * Whether a student may play [levelNo] of HSK [hsk].
  * @return {string} "" when allowed, else the reason.
  */
-function playRefusal({hsk, levelNo, studentLevel, progress, wordCount}) {
+function playRefusal({hsk, levelNo, studentLevel, progress, wordCount, rules = DEFAULT_RULES}) {
   const h = Number(hsk);
   if (!(h >= 1 && h <= 6)) return "bad-hsk";
   const own = hskOf(studentLevel);
   if (h > Math.max(1, own)) return "hsk-locked";
-  if (!levelInfo(levelNo, wordCount)) return "bad-level";
+  if (!levelInfo(levelNo, wordCount, rules)) return "bad-level";
   if (Number(levelNo) > unlockedOf(progress, h)) return "level-locked";
   return "";
 }
@@ -270,19 +331,22 @@ function playRefusal({hsk, levelNo, studentLevel, progress, wordCount}) {
  * score per level is kept (exams too).
  * @return {Object} the new `hsk<n>` entry
  */
-function progressAfter(progress, hsk, levelNo, wordCount, result) {
+function progressAfter(progress, hsk, levelNo, wordCount, result, rules = DEFAULT_RULES) {
   const key = `hsk${hsk}`;
   const old = (progress && progress[key]) || {};
   const best = {...(old.best || {})};
   const n = String(levelNo);
   best[n] = Math.max(Number(best[n]) || 0, result.score);
   let unlocked = unlockedOf(progress, hsk);
-  if (result.passed) unlocked = Math.max(unlocked, Math.min(Number(levelNo) + 1, totalLevels(wordCount)));
-  const passed = Object.values(best).filter((s) => s >= PASS * 10).length;
-  return {unlocked, best, passed, total: totalLevels(wordCount)};
+  const total = totalLevels(wordCount, rules);
+  if (result.passed) unlocked = Math.max(unlocked, Math.min(Number(levelNo) + 1, total));
+  const pass = passScore(rules);
+  const passed = Object.values(best).filter((s) => s >= pass).length;
+  // The rules travel with the path, for the progress report (2026-12-21).
+  return {unlocked, best, passed, total, examEvery: rules.examEvery, passScore: pass};
 }
 
-/** Words per HSK level in the bundled lists (quiz_words/hsk<n>.json). */
+/** Words per HSK level in the built-in lists (quiz_words/hsk<n>.json). */
 function loadWords(dir = `${__dirname}/quiz_words`) {
   const out = {};
   for (let n = 1; n <= 6; n++) out[n] = require(`${dir}/hsk${n}.json`);
@@ -296,10 +360,62 @@ function earlierWords(all, hsk) {
   return out;
 }
 
+const MAX_WORDS = 3000;
+const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
+
+function senses(raw, maxLen) {
+  const list = Array.isArray(raw) ? raw : String(raw || "").split(";");
+  return list.map((x) => String(x || "").trim()).filter(Boolean)
+      .slice(0, 6).map((x) => x.slice(0, maxLen));
+}
+
+/** Pinyin as a key: lower case, no spaces ("Bú kèqi" -> "búkèqi"). */
+function pinyinKey(p) {
+  return String(p || "").normalize("NFC").toLowerCase().replace(/[^\p{L}]/gu, "");
+}
+
+/**
+ * English for a word from the built-in lists ([index]: simplified word ->
+ * built-in entries): the entry with the same pinyin, else the only one.
+ */
+function englishFor(word, index) {
+  const found = (index && index.get(word.s)) || [];
+  const same = found.find((w) => pinyinKey(w.p) === pinyinKey(word.p));
+  const pick = same || (found.length === 1 ? found[0] : null);
+  return pick && Array.isArray(pick.m) ? [...pick.m] : [];
+}
+
+/**
+ * A word list sent by the editor, made safe (owner 2026-12-21). Each word
+ * needs Chinese characters and pinyin; meanings are lists (a string is split
+ * at ";"). A word sent without English ("m" missing) takes the built-in
+ * English of the same word ([index], see [englishFor]).
+ * @return {{words: Array<Object>, errors: Array<string>}}
+ */
+function cleanWords(raw, index) {
+  const errors = [];
+  if (!Array.isArray(raw) || !raw.length) return {words: [], errors: ["The list is empty."]};
+  if (raw.length > MAX_WORDS) return {words: [], errors: [`At most ${MAX_WORDS} words.`]};
+  const words = raw.map((w, n) => {
+    const s = String((w && w.s) || "").trim();
+    const p = String((w && w.p) || "").trim().replace(/\s+/g, " ");
+    if (!s || s.length > 16 || !CJK.test(s)) errors.push(`${n + 1}: Chinese word`);
+    if (!p || p.length > 60) errors.push(`${n + 1}: pinyin`);
+    const i = senses(w && w.i, 80);
+    const hasEnglish = w && w.m !== undefined && w.m !== null;
+    const word = {s, p, i, m: hasEnglish ? senses(w.m, 120) : []};
+    if (!hasEnglish) word.m = englishFor(word, index);
+    if (!word.i.length && !word.m.length) errors.push(`${n + 1}: meaning`);
+    return word;
+  });
+  return {words: errors.length ? [] : words, errors};
+}
+
 module.exports = {
   loadWords, earlierWords,
-  NEW_PER_LEVEL, QUESTIONS, PASS, BLOCK,
-  rng, learnLevels, totalLevels, levelInfo, shortMeaning, buildLevel,
+  NEW_PER_LEVEL, QUESTIONS, PASS, BLOCK, DEFAULT_RULES,
+  normalizeRules, passNeeded, passScore, cleanWords, englishFor,
+  rng, learnLevels, totalLevels, levelInfo, shortMeaning, meaningOf, buildLevel,
   buildMistakeLevel, missedAfter,
   publicQuestions, checkLevel, hskOf, unlockedOf, playRefusal, progressAfter,
 };

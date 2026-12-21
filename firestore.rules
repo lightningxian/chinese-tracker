@@ -944,6 +944,11 @@ service cloud.firestore {
     match /quiz_attempts/{uid} {
       allow read, write: if false;
     }
+    // Owner 2026-12-21: the words the admin edited (functions only; the
+    // editor reads and saves through quizAdmin / saveQuizWords).
+    match /quiz_words/{docId} {
+      allow read, write: if false;
+    }
 
     match /test_results/{resultId} {
       allow read: if isApprovedUser() && (

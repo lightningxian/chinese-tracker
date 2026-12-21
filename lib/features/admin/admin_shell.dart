@@ -53,6 +53,7 @@ class _AdminShellState extends State<AdminShell> {
     ShellRouteUtils.adminApprovalPage: '/admin/users/approval',
     ShellRouteUtils.adminPromotionPage: '/admin/tests/promotion',
     ShellRouteUtils.adminLiveClassesPage: '/admin/classes-now',
+    ShellRouteUtils.adminQuizPage: '/admin/quiz-words',
   };
 
   /// Review 2026-12-14: the menu in groups, by what the admin is doing.
@@ -79,7 +80,7 @@ class _AdminShellState extends State<AdminShell> {
         AppMenuEntry.group(
           label: l.navGroupLearning,
           icon: Icons.menu_book_outlined,
-          pages: const [2, 3, 8],
+          pages: const [2, 3, ShellRouteUtils.adminQuizPage, 8],
         ),
         AppMenuEntry.group(
           label: l.navGroupMoney,
@@ -195,6 +196,12 @@ class _AdminShellState extends State<AdminShell> {
           label: l.liveClassesTitle,
           icon: Icons.co_present_outlined,
           selectedIcon: Icons.co_present,
+        ),
+        // Owner 2026-12-21: the Quiz's words and rules.
+        AppShellDestination(
+          label: l.quizEdTitle,
+          icon: Icons.extension_outlined,
+          selectedIcon: Icons.extension,
         ),
       ];
 

@@ -187,6 +187,10 @@ class AppRouter {
                   builder: (_, __) => staff.AdminLiveClassesPage(embedded: true),
                 ),
                 GoRoute(
+                  path: 'quiz-words',
+                  builder: (_, __) => staff.QuizEditorPage(embedded: true),
+                ),
+                GoRoute(
                   path: 'timetable',
                   builder: (_, state) => staff.AdminTimetableScreen(
                     embedded: true,

@@ -10544,7 +10544,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quizCredits =>
-      'Word lists: complete-hsk-vocabulary (MIT). Meanings: CC-CEDICT (CC BY-SA 4.0), in English.';
+      'Word lists and Indonesian meanings: Easy Study (HSK 3.0). English meanings: CC-CEDICT (CC BY-SA 4.0) via complete-hsk-vocabulary (MIT).';
 
   @override
   String get quizStartFailed => 'The Quiz could not be opened.';
@@ -10788,6 +10788,200 @@ class AppLocalizationsEn extends AppLocalizations {
   String paperMissingAnswersBody(String numbers) {
     return 'The scan has no answer for question $numbers. Add them now? You can also do it later on the worksheet.';
   }
+
+  @override
+  String get quizEdTitle => 'Quiz words';
+
+  @override
+  String get quizEdSaveFailed => 'Not saved:';
+
+  @override
+  String get quizEdDeleted => 'Word deleted.';
+
+  @override
+  String get quizEdSaved => 'Saved.';
+
+  @override
+  String quizEdImported(int count) {
+    return '$count words saved.';
+  }
+
+  @override
+  String quizEdResetTitle(int hsk) {
+    return 'Back to the built-in HSK $hsk list?';
+  }
+
+  @override
+  String quizEdResetBody(int count) {
+    return 'Your changes to this level are replaced by the built-in list ($count words). Students keep their level numbers.';
+  }
+
+  @override
+  String get quizEdReset => 'Back to built-in list';
+
+  @override
+  String get quizEdResetDone => 'Built-in list restored.';
+
+  @override
+  String get quizEdRulesSaved => 'Rules saved.';
+
+  @override
+  String get quizEdSearch => 'Search Chinese, pinyin or meaning';
+
+  @override
+  String get quizEdAdd => 'Add word';
+
+  @override
+  String get quizEdImport => 'Import list';
+
+  @override
+  String quizEdListInfo(int words, int levels) {
+    return '$words words · $levels levels';
+  }
+
+  @override
+  String get quizEdBuiltIn => 'built-in list';
+
+  @override
+  String get quizEdEdited => 'edited';
+
+  @override
+  String quizEdNoEnglishCount(int count) {
+    return '$count without English';
+  }
+
+  @override
+  String get quizEdNoMatch => 'No word matches.';
+
+  @override
+  String quizEdHskCount(int hsk, int count) {
+    return 'HSK $hsk · $count';
+  }
+
+  @override
+  String get quizEdRules => 'Quiz rules';
+
+  @override
+  String quizEdRulesLine(int perLevel, int questions, int pass, int every) {
+    return '$perLevel new words a level · $questions questions · $pass right to pass · an exam every $every levels';
+  }
+
+  @override
+  String get quizEdChange => 'Change';
+
+  @override
+  String get quizEdNoEnglish => 'No English yet: students see Indonesian only';
+
+  @override
+  String get quizEdNeedHanzi => 'Chinese characters (up to 16)';
+
+  @override
+  String get quizEdNeedPinyin => 'Pinyin is needed';
+
+  @override
+  String get quizEdNeedMeaning => 'Type a meaning';
+
+  @override
+  String quizEdDeleteTitle(String word) {
+    return 'Delete $word?';
+  }
+
+  @override
+  String get quizEdDeleteBody =>
+      'The words after it move up one place, so later levels change a little.';
+
+  @override
+  String get quizEdDelete => 'Delete';
+
+  @override
+  String get quizEdAddTitle => 'Add a word';
+
+  @override
+  String get quizEdEditTitle => 'Edit word';
+
+  @override
+  String get quizEdHanzi => 'Chinese (simplified)';
+
+  @override
+  String get quizEdPinyin => 'Pinyin';
+
+  @override
+  String get quizEdIndonesian => 'Indonesian meaning';
+
+  @override
+  String get quizEdEnglish => 'English meaning';
+
+  @override
+  String get quizEdMeaningHelp => 'Separate meanings with ;';
+
+  @override
+  String get quizEdNotWordFile => 'This is not a Word file (.docx).';
+
+  @override
+  String quizEdImportTitle(int hsk) {
+    return 'Import the HSK $hsk list';
+  }
+
+  @override
+  String get quizEdImportHelp =>
+      'Choose a Word file with one word per line (爱 = ài → Cinta; Suka) or paste the lines. From a spreadsheet: Chinese, pinyin, Indonesian and English in columns. A word with no English gets it from the built-in list when it is there.';
+
+  @override
+  String get quizEdChooseFile => 'Choose file';
+
+  @override
+  String get quizEdPasteLabel => 'Or paste the words here';
+
+  @override
+  String quizEdImportRead(int words, int skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      skipped,
+      locale: localeName,
+      other: '$skipped lines',
+      one: '1 line',
+    );
+    return '$words words read, $_temp0 skipped';
+  }
+
+  @override
+  String quizEdImportReplaces(int current, int count) {
+    return 'The $current words now on this level are replaced by these $count. Students keep their level numbers.';
+  }
+
+  @override
+  String get quizEdReplaceList => 'Replace the list';
+
+  @override
+  String get quizEdRulesTitle => 'Quiz rules';
+
+  @override
+  String get quizEdPerLevel => 'New words per level';
+
+  @override
+  String get quizEdQuestions => 'Questions per level';
+
+  @override
+  String get quizEdPass => 'Right answers to pass';
+
+  @override
+  String quizEdPassHelp(int questions) {
+    return '1 to $questions';
+  }
+
+  @override
+  String get quizEdExamEvery => 'An exam every … levels';
+
+  @override
+  String quizEdRange(int min, int max) {
+    return '$min to $max';
+  }
+
+  @override
+  String get quizEdRulesMoveNote =>
+      'Changing new words per level or the exam spacing changes which words each level has. Students keep their level numbers.';
+
+  @override
+  String get quizEdRulesDefault => 'Defaults';
 
   @override
   String get updateTryBrowser => 'Download in browser';

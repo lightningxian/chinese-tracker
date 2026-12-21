@@ -328,10 +328,10 @@ class _QuizPathScreenState extends State<QuizPathScreen> {
                       final n = i + 1;
                       return _LevelTile(
                         number: n,
-                        exam: quizIsExam(n, path.total),
+                        exam: quizIsExam(n, path.total, every: path.examEvery),
                         open: n <= path.unlocked,
                         current: n == path.unlocked,
-                        stars: quizStars(path.best[n]),
+                        stars: quizStars(path.best[n], pass: path.passScore),
                         onTap: n <= path.unlocked ? () => _play(n) : null,
                       );
                     },

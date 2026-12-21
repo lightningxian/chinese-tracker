@@ -268,7 +268,7 @@ class _ResultView extends StatelessWidget {
     final l = context.l10n;
     final r = vm.result!;
     final level = vm.level!;
-    final stars = quizStars(r.score);
+    final stars = r.passed ? quizStars(r.score, pass: 0) : 0;
     final lastDone = r.passed && !vm.hasNext && !vm.mistakes;
     final message = vm.mistakes
         ? (r.missed == 0 ? l.quizMistakesCleared : l.quizMistakesLeft(r.missed))

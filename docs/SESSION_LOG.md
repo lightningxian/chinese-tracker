@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-21 — Claude (BUILD chat, PC): Quiz on HSK 3.0 lists + Quiz editor (v0.1.103)
+- Built the owner's "kosakata 3.0" Word files into the Quiz (HSK 1–6, 5,394 words) with
+  Indonesian and English meanings shown together; students keep their levels.
+- New admin page Quiz words: edit, add, delete, import a Word file or pasted lines, go back
+  to the built-in list, and change the Quiz rules. Three new callables (93 functions).
+- Checked on the emulator as admin and as a student. 420 Flutter tests, rules 112 + 1 skipped.
+- The Word files are not committed; only the JSON lists built from them.
+
 ### 2026-12-21 — Claude (BUILD chat, PC): answers follow the paper's numbers (v0.1.102)
 - Ran the owner's real HSK 5 paper (H526202Z: paper, answer PDF, recording) through Scan paper
   on the emulator. Reading 110–130 s, 100 of 100 questions found, recording put on all 45
