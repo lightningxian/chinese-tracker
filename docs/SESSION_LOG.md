@@ -20,6 +20,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   the recording goes on the listening questions and the answer sheet opens for checking.
 - Import progress window made compact. Analyzer 16 infos, 406 tests pass. Checked on the
   emulator at 390 and 1280 px.
+- Live the same day (owner: "Deploy now"): web + APK build 354, checked on both addresses;
+  release v0.1.100.
 
 ### 2026-12-18 — Claude (BUILD chat, PC): test day rehearsal plan, CI fixed
 - Owner chose to rehearse Monday's test (2026-12-21). `docs/TEST_DAY_REHEARSAL.md`: a

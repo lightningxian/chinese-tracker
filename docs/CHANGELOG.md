@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-21 — Claude (BUILD chat): stories, one upload for a paper, smaller import window (v0.1.100)
 
+**Live 2026-12-21:** web and APK 0.1.100 (build 354, release signer, SHA-256 `2c38b594…`) on
+easy-study.id and chinese-tracker.web.app; release v0.1.100. Deployed on the test day at the owner's word.
+
 **What changed**
 - **Stories:** questions in a row that share one reading text (HSK reading 83–86 and the like;
   the paper reader stores the passage in front of each question) are one page in exercises and
