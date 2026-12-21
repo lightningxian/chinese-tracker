@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-21 — Claude (BUILD chat): answers follow the paper's numbers (v0.1.102)
 
+**Live 2026-12-21:** web and APK 0.1.102 (build 358, release signer, SHA-256 `95369183…`) on both
+addresses; release v0.1.102.
+
 **What changed**
 - A scanned question keeps the number printed on the paper (`paperNumber` on `question_bank`).
   The Answer key dialog, the answer sheet check and the Missing answers card use that number,

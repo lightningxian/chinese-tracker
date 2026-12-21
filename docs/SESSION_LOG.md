@@ -22,6 +22,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   on save. Fixed: scanned questions keep the printed number (`paperNumber`), Answer key and
   the answer sheet match by it; `copyWith` keeps `keyMissing`. Re-run: 97 keys saved, 0 to
   check, 0 missing. Analyzer 16 infos, 410 Flutter tests.
+- Live the same day: web + APK build 358, release v0.1.102.
 
 ### 2026-12-21 — Claude (BUILD chat, PC): papers without a recording or answers (v0.1.101)
 - A worksheet needs a recording only with listening questions; scanned questions with no
