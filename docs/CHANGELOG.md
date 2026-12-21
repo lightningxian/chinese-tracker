@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-21 — Claude (BUILD chat): Quiz words table, like the other admin tables (v0.1.104)
 
+**Live 2026-12-21:** web and APK 0.1.104 (build 362, release signer, SHA-256 `443c6917…`) on both
+addresses; release v0.1.104.
+
 **What changed**
 - Quiz words is now a table like Users and the question bank: No., **Level** (the Quiz level that
   brings the word, `QuizRules.levelOfWord`, same layout as `levelInfo` in `functions/quiz.js`), the

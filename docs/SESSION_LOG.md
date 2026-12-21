@@ -18,6 +18,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   like the others. Quiz words is now an `AppDataTable` (No., Level, word, Indonesian, English,
   Edit/Delete), with **All words | Without English** chips, **Add English** on a missing meaning,
   and pages of 50. Checked on the emulator (wide and phone); 422 Flutter tests.
+- Live the same day: web + APK build 362, release v0.1.104.
 
 ### 2026-12-21 — Claude (BUILD chat, PC): Quiz on HSK 3.0 lists + Quiz editor (v0.1.103)
 - Built the owner's "kosakata 3.0" Word files into the Quiz (HSK 1–6, 5,394 words) with
