@@ -107,7 +107,7 @@ class SheetAnswerKeyPlan {
       final item = sheet.items[i];
       final key = keyFor(item);
       if (key == null) continue;
-      (_usesIndex(item.type) ? choices : written).add('${i + 1} $key');
+      (_usesIndex(item.type) ? choices : written).add('${sheet.numberAt(i)} $key');
     }
     final lines = <String>[
       for (var i = 0; i < choices.length; i += 5)
@@ -175,8 +175,9 @@ class SheetAnswerKeyPlan {
   }) {
     final indexes = <String, int>{};
     for (final entry in choices.entries) {
-      final index = entry.key - 1;
-      if (index < 0 || index >= sheet.items.length) continue;
+      // By the printed number when the paper was scanned (owner 2026-12-21).
+      final index = sheet.indexOfNumber(entry.key);
+      if (index == null) continue;
       final item = sheet.items[index];
       if (!_usesIndex(item.type) || entry.value >= item.question.options.length) continue;
       if (item.question.correctIndex != entry.value || item.keyMissing) {
@@ -186,8 +187,8 @@ class SheetAnswerKeyPlan {
     final fields = <String, Map<String, Object>>{};
     final notMatched = <int>[];
     for (final entry in written.entries) {
-      final index = entry.key - 1;
-      if (index < 0 || index >= sheet.items.length) continue;
+      final index = sheet.indexOfNumber(entry.key);
+      if (index == null) continue;
       final item = sheet.items[index];
       switch (item.type) {
         case ExerciseType.composeSentences:

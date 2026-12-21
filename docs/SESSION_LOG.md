@@ -13,6 +13,16 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-21 — Claude (BUILD chat, PC): answers follow the paper's numbers (v0.1.102)
+- Ran the owner's real HSK 5 paper (H526202Z: paper, answer PDF, recording) through Scan paper
+  on the emulator. Reading 110–130 s, 100 of 100 questions found, recording put on all 45
+  listening questions by itself.
+- Found two bugs: with a question left out while proofreading (70), every answer after it
+  landed one question too early (8 word-order rows flagged); and the no-answer mark was lost
+  on save. Fixed: scanned questions keep the printed number (`paperNumber`), Answer key and
+  the answer sheet match by it; `copyWith` keeps `keyMissing`. Re-run: 97 keys saved, 0 to
+  check, 0 missing. Analyzer 16 infos, 410 Flutter tests.
+
 ### 2026-12-21 — Claude (BUILD chat, PC): papers without a recording or answers (v0.1.101)
 - A worksheet needs a recording only with listening questions; scanned questions with no
   answer are marked, counted on the worksheet and the bank list, and block test codes and

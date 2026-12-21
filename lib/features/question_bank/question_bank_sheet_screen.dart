@@ -186,6 +186,7 @@ class QuestionBankSheetScreen extends StatelessWidget {
                         child: _QuestionRow(
                           sectionHeading: _headingFor(sheet, i),
                           index: i,
+                          number: sheet.numberAt(i),
                           item: item,
                           readOnly: !canEdit,
                           onTap: () => _edit(context, item, sheet),
@@ -477,6 +478,7 @@ class _SheetHeader extends StatelessWidget {
 class _QuestionRow extends StatelessWidget {
   const _QuestionRow({
     required this.index,
+    required this.number,
     required this.item,
     this.sectionHeading,
     required this.onTap,
@@ -487,6 +489,9 @@ class _QuestionRow extends StatelessWidget {
   });
 
   final int index;
+
+  /// The number shown: printed on the paper, else the position.
+  final int number;
   final QuestionBankItem item;
 
   /// Shown above the row when this question opens a new part of the paper.
@@ -511,7 +516,7 @@ class _QuestionRow extends StatelessWidget {
           SizedBox(
             width: 32,
             child: Text(
-              '${index + 1}.',
+              '$number.',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontWeight: FontWeight.w700,

@@ -6,6 +6,27 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-21 — Claude (BUILD chat): answers follow the paper's numbers (v0.1.102)
+
+**What changed**
+- A scanned question keeps the number printed on the paper (`paperNumber` on `question_bank`).
+  The Answer key dialog, the answer sheet check and the Missing answers card use that number,
+  and the worksheet list shows it. Worksheets saved before have no numbers and match by
+  position, as before.
+- `QuestionBankItem.copyWith` keeps `keyMissing` and `paperNumber` (the proofreading record
+  is added with `copyWith`, which dropped the no-answer mark on every scan in v0.1.101).
+
+**Why**
+- Owner's real paper H526202Z on the emulator: question 70 was left out while proofreading,
+  and every answer from 71 on was put on the question before it. The no-answer mark was
+  never saved, so the Missing answers card did not show.
+
+**For review**
+- No rules or functions change (`paperNumber` is a plain field; admins and teachers already
+  write bank questions). Test: `test/missing_answers_test.dart` (a left-out question).
+- A worksheet saved on live with v0.1.101 after a left-out question has answers moved by one
+  from that question on: delete it and scan it again, or fix the keys by hand.
+
 ## 2026-12-21 — Claude (BUILD chat): papers without a recording or an answer sheet (v0.1.101)
 
 **Live 2026-12-21** (owner: "Deploy all now"): functions `onQuestionBankIndexed`, `onExerciseListIndex`,

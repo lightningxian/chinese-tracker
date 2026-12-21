@@ -34,6 +34,7 @@ class QuestionBankItem {
     this.paperRecord,
     this.answerSheet,
     this.keyMissing = false,
+    this.paperNumber,
     this.usageCount = 0,
     this.lastUsedAt,
     this.updatedAt,
@@ -97,6 +98,12 @@ class QuestionBankItem {
   /// question (it reads as the first choice until someone sets it). Cleared
   /// by the Answer key dialog, the answer sheet and the question editor.
   final bool keyMissing;
+
+  /// The number printed on the paper (owner 2026-12-21), saved by Scan
+  /// paper. Answer keys and answer sheets match by it, so a question left
+  /// out of the worksheet never moves the answers after it. Null on
+  /// worksheets saved before: they match by position.
+  final int? paperNumber;
 
   /// Whether the question still needs its answer before students sit it:
   /// [keyMissing], or a typed answer, word order or blank left empty. Free
@@ -195,6 +202,7 @@ class QuestionBankItem {
           : null,
       answerSheet: AnswerSheetFile.fromMap(data['answerSheet']),
       keyMissing: data['keyMissing'] == true,
+      paperNumber: (data['paperNumber'] as num?)?.toInt(),
       usageCount: data['usageCount'] as int? ?? 0,
       lastUsedAt: (data['lastUsedAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
@@ -223,6 +231,7 @@ class QuestionBankItem {
         if (context != null && context!.trim().isNotEmpty) 'context': context,
         if (paperRecord != null) 'paperRecord': paperRecord!.toMap(),
         if (keyMissing) 'keyMissing': true,
+        if (paperNumber != null) 'paperNumber': paperNumber,
         'usageCount': usageCount,
         if (sourceExerciseId != null && sourceExerciseId!.isNotEmpty)
           'sourceExerciseId': sourceExerciseId,
@@ -244,6 +253,8 @@ class QuestionBankItem {
     String? sectionAudioUrl,
     PaperProofRecord? paperRecord,
     int? usageCount,
+    bool? keyMissing,
+    int? paperNumber,
     DateTime? lastUsedAt,
     DateTime? updatedAt,
     String? sourceExerciseId,
@@ -268,6 +279,8 @@ class QuestionBankItem {
       context: context,
       paperRecord: paperRecord ?? this.paperRecord,
       answerSheet: answerSheet,
+      keyMissing: keyMissing ?? this.keyMissing,
+      paperNumber: paperNumber ?? this.paperNumber,
       usageCount: usageCount ?? this.usageCount,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -326,12 +339,30 @@ class QuestionBankSheet {
   /// Any listening question ([QuestionBankItem.isListening]).
   bool get hasListening => items.any((i) => i.isListening);
 
-  /// Owner 2026-12-21: the numbers (1-based, sheet order) of the questions
-  /// that still need their answer; no test code or assignment until none.
+  /// Owner 2026-12-21: the numbers ([numberAt]) of the questions that
+  /// still need their answer; no test code or assignment until none.
   List<int> get missingAnswerNumbers => [
         for (final (i, item) in items.indexed)
-          if (item.needsAnswer) i + 1,
+          if (item.needsAnswer) numberAt(i),
       ];
+
+  /// Whether the questions carry the paper's printed numbers.
+  bool get hasPaperNumbers => items.any((i) => i.paperNumber != null);
+
+  /// The number of the question at [index]: the printed one when the paper
+  /// was scanned with numbers, else its position (1-based).
+  int numberAt(int index) =>
+      hasPaperNumbers ? (items[index].paperNumber ?? index + 1) : index + 1;
+
+  /// The position of the question numbered [number] ([numberAt]), or null
+  /// when the worksheet has no such question (left out while proofreading).
+  int? indexOfNumber(int number) {
+    if (hasPaperNumbers) {
+      final i = items.indexWhere((it) => it.paperNumber == number);
+      return i < 0 ? null : i;
+    }
+    return number >= 1 && number <= items.length ? number - 1 : null;
+  }
 
   /// The "Question type" column: HSK and Standard Course papers mix every
   /// kind of question, so they show the paper kind instead.

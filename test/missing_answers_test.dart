@@ -63,4 +63,29 @@ void main() {
     final plan = SheetAnswerKeyPlan.of(sheet, choices: {1: 0, 2: 0}, written: const {});
     expect(plan.indexes, {'b': 0});
   });
+
+  test('a question left out does not move the answers after it', () {
+    // Paper 68, 69, 71: 70 was left out while proofreading.
+    final sheet = QuestionBankSheet(key: 'H5', items: [
+      for (final n in [68, 69, 71])
+        QuestionBankItem(
+          id: 'q$n',
+          ownerId: 'o',
+          type: ExerciseType.multipleChoice,
+          question: const ExerciseQuestion(prompt: 'q', options: ['A', 'B', 'C', 'D'], correctIndex: 0),
+          sheetCode: 'H5',
+          paperNumber: n,
+          keyMissing: true,
+        ),
+    ]);
+    expect(sheet.numberAt(2), 71);
+    expect(sheet.indexOfNumber(70), isNull);
+    expect(sheet.missingAnswerNumbers, [68, 69, 71]);
+    final plan =
+        SheetAnswerKeyPlan.of(sheet, choices: {69: 1, 70: 2, 71: 3}, written: const {});
+    expect(plan.indexes, {'q69': 1, 'q71': 3});
+    // Kept through the copy that adds the proofreading record.
+    expect(sheet.items[2].copyWith(usageCount: 1).paperNumber, 71);
+    expect(sheet.items[2].copyWith(usageCount: 1).keyMissing, isTrue);
+  });
 }

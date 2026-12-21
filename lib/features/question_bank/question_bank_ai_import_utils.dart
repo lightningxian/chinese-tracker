@@ -73,6 +73,7 @@ abstract final class QuestionBankAiImportUtils {
           // Owner 2026-12-21: no answer read or marked: flag it, so the
           // worksheet says so instead of keeping the first choice.
           keyMissing: q.correctIndex == null && _isChoice(q.type),
+          paperNumber: q.number > 0 ? q.number : null,
         ));
       }
     }

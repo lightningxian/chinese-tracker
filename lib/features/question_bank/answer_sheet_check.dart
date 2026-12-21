@@ -61,7 +61,8 @@ class AnswerSheetRow {
     this.heading = '',
   }) : value = read;
 
-  /// 1-based position on the worksheet (the number the dialog uses).
+  /// The number the dialog uses: printed on the paper when the worksheet
+  /// was scanned with numbers, else the 1-based position.
   final int number;
   final QuestionBankItem item;
 
@@ -141,7 +142,14 @@ abstract final class AnswerSheetCheck {
     var inOrder = false;
 
     if (read.entries.isNotEmpty) {
-      if (read.blockCount <= 1) {
+      if (read.blockCount <= 1 && sheet.hasPaperNumbers) {
+        // Owner 2026-12-21: the printed numbers, so a question left out of
+        // the worksheet does not move the answers after it.
+        for (final e in read.entries) {
+          final i = sheet.indexOfNumber(e.number);
+          if (i != null) (assigned[i] ??= []).add(e);
+        }
+      } else if (read.blockCount <= 1) {
         final maxNumber = read.entries.map((e) => e.number).reduce((a, b) => a > b ? a : b);
         final minNumber = read.entries.map((e) => e.number).reduce((a, b) => a < b ? a : b);
         final shift = maxNumber > items.length ? minNumber - 1 : 0;
@@ -188,12 +196,12 @@ abstract final class AnswerSheetCheck {
 
     return [
       for (var i = 0; i < items.length; i++)
-        _row(i, items[i], assigned[i] ?? const [], inOrder),
+        _row(sheet.numberAt(i), items[i], assigned[i] ?? const [], inOrder),
     ];
   }
 
   static AnswerSheetRow _row(
-    int i,
+    int number,
     QuestionBankItem item,
     List<AnswerSheetEntry> entries,
     bool inOrder,
@@ -206,7 +214,7 @@ abstract final class AnswerSheetCheck {
       issue = AnswerSheetIssue.matchedInOrder;
     }
     return AnswerSheetRow(
-      number: i + 1,
+      number: number,
       item: item,
       read: entries.isEmpty ? '' : _display(item, entries.last.value),
       current: SheetAnswerKeyPlan.keyFor(item) ?? '',
