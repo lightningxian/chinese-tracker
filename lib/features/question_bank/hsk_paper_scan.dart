@@ -262,14 +262,18 @@ Future<String?> _proofreadAndSave(
       return code;
     }
   }
-  if (!context.mounted) return code;
+  if (code == null || !context.mounted) return code;
 
-  // The answer key right away (the paper prints none).
+  // Owner 2026-12-21: ask only when questions still have no answer, and say
+  // how many (a paper with every answer marked while proofreading is ready).
+  final saved = await savedSheet();
+  final missing = saved?.missingAnswerNumbers ?? const <int>[];
+  if (saved == null || missing.isEmpty || !context.mounted) return code;
   final now = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(l.paperKeyNowTitle),
-      content: Text(l.paperKeyNowBody),
+      title: Text(l.bankMissingAnswersTitle(missing.length)),
+      content: Text(l.paperMissingAnswersBody(missing.join(', '))),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
@@ -282,11 +286,8 @@ Future<String?> _proofreadAndSave(
       ],
     ),
   );
-  if (now != true || code == null || !context.mounted) return code;
-  final sheet = await savedSheet();
-  if (sheet != null && context.mounted) {
-    await showSheetAnswerKeyDialog(context, sheet);
-  }
+  if (now != true || !context.mounted) return code;
+  await showSheetAnswerKeyDialog(context, saved);
   return code;
 }
 

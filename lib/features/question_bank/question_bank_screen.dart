@@ -604,6 +604,14 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                   child: Icon(Icons.headset_off_outlined, size: 18, color: AppColors.error),
                 ),
               ),
+            if (sheet.missingAnswers > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Tooltip(
+                  message: l.bankMissingAnswers(sheet.missingAnswers),
+                  child: Icon(Icons.rule_outlined, size: 18, color: AppColors.error),
+                ),
+              ),
           ],
         ),
       ),
@@ -821,6 +829,8 @@ class _SheetCard extends StatelessWidget {
                     _Chip(label: sheet.category.localized(l)),
                     _Chip(label: sheet.typeLocalized(l)),
                     if (sheet.missingRecording) _Chip(label: l.bankNeedsRecording),
+                    if (sheet.missingAnswers > 0)
+                      _Chip(label: l.bankMissingAnswers(sheet.missingAnswers)),
                     if (sheet.level != null && sheet.level!.isNotEmpty)
                       _Chip(label: sheet.level!),
                     if (sheet.isSheet)

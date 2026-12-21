@@ -9032,7 +9032,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bankRecordingRequired =>
-      'Wajib: lembar HSK dan Standard Course perlu rekaman listening sebelum dibuat kode tes atau ditugaskan.';
+      'Wajib: lembar soal ini punya soal mendengar, jadi perlu rekamannya sebelum kode tes atau penugasan.';
 
   @override
   String get testsRemoveCode => 'Hapus kode';
@@ -10693,6 +10693,33 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get paperRecordingAdded => 'Rekaman mendengar ditambahkan.';
+
+  @override
+  String bankMissingAnswers(int count) {
+    return '$count tanpa jawaban';
+  }
+
+  @override
+  String bankMissingAnswersTitle(int count) {
+    return '$count soal belum ada jawabannya';
+  }
+
+  @override
+  String bankMissingAnswersHelp(String numbers) {
+    return 'Soal nomor $numbers. Isi jawabannya lewat Kunci jawaban (ketik atau tempel), PDF lembar jawaban, atau Edit pada soalnya.';
+  }
+
+  @override
+  String get bankAnswersRequired =>
+      'Setiap soal perlu jawabannya sebelum kode tes atau penugasan.';
+
+  @override
+  String get bankAddAnswers => 'Isi jawaban';
+
+  @override
+  String paperMissingAnswersBody(String numbers) {
+    return 'Hasil pindaian belum punya jawaban untuk nomor $numbers. Isi sekarang? Bisa juga nanti di lembar soal.';
+  }
 
   @override
   String get updateTryBrowser => 'Unduh di browser';

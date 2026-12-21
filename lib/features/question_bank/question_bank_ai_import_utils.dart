@@ -70,6 +70,9 @@ abstract final class QuestionBankAiImportUtils {
           sheetIndex: out.length,
           section: section.title.isEmpty ? null : section.title,
           context: worksheet.context.isEmpty ? null : worksheet.context,
+          // Owner 2026-12-21: no answer read or marked: flag it, so the
+          // worksheet says so instead of keeping the first choice.
+          keyMissing: q.correctIndex == null && _isChoice(q.type),
         ));
       }
     }

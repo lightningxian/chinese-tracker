@@ -71,6 +71,42 @@ function ms(v) {
   return Number.isFinite(v) ? v : null;
 }
 
+/**
+ * Owner 2026-12-21: a listening question (its skill, its type or a 听 part
+ * heading); QuestionBankItem.isListening in the app.
+ */
+function isListeningItem(item) {
+  return item.skillCategory === "listening" ||
+    item.type === "listening" ||
+    String(item.section || "").includes("听");
+}
+
+/**
+ * Owner 2026-12-21: whether a question still needs its answer
+ * (QuestionBankItem.needsAnswer in the app). Free writing never does.
+ */
+function needsAnswer(item) {
+  const q = item.question || {};
+  const options = Array.isArray(q.options) ? q.options : [];
+  switch (String(item.type || "multiple_choice")) {
+    case "essay":
+    case "picture_sentence":
+      return false;
+    case "compose_sentences":
+      return !Array.isArray(q.segments) || q.segments.length < 2;
+    case "type_hanzi":
+    case "type_pinyin":
+    case "fill_blanks":
+      return item.keyMissing === true || options.every((o) => !String(o || "").trim());
+    default: {
+      const images = Array.isArray(q.optionImageUrls) ? q.optionImageUrls.length : 0;
+      const count = Math.max(options.length, images);
+      const index = Number.isInteger(q.correctIndex) ? q.correctIndex : 0;
+      return item.keyMissing === true || index < 0 || index >= count;
+    }
+  }
+}
+
 /** Sheet order: sheetIndex, else creation time (QuestionBankSheet.group). */
 function bySheetOrder(a, b) {
   const ai = Number.isFinite(a.sheetIndex) ? a.sheetIndex : null;
@@ -133,7 +169,9 @@ function sheetSummaryOf(key, items) {
     count: list.length,
     usageCount: list.reduce((s, it) => s + (Number(it.usageCount) || 0), 0),
     hasRecording: audio,
-    missingRecording: Boolean(key) && NEEDS_RECORDING.has(category) && !audio,
+    missingRecording: Boolean(key) && NEEDS_RECORDING.has(category) &&
+      list.some(isListeningItem) && !audio,
+    missingAnswers: list.filter(needsAnswer).length,
     hasPaperRecord: list.some((it) => it.paperRecord && typeof it.paperRecord === "object"),
     creators,
     ownerId: String(first.ownerId || ""),
@@ -184,6 +222,8 @@ module.exports = {
   sheetDocId,
   displayTextOf,
   sheetSummaryOf,
+  needsAnswer,
+  isListeningItem,
   exerciseListFieldsOf,
   sameListFields,
 };

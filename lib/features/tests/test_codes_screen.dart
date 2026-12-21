@@ -304,12 +304,17 @@ class TestCodeFormViewModel extends ChangeNotifier {
   bool get sheetNeedsRecording =>
       !isEditing && (sheet?.missingRecording ?? false);
 
+  /// Owner 2026-12-21: and every question's answer.
+  List<int> get sheetMissingAnswers =>
+      isEditing ? const [] : (sheet?.missingAnswerNumbers ?? const []);
+
   bool get canSave =>
       !saving &&
       TestCode.normalize(code).isNotEmpty &&
       (sheetKey ?? '').isNotEmpty &&
       parts.isNotEmpty &&
-      !sheetNeedsRecording;
+      !sheetNeedsRecording &&
+      sheetMissingAnswers.isEmpty;
 
   TestCode _build() => TestCode(
         id: editId ?? TestCode.normalize(code),
@@ -456,6 +461,15 @@ class _TestCodeForm extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
                       l.bankRecordingRequired,
+                      style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                if (vm.sheetMissingAnswers.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '${l.bankMissingAnswersTitle(vm.sheetMissingAnswers.length)} '
+                      '(${vm.sheetMissingAnswers.join(', ')}). ${l.bankAnswersRequired}',
                       style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w600),
                     ),
                   ),

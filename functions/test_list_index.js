@@ -14,6 +14,7 @@ assert.equal(x.sheetDocId(null, "abc"), "q_abc");
 // A worksheet: sheet order, title from any question, newest time, recording.
 const items = [
   {id: "b", sheetCode: "H31", sheetIndex: 1, prompt: "第二", type: "multiple_choice",
+    skillCategory: "listening",
     category: "hsk_simulation", level: "HSK 3", usageCount: 2, createdBy: "t1", createdAt: 3000},
   {id: "a", sheetCode: "H31", sheetIndex: 0, prompt: "你好吗", type: "true_false",
     category: "hsk_simulation", level: "HSK 3", usageCount: 1, sheetTitle: "HSK 3 Paper",
@@ -33,6 +34,25 @@ for (const q of ["h", "hsk", "paper", "h31", "你好", "第二"]) {
 }
 assert.equal(x.sheetSummaryOf("H31", [{...items[0], sectionAudioUrl: "u"}]).missingRecording, false);
 assert.equal(x.sheetSummaryOf("H31", []), null, "an emptied sheet is removed");
+
+// Owner 2026-12-21: a reading paper needs no recording.
+const reading = items.map((it) => ({...it, skillCategory: "reading"}));
+assert.equal(x.sheetSummaryOf("H31", reading).missingRecording, false, "no listening question");
+assert.equal(x.sheetSummaryOf("H31", [{...reading[0], section: "一、听力 · 第一部分"}])
+    .missingRecording, true, "a 听 part heading is listening");
+
+// Owner 2026-12-21: questions still without their answer.
+const choice = (extra) => ({type: "multiple_choice",
+  question: {options: ["A", "B", "C"], correctIndex: 1}, ...extra});
+assert.equal(x.needsAnswer(choice()), false);
+assert.equal(x.needsAnswer(choice({keyMissing: true})), true, "saved from a scan with no answer");
+assert.equal(x.needsAnswer({type: "multiple_choice", question: {options: ["A"], correctIndex: 3}}), true);
+assert.equal(x.needsAnswer({type: "essay", keyMissing: true}), false, "a teacher marks free writing");
+assert.equal(x.needsAnswer({type: "type_hanzi", question: {options: [" "]}}), true);
+assert.equal(x.needsAnswer({type: "type_hanzi", question: {options: ["长"]}}), false);
+assert.equal(x.needsAnswer({type: "compose_sentences", question: {segments: ["我"]}}), true);
+assert.equal(x.sheetSummaryOf("H31", [{id: "c", sheetCode: "H31", ...choice({keyMissing: true})},
+  {id: "d", sheetCode: "H31", ...choice()}]).missingAnswers, 1);
 
 // A stand-alone question is its own row, titled by its text.
 const q = x.sheetSummaryOf(null, [{id: "q1", question: {segments: ["我", "是"]}, type: "compose_sentences"}]);

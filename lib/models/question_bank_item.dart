@@ -33,6 +33,7 @@ class QuestionBankItem {
     this.context,
     this.paperRecord,
     this.answerSheet,
+    this.keyMissing = false,
     this.usageCount = 0,
     this.lastUsedAt,
     this.updatedAt,
@@ -91,6 +92,39 @@ class QuestionBankItem {
   /// every question of the sheet; set with
   /// `FirestoreService.setQuestionBankAnswerSheet`, never by [toMap].
   final AnswerSheetFile? answerSheet;
+
+  /// Owner 2026-12-21: saved from a scan with no answer for this choice
+  /// question (it reads as the first choice until someone sets it). Cleared
+  /// by the Answer key dialog, the answer sheet and the question editor.
+  final bool keyMissing;
+
+  /// Whether the question still needs its answer before students sit it:
+  /// [keyMissing], or a typed answer, word order or blank left empty. Free
+  /// writing is marked by a teacher and never needs one.
+  bool get needsAnswer {
+    final q = question;
+    switch (type) {
+      case ExerciseType.essay || ExerciseType.pictureSentence:
+        return false;
+      case ExerciseType.composeSentences:
+        return q.segments.length < 2;
+      case ExerciseType.typeHanzi ||
+            ExerciseType.typePinyin ||
+            ExerciseType.fillBlanks:
+        return keyMissing || q.options.every((o) => o.trim().isEmpty);
+      default:
+        final count = q.options.length > q.optionImageUrls.length
+            ? q.options.length
+            : q.optionImageUrls.length;
+        return keyMissing || q.correctIndex < 0 || q.correctIndex >= count;
+    }
+  }
+
+  /// A listening question: its skill, its type, or a 听 part heading.
+  bool get isListening =>
+      skillCategory == ExerciseSkillCategory.listening ||
+      type == ExerciseType.listening ||
+      (section ?? '').contains('听');
 
   final int usageCount;
   final DateTime? lastUsedAt;
@@ -160,6 +194,7 @@ class QuestionBankItem {
               Map<String, dynamic>.from(data['paperRecord'] as Map))
           : null,
       answerSheet: AnswerSheetFile.fromMap(data['answerSheet']),
+      keyMissing: data['keyMissing'] == true,
       usageCount: data['usageCount'] as int? ?? 0,
       lastUsedAt: (data['lastUsedAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
@@ -187,6 +222,7 @@ class QuestionBankItem {
           'sectionAudioUrl': sectionAudioUrl,
         if (context != null && context!.trim().isNotEmpty) 'context': context,
         if (paperRecord != null) 'paperRecord': paperRecord!.toMap(),
+        if (keyMissing) 'keyMissing': true,
         'usageCount': usageCount,
         if (sourceExerciseId != null && sourceExerciseId!.isNotEmpty)
           'sourceExerciseId': sourceExerciseId,
@@ -279,8 +315,23 @@ class QuestionBankSheet {
 
   /// Owner 2026-11-24: an HSK or Standard Course worksheet without its
   /// listening recording (no test code or assignment until it has one).
+  /// Owner 2026-12-21: only when it has listening questions; a reading
+  /// paper needs none.
   bool get missingRecording =>
-      isSheet && category.needsRecording && sectionAudioUrl == null;
+      isSheet &&
+      category.needsRecording &&
+      hasListening &&
+      sectionAudioUrl == null;
+
+  /// Any listening question ([QuestionBankItem.isListening]).
+  bool get hasListening => items.any((i) => i.isListening);
+
+  /// Owner 2026-12-21: the numbers (1-based, sheet order) of the questions
+  /// that still need their answer; no test code or assignment until none.
+  List<int> get missingAnswerNumbers => [
+        for (final (i, item) in items.indexed)
+          if (item.needsAnswer) i + 1,
+      ];
 
   /// The "Question type" column: HSK and Standard Course papers mix every
   /// kind of question, so they show the paper kind instead.
@@ -412,6 +463,7 @@ class BankSheetRow {
     required this.count,
     required this.usageCount,
     required this.missingRecording,
+    this.missingAnswers = 0,
     required this.creators,
   });
 
@@ -430,6 +482,9 @@ class BankSheetRow {
   final int count;
   final int usageCount;
   final bool missingRecording;
+
+  /// Questions still without their answer (owner 2026-12-21).
+  final int missingAnswers;
 
   /// Who created the questions (`createdBy`), without repeats.
   final List<String> creators;
@@ -459,6 +514,7 @@ class BankSheetRow {
       count: (d['count'] as num?)?.toInt() ?? 0,
       usageCount: (d['usageCount'] as num?)?.toInt() ?? 0,
       missingRecording: d['missingRecording'] == true,
+      missingAnswers: (d['missingAnswers'] as num?)?.toInt() ?? 0,
       creators: [for (final x in (d['creators'] as List? ?? const [])) '$x'],
     );
   }

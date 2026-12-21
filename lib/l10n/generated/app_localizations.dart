@@ -14889,7 +14889,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankRecordingRequired.
   ///
   /// In en, this message translates to:
-  /// **'Required: HSK and Standard Course worksheets need their listening recording before a test code or an assignment.'**
+  /// **'Required: this worksheet has listening questions, so it needs its recording before a test code or an assignment.'**
   String get bankRecordingRequired;
 
   /// No description provided for @testsRemoveCode.
@@ -17627,6 +17627,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Listening recording added.'**
   String get paperRecordingAdded;
+
+  /// No description provided for @bankMissingAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} without an answer'**
+  String bankMissingAnswers(int count);
+
+  /// No description provided for @bankMissingAnswersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question has no answer yet} other{{count} questions have no answer yet}}'**
+  String bankMissingAnswersTitle(int count);
+
+  /// No description provided for @bankMissingAnswersHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {numbers}. Add the answers with Answer key (type or paste), the answer sheet PDF, or Edit on the question.'**
+  String bankMissingAnswersHelp(String numbers);
+
+  /// No description provided for @bankAnswersRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Every question needs its answer before a test code or an assignment.'**
+  String get bankAnswersRequired;
+
+  /// No description provided for @bankAddAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add answers'**
+  String get bankAddAnswers;
+
+  /// No description provided for @paperMissingAnswersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The scan has no answer for question {numbers}. Add them now? You can also do it later on the worksheet.'**
+  String paperMissingAnswersBody(String numbers);
 
   /// No description provided for @updateTryBrowser.
   ///

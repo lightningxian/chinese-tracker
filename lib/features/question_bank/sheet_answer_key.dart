@@ -121,6 +121,9 @@ class SheetAnswerKeyPlan {
   /// `长`, `想 | 要/想`), or null when it has none (free writing, no
   /// choice set). Shared with the answer-sheet check screen.
   static String? keyFor(QuestionBankItem item) {
+    // Saved with no answer (owner 2026-12-21): the stored first choice is
+    // not a key.
+    if (item.keyMissing) return null;
     final q = item.question;
     switch (item.type) {
       case ExerciseType.multipleChoice ||
@@ -176,7 +179,7 @@ class SheetAnswerKeyPlan {
       if (index < 0 || index >= sheet.items.length) continue;
       final item = sheet.items[index];
       if (!_usesIndex(item.type) || entry.value >= item.question.options.length) continue;
-      if (item.question.correctIndex != entry.value) {
+      if (item.question.correctIndex != entry.value || item.keyMissing) {
         indexes[item.id] = entry.value;
       }
     }

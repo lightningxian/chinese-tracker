@@ -6,6 +6,35 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-21 — Claude (BUILD chat): papers without a recording or an answer sheet (v0.1.101)
+
+**What changed**
+- **Recording:** an HSK or Standard Course worksheet needs its recording only when it has
+  listening questions (listening skill or type, or a 听 part heading). A reading paper gets
+  test codes and assignments without one. Same rule in the app and in `functions/list_index.js`
+  (the bank list row).
+- **Answers:** a scanned choice question saved with no answer is marked `keyMissing` (it used to
+  look like answer A). Each worksheet counts the questions still without an answer (typed
+  answers, word order and blanks too; free writing never counts):
+  - the worksheet page shows a red card with the numbers and **Add answers** (the Answer key
+    dialog, which no longer shows the stored first choice as a key for them);
+  - the bank list shows "N without an answer";
+  - **Create test code**, **Assign this worksheet** and the test code form refuse until none is
+    left;
+  - after Scan paper the app asks to add answers only when some are missing, and says which.
+- Answer key, the answer sheet and the question editor clear the mark when they set the answer.
+
+**Why**
+- Owner 2026-12-21: "some paper dont have listening or answer"; chose "Build both".
+
+**For review**
+- Functions change (`list_index.js`): after its deploy press **Rebuild list indexes** once, so
+  existing rows get `missingAnswers` and the new recording rule.
+- Papers saved before today have no `keyMissing` mark: a choice question without its real key
+  there still reads as answer A. Check old scans with the Answer key dialog.
+
+---
+
 ## 2026-12-21 — Claude (BUILD chat): stories, one upload for a paper, smaller import window (v0.1.100)
 
 **Live 2026-12-21:** web and APK 0.1.100 (build 354, release signer, SHA-256 `2c38b594…`) on

@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-21 — Claude (BUILD chat, PC): papers without a recording or answers (v0.1.101)
+- A worksheet needs a recording only with listening questions; scanned questions with no
+  answer are marked, counted on the worksheet and the bank list, and block test codes and
+  assignments until answered. Analyzer 16 infos, 409 Flutter tests, list index tests pass;
+  checked on the emulator (card, Add answers, card gone after the key).
+
 ### 2026-12-21 — Claude (BUILD chat, PC): stories, three-file paper upload, smaller import window (v0.1.100)
 - Stories (one reading text, several questions) are one page in exercises and tests; Next moves
   past the whole story; result pages show it once.

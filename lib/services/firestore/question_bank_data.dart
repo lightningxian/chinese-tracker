@@ -71,6 +71,7 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
         _db.collection(AppConstants.questionBankCollection).doc(entry.key),
         {
           'question.correctIndex': entry.value,
+          'keyMissing': FieldValue.delete(),
           'updatedAt': FieldValue.serverTimestamp(),
         },
       );
@@ -204,6 +205,8 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
         .doc(item.id)
         .update({
       ...item.toMap(),
+      // Saved in the editor: its answer is the one the admin kept.
+      'keyMissing': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

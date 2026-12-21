@@ -9074,7 +9074,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankRecordingRequired =>
-      'Required: HSK and Standard Course worksheets need their listening recording before a test code or an assignment.';
+      'Required: this worksheet has listening questions, so it needs its recording before a test code or an assignment.';
 
   @override
   String get testsRemoveCode => 'Remove code';
@@ -10755,6 +10755,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paperRecordingAdded => 'Listening recording added.';
+
+  @override
+  String bankMissingAnswers(int count) {
+    return '$count without an answer';
+  }
+
+  @override
+  String bankMissingAnswersTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions have no answer yet',
+      one: '1 question has no answer yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bankMissingAnswersHelp(String numbers) {
+    return 'Question $numbers. Add the answers with Answer key (type or paste), the answer sheet PDF, or Edit on the question.';
+  }
+
+  @override
+  String get bankAnswersRequired =>
+      'Every question needs its answer before a test code or an assignment.';
+
+  @override
+  String get bankAddAnswers => 'Add answers';
+
+  @override
+  String paperMissingAnswersBody(String numbers) {
+    return 'The scan has no answer for question $numbers. Add them now? You can also do it later on the worksheet.';
+  }
 
   @override
   String get updateTryBrowser => 'Download in browser';

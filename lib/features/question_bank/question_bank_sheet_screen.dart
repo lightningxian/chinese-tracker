@@ -82,6 +82,8 @@ class QuestionBankSheetScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => sheet.missingRecording
                         ? _needRecording(context)
+                        : sheet.missingAnswerNumbers.isNotEmpty
+                        ? _needAnswers(context, sheet, canEdit)
                         : context.push(
                             '/admin/tests/codes/new?sheet=${Uri.encodeComponent(sheet.key!)}'),
                     icon: const Icon(Icons.qr_code_2_outlined, size: 18),
@@ -95,6 +97,8 @@ class QuestionBankSheetScreen extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => sheet.missingRecording
                         ? _needRecording(context)
+                        : sheet.missingAnswerNumbers.isNotEmpty
+                        ? _needAnswers(context, sheet, canEdit)
                         : _assignSheet(context, sheet),
                     icon: const Icon(Icons.assignment_ind_outlined, size: 18),
                     label: Text(l.bankSheetAssignThis),
@@ -143,6 +147,13 @@ class QuestionBankSheetScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                   children: [
                     _SheetHeader(sheet: sheet),
+                    if (sheet.missingAnswerNumbers.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _MissingAnswersCard(
+                        numbers: sheet.missingAnswerNumbers,
+                        onAdd: canEdit ? () => _answerKey(context, sheet) : null,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     _ListeningAudioCard(
                       sheet: sheet,
@@ -291,6 +302,19 @@ class QuestionBankSheetScreen extends StatelessWidget {
 
   /// One exercise with just this worksheet, published, then the student
   /// picker. Assigning the same sheet again reuses that exercise.
+  /// Owner 2026-12-21: every question needs its answer first.
+  void _needAnswers(BuildContext context, QuestionBankSheet sheet, bool canEdit) {
+    final l = context.l10n;
+    final missing = sheet.missingAnswerNumbers;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('${l.bankMissingAnswersTitle(missing.length)}. ${l.bankAnswersRequired}'),
+      action: canEdit
+          ? SnackBarAction(
+              label: l.bankAddAnswers, onPressed: () => _answerKey(context, sheet))
+          : null,
+    ));
+  }
+
   void _needRecording(BuildContext context) =>
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.bankRecordingRequired)));
@@ -939,3 +963,46 @@ class _AudioPreviewState extends State<_AudioPreview> {
   }
 }
 
+
+/// Owner 2026-12-21: the questions that still need their answer, with the
+/// Answer key dialog one tap away. Gone once every answer is set.
+class _MissingAnswersCard extends StatelessWidget {
+  const _MissingAnswersCard({required this.numbers, required this.onAdd});
+
+  final List<int> numbers;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      child: Row(
+        children: [
+          Icon(Icons.rule_outlined, color: AppColors.error),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.bankMissingAnswersTitle(numbers.length),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.error),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l.bankMissingAnswersHelp(numbers.join(', ')),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          if (onAdd != null) ...[
+            const SizedBox(width: 12),
+            FilledButton(onPressed: onAdd, child: Text(l.bankAddAnswers)),
+          ],
+        ],
+      ),
+    );
+  }
+}
