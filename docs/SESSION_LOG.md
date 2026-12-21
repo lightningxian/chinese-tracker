@@ -20,6 +20,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   to the built-in list, and change the Quiz rules. Three new callables (93 functions).
 - Checked on the emulator as admin and as a student. 420 Flutter tests, rules 112 + 1 skipped.
 - The Word files are not committed; only the JSON lists built from them.
+- Live the same day: functions + rules, web + APK build 360, release v0.1.103.
 
 ### 2026-12-21 — Claude (BUILD chat, PC): answers follow the paper's numbers (v0.1.102)
 - Ran the owner's real HSK 5 paper (H526202Z: paper, answer PDF, recording) through Scan paper

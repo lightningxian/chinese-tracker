@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-21 — Claude (BUILD chat): Quiz on the centre's HSK 3.0 lists, and a Quiz editor (v0.1.103)
 
+**Live 2026-12-21:** functions (3 new, 3 changed; 93 on live) and Firestore rules deployed; web and
+APK 0.1.103 (build 360, release signer, SHA-256 `2251a4cd…`) on both addresses; release v0.1.103.
+
 **What changed**
 - The Quiz words are now the centre's own HSK 3.0 lists (the "kosakata 3.0" Word files the
   owner sent): HSK 1 300, HSK 2 199, HSK 3 500, HSK 4 999, HSK 5 1,598, HSK 6 1,798 words,
