@@ -10984,6 +10984,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quizEdRulesDefault => 'Defaults';
 
   @override
+  String quizEdFilterAll(int count) {
+    return 'All words ($count)';
+  }
+
+  @override
+  String quizEdFilterNoEnglish(int count) {
+    return 'Without English ($count)';
+  }
+
+  @override
+  String get quizEdColNo => 'No.';
+
+  @override
+  String get quizEdColLevel => 'Level';
+
+  @override
+  String get quizEdColWord => 'Word';
+
+  @override
+  String get quizEdColIndonesian => 'Indonesian';
+
+  @override
+  String get quizEdColEnglish => 'English';
+
+  @override
+  String get quizEdColActions => 'Actions';
+
+  @override
+  String get quizEdEdit => 'Edit';
+
+  @override
+  String get quizEdAddEnglish => 'Add English';
+
+  @override
+  String get quizEdAllHaveEnglish =>
+      'Every word of this HSK level has an English meaning.';
+
+  @override
   String get updateTryBrowser => 'Download in browser';
 
   @override

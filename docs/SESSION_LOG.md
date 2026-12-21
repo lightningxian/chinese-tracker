@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-21 — Claude (BUILD chat, PC): Quiz words table (v0.1.104)
+- Owner asked for an easier edit button, a way to see which words have no English, and a table
+  like the others. Quiz words is now an `AppDataTable` (No., Level, word, Indonesian, English,
+  Edit/Delete), with **All words | Without English** chips, **Add English** on a missing meaning,
+  and pages of 50. Checked on the emulator (wide and phone); 422 Flutter tests.
+
 ### 2026-12-21 — Claude (BUILD chat, PC): Quiz on HSK 3.0 lists + Quiz editor (v0.1.103)
 - Built the owner's "kosakata 3.0" Word files into the Quiz (HSK 1–6, 5,394 words) with
   Indonesian and English meanings shown together; students keep their levels.

@@ -90,6 +90,15 @@ class QuizRules {
   static const questionsRange = (4, 30);
   static const examEveryRange = (2, 30);
 
+  /// The Quiz level (1-based) that brings the word at [index] of the list,
+  /// as `levelInfo` in `functions/quiz.js` lays them out: every
+  /// [examEvery]th level is an exam and brings no new words.
+  int levelOfWord(int index) {
+    final learn = index ~/ perLevel;
+    final perBlock = examEvery - 1;
+    return (learn ~/ perBlock) * examEvery + learn % perBlock + 1;
+  }
+
   /// What is wrong with these rules, or null when they are fine.
   String? get problem {
     bool out(int v, (int, int) r) => v < r.$1 || v > r.$2;

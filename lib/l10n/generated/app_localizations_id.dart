@@ -10911,6 +10911,44 @@ class AppLocalizationsId extends AppLocalizations {
   String get quizEdRulesDefault => 'Bawaan';
 
   @override
+  String quizEdFilterAll(int count) {
+    return 'Semua kata ($count)';
+  }
+
+  @override
+  String quizEdFilterNoEnglish(int count) {
+    return 'Tanpa bahasa Inggris ($count)';
+  }
+
+  @override
+  String get quizEdColNo => 'No.';
+
+  @override
+  String get quizEdColLevel => 'Level';
+
+  @override
+  String get quizEdColWord => 'Kata';
+
+  @override
+  String get quizEdColIndonesian => 'Indonesia';
+
+  @override
+  String get quizEdColEnglish => 'Inggris';
+
+  @override
+  String get quizEdColActions => 'Aksi';
+
+  @override
+  String get quizEdEdit => 'Ubah';
+
+  @override
+  String get quizEdAddEnglish => 'Tambah bahasa Inggris';
+
+  @override
+  String get quizEdAllHaveEnglish =>
+      'Semua kata di HSK ini sudah punya arti bahasa Inggris.';
+
+  @override
   String get updateTryBrowser => 'Unduh di browser';
 
   @override

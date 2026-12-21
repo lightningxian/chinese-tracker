@@ -6,6 +6,27 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-21 — Claude (BUILD chat): Quiz words table, like the other admin tables (v0.1.104)
+
+**What changed**
+- Quiz words is now a table like Users and the question bank: No., **Level** (the Quiz level that
+  brings the word, `QuizRules.levelOfWord`, same layout as `levelInfo` in `functions/quiz.js`), the
+  word with its pinyin, Indonesian, English, and an Edit and a Delete button on every row (the
+  question bank's outlined icon buttons). A tap on a row still opens it. Phones get cards.
+- **All words | Without English** chips above the table: a tap on Without English lists only those
+  words; each shows a red **Add English** button that opens the word with the cursor in the English box.
+- Search on the left, Back to built-in list, Import list and **Add word** (navy, as New user) on the
+  right; a clear button in the search box. Pages of 50 words with Previous / Next.
+- After a save the same HSK level opens again with its search, filter and page kept.
+
+**Why**
+- Owner 2026-12-21: the edit button was hard to find, the "without English" count should show which
+  words, and the table should look like the others.
+
+**For review**
+- App only; no functions or rules change. Tests: level numbers checked against `functions/quiz.js`,
+  filter and pages, Add English and the row Delete in the widget test (422 Flutter tests).
+
 ## 2026-12-21 — Claude (BUILD chat): Quiz on the centre's HSK 3.0 lists, and a Quiz editor (v0.1.103)
 
 **Live 2026-12-21:** functions (3 new, 3 changed; 93 on live) and Firestore rules deployed; web and

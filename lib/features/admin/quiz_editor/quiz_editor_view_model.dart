@@ -16,7 +16,12 @@ class QuizEditorViewModel extends ChangeNotifier {
   bool _saving = false;
   Object? _error;
   String _query = '';
+  bool _onlyNoEnglish = false;
+  int _page = 0;
   bool _disposed = false;
+
+  /// Rows on one page of the table.
+  static const pageSize = 50;
 
   int get hsk => _hsk;
   QuizWordList? get list => _list;
@@ -25,6 +30,9 @@ class QuizEditorViewModel extends ChangeNotifier {
   bool get saving => _saving;
   Object? get error => _error;
   String get query => _query;
+
+  /// Only the words without English (owner 2026-12-21: the count opens them).
+  bool get onlyNoEnglish => _onlyNoEnglish;
   QuizRules get rules => _list?.rules ?? const QuizRules();
 
   /// Words without English (the Quiz shows Indonesian only for them).
@@ -34,15 +42,39 @@ class QuizEditorViewModel extends ChangeNotifier {
   /// tones, or a meaning), with their place in the list.
   List<(int, QuizWord)> get shown {
     final q = _plain(_query);
-    if (q.isEmpty) return [for (final (i, w) in words.indexed) (i, w)];
     return [
       for (final (i, w) in words.indexed)
-        if (w.s.contains(_query.trim()) ||
-            _plain(w.p).contains(q) ||
-            w.indonesian.toLowerCase().contains(q) ||
-            w.english.toLowerCase().contains(q))
+        if ((!_onlyNoEnglish || !w.hasEnglish) &&
+            (q.isEmpty ||
+                w.s.contains(_query.trim()) ||
+                _plain(w.p).contains(q) ||
+                w.indonesian.toLowerCase().contains(q) ||
+                w.english.toLowerCase().contains(q)))
           (i, w),
     ];
+  }
+
+  int get pageCount => (shown.length / pageSize).ceil();
+
+  /// The open page, kept inside the list after a delete.
+  int get page => pageCount == 0 ? 0 : _page.clamp(0, pageCount - 1);
+
+  /// The rows of the open page.
+  List<(int, QuizWord)> get pageRows {
+    final all = shown;
+    final from = page * pageSize;
+    return all.sublist(from, (from + pageSize).clamp(0, all.length));
+  }
+
+  void setPage(int page) {
+    _page = page;
+    _notify();
+  }
+
+  void setOnlyNoEnglish(bool on) {
+    _onlyNoEnglish = on;
+    _page = 0;
+    _notify();
   }
 
   /// Lower case without tone marks or spaces: "Bú kèqi" -> "bukeqi".
@@ -67,12 +99,18 @@ class QuizEditorViewModel extends ChangeNotifier {
 
   void search(String text) {
     _query = text;
+    _page = 0;
     _notify();
   }
 
   Future<void> open(int hsk) async {
-    // After a save the same level opens again: the search stays.
-    if (hsk != _hsk) _query = '';
+    // After a save the same level opens again: the search, the filter and
+    // the page stay.
+    if (hsk != _hsk) {
+      _query = '';
+      _onlyNoEnglish = false;
+      _page = 0;
+    }
     _hsk = hsk;
     _loading = true;
     _error = null;

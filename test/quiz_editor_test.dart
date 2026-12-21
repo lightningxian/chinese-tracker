@@ -108,6 +108,14 @@ void main() {
       expect(const QuizRules(examEvery: 1).problem, 'examEvery');
     });
 
+    test('the level of each word follows levelInfo in functions/quiz.js', () {
+      const r = QuizRules();
+      // 9 learning levels of 5 words, then level 10 is the exam.
+      expect([0, 4, 5, 44, 45, 49, 90].map(r.levelOfWord), [1, 1, 2, 9, 11, 11, 21]);
+      const small = QuizRules(perLevel: 3, examEvery: 3);
+      expect([0, 3, 6, 9, 12].map(small.levelOfWord), [1, 2, 4, 5, 7]);
+    });
+
     test('stars and exams follow the rules', () {
       expect(quizIsExam(10, 34), isTrue);
       expect(quizIsExam(5, 34, every: 5), isTrue);
@@ -131,6 +139,26 @@ void main() {
       vm.search('八');
       expect(vm.shown.single.$2.p, 'bā');
       expect(vm.missingEnglish, 1);
+    });
+
+    test('without English filter and pages of 50', () async {
+      final src = _FakeSource();
+      src.lists[2] = [
+        for (var n = 0; n < 120; n++) QuizWord(s: '字', p: 'zì', i: ['Huruf $n'], m: n % 4 == 0 ? const [] : ['char $n']),
+      ];
+      final vm = QuizEditorViewModel(src);
+      await vm.open(2);
+      expect((vm.pageCount, vm.pageRows.length, vm.missingEnglish), (3, 50, 30));
+      vm.setPage(2);
+      expect(vm.pageRows.first.$1, 100);
+      vm.setOnlyNoEnglish(true);
+      expect((vm.page, vm.shown.length, vm.pageCount), (0, 30, 1));
+      expect(vm.shown.every((r) => !r.$2.hasEnglish), isTrue);
+      // A save reopens the level: the filter stays.
+      await vm.saveWord(0, const QuizWord(s: '字', p: 'zì', i: ['Huruf 0'], m: ['character']));
+      expect((vm.onlyNoEnglish, vm.shown.length), (true, 29));
+      await vm.open(1);
+      expect(vm.onlyNoEnglish, isFalse);
     });
 
     test('add, edit and delete save the whole list with the loaded version', () async {
@@ -180,14 +208,34 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('爱'), findsOneWidget);
-    expect(find.text('No English yet: students see Indonesian only'), findsOneWidget);
+    expect(find.text('Add English'), findsOneWidget);
+    expect(find.text('All words (2)'), findsOneWidget);
+    await tester.tap(find.text('Without English (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('爱'), findsNothing);
+    expect(find.text('八'), findsOneWidget);
+    await tester.tap(find.text('Add English'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'English meaning'), 'eight');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(src.saves.single[1].m, ['eight']);
+    expect(find.text('Every word of this HSK level has an English meaning.'), findsOneWidget);
+    await tester.tap(find.text('All words (2)'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('5 new words a level'), findsOneWidget);
     await tester.tap(find.text('爱'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Indonesian meaning'), 'Cinta; Sayang');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(src.saves.single.first.i, ['Cinta', 'Sayang']);
+    expect(src.saves.last.first.i, ['Cinta', 'Sayang']);
     expect(find.text('Cinta; Sayang'), findsOneWidget);
+    // The row's own delete button asks first.
+    await tester.tap(find.byTooltip('Delete').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(src.saves.last.map((w) => w.s), ['八']);
   });
 }

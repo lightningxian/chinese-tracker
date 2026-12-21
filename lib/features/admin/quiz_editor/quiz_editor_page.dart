@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/load_errors.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/shell_nested_page.dart';
 import '../../../l10n/l10n.dart';
 import '../../../services/quiz_admin_service.dart';
@@ -63,11 +64,11 @@ class _QuizEditorPageState extends State<QuizEditorPage> {
     }
   }
 
-  Future<void> _editWord(int? index) async {
+  Future<void> _editWord(int? index, {bool focusEnglish = false}) async {
     final l = context.l10n;
     final result = await showDialog<_WordEdit>(
       context: context,
-      builder: (_) => _WordDialog(word: index == null ? null : vm.words[index]),
+      builder: (_) => _WordDialog(word: index == null ? null : vm.words[index], focusEnglish: focusEnglish),
     );
     if (result == null || !mounted) return;
     if (result.delete) {
@@ -75,6 +76,12 @@ class _QuizEditorPageState extends State<QuizEditorPage> {
     } else {
       await _run(() => vm.saveWord(index, result.word!), l.quizEdSaved);
     }
+  }
+
+  Future<void> _deleteWord(int index) async {
+    final l = context.l10n;
+    if (!await _confirmDelete(context, vm.words[index]) || !mounted) return;
+    await _run(() => vm.deleteWord(index), l.quizEdDeleted);
   }
 
   Future<void> _import() async {
@@ -120,106 +127,276 @@ class _QuizEditorPageState extends State<QuizEditorPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final list = vm.list;
-    final shown = vm.shown;
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
+    final Widget body;
+    if (vm.loading && list == null) {
+      body = const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (vm.error != null && list == null) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Center(child: Text(friendlyError(vm.error))),
+      );
+    } else {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppDataTable<(int, QuizWord)>(
+            rows: vm.pageRows,
+            columns: _columns(l),
+            onRowTap: vm.saving ? null : (row) => _editWord(row.$1),
+            empty: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Text(
+                  vm.onlyNoEnglish && vm.query.trim().isEmpty ? l.quizEdAllHaveEnglish : l.quizEdNoMatch,
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+            ),
+            mobileCardBuilder: (row) => _WordCard(
+              number: row.$1 + 1,
+              level: vm.rules.levelOfWord(row.$1),
+              word: row.$2,
+              onEdit: vm.saving ? null : () => _editWord(row.$1),
+              onAddEnglish: vm.saving ? null : () => _editWord(row.$1, focusEnglish: true),
+            ),
+          ),
+          if (vm.pageCount > 1) ...[
+            const SizedBox(height: 8),
+            _pager(l),
+          ],
+        ],
+      );
+    }
     return ShellNestedPage(
       embedded: widget.embedded,
       title: l.quizEdTitle,
-      child: Column(
+      child: ListView(
+        padding: EdgeInsets.all(isWide ? 32 : 20),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _RulesCard(rules: vm.rules, onEdit: vm.saving ? null : _editRules),
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: [
-                      for (var n = 1; n <= 6; n++)
-                        ButtonSegment(value: n, label: Text(_countLabel(l, list, n))),
-                    ],
-                    selected: {vm.hsk},
-                    onSelectionChanged: (s) => _open(s.first),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 260,
-                      child: TextField(
-                        controller: _search,
-                        onChanged: vm.search,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: l.quizEdSearch,
-                        ),
-                      ),
-                    ),
-                    FilledButton.icon(
-                      onPressed: list == null || vm.saving ? null : () => _editWord(null),
-                      icon: const Icon(Icons.add),
-                      label: Text(l.quizEdAdd),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: list == null || vm.saving ? null : _import,
-                      icon: const Icon(Icons.upload_file_outlined),
-                      label: Text(l.quizEdImport),
-                    ),
-                    if (list != null && !list.builtIn)
-                      TextButton.icon(
-                        onPressed: vm.saving ? null : _reset,
-                        icon: const Icon(Icons.restore),
-                        label: Text(l.quizEdReset),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (list != null)
-                  Text(
-                    [
-                      l.quizEdListInfo(list.words.length, _levels(list)),
-                      list.builtIn ? l.quizEdBuiltIn : l.quizEdEdited,
-                      if (vm.missingEnglish > 0) l.quizEdNoEnglishCount(vm.missingEnglish),
-                    ].join(' · '),
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                  ),
-                if (vm.saving) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+          _RulesCard(rules: vm.rules, onEdit: vm.saving ? null : _editRules),
+          const SizedBox(height: 16),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                for (var n = 1; n <= 6; n++) ButtonSegment(value: n, label: Text(_countLabel(l, list, n))),
               ],
+              selected: {vm.hsk},
+              onSelectionChanged: (s) => _open(s.first),
             ),
           ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: vm.loading && list == null
-                ? const Center(child: CircularProgressIndicator())
-                : vm.error != null && list == null
-                    ? Center(child: Text(friendlyError(vm.error)))
-                    : shown.isEmpty
-                        ? Center(child: Text(l.quizEdNoMatch))
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                            itemCount: shown.length,
-                            separatorBuilder: (_, __) => Divider(height: 1, color: AppColors.border),
-                            itemBuilder: (context, k) {
-                              final (index, word) = shown[k];
-                              return _WordRow(
-                                number: index + 1,
-                                word: word,
-                                onTap: vm.saving ? null : () => _editWord(index),
-                              );
-                            },
-                          ),
-          ),
+          const SizedBox(height: 16),
+          _toolbar(l, list, isWide),
+          const SizedBox(height: 12),
+          _filters(l, list),
+          if (vm.saving) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+          const SizedBox(height: 12),
+          body,
         ],
       ),
     );
+  }
+
+  /// Search on the left, the list's buttons on the right (as Users and the
+  /// question bank); they wrap under each other on a phone.
+  Widget _toolbar(AppLocalizations l, QuizWordList? list, bool isWide) {
+    final busy = list == null || vm.saving;
+    final search = TextField(
+      controller: _search,
+      onChanged: vm.search,
+      decoration: InputDecoration(
+        isDense: true,
+        prefixIcon: const Icon(Icons.search),
+        hintText: l.quizEdSearch,
+        suffixIcon: _search.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _search.clear();
+                  vm.search('');
+                },
+              ),
+      ),
+    );
+    final buttons = [
+      if (list != null && !list.builtIn)
+        TextButton.icon(
+          onPressed: vm.saving ? null : _reset,
+          icon: const Icon(Icons.restore, size: 18),
+          label: Text(l.quizEdReset),
+        ),
+      OutlinedButton.icon(
+        onPressed: busy ? null : _import,
+        icon: const Icon(Icons.upload_file_outlined, size: 18),
+        label: Text(l.quizEdImport),
+      ),
+      FilledButton.icon(
+        onPressed: busy ? null : () => _editWord(null),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.navy),
+        icon: const Icon(Icons.add, size: 18),
+        label: Text(l.quizEdAdd),
+      ),
+    ];
+    if (!isWide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          search,
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: buttons),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: Align(alignment: Alignment.centerLeft, child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: search,
+        ))),
+        const SizedBox(width: 12),
+        for (final b in buttons) ...[b, const SizedBox(width: 8)],
+      ],
+    );
+  }
+
+  /// All words | Without English (owner 2026-12-21: a tap shows which ones),
+  /// then what this list is.
+  Widget _filters(AppLocalizations l, QuizWordList? list) {
+    final missing = vm.missingEnglish;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ChoiceChip(
+          label: Text(l.quizEdFilterAll(vm.words.length)),
+          selected: !vm.onlyNoEnglish,
+          onSelected: (_) => vm.setOnlyNoEnglish(false),
+        ),
+        ChoiceChip(
+          avatar: missing > 0 ? Icon(Icons.error_outline, size: 18, color: AppColors.error) : null,
+          label: Text(l.quizEdFilterNoEnglish(missing)),
+          selected: vm.onlyNoEnglish,
+          onSelected: (_) => vm.setOnlyNoEnglish(true),
+        ),
+        if (list != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              [
+                l.quizEdListInfo(list.words.length, _levels(list)),
+                list.builtIn ? l.quizEdBuiltIn : l.quizEdEdited,
+              ].join(' · '),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _pager(AppLocalizations l) {
+    final total = vm.shown.length;
+    final from = vm.page * QuizEditorViewModel.pageSize + 1;
+    final to = (from + QuizEditorViewModel.pageSize - 1).clamp(0, total);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      children: [
+        Text(l.pagingSpanOf(from, to, total), style: TextStyle(color: AppColors.textSecondary)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: l.pagingPrevious,
+              onPressed: vm.page > 0 ? () => vm.setPage(vm.page - 1) : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Text(l.pagingPage(vm.page + 1), style: const TextStyle(fontWeight: FontWeight.w600)),
+            IconButton(
+              tooltip: l.pagingNext,
+              onPressed: vm.page < vm.pageCount - 1 ? () => vm.setPage(vm.page + 1) : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  List<AppTableColumn<(int, QuizWord)>> _columns(AppLocalizations l) {
+    final meta = TextStyle(color: AppColors.textSecondary, fontSize: 12);
+    final busy = vm.saving;
+    return [
+      AppTableColumn(
+        id: 'no',
+        label: l.quizEdColNo,
+        width: 48,
+        cell: (row) => Text('${row.$1 + 1}', style: meta),
+      ),
+      AppTableColumn(
+        id: 'level',
+        label: l.quizEdColLevel,
+        width: 56,
+        cell: (row) => Text('${vm.rules.levelOfWord(row.$1)}', style: meta),
+      ),
+      AppTableColumn(
+        id: 'word',
+        label: l.quizEdColWord,
+        width: 150,
+        cell: (row) => _HanziPinyin(word: row.$2),
+      ),
+      AppTableColumn(
+        id: 'indonesian',
+        label: l.quizEdColIndonesian,
+        cell: (row) => Text(row.$2.indonesian, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ),
+      AppTableColumn(
+        id: 'english',
+        label: l.quizEdColEnglish,
+        cell: (row) => row.$2.hasEnglish
+            ? Text(
+                row.$2.english,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.textSecondary),
+              )
+            : _AddEnglishButton(onPressed: busy ? null : () => _editWord(row.$1, focusEnglish: true)),
+      ),
+      AppTableColumn(
+        id: 'actions',
+        label: l.quizEdColActions,
+        width: 104,
+        alignment: Alignment.centerRight,
+        cell: (row) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton.outlined(
+              onPressed: busy ? null : () => _editWord(row.$1),
+              tooltip: l.quizEdEdit,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+            ),
+            const SizedBox(width: 6),
+            IconButton.outlined(
+              onPressed: busy ? null : () => _deleteWord(row.$1),
+              tooltip: l.quizEdDelete,
+              visualDensity: VisualDensity.compact,
+              color: AppColors.error,
+              style: IconButton.styleFrom(side: BorderSide(color: AppColors.error)),
+              icon: const Icon(Icons.delete_outline, size: 18),
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
   int _levels(QuizWordList list) {
@@ -272,61 +449,128 @@ class _RulesCard extends StatelessWidget {
   }
 }
 
-class _WordRow extends StatelessWidget {
-  const _WordRow({required this.number, required this.word, this.onTap});
+class _HanziPinyin extends StatelessWidget {
+  const _HanziPinyin({required this.word});
+
+  final QuizWord word;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(word.s, style: const TextStyle(fontSize: 20, height: 1.2)),
+        Text(word.p, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+      ],
+    );
+  }
+}
+
+/// In place of a missing English meaning: one tap opens the word with the
+/// English box ready.
+class _AddEnglishButton extends StatelessWidget {
+  const _AddEnglishButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: context.l10n.quizEdNoEnglish,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.error,
+          side: BorderSide(color: AppColors.error.withValues(alpha: 0.5)),
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+        icon: const Icon(Icons.add, size: 16),
+        label: Text(context.l10n.quizEdAddEnglish, style: const TextStyle(fontSize: 12.5)),
+      ),
+    );
+  }
+}
+
+/// A word on a phone: the word, its meanings, and the Edit button.
+class _WordCard extends StatelessWidget {
+  const _WordCard({
+    required this.number,
+    required this.level,
+    required this.word,
+    this.onEdit,
+    this.onAddEnglish,
+  });
 
   final int number;
+  final int level;
   final QuizWord word;
-  final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onAddEnglish;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      child: InkWell(
+        onTap: onEdit,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 44,
-              child: Text('$number', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            ),
-            SizedBox(
-              width: 130,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(word.s, style: const TextStyle(fontSize: 20)),
-                  Text(word.p, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                ],
-              ),
-            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    '${l.quizEdColNo} $number · ${l.quizLevel(level)}',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  ),
+                  const SizedBox(height: 4),
+                  _HanziPinyin(word: word),
+                  const SizedBox(height: 6),
                   Text(word.indonesian),
                   const SizedBox(height: 2),
-                  Text(
-                    word.hasEnglish ? word.english : l.quizEdNoEnglish,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: word.hasEnglish ? AppColors.textSecondary : AppColors.error,
-                    ),
-                  ),
+                  if (word.hasEnglish)
+                    Text(word.english, style: TextStyle(color: AppColors.textSecondary, fontSize: 13))
+                  else
+                    _AddEnglishButton(onPressed: onAddEnglish),
                 ],
               ),
             ),
-            Icon(Icons.edit_outlined, size: 18, color: AppColors.textSecondary),
+            IconButton.outlined(
+              onPressed: onEdit,
+              tooltip: l.quizEdEdit,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Asks before a word is deleted (from its row or from its dialog).
+Future<bool> _confirmDelete(BuildContext context, QuizWord word) async {
+  final l = context.l10n;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.quizEdDeleteTitle(word.s)),
+      content: Text(l.quizEdDeleteBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.commonCancel)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l.quizEdDelete),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
 }
 
 class _WordEdit {
@@ -340,9 +584,12 @@ class _WordEdit {
 }
 
 class _WordDialog extends StatefulWidget {
-  const _WordDialog({this.word});
+  const _WordDialog({this.word, this.focusEnglish = false});
 
   final QuizWord? word;
+
+  /// Opened from "Add English": the cursor waits in the English box.
+  final bool focusEnglish;
 
   @override
   State<_WordDialog> createState() => _WordDialogState();
@@ -394,23 +641,8 @@ class _WordDialogState extends State<_WordDialog> {
   }
 
   Future<void> _delete() async {
-    final l = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.quizEdDeleteTitle(widget.word!.s)),
-        content: Text(l.quizEdDeleteBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.quizEdDelete),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && mounted) Navigator.pop(context, const _WordEdit.delete());
+    final ok = await _confirmDelete(context, widget.word!);
+    if (ok && mounted) Navigator.pop(context, const _WordEdit.delete());
   }
 
   @override
@@ -448,6 +680,7 @@ class _WordDialogState extends State<_WordDialog> {
               const SizedBox(height: 12),
               TextField(
                 controller: _m,
+                autofocus: widget.focusEnglish,
                 maxLines: null,
                 decoration: InputDecoration(labelText: l.quizEdEnglish, helperText: l.quizEdMeaningHelp),
               ),

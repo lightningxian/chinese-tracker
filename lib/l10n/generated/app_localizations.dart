@@ -17982,6 +17982,72 @@ abstract class AppLocalizations {
   /// **'Defaults'**
   String get quizEdRulesDefault;
 
+  /// No description provided for @quizEdFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All words ({count})'**
+  String quizEdFilterAll(int count);
+
+  /// No description provided for @quizEdFilterNoEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Without English ({count})'**
+  String quizEdFilterNoEnglish(int count);
+
+  /// No description provided for @quizEdColNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No.'**
+  String get quizEdColNo;
+
+  /// No description provided for @quizEdColLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get quizEdColLevel;
+
+  /// No description provided for @quizEdColWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Word'**
+  String get quizEdColWord;
+
+  /// No description provided for @quizEdColIndonesian.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian'**
+  String get quizEdColIndonesian;
+
+  /// No description provided for @quizEdColEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get quizEdColEnglish;
+
+  /// No description provided for @quizEdColActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get quizEdColActions;
+
+  /// No description provided for @quizEdEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get quizEdEdit;
+
+  /// No description provided for @quizEdAddEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add English'**
+  String get quizEdAddEnglish;
+
+  /// No description provided for @quizEdAllHaveEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Every word of this HSK level has an English meaning.'**
+  String get quizEdAllHaveEnglish;
+
   /// No description provided for @updateTryBrowser.
   ///
   /// In en, this message translates to:
