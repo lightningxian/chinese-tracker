@@ -8,6 +8,10 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-21 — Claude (BUILD chat): papers without a recording or an answer sheet (v0.1.101)
 
+**Live 2026-12-21** (owner: "Deploy all now"): functions `onQuestionBankIndexed`, `onExerciseListIndex`,
+`rebuildListIndexes`; web and APK 0.1.101 (build 356, release signer, SHA-256 `40b49bc0…`) on both
+addresses; release v0.1.101. Owner step left: **Rebuild list indexes** once on the Question bank.
+
 **What changed**
 - **Recording:** an HSK or Standard Course worksheet needs its recording only when it has
   listening questions (listening skill or type, or a 听 part heading). A reading paper gets

@@ -18,6 +18,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   answer are marked, counted on the worksheet and the bank list, and block test codes and
   assignments until answered. Analyzer 16 infos, 409 Flutter tests, list index tests pass;
   checked on the emulator (card, Add answers, card gone after the key).
+- Live the same day: three list-index functions, web + APK build 356, release v0.1.101.
+  Owner presses Rebuild list indexes once.
 
 ### 2026-12-21 — Claude (BUILD chat, PC): stories, three-file paper upload, smaller import window (v0.1.100)
 - Stories (one reading text, several questions) are one page in exercises and tests; Next moves
