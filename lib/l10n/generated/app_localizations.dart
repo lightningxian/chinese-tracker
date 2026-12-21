@@ -7505,7 +7505,7 @@ abstract class AppLocalizations {
   /// No description provided for @worksheetTimingNote.
   ///
   /// In en, this message translates to:
-  /// **'Text PDFs and Word files take a few seconds. Scanned pages and photos take 20–40 seconds each (Scan paper: about 5); the first scan also downloads the Chinese OCR data (about 15 MB; about 45 MB for Scan paper).'**
+  /// **'Text files take a few seconds; scanned pages about 5–40 s each. The first scan downloads the reading files once (15–45 MB).'**
   String get worksheetTimingNote;
 
   /// No description provided for @worksheetElapsed.
@@ -17543,6 +17543,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrong ({n})'**
   String playReviewWrongOnly(int n);
+
+  /// No description provided for @playStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get playStory;
+
+  /// No description provided for @playQuestionsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions {from}–{to} of {total}'**
+  String playQuestionsOf(int from, int to, int total);
+
+  /// No description provided for @paperFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a paper'**
+  String get paperFilesTitle;
+
+  /// No description provided for @paperFileQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Question paper (PDF)'**
+  String get paperFileQuestions;
+
+  /// No description provided for @paperFileAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer sheet (PDF)'**
+  String get paperFileAnswers;
+
+  /// No description provided for @paperFileListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening recording (MP3)'**
+  String get paperFileListening;
+
+  /// No description provided for @paperFileNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get paperFileNeeded;
+
+  /// No description provided for @paperFileOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional (can be added later)'**
+  String get paperFileOptional;
+
+  /// No description provided for @paperFileChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get paperFileChoose;
+
+  /// No description provided for @paperFileChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get paperFileChange;
+
+  /// No description provided for @paperFileRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get paperFileRemove;
+
+  /// No description provided for @paperFilesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The paper is read first and you check it. After saving, the recording is put on the listening questions and the answer sheet opens to be checked.'**
+  String get paperFilesNote;
+
+  /// No description provided for @paperFilesStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the paper'**
+  String get paperFilesStart;
+
+  /// No description provided for @paperRecordingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening recording added.'**
+  String get paperRecordingAdded;
 
   /// No description provided for @updateTryBrowser.
   ///

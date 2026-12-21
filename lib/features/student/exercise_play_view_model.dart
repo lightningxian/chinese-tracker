@@ -12,6 +12,7 @@ import '../../models/exercise_category.dart';
 import '../../services/exercise_play_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/test_service.dart' show playAnswerFromJson;
+import 'widgets/story_pages.dart';
 
 /// Where [ExercisePlayViewModel] gets its data. The app uses
 /// [FirebaseExercisePlaySource]; tests pass a fake.
@@ -283,7 +284,26 @@ class ExercisePlayViewModel extends ChangeNotifier {
   Exercise? get exercise => session?.exercise;
   List<PlayQuestion> get questions => session?.questions ?? const [];
   PlayQuestion get question => questions[currentIndex];
-  bool get isLast => currentIndex + 1 >= questions.length;
+
+  /// Stories (owner 2026-12-21): a reading text and its questions are one
+  /// page; Next and Back move a page at a time.
+  List<StoryPage?> get stories {
+    final qs = questions;
+    if (!identical(qs, _storiesOf)) {
+      _storiesOf = qs;
+      _stories = StoryPages.of(qs);
+    }
+    return _stories;
+  }
+
+  List<PlayQuestion>? _storiesOf;
+  List<StoryPage?> _stories = const [];
+
+  StoryPage? get storyPage =>
+      currentIndex < stories.length ? stories[currentIndex] : null;
+
+  /// The current page is the last one.
+  bool get isLast => StoryPages.nextIndex(stories, currentIndex) >= questions.length;
 
   int? get limitSeconds {
     // One-attempt exams: the server clock (survives a reload).
@@ -505,10 +525,19 @@ class ExercisePlayViewModel extends ChangeNotifier {
   /// Every change in the answer area is stored at once.
   void answer(PlayAnswer? answer) {
     if (questions.isEmpty || finished) return;
-    session!.answer(question, answer);
+    answerFor(question, answer);
+  }
+
+  /// A question of the page that is not the current one (a story's).
+  void answerFor(PlayQuestion q, PlayAnswer? answer) {
+    if (questions.isEmpty || finished) return;
+    session!.answer(q, answer);
     _saveDraft();
     _changed();
   }
+
+  /// The next page (after the whole story).
+  void next() => goTo(StoryPages.nextIndex(stories, currentIndex));
 
   void goTo(int index) {
     if (index < 0 || index >= questions.length) return;
@@ -517,7 +546,7 @@ class ExercisePlayViewModel extends ChangeNotifier {
     _changed();
   }
 
-  void back() => goTo(currentIndex - 1);
+  void back() => goTo(StoryPages.previousIndex(stories, currentIndex));
 
   void toggleFlag(String questionId) {
     if (!flagged.remove(questionId)) flagged.add(questionId);

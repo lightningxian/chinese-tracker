@@ -137,6 +137,7 @@ Future<void> checkAnswerSheet(
   BuildContext context,
   QuestionBankSheet sheet, {
   AnswerSheetFile? stored,
+  PickedAnswerSheet? preset,
 }) async {
   final l = context.l10n;
   final service = AnswerSheetService();
@@ -148,7 +149,11 @@ Future<void> checkAnswerSheet(
   try {
     PickedAnswerSheet? picked;
     Uint8List bytes;
-    if (stored == null) {
+    if (preset != null) {
+      // Owner 2026-12-21: chosen together with the paper.
+      picked = preset;
+      bytes = preset.bytes;
+    } else if (stored == null) {
       picked = await service.pick(user);
       if (picked == null || !context.mounted) return;
       bytes = picked.bytes;

@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../models/test_track.dart';
 import '../../services/exercise_play_service.dart';
 import '../../services/test_service.dart';
+import '../student/widgets/story_pages.dart';
 import 'test_labels.dart';
 
 /// The review of a finished test as learning material (owner decision
@@ -109,6 +110,9 @@ class _TestReviewScreenState extends State<TestReviewScreen> {
           final review = snap.data!;
           int? lastPart;
           final children = <Widget>[];
+          // Owner 2026-12-21: a story once, folded, before its questions.
+          final stories =
+              StoryPages.of([for (final it in review.items) it.question]);
           for (var i = 0; i < review.items.length; i++) {
             final it = review.items[i];
             if (it.partIndex != lastPart) {
@@ -168,7 +172,26 @@ class _TestReviewScreenState extends State<TestReviewScreen> {
                 ));
               }
             }
-            final q = it.question;
+            final story = stories[i];
+            if (story != null && story.start == i) {
+              children.add(Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ExpansionTile(
+                  leading: Icon(Icons.auto_stories_outlined, color: AppColors.teal),
+                  title: Text(l.playStory),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    SelectableText(
+                      story.story,
+                      style: AppTextStyles.question.copyWith(height: 1.8),
+                    ),
+                  ],
+                ),
+              ));
+            }
+            final q = story == null
+                ? it.question
+                : StoryPages.withoutStory(it.question, story.story);
             final c = it.check;
             // Build 2A: the teacher's mark, else the machine's credit.
             final marked = c.markedPoints;

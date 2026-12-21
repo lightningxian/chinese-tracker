@@ -4603,7 +4603,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get worksheetTimingNote =>
-      'PDF teks dan file Word butuh beberapa detik. Halaman hasil pindai dan foto butuh 20–40 detik per halaman (Pindai kertas soal: sekitar 5); pindaian pertama juga mengunduh data OCR Mandarin (sekitar 15 MB; sekitar 45 MB untuk Pindai kertas soal).';
+      'Berkas teks butuh beberapa detik; halaman pindaian sekitar 5–40 detik per halaman. Pindaian pertama mengunduh berkas pembaca sekali (15–45 MB).';
 
   @override
   String worksheetElapsed(String time) {
@@ -10648,6 +10648,51 @@ class AppLocalizationsId extends AppLocalizations {
   String playReviewWrongOnly(int n) {
     return 'Salah ($n)';
   }
+
+  @override
+  String get playStory => 'Bacaan';
+
+  @override
+  String playQuestionsOf(int from, int to, int total) {
+    return 'Soal $from–$to dari $total';
+  }
+
+  @override
+  String get paperFilesTitle => 'Pindai kertas soal';
+
+  @override
+  String get paperFileQuestions => 'Kertas soal (PDF)';
+
+  @override
+  String get paperFileAnswers => 'Lembar jawaban (PDF)';
+
+  @override
+  String get paperFileListening => 'Rekaman mendengar (MP3)';
+
+  @override
+  String get paperFileNeeded => 'Wajib';
+
+  @override
+  String get paperFileOptional => 'Boleh nanti';
+
+  @override
+  String get paperFileChoose => 'Pilih';
+
+  @override
+  String get paperFileChange => 'Ganti';
+
+  @override
+  String get paperFileRemove => 'Hapus';
+
+  @override
+  String get paperFilesNote =>
+      'Kertas soal dibaca dulu lalu Anda periksa. Setelah disimpan, rekaman dipasang di soal mendengar dan lembar jawaban dibuka untuk diperiksa.';
+
+  @override
+  String get paperFilesStart => 'Baca kertas soal';
+
+  @override
+  String get paperRecordingAdded => 'Rekaman mendengar ditambahkan.';
 
   @override
   String get updateTryBrowser => 'Unduh di browser';

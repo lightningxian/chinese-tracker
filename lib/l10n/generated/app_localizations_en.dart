@@ -4614,7 +4614,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get worksheetTimingNote =>
-      'Text PDFs and Word files take a few seconds. Scanned pages and photos take 20–40 seconds each (Scan paper: about 5); the first scan also downloads the Chinese OCR data (about 15 MB; about 45 MB for Scan paper).';
+      'Text files take a few seconds; scanned pages about 5–40 s each. The first scan downloads the reading files once (15–45 MB).';
 
   @override
   String worksheetElapsed(String time) {
@@ -10710,6 +10710,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String playReviewWrongOnly(int n) {
     return 'Wrong ($n)';
   }
+
+  @override
+  String get playStory => 'Story';
+
+  @override
+  String playQuestionsOf(int from, int to, int total) {
+    return 'Questions $from–$to of $total';
+  }
+
+  @override
+  String get paperFilesTitle => 'Scan a paper';
+
+  @override
+  String get paperFileQuestions => 'Question paper (PDF)';
+
+  @override
+  String get paperFileAnswers => 'Answer sheet (PDF)';
+
+  @override
+  String get paperFileListening => 'Listening recording (MP3)';
+
+  @override
+  String get paperFileNeeded => 'Needed';
+
+  @override
+  String get paperFileOptional => 'Optional (can be added later)';
+
+  @override
+  String get paperFileChoose => 'Choose';
+
+  @override
+  String get paperFileChange => 'Change';
+
+  @override
+  String get paperFileRemove => 'Remove';
+
+  @override
+  String get paperFilesNote =>
+      'The paper is read first and you check it. After saving, the recording is put on the listening questions and the answer sheet opens to be checked.';
+
+  @override
+  String get paperFilesStart => 'Read the paper';
+
+  @override
+  String get paperRecordingAdded => 'Listening recording added.';
 
   @override
   String get updateTryBrowser => 'Download in browser';

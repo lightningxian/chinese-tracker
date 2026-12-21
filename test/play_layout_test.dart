@@ -96,7 +96,8 @@ void main() {
       [3, 4],
     ]);
     expect(sectionMark('一、选择正确的意思'), '一、选择');
-    expect(sectionMark('一、听力 · 第一部分'), '一、听力');
+    expect(sectionMark('一、听力 · 第一部分'), '听力 1');
+    expect(sectionMark('三、阅读 · 第三部分 · 第83-86题'), '阅读 3');
     expect(sectionMark('Reading'), 'Reading');
     expect(sectionMark('A very long heading'), 'A');
     expect(sectionMark(''), '');

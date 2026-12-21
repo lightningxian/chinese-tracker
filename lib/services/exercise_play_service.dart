@@ -79,6 +79,28 @@ class PlayQuestion {
   final String audioUrl;
   final int? blankNumber;
 
+  /// The same question with another prompt (a story's question shown under
+  /// its story, owner 2026-12-21).
+  PlayQuestion withPrompt(String text) => PlayQuestion(
+        id: id,
+        type: type,
+        prompt: text,
+        options: options,
+        segments: segments,
+        keyword: keyword,
+        imageUrl: imageUrl,
+        audioUrl: audioUrl,
+        blankNumber: blankNumber,
+        optionImageUrls: optionImageUrls,
+        skill: skill,
+        section: section,
+        sectionAudioUrl: sectionAudioUrl,
+        keywords: keywords,
+        sourceText: sourceText,
+        sourceSeconds: sourceSeconds,
+        context: context,
+      );
+
   bool get isTyped => type.isTyped;
   bool get usesWordBank =>
       type == ExerciseType.matching || type == ExerciseType.readingCloze;

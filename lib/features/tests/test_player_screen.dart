@@ -17,6 +17,8 @@ import '../../services/exercise_play_service.dart';
 import '../../services/test_service.dart';
 import '../student/widgets/question_answer_view.dart';
 import '../student/widgets/play_layout.dart';
+import '../student/widgets/story_pages.dart';
+import '../student/widgets/story_view.dart';
 import 'test_labels.dart';
 
 /// [sendFailed]: a part could not be sent after a few tries (no
@@ -154,6 +156,31 @@ class TestPlayerViewModel extends ChangeNotifier {
 
   bool get partClocks => facts?.partClocks ?? true;
   List<PlayQuestion> get questions => step?.questions ?? const [];
+
+  /// Stories (owner 2026-12-21): a reading text and its questions are one
+  /// page; Next and Back move a page at a time.
+  List<StoryPage?> get stories {
+    final qs = questions;
+    if (!identical(qs, _storiesOf)) {
+      _storiesOf = qs;
+      _stories = StoryPages.of(qs);
+    }
+    return _stories;
+  }
+
+  List<PlayQuestion>? _storiesOf;
+  List<StoryPage?> _stories = const [];
+
+  StoryPage? get storyPage => current < stories.length ? stories[current] : null;
+
+  /// First question of the current page.
+  int get pageStart => storyPage?.start ?? current;
+
+  /// The current page is the part's last.
+  bool get atLastPage => StoryPages.nextIndex(stories, current) >= questions.length;
+
+  void nextPage() => goTo(StoryPages.nextIndex(stories, current));
+  void previousPage() => goTo(StoryPages.previousIndex(stories, current));
   bool get hasRecording => (step?.recordingUrl ?? '').isNotEmpty;
 
   /// Part clocks: the next part cannot start while the recording plays.
@@ -924,6 +951,7 @@ class _PartView extends StatelessWidget {
     final s = vm.step!;
     final qs = vm.questions;
     final q = qs.isEmpty ? null : qs[vm.current.clamp(0, qs.length - 1)];
+    final story = q == null ? null : vm.storyPage;
     final last = !vm.partClocks || s.isLastPart;
     final playing = vm.phase == TestPlayerPhase.playing;
     final wide = MediaQuery.sizeOf(context).width >= PlayLayout.wideAt;
@@ -1017,6 +1045,32 @@ class _PartView extends StatelessWidget {
           title: l.testsPartEmptyTitle,
           subtitle: l.testsPartEmptySubtitle,
         )
+      else if (story != null) ...[
+        if (q.section.isNotEmpty) ...[
+          Text(
+            q.section,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (!wide) ...[
+          StoryCard(story: story.story),
+          const SizedBox(height: 16),
+        ],
+        StoryQuestions(
+          page: story,
+          questions: qs,
+          answerOf: (x) => vm.answers[x.id],
+          onChanged: vm.answer,
+          isFlagged: (x) => vm.flagged.contains(x.id),
+          onFlag: vm.toggleFlag,
+          enabled: playing,
+          keyPrefix: '${s.partIndex}-',
+        ),
+      ]
       else ...[
         Row(
           children: [
@@ -1079,7 +1133,7 @@ class _PartView extends StatelessWidget {
           question: q,
           answer: vm.answers[q.id],
           onChanged: (a) => vm.answer(q, a),
-          onSubmitted: () => vm.goTo(vm.current + 1),
+          onSubmitted: vm.nextPage,
           enabled: playing,
         ),
       ],
@@ -1098,20 +1152,21 @@ class _PartView extends StatelessWidget {
     // on the last question Next part / Finish. "Next part" no longer sits
     // beside "Next question", where a thumb hits it by mistake; the map
     // still jumps to the last question for a student who is done early.
-    final atEnd = vm.current + 1 >= qs.length;
+    final atEnd = vm.atLastPage;
+    final atStart = vm.pageStart == 0;
     final narrow = MediaQuery.sizeOf(context).width < 400;
     final bottomBar = Row(
       children: [
         if (narrow)
           IconButton.outlined(
             tooltip: l.exercisePlayBack,
-            onPressed: vm.current == 0 ? null : () => vm.goTo(vm.current - 1),
+            onPressed: atStart ? null : vm.previousPage,
             style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
             icon: const Icon(Icons.arrow_back),
           )
         else
           OutlinedButton.icon(
-            onPressed: vm.current == 0 ? null : () => vm.goTo(vm.current - 1),
+            onPressed: atStart ? null : vm.previousPage,
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
             ),
@@ -1122,7 +1177,7 @@ class _PartView extends StatelessWidget {
         Expanded(
           child: !atEnd
               ? FilledButton.icon(
-                  onPressed: () => vm.goTo(vm.current + 1),
+                  onPressed: vm.nextPage,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.navy,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1149,14 +1204,20 @@ class _PartView extends StatelessWidget {
       ],
     );
 
+    // On a story page the keys answer its first open question.
+    final keyQuestion = story == null
+        ? q
+        : [for (var i = story.start; i <= story.end; i++) qs[i]].firstWhere(
+            (x) => !vm.answers.containsKey(x.id),
+            orElse: () => qs[story.end]);
     return PlayKeys(
-      question: q,
+      question: keyQuestion,
       enabled: playing,
       onChoice: (i) {
-        if (q != null) vm.answer(q, PlayAnswer.index(i));
+        if (keyQuestion != null) vm.answer(keyQuestion, PlayAnswer.index(i));
       },
-      onNext: atEnd ? null : () => vm.goTo(vm.current + 1),
-      onBack: vm.current == 0 ? null : () => vm.goTo(vm.current - 1),
+      onNext: atEnd ? null : vm.nextPage,
+      onBack: atStart ? null : vm.previousPage,
       child: PlayLayout(
         map: QuestionMap(
           count: qs.length,
@@ -1168,6 +1229,7 @@ class _PartView extends StatelessWidget {
           sections: [for (final q in qs) q.section],
         ),
         top: top,
+        side: [if (story != null && wide) StoryCard(story: story.story)],
         // The recording stays in view while the student scrolls through
         // picture choices.
         pinned: [if (vm.hasRecording) _RecordingBar(vm: vm)],

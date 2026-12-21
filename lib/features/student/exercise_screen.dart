@@ -24,6 +24,8 @@ import '../../services/firestore_service.dart';
 import '../tests/test_labels.dart';
 import 'widgets/question_answer_view.dart';
 import 'widgets/play_layout.dart';
+import 'widgets/story_pages.dart';
+import 'widgets/story_view.dart';
 import 'exercise_play_view_model.dart';
 import '../../core/constants/app_constants.dart';
 import '../../models/app_user.dart';
@@ -188,7 +190,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   void _next() {
     if (!_vm.isLast) {
-      _vm.goTo(_currentIndex + 1);
+      _vm.next();
     } else {
       _confirmSubmit();
     }
@@ -480,6 +482,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         if (!_wrongOnly || !right(q)) (i, q),
     ];
     final hasSections = _questions.any((q) => q.section.isNotEmpty);
+    final stories = _vm.stories;
     final summary = ScoreSummary(
       scorePercent: result.score,
       correctCount: result.correct,
@@ -556,9 +559,29 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                       ),
                     ),
                   ),
+                // A story once, folded, before the first of its questions
+                // shown (owner 2026-12-21).
+                if (stories[i] != null &&
+                    (k == 0 || stories[shown[k - 1].$1] != stories[i]))
+                  Card(
+                    margin: const EdgeInsets.only(top: 8),
+                    child: ExpansionTile(
+                      leading: Icon(Icons.auto_stories_outlined, color: AppColors.teal),
+                      title: Text(l.playStory),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      children: [
+                        SelectableText(
+                          stories[i]!.story,
+                          style: AppTextStyles.question.copyWith(height: 1.8),
+                        ),
+                      ],
+                    ),
+                  ),
                 _ReviewTile(
                   number: i + 1,
-                  question: question,
+                  question: stories[i] == null
+                      ? question
+                      : StoryPages.withoutStory(question, stories[i]!.story),
                   check: result.review[question.id],
                   given: answers[question.id],
                 ),
@@ -578,15 +601,18 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final l = context.l10n;
     final exercise = _exercise!;
     final question = _question;
-    final isLast = _currentIndex + 1 >= _questions.length;
+    final isLast = _vm.isLast;
     final passage = _session!.passage;
     final wide = MediaQuery.sizeOf(context).width >= PlayLayout.wideAt;
     final flagged = _flagged.contains(question.id);
+    final story = _vm.storyPage;
+    // A story's page starts at its first question (sections, instructions).
+    final first = story?.start ?? _currentIndex;
 
     // The instructions once, at the start of each section (owner 2026-12-18:
     // the same card on every question pushed the question down).
-    final sectionStart = _currentIndex == 0 ||
-        _questions[_currentIndex - 1].section != question.section;
+    final sectionStart = first == 0 ||
+        _questions[first - 1].section != question.section;
     final top = <Widget>[
       if (exercise.instructions.isNotEmpty && sectionStart) ...[
         AppCard(
@@ -630,6 +656,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     // The reading text and the lesson text: their own page on a wide
     // screen (the lesson text open beside the question, not in a sheet).
     final side = <Widget>[
+      // Owner 2026-12-21: a story beside its questions on a wide screen.
+      if (story != null && wide) ...[
+        StoryCard(story: story.story),
+        const SizedBox(height: 16),
+      ],
       if (passage.isNotEmpty) ...[
         AppCard(
           child: SelectableText(
@@ -675,7 +706,23 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ],
     ];
 
-    final main = <Widget>[
+    final main = story != null
+        ? <Widget>[
+            if (!wide) ...[
+              StoryCard(story: story.story),
+              const SizedBox(height: 16),
+            ],
+            StoryQuestions(
+              page: story,
+              questions: _questions,
+              answerOf: (q) => _session!.answers[q.id],
+              onChanged: _vm.answerFor,
+              isFlagged: (q) => _flagged.contains(q.id),
+              onFlag: (q) => _vm.toggleFlag(q.id),
+              enabled: !_finished,
+            ),
+          ]
+        : <Widget>[
       Row(
         children: [
           Expanded(
@@ -708,7 +755,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final bottomBar = Row(
       children: [
         OutlinedButton.icon(
-          onPressed: _currentIndex == 0 ? null : _back,
+          onPressed: first == 0 ? null : _back,
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
           ),
@@ -731,12 +778,19 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     );
 
     final answers = _session!.answers;
+    // On a story page the keys answer its first open question.
+    final keyQuestion = story == null
+        ? question
+        : [
+            for (var i = story.start; i <= story.end; i++) _questions[i],
+          ].firstWhere((q) => !answers.containsKey(q.id),
+            orElse: () => _questions[story.end]);
     return PlayKeys(
-      question: question,
+      question: keyQuestion,
       enabled: !_finished,
-      onChoice: (i) => _onAnswer(PlayAnswer.index(i)),
+      onChoice: (i) => _vm.answerFor(keyQuestion, PlayAnswer.index(i)),
       onNext: _next,
-      onBack: _currentIndex == 0 ? null : _back,
+      onBack: first == 0 ? null : _back,
       child: PlayLayout(
         map: QuestionMap(
           count: _questions.length,

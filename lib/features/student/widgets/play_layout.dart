@@ -250,6 +250,11 @@ List<(String, List<int>)> questionGroups(int count, List<String> sections) {
 
 /// The short mark of a section for the phone strip: "一、选择" from
 /// "一、选择正确的意思" (a lone 一 reads as a dash), else its first words.
+String _partNumber(String n) {
+  const digits = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10};
+  return '${digits[n] ?? n}';
+}
+
 @visibleForTesting
 String sectionMark(String section) {
   final s = section.trim();
@@ -258,6 +263,10 @@ String sectionMark(String section) {
   if (comma > 0 && comma <= 3) {
     final rest = s.substring(comma + 1).split(RegExp(r'[\s·:：]'))[0];
     final short = rest.length <= 2 ? rest : rest.substring(0, 2);
+    // An HSK paper's parts (owner 2026-12-21): "阅读 1", "阅读 3", not the
+    // same "三、阅读" twice.
+    final part = RegExp(r'第\s*([一二三四五六七八九十\d]+)\s*部分').firstMatch(s);
+    if (part != null) return '$short ${_partNumber(part.group(1)!)}';
     return '${s.substring(0, comma + 1)}$short';
   }
   for (final sep in ['·', ':', '：', '.', ' ']) {

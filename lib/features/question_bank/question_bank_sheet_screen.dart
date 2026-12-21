@@ -19,7 +19,6 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/list_pages_service.dart';
 import '../../services/hsk_paper/paper_truth.dart';
-import '../../services/question_bank_media_service.dart';
 import '../teacher/exercise_assign_dialog.dart';
 import 'answer_sheet_screen.dart';
 import 'question_bank_editor.dart';
@@ -27,6 +26,7 @@ import 'question_bank_pictures.dart';
 import 'question_bank_text.dart';
 import 'sheet_answer_key.dart';
 import 'sheet_context.dart';
+import 'sheet_recording.dart';
 import 'sheet_transcript.dart';
 import '../../core/utils/load_errors.dart';
 
@@ -212,74 +212,15 @@ class QuestionBankSheetScreen extends StatelessWidget {
     return section;
   }
 
-  Future<void> _uploadAudio(BuildContext context, QuestionBankSheet sheet) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context, rootNavigator: true);
-    // A paper's recording can be large (up to 60 MB): show the upload.
-    final progress = ValueNotifier<double>(0);
-    var dialogOpen = false;
-    try {
-      final url = await context.read<QuestionBankMediaService>().pickAndUploadAudio(
-        ownerId,
-        onPicked: () {
-          dialogOpen = true;
-          showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => AlertDialog(
-              title: Text(l.paperUploadingRecording),
-              content: ValueListenableBuilder<double>(
-                valueListenable: progress,
-                builder: (_, v, __) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LinearProgressIndicator(value: v),
-                    const SizedBox(height: 8),
-                    Text('${(v * 100).round()}%'),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-        onProgress: (v) => progress.value = v,
-      );
-      if (dialogOpen) navigator.pop();
-      dialogOpen = false;
-      if (!context.mounted) return;
-      await _setAudio(context, sheet, url);
-    } on QuestionBankMediaCancelledException {
-      // nothing picked
-    } catch (e) {
-      if (dialogOpen) navigator.pop();
-      messenger.showSnackBar(
-          SnackBar(content: Text(l.bankEditorUploadFailed(friendlyError(e)))));
-    } finally {
-      progress.dispose();
-    }
-  }
+  Future<void> _uploadAudio(BuildContext context, QuestionBankSheet sheet) =>
+      uploadSheetRecording(context, ownerId: ownerId, sheet: sheet);
 
-  /// Stores (or clears) the recording on the listening questions of the
-  /// sheet, and clears it from any other question that still carries it.
   Future<void> _setAudio(
     BuildContext context,
     QuestionBankSheet sheet,
     String? url,
-  ) async {
-    final firestore = context.read<FirestoreService>();
-    final targets = sheet.listeningItems.map((i) => i.id).toSet();
-    final others = [
-      for (final i in sheet.items)
-        if (!targets.contains(i.id) &&
-            (i.sectionAudioUrl?.isNotEmpty ?? false))
-          i.id,
-    ];
-    if (others.isNotEmpty) {
-      await firestore.setQuestionBankSectionAudio(others, null);
-    }
-    await firestore.setQuestionBankSectionAudio(targets, url);
-  }
+  ) =>
+      setSheetRecording(context.read<FirestoreService>(), sheet, url);
 
   /// The admin types or pastes the printed key (choices, and since Build
   /// 1B the writing answers); see [showSheetAnswerKeyDialog].

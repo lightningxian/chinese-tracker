@@ -6,6 +6,37 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-21 — Claude (BUILD chat): stories, one upload for a paper, smaller import window (v0.1.100)
+
+**What changed**
+- **Stories:** questions in a row that share one reading text (HSK reading 83–86 and the like;
+  the paper reader stores the passage in front of each question) are one page in exercises and
+  in tests. The story shows once (beside the questions on wide screens, above them on phones),
+  then all its questions; Next and Back move past the whole story, the map still jumps to any
+  number. The result pages show the story once, folded, and the questions without it.
+  `StoryPages` (pure, tested), `StoryCard`, `StoryQuestions`; `PlayQuestion.withPrompt`.
+- **Scan paper:** one window takes three files: the question paper (needed), the answer sheet
+  PDF and the listening recording (both optional). After the proofread worksheet is saved, the
+  recording is uploaded and put on its listening questions, and the answer sheet opens on its
+  check screen. The worksheet's recording upload moved to `sheet_recording.dart` (shared).
+- **Import window:** a fixed 420-pixel window (file name, one detail line, the bar, steps in one
+  row, a shorter timing note) instead of one stretched across the screen.
+- Section marks name an HSK part as `阅读 3` instead of repeating `三、阅读`.
+
+**Why**
+- Owner 2026-12-21: "a type of question … called story … go to the next section after 4 of them
+  done"; "when uploading HSK … the question, the answer and the listening"; the import window
+  "is not easy to look at".
+
+**For review**
+- No server change: stories are found on the device from the prompts, answers stay keyed by
+  question id. Next does not wait until every question of the story is answered (the map and
+  Submit still say what is open).
+- Papers scanned before keep working; a story needs at least 20 shared characters and two
+  questions.
+
+---
+
 ## 2026-12-18 — Claude (BUILD chat): GitHub checks pinned to firebase-tools 15.36.0
 
 **What changed**

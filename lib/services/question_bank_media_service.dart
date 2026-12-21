@@ -4,6 +4,15 @@ import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
 
+/// A file chosen but not uploaded yet (owner 2026-12-21: the paper's
+/// recording is chosen together with the paper and uploaded after saving).
+class PickedMedia {
+  const PickedMedia(this.name, this.bytes, this.contentType);
+  final String name;
+  final Uint8List bytes;
+  final String contentType;
+}
+
 /// Uploads image/audio for question-bank items to
 /// `question_bank_media/{ownerId}/…`.
 class QuestionBankMediaService {
@@ -41,6 +50,24 @@ class QuestionBankMediaService {
       _pickAndUpload(ownerId, _audioExtensions, 'audio',
           onPicked: onPicked, onProgress: onProgress);
 
+  /// Chooses a recording (checked for type and size) without uploading it;
+  /// throws [QuestionBankMediaCancelledException] when nothing is chosen.
+  Future<PickedMedia> pickAudio() => _pick(_audioExtensions);
+
+  /// Uploads a recording chosen with [pickAudio]; returns its address.
+  Future<String> uploadPickedAudio(
+    String ownerId,
+    PickedMedia picked, {
+    void Function(double fraction)? onProgress,
+  }) =>
+      uploadBytes(
+        ownerId,
+        picked.bytes,
+        fileName: 'audio_${picked.name}',
+        contentType: picked.contentType,
+        onProgress: onProgress,
+      );
+
   Future<String> _pickAndUpload(
     String ownerId,
     List<String> extensions,
@@ -48,6 +75,18 @@ class QuestionBankMediaService {
     VoidCallback? onPicked,
     void Function(double fraction)? onProgress,
   }) async {
+    final picked = await _pick(extensions);
+    onPicked?.call();
+    return uploadBytes(
+      ownerId,
+      picked.bytes,
+      fileName: '${kind}_${picked.name}',
+      contentType: picked.contentType,
+      onProgress: onProgress,
+    );
+  }
+
+  Future<PickedMedia> _pick(List<String> extensions) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: extensions,
@@ -70,15 +109,7 @@ class QuestionBankMediaService {
     }
     final contentType = _contentType(extension);
     _checkSize(bytes.length, contentType);
-    onPicked?.call();
-
-    return uploadBytes(
-      ownerId,
-      bytes,
-      fileName: '${kind}_${file.name}',
-      contentType: contentType,
-      onProgress: onProgress,
-    );
+    return PickedMedia(file.name, bytes, contentType);
   }
 
   static void _checkSize(int length, String contentType) {

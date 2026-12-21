@@ -74,117 +74,70 @@ class _WorksheetImportProgressDialogState
     final elapsed = _stopwatch.elapsed;
     final timing = _timingLine(l, fraction, elapsed);
 
+    // Owner 2026-12-21: compact (it spread over the whole width). One line
+    // for what happens now, the steps in one row, the note small.
+    final detail = stage.detail?.isNotEmpty == true ? stage.detail! : _stageLabel(l, stage);
+    final small = TextStyle(color: AppColors.textSecondary, fontSize: 12);
     return AlertDialog(
-      title: Text(l.worksheetImporting),
+      titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+      title: Row(
+        children: [
+          Icon(Icons.insert_drive_file_outlined, color: AppColors.teal, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              widget.fileName,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      // A fixed width (a phone narrows it): wide enough for the steps in
+      // one row, never the whole screen.
       content: SizedBox(
-        width: double.maxFinite,
+        width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(Icons.insert_drive_file_outlined, color: AppColors.teal),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.fileName,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+            Text(
+              detail,
+              style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: fraction,
-                minHeight: 8,
+                minHeight: 6,
                 backgroundColor: AppColors.border,
                 color: AppColors.teal,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    timing,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${(fraction * 100).round()}%',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
+                Expanded(child: Text(timing, style: small)),
+                Text('${(fraction * 100).round()}%', style: small),
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              _stageLabel(l, stage),
-              style: TextStyle(
-                color: AppColors.navy,
-                fontWeight: FontWeight.w600,
-              ),
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                for (var index = 0; index < steps.length; index++)
+                  _Step(
+                    label: steps[index],
+                    done: index < activeStep,
+                    active: index == activeStep,
+                  ),
+              ],
             ),
-            if (stage.detail != null && stage.detail!.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                stage.detail!,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            ...List.generate(steps.length, (index) {
-              final done = index < activeStep;
-              final active = index == activeStep;
-              final icon = done
-                  ? Icons.check_circle
-                  : active
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off;
-              final color = done
-                  ? AppColors.success
-                  : active
-                      ? AppColors.teal
-                      : AppColors.textSecondary;
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 18, color: color),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        steps[index],
-                        style: TextStyle(
-                          color: color,
-                          fontWeight:
-                              active ? FontWeight.w600 : FontWeight.normal,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            const SizedBox(height: 8),
-            Text(
-              l.worksheetTimingNote,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
+            const SizedBox(height: 10),
+            Text(l.worksheetTimingNote, style: small.copyWith(fontSize: 11)),
           ],
         ),
       ),
@@ -224,6 +177,46 @@ class _WorksheetImportProgressDialogState
     final minutes = d.inMinutes;
     final seconds = d.inSeconds % 60;
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.label, required this.done, required this.active});
+
+  final String label;
+  final bool done;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = done
+        ? AppColors.success
+        : active
+            ? AppColors.teal
+            : AppColors.textSecondary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          done
+              ? Icons.check_circle
+              : active
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_off,
+          size: 15,
+          color: color,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ],
+    );
   }
 }
 

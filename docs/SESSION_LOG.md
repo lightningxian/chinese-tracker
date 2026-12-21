@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-21 — Claude (BUILD chat, PC): stories, three-file paper upload, smaller import window (v0.1.100)
+- Stories (one reading text, several questions) are one page in exercises and tests; Next moves
+  past the whole story; result pages show it once.
+- Scan paper asks for the question paper, answer sheet and recording together; after saving,
+  the recording goes on the listening questions and the answer sheet opens for checking.
+- Import progress window made compact. Analyzer 16 infos, 406 tests pass. Checked on the
+  emulator at 390 and 1280 px.
+
 ### 2026-12-18 — Claude (BUILD chat, PC): test day rehearsal plan, CI fixed
 - Owner chose to rehearse Monday's test (2026-12-21). `docs/TEST_DAY_REHEARSAL.md`: a
   rehearsal code `LATIH1` (same worksheet, 7-minute parts, not counting), three test accounts
