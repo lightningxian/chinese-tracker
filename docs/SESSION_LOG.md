@@ -13,20 +13,33 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-22 — Claude (side session, PC): GitHub dependency alerts
+- Checked all 40 alerts. None is in the web or Android app. 31 (with the critical one) are in the old
+  Figma design export that never runs, 2 in the rules tests, 4 in the live functions' packages, 3 in
+  an unused root `package.json`.
+- 34 fixed with small version updates. 6 moderate ones stay (`glob`, `minimatch`): no code loads them, and the
+  fix needs a forced major version. Table in the change log.
+- All function tests, the rules tests and the emulator flow pass. Nothing deployed: the `semver` update
+  goes live with the next functions deploy.
+- For the owner: may the unused root `package.json` and its lock file be deleted (closes 3 alerts)?
+
 ### 2026-12-22 — Claude (side session, PC): two faults in the supervised test player
 - With one clock for the whole paper, a recording that had ended can be played again in a browser.
 - Back during a running test keeps the same screen (question and recording go on) on Android and the web:
   `deferAll` in `app_router.dart` now keeps `onExit`. Signing out still leaves the test (`LeaveGuard`).
 - 568 Flutter tests; checked on the emulator. Not in v0.1.106 (live the same day): it goes with 0.1.107, after the owner's yes.
 
-### 2026-12-22 — Claude (BUILD chat, PC): ten improvements to the exercises (v0.1.106, not live yet)
+### 2026-12-22 — Claude (BUILD chat, PC): ten improvements to the exercises (v0.1.106)
 - Owner asked for a check of the exercises and ten recommendations, then "build all, and recheck it".
   All ten are built (see the change log): saved answers, missing-answer checks, homework dates and bells,
   My mistakes, listening controls, a results page for staff, phone fixes, fair averages, safe sending and
   deleting, explanations.
 - Rechecked: all automatic tests, the emulator flow, a second review (14 fixes) and each role in the app.
-- To go live: functions + rules first, then web and APK, then Rebuild list indexes and Rebuild progress
-  summaries.
+- Live the same day (97 functions, rules, web + APK build 366). Two other sessions were editing this
+  folder, so the deploy ran from a clean copy (`git worktree add --detach`, plus `web/ocr`, `web/asr` and
+  `android/key.properties`; without the `windows` and `linux` folders, whose plugin links need Developer
+  Mode). A first functions deploy stopped at 94 of 97 on Google's per-minute limit; repeating it is enough.
+- Owner: press Rebuild list indexes and Rebuild progress summaries.
 - Follow-up found, not changed: `_deferAll` in `app_router.dart` drops `onExit`, so `LeaveGuard.onExit`
   does not run on the test player; a naive fix could trap a student who signs out.
 

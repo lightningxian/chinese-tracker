@@ -6,6 +6,43 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-22 — Claude (side session): the 40 GitHub dependency alerts checked, 34 fixed
+
+**Not deployed.** One small library update (`semver`) waits for the next functions deploy (owner's yes).
+
+**What was found** (1 critical, 12 high, 22 moderate, 5 low)
+
+| Where | Alerts | Runs in | Result |
+|---|---|---|---|
+| `.figma-import/` (old Figma design export): `vite` 13, `react-router` 18; the critical one and 11 of the 12 high ones | 31 | Nowhere: never built or deployed, and `react-router` is not even imported | Fixed |
+| `rules-tests/`: `@grpc/grpc-js` (1 high, 1 low) | 2 | Only the rules tests, on this PC and on GitHub | Fixed |
+| `functions/`: `semver` (moderate) | 1 | Live functions; `jsonwebtoken` calls it with three fixed texts, never with user input | Fixed, live after the next functions deploy |
+| `functions/`: `glob` 1, `minimatch` 2 (moderate) | 3 | Installed with the live functions, but no code loads them | Left |
+| Root `package.json`: `glob` 1, `minimatch` 2 (moderate) | 3 | Nowhere: nothing in the repo uses this package | Left |
+
+None of the 40 is in the web app or the Android app.
+
+**What changed**
+- `.figma-import/package.json`: `vite` 6.3.5 → 6.4.6 (also the pnpm override), `react-router` 7.13.0 → 7.18.8.
+- `rules-tests/package.json`: an `overrides` line sets `@grpc/grpc-js` to ^1.14.7 (was 1.9.16). `firebase` 11
+  asks for ~1.9.0; the other way out is `firebase` 13, a major upgrade.
+- `functions/package-lock.json`: `semver` 7.8.5 → 7.8.6. No other package in `functions/` moved.
+
+**Why the last six stay**
+- `glob` and `minimatch` come through `google-gax` 5 → `rimraf` 5, and the newest `google-gax` 5 still asks
+  for it. `npm audit fix` says it can fix them but changes nothing. The only ways are a forced major
+  version or waiting for Google's update. `google-gax` lists `rimraf` but its code never loads it.
+- The root `package.json` (one line, `@google-cloud/firestore`, from the first commit) could be deleted
+  with its lock file, which closes three alerts. That is the owner's decision.
+
+**For review**
+- Checks: 22 Node test files and PN-01, 113 rules tests (1 skipped), emulator flow @@FLOW@@; the design
+  export builds with the new versions in a scratch copy.
+- `npm audit`: `rules-tests` 0; `functions` and root 6 moderate each (npm also counts the packages that
+  pull `glob` in).
+- Dependabot does not see scripts loaded from a web address: `tesseract.js@5` (`web/worksheet_ocr.js`)
+  and the files fetched by `scripts/fetch_*.mjs` were not part of this check.
+
 ## 2026-12-22 — Claude (side session): test player, the recording plays again and Back is really refused
 
 **Not live yet.** Web and app code only (no functions, no rules); it goes with the next web and APK deploy.
@@ -40,8 +77,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-22 — Claude (BUILD chat): ten improvements to the exercises (v0.1.106)
 
-**Not live yet.** Needs the owner's yes: functions + Firestore rules first, then web and APK, then
-**Rebuild list indexes** and **Rebuild progress summaries** (Settings).
+**Live 2026-12-22:** Firestore rules and all 97 functions, then web and APK 0.1.106 (build 366, release
+signer, SHA-256 `e965bd5e…`) on both addresses; release v0.1.106. The owner still presses **Rebuild list
+indexes** and **Rebuild progress summaries** (Settings).
 
 **What changed**
 1. **Answers are kept.** Every attempt saves its answers (`exercise_answers`, functions only). Student,
