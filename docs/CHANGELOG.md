@@ -77,7 +77,7 @@ None of the 40 is in the web app or the Android app.
 
 ## 2026-12-22 — Claude (side session): test player, the recording plays again and Back is really refused
 
-**Not live yet.** Web and app code only (no functions, no rules); it goes with the next web and APK deploy.
+**Live 2026-12-22** with v0.1.107. Web and app code only (no functions, no rules).
 
 **What changed**
 - **Recording.** In a session with one clock for the whole paper, Play after the recording had reached its
