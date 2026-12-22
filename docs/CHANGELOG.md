@@ -8,8 +8,10 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-22 — Claude (BUILD chat): five parts for the students (v0.1.107)
 
-**Not live yet.** Needs the owner's yes: functions first (one new: `quizLevelWords`, 98 in total; no rules or
-index change), then web and APK, then **Rebuild progress summaries** (Settings).
+**Live 2026-12-22:** all 98 functions (one new: `quizLevelWords`; no rules or index change), then web and APK
+0.1.107 (build 372, release signer, SHA-256 `b8139ba4…`) on both addresses; release v0.1.107. The test-player
+fix and the `semver` update below went live with it. The owner still presses **Rebuild progress summaries**
+(Settings).
 
 **What changed**
 - **Quiz, words first:** a learning level opens with one card per new word (character, pinyin, both meanings,
@@ -38,7 +40,7 @@ index change), then web and APK, then **Rebuild progress summaries** (Settings).
 
 ## 2026-12-22 — Claude (side session): the 40 GitHub dependency alerts checked, 34 fixed
 
-**Not deployed.** One small library update (`semver`) waits for the next functions deploy (owner's yes).
+**Live 2026-12-22** with v0.1.107: one small library update (`semver`) in the functions.
 
 **What was found** (1 critical, 12 high, 22 moderate, 5 low)
 

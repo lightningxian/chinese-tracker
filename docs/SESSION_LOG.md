@@ -13,11 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
-### 2026-12-22 — Claude (BUILD chat, PC): five parts for the students (v0.1.107, not live yet)
+### 2026-12-22 — Claude (BUILD chat, PC): five parts for the students (v0.1.107)
 - Owner asked for 10 ideas for the students, then "yes, all of them": Quiz word cards + word list + missed words
   by days, Today card, Chat with us, two fixes. Details in the change log.
-- To go live: functions (98), then web and APK; the test-player fix and the `semver` update go with it. Then
-  Rebuild progress summaries.
+- Live the same day: 98 functions, web + APK build 372, with the test-player fix and the `semver` update. The
+  first functions deploy stopped at 94 of 98 (four timed jobs, Google's limit); repeating those four with
+  `--only functions:<name>,…` was enough. Owner: press Rebuild progress summaries.
 - Ideas that need no build, for the owner: a push key (`FCM_VAPID_KEY`, Firebase console → Cloud Messaging) so
   phone notifications work; a class day on each regular student's voucher; a WhatsApp every Monday to students
   who stopped coming; reviewing tests together; 5-minute dictation; the app in a new student's first class.
@@ -36,7 +37,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - With one clock for the whole paper, a recording that had ended can be played again in a browser.
 - Back during a running test keeps the same screen (question and recording go on) on Android and the web:
   `deferAll` in `app_router.dart` now keeps `onExit`. Signing out still leaves the test (`LeaveGuard`).
-- 568 Flutter tests; checked on the emulator. Not in v0.1.106 (live the same day): it goes with 0.1.107, after the owner's yes.
+- 568 Flutter tests; checked on the emulator. Not in v0.1.106 (live the same day): live the same day with 0.1.107.
 
 ### 2026-12-22 — Claude (BUILD chat, PC): ten improvements to the exercises (v0.1.106)
 - Owner asked for a check of the exercises and ten recommendations, then "build all, and recheck it".
