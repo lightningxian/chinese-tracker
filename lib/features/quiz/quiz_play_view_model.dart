@@ -7,9 +7,9 @@ import '../../core/utils/load_errors.dart';
 import '../../services/quiz_service.dart';
 import 'quiz_voice.dart';
 
-enum QuizPhase { loading, playing, checking, result, failed }
+enum QuizPhase { loading, words, playing, checking, result, failed }
 
-/// One Quiz level: load the questions, answer one after another (a tap
+/// One Quiz level: load it, read its new words (2026-12-22), answer one after another (a tap
 /// moves on), send once, show the result. A new try builds new questions.
 /// Level 0 practises the student's missed words (2026-12-17).
 class QuizPlayViewModel extends ChangeNotifier {
@@ -40,6 +40,9 @@ class QuizPlayViewModel extends ChangeNotifier {
   QuizResult? result;
   int index = 0;
 
+  /// The new word on the card, before the questions ([QuizPhase.words]).
+  int wordIndex = 0;
+
   /// The choice tapped last (shown for a moment before moving on).
   int? picked;
   final Map<String, int> answers = {};
@@ -61,6 +64,31 @@ class QuizPlayViewModel extends ChangeNotifier {
   }
 
   int get count => level?.questions.length ?? 0;
+
+  List<QuizCardWord> get newWords => level?.newWords ?? const [];
+  bool get onLastWord => wordIndex + 1 >= newWords.length;
+
+  /// A level already passed: straight to the questions.
+  bool get canSkipWords => level?.passedBefore == true && !onLastWord;
+
+  void nextWord() {
+    if (phase != QuizPhase.words || onLastWord) return;
+    wordIndex++;
+    _changed();
+  }
+
+  void previousWord() {
+    if (phase != QuizPhase.words || wordIndex == 0) return;
+    wordIndex--;
+    _changed();
+  }
+
+  void startQuestions() {
+    if (phase != QuizPhase.words) return;
+    phase = QuizPhase.playing;
+    _changed();
+    _sayIfListening();
+  }
 
   /// There is a next level to play after a pass.
   bool get hasNext {
@@ -94,6 +122,7 @@ class QuizPlayViewModel extends ChangeNotifier {
     level = null;
     answers.clear();
     index = 0;
+    wordIndex = 0;
     picked = null;
     _changed();
     try {
@@ -101,7 +130,7 @@ class QuizPlayViewModel extends ChangeNotifier {
       final l = await _source.start(hsk, _levelNo, listen: canSpeak);
       if (_disposed) return;
       level = l;
-      phase = QuizPhase.playing;
+      phase = newWords.isEmpty ? QuizPhase.playing : QuizPhase.words;
       _sayIfListening();
     } on FirebaseFunctionsException catch (e) {
       notOpen = e.code == 'failed-precondition';

@@ -367,11 +367,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get studentHomeContinueLearning => 'Lanjutkan belajar';
 
   @override
-  String get studentHomeNoPracticeTitle => 'Belum ada latihan';
-
-  @override
   String get studentHomeNoPracticeSubtitle =>
-      'Atur level HSK Anda di Profil untuk membuka latihan, atau tunggu latihan baru diterbitkan.';
+      'Guru Anda akan memberi PR di sini. Mulai dulu dengan Kuis.';
 
   @override
   String studentHomeLevelPractice(String level) {
@@ -385,9 +382,6 @@ class AppLocalizationsId extends AppLocalizations {
   String studentHomeLessonMeta(String term, int order) {
     return '$term · Pelajaran $order';
   }
-
-  @override
-  String get studentHomeAllDoneTitle => 'Semua pelajaran selesai';
 
   @override
   String get studentHomeAllDoneSubtitle =>
@@ -513,11 +507,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get studentLessonsSetLevel =>
-      'Atur level HSK Anda di Profil untuk membuka latihan dan pelajaran.';
+      'Level HSK Anda diatur oleh pusat belajar. Setelah itu, pelajaran level Anda muncul di sini.';
 
   @override
   String studentLessonsWillAppear(String level) {
-    return 'Latihan dan pelajaran $level yang sudah diterbitkan akan muncul di sini.';
+    return 'PR dari guru Anda dan pelajaran $level akan muncul di sini.';
   }
 
   @override
@@ -530,11 +524,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get studentLessonsNoExercisesSetLevel =>
-      'Atur level HSK Anda di Profil untuk melihat latihan.';
+      'PR dari guru Anda akan muncul di sini. Level HSK Anda diatur oleh pusat belajar.';
 
   @override
   String studentLessonsNoPublishedExercises(String level) {
-    return 'Belum ada latihan $level yang diterbitkan.';
+    return 'PR dari guru Anda akan muncul di sini.';
   }
 
   @override
@@ -562,7 +556,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get studentMyClassesEmptySubtitle =>
-      'Buka Beranda lalu ketuk Gabung pada sesi kelas yang dibuka.';
+      'Kelas yang sudah dipesan akan muncul di sini.';
 
   @override
   String get studentMyClassesTapToSee =>
@@ -3151,7 +3145,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get teacherDashStatActiveThisWeekDescription =>
-      'Murid yang menyelesaikan pelajaran atau mengirim latihan dalam 7 hari terakhir.';
+      'Murid yang berlatih (latihan, Kuis, Soal yang salah), menyelesaikan pelajaran, atau hadir di kelas dalam 7 hari terakhir.';
 
   @override
   String get teacherDashStatHomeworkDoneTitle => 'Tugas selesai';
@@ -10598,13 +10592,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get quizMistakesTitle => 'Latih kesalahanku';
 
   @override
-  String quizMistakesButton(int n) {
-    return 'Latih kesalahanku ($n kata)';
-  }
-
-  @override
   String quizMistakesLeft(int n) {
-    return '$n kata untuk dilatih';
+    return 'Kata yang salah: $n';
   }
 
   @override
@@ -11658,4 +11647,93 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get parentExercisesTitle => 'Latihan terakhir';
+
+  @override
+  String get studentHomeNoLevel =>
+      'Level HSK Anda diatur oleh pusat belajar. Jika belum diatur, tanyakan kepada kami.';
+
+  @override
+  String get todayHomeworkOverdue => 'PR sudah lewat tempo';
+
+  @override
+  String todayHomeworkDue(String day) {
+    return 'PR jatuh tempo: $day';
+  }
+
+  @override
+  String get todayHomework => 'PR yang belum dikerjakan';
+
+  @override
+  String get todayQuizTitle => 'Belajar kosakata HSK baru';
+
+  @override
+  String get todayPlayQuiz => 'Main Kuis';
+
+  @override
+  String get contactChat => 'Chat dengan kami';
+
+  @override
+  String get contactAskClass => 'Tanya tentang kelas ini';
+
+  @override
+  String contactClassMessage(String when) {
+    return 'Pertanyaan tentang kelas saya pada $when';
+  }
+
+  @override
+  String get quizNewWords => 'Kata baru';
+
+  @override
+  String quizWordOf(int n, int total) {
+    return '$n dari $total';
+  }
+
+  @override
+  String get quizWordBack => 'Kembali';
+
+  @override
+  String get quizWordNext => 'Lanjut';
+
+  @override
+  String get quizSkipWords => 'Lewati kata-kata ini';
+
+  @override
+  String get quizStartQuestions => 'Mulai soalnya';
+
+  @override
+  String get quizWordsButton => 'Daftar kata';
+
+  @override
+  String quizWordsTitle(int hsk) {
+    return 'Kata HSK $hsk';
+  }
+
+  @override
+  String get quizWordsIntro => 'Kata-kata dari level yang sudah kamu buka.';
+
+  @override
+  String get quizWordsFailed => 'Daftar kata tidak bisa dibuka.';
+
+  @override
+  String quizMistakesDueButton(int n) {
+    return 'Latih kesalahanku ($n kata hari ini)';
+  }
+
+  @override
+  String quizMistakesNext(String date) {
+    return 'Kata yang salah: berikutnya muncul lagi $date.';
+  }
+
+  @override
+  String get quizMistakesAnyway => 'Latih sekarang';
+
+  @override
+  String quizMistakesDueLeft(int n) {
+    return 'Masih $n kata untuk dilatih hari ini.';
+  }
+
+  @override
+  String quizMistakesRest(String date) {
+    return 'Selesai untuk hari ini. Kata berikutnya muncul lagi $date.';
+  }
 }

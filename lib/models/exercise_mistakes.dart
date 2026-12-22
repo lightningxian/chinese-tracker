@@ -30,9 +30,12 @@ class MistakeItem {
 /// functions only): questions answered wrong that come back until they were
 /// right twice.
 class ExerciseMistakes {
-  const ExerciseMistakes([this.items = const []]);
+  const ExerciseMistakes([this.items = const [], this.lastPlayedAt]);
 
   final List<MistakeItem> items;
+
+  /// When the last practice round was finished; null before the first one.
+  final DateTime? lastPlayedAt;
 
   int get total => items.length;
 
@@ -77,6 +80,6 @@ class ExerciseMistakes {
               right: (v['right'] as num?)?.toInt() ?? 0,
               lastRightDay: v['lastRightDay'] as String? ?? '',
             ),
-    ]);
+    ], (data?['lastPlayedAt'] as Timestamp?)?.toDate());
   }
 }

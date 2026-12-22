@@ -740,16 +740,10 @@ abstract class AppLocalizations {
   /// **'Continue learning'**
   String get studentHomeContinueLearning;
 
-  /// No description provided for @studentHomeNoPracticeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No practice yet'**
-  String get studentHomeNoPracticeTitle;
-
   /// No description provided for @studentHomeNoPracticeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Set your HSK level in Profile to unlock exercises, or wait for new practice to be published.'**
+  /// **'Your teacher will give you homework here. Start with the Quiz.'**
   String get studentHomeNoPracticeSubtitle;
 
   /// No description provided for @studentHomeLevelPractice.
@@ -769,12 +763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{term} · Lesson {order}'**
   String studentHomeLessonMeta(String term, int order);
-
-  /// No description provided for @studentHomeAllDoneTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'All lessons done'**
-  String get studentHomeAllDoneTitle;
 
   /// No description provided for @studentHomeAllDoneSubtitle.
   ///
@@ -971,13 +959,13 @@ abstract class AppLocalizations {
   /// No description provided for @studentLessonsSetLevel.
   ///
   /// In en, this message translates to:
-  /// **'Set your HSK level in Profile to unlock practice and lessons.'**
+  /// **'The centre sets your HSK level. After that, the lessons of your level appear here.'**
   String get studentLessonsSetLevel;
 
   /// No description provided for @studentLessonsWillAppear.
   ///
   /// In en, this message translates to:
-  /// **'Published {level} exercises and lessons will appear here.'**
+  /// **'Homework from your teacher and {level} lessons will appear here.'**
   String studentLessonsWillAppear(String level);
 
   /// No description provided for @studentLessonsExercisesHeader.
@@ -995,13 +983,13 @@ abstract class AppLocalizations {
   /// No description provided for @studentLessonsNoExercisesSetLevel.
   ///
   /// In en, this message translates to:
-  /// **'Set your HSK level in Profile to see practice exercises.'**
+  /// **'Homework from your teacher will appear here. The centre sets your HSK level.'**
   String get studentLessonsNoExercisesSetLevel;
 
   /// No description provided for @studentLessonsNoPublishedExercises.
   ///
   /// In en, this message translates to:
-  /// **'No published {level} exercises yet.'**
+  /// **'Homework from your teacher will appear here.'**
   String studentLessonsNoPublishedExercises(String level);
 
   /// No description provided for @studentLessonsLevelTermInfo.
@@ -1031,7 +1019,7 @@ abstract class AppLocalizations {
   /// No description provided for @studentMyClassesEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Go to Home and tap Join on an open class session.'**
+  /// **'Booked classes will appear here.'**
   String get studentMyClassesEmptySubtitle;
 
   /// No description provided for @studentMyClassesTapToSee.
@@ -5183,7 +5171,7 @@ abstract class AppLocalizations {
   /// No description provided for @teacherDashStatActiveThisWeekDescription.
   ///
   /// In en, this message translates to:
-  /// **'Students who completed a lesson or submitted practice in the last 7 days.'**
+  /// **'Students who practised (exercises, Quiz, My mistakes), finished a lesson or came to class in the last 7 days.'**
   String get teacherDashStatActiveThisWeekDescription;
 
   /// No description provided for @teacherDashStatHomeworkDoneTitle.
@@ -17466,16 +17454,10 @@ abstract class AppLocalizations {
   /// **'Practise my mistakes'**
   String get quizMistakesTitle;
 
-  /// No description provided for @quizMistakesButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Practise my mistakes ({n} words)'**
-  String quizMistakesButton(int n);
-
   /// No description provided for @quizMistakesLeft.
   ///
   /// In en, this message translates to:
-  /// **'{n} words to practise'**
+  /// **'Missed words: {n}'**
   String quizMistakesLeft(int n);
 
   /// No description provided for @quizMistakesCleared.
@@ -19091,6 +19073,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Latest exercises'**
   String get parentExercisesTitle;
+
+  /// No description provided for @studentHomeNoLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'The centre sets your HSK level. If it is not set yet, ask us.'**
+  String get studentHomeNoLevel;
+
+  /// No description provided for @todayHomeworkOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework is overdue'**
+  String get todayHomeworkOverdue;
+
+  /// No description provided for @todayHomeworkDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework due: {day}'**
+  String todayHomeworkDue(String day);
+
+  /// No description provided for @todayHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework to do'**
+  String get todayHomework;
+
+  /// No description provided for @todayQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn new HSK words'**
+  String get todayQuizTitle;
+
+  /// No description provided for @todayPlayQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the Quiz'**
+  String get todayPlayQuiz;
+
+  /// No description provided for @contactChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with us'**
+  String get contactChat;
+
+  /// No description provided for @contactAskClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this class'**
+  String get contactAskClass;
+
+  /// No description provided for @contactClassMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Question about my class on {when}'**
+  String contactClassMessage(String when);
+
+  /// No description provided for @quizNewWords.
+  ///
+  /// In en, this message translates to:
+  /// **'New words'**
+  String get quizNewWords;
+
+  /// No description provided for @quizWordOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String quizWordOf(int n, int total);
+
+  /// No description provided for @quizWordBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get quizWordBack;
+
+  /// No description provided for @quizWordNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get quizWordNext;
+
+  /// No description provided for @quizSkipWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the words'**
+  String get quizSkipWords;
+
+  /// No description provided for @quizStartQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the questions'**
+  String get quizStartQuestions;
+
+  /// No description provided for @quizWordsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get quizWordsButton;
+
+  /// No description provided for @quizWordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HSK {hsk} words'**
+  String quizWordsTitle(int hsk);
+
+  /// No description provided for @quizWordsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The words of the levels you have opened.'**
+  String get quizWordsIntro;
+
+  /// No description provided for @quizWordsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The words could not be opened.'**
+  String get quizWordsFailed;
+
+  /// No description provided for @quizMistakesDueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise my mistakes ({n, plural, =1{1 word} other{{n} words}} today)'**
+  String quizMistakesDueButton(int n);
+
+  /// No description provided for @quizMistakesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed words: the next ones come back on {date}.'**
+  String quizMistakesNext(String date);
+
+  /// No description provided for @quizMistakesAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise now'**
+  String get quizMistakesAnyway;
+
+  /// No description provided for @quizMistakesDueLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 word} other{{n} words}} left to practise today.'**
+  String quizMistakesDueLeft(int n);
+
+  /// No description provided for @quizMistakesRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for today. The next words come back on {date}.'**
+  String quizMistakesRest(String date);
 }
 
 class _AppLocalizationsDelegate

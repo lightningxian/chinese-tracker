@@ -22,6 +22,8 @@ class _Source implements QuizSource {
   final starts = <int>[];
   final listens = <bool>[];
   List<QuizQuestion>? questions;
+  List<QuizCardWord> newWords = const [];
+  bool passedBefore = false;
   final sent = <Map<String, int>>[];
   Object? startError;
   Object? finishError;
@@ -42,12 +44,17 @@ class _Source implements QuizSource {
       mistakes: levelNo == 0,
       total: 34,
       pass: 7,
+      newWords: newWords,
+      passedBefore: passedBefore,
       questions: questions ?? [
         for (var i = 1; i <= 10; i++)
           QuizQuestion(id: 'q$i', type: 'meaning', prompt: '字$i', options: const ['a', 'b', 'c', 'd']),
       ],
     );
   }
+
+  @override
+  Future<List<QuizLevelWords>> words(int hsk) async => const [];
 
   @override
   Future<QuizResult> finish(int hsk, int levelNo, Map<String, int> answers) async {
@@ -171,6 +178,63 @@ void main() {
     await pumpEventQueue();
     expect(vm.question!.isListen, isTrue);
     expect(voice.said, ['你', '好'], reason: 'a listening question says its word at once');
+  });
+
+  test('the new words come first; a listening question waits for them', () async {
+    final s = _Source()
+      ..newWords = const [
+        QuizCardWord(hanzi: '你', pinyin: 'nǐ', meaning: 'you / Kamu'),
+        QuizCardWord(hanzi: '好', pinyin: 'hǎo', meaning: 'good / Baik'),
+      ]
+      ..questions = const [
+        QuizQuestion(id: 'q1', type: 'listen', prompt: '', options: ['好', '人', '大', '小'], say: '好'),
+      ];
+    final voice = _Voice(true);
+    final vm = make(s, voice: voice);
+    await vm.load();
+    expect(vm.phase, QuizPhase.words);
+    vm.choose(0);
+    expect(vm.answers, isEmpty, reason: 'no question is open yet');
+    vm.previousWord();
+    expect(vm.wordIndex, 0);
+    expect(vm.canSkipWords, isFalse, reason: 'a new level: read them');
+    vm.nextWord();
+    expect(vm.onLastWord, isTrue);
+    vm.nextWord();
+    expect(vm.wordIndex, 1);
+    vm.previousWord();
+    expect(vm.wordIndex, 0);
+    expect(voice.said, isEmpty);
+    vm.startQuestions();
+    expect(vm.phase, QuizPhase.playing);
+    expect(voice.said, ['好']);
+
+    s.passedBefore = true;
+    await vm.retry();
+    expect(vm.phase, QuizPhase.words);
+    expect(vm.canSkipWords, isTrue);
+    vm.nextWord();
+    expect(vm.canSkipWords, isFalse, reason: 'the last card has the start button');
+  });
+
+  test('missed words by days, from the server and from an older one', () {
+    final due = QuizPath.fromServer({'hsk': 1, 'missed': 5, 'missedDue': 2, 'missedNext': ''});
+    expect((due.missed, due.missedDue, due.missedNext), (5, 2, null));
+    final rest = QuizPath.fromServer({'hsk': 1, 'missed': 5, 'missedDue': 0, 'missedNext': '20261225'});
+    expect((rest.missedDue, rest.missedNext), (0, DateTime(2026, 12, 25)));
+    expect(QuizPath.fromServer({'hsk': 1, 'missed': 5}).missedDue, 5);
+    expect(QuizResult.fromServer({'missed': 3, 'missedDue': 0, 'missedNext': '20261225'}).missedNext,
+        DateTime(2026, 12, 25));
+    final level = QuizLevel.fromServer({
+      'kind': 'learn',
+      'passedBefore': true,
+      'newWords': [
+        {'hanzi': '爱', 'pinyin': 'ài', 'meaning': 'to love / Cinta'}
+      ],
+    });
+    expect((level.newWords.single.hanzi, level.newWords.single.meaning, level.passedBefore),
+        ('爱', 'to love / Cinta', true));
+    expect(QuizLevel.fromServer({'kind': 'exam'}).newWords, isEmpty);
   });
 
   test('what a speaker may say before the answer never gives it away', () {

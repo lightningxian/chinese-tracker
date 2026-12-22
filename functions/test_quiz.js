@@ -170,16 +170,61 @@ console.log("quiz: all checks passed");
   assert.ok(listens > 10, `listening questions appear (${listens})`);
 }
 
-// Missed words: wrong ones go to the front, right ones leave, at most 100.
+// Missed words (owner 2026-12-22): wrong ones go to the front and are due
+// today; two right answers, at least three days apart, take a word off.
 {
+  const DAY = 24 * 60 * 60 * 1000;
+  const t0 = Date.parse("2026-12-22T03:00:00Z"); // 22 Dec, 10:00 in Jakarta
   const lv = q.buildLevel(words, 3, "m", earlier);
-  const ans = Object.fromEntries(lv.questions.map((x, i) => [x.id, i < 2 ? (x.answer + 1) % 4 : x.answer]));
-  const res = q.checkLevel(lv, ans);
-  const missed = q.missedAfter(["w1", lv.questions[5].word, "zz"], lv, res);
-  assert.deepEqual(missed.slice(0, 2), [lv.questions[0].word, lv.questions[1].word]);
-  assert.ok(!missed.includes(lv.questions[5].word), "answered right: leaves the list");
-  assert.ok(missed.includes("zz"), "words not asked stay");
-  assert.equal(q.missedAfter(make(150).map((w) => w.s), lv, res).length, 100);
+  const wrongAt = (...n) => q.checkLevel(lv, Object.fromEntries(
+      lv.questions.map((x, i) => [x.id, n.includes(i) ? (x.answer + 1) % 4 : x.answer])));
+  const [a, b] = lv.questions.map((x) => x.word);
+  const old = lv.questions[5].word; // on an old document: no days kept
+  const one = q.missedAfter(["zz", old, "zz"], undefined, lv, wrongAt(0, 1), t0);
+  assert.deepEqual(one.missed, [a, b, "zz", old], "wrong first; right once: still on the list");
+  assert.deepEqual(one.info, {[a]: {right: 0, dueDay: "20261222"}, [b]: {right: 0, dueDay: "20261222"},
+    [old]: {right: 1, dueDay: "20261225"}});
+  // Right again too early: nothing changes. On the third day: off the list.
+  const early = q.missedAfter(one.missed, one.info, lv, wrongAt(0, 1), t0 + 2 * DAY);
+  assert.deepEqual(early.info[old], {right: 1, dueDay: "20261225"});
+  const third = q.missedAfter(one.missed, one.info, lv, wrongAt(0), t0 + 3 * DAY);
+  assert.deepEqual(third.missed, [a, b, "zz"]);
+  assert.ok(!(old in third.info));
+  assert.deepEqual(third.info[b], {right: 1, dueDay: "20261228"});
+  // Wrong while it rests: due today again, from the start.
+  assert.deepEqual(q.missedAfter(one.missed, one.info, lv, wrongAt(5), t0 + DAY).info[old],
+      {right: 0, dueDay: "20261223"});
+  // Asked twice in one level, once wrong: wrong.
+  const twice = {questions: [{word: "w1"}, {word: "w1"}]};
+  for (const review of [[{correct: true}, {correct: false}], [{correct: false}, {correct: true}]]) {
+    assert.deepEqual(q.missedAfter([], {}, twice, {review}, t0).info.w1, {right: 0, dueDay: "20261222"});
+  }
+  const many = q.missedAfter(make(150).map((w) => w.s), {}, lv, wrongAt(0), t0);
+  assert.equal(many.missed.length, 100);
+  assert.equal(many.missed[0], a);
+
+  // A round: at most 10, due ones first, the longest waiting first; never a
+  // word the admin took off the list.
+  const names = words.slice(0, 14).map((w) => w.s);
+  const info = Object.fromEntries(names.map((w, i) => [w, i < 6 ?
+    {right: 1, dueDay: `2026123${i % 2}`} : {right: 0, dueDay: i === 9 ? "20261201" : "20261220"}]));
+  delete info.w9; // no days kept: due now
+  const round = q.pickMissed(["gone", ...names], info, words);
+  assert.equal(round.length, 10);
+  assert.deepEqual(round.slice(0, 3), ["w9", "w10", "w7"]);
+  assert.deepEqual(round.slice(8), ["w1", "w3"], "resting words fill up, the next due first");
+  assert.equal(q.pickMissed(names, info, words, q.normalizeRules({questions: 20})).length, 10);
+  assert.equal(q.pickMissed(names, info, words, q.normalizeRules({questions: 5})).length, 5);
+  assert.deepEqual(q.missedStatus(["gone", ...names], info, words, t0),
+      {missed: 14, missedDue: 8, missedNext: ""});
+  assert.deepEqual(q.missedStatus(["w1", "w2"], info, words, t0),
+      {missed: 2, missedDue: 0, missedNext: "20261230"});
+  assert.deepEqual(q.missedStatus(["w1", "w2"], info, words, t0 + 8 * DAY),
+      {missed: 2, missedDue: 1, missedNext: ""});
+  // The Jakarta day counts: 23:30 there is still 29 December.
+  assert.equal(q.missedStatus(["w1"], info, words, Date.parse("2026-12-29T16:30:00Z")).missedDue, 0);
+  assert.equal(q.missedStatus(["w1"], info, words, Date.parse("2026-12-29T17:30:00Z")).missedDue, 1);
+  assert.deepEqual(q.missedStatus([], {}, words, t0), {missed: 0, missedDue: 0, missedNext: ""});
 
   // A mistakes level: only missed words, up to 10, same 70% share to pass.
   const ml = q.buildMistakeLevel(words, ["w3", "w7", "w9"], "s", earlier);
@@ -253,3 +298,29 @@ console.log("quiz: listening and missed words passed");
   assert.deepEqual(q.cleanWords([], index).errors, ["The list is empty."]);
 }
 console.log("quiz: meanings, rules and the editor's checks passed");
+
+// Owner 2026-12-22: the words to read before a level, and the word list.
+{
+  const ws = [{s: "爱", p: "ài", i: ["Cinta"], m: ["to love"]}, ...make(49)];
+  assert.deepEqual(q.newWords(ws, 1, {lang: "id"})[0],
+      {hanzi: "爱", pinyin: "ài", meaning: "Cinta / to love"});
+  assert.equal(q.newWords(ws, 1, {lang: "en"})[0].meaning, "to love / Cinta");
+  assert.deepEqual(q.newWords(ws, 2, {lang: "en"}).map((w) => w.hanzi), ["w5", "w6", "w7", "w8", "w9"],
+      "only the words this level brings");
+  assert.deepEqual(q.newWords(ws, 10), [], "an exam brings none");
+  assert.deepEqual(q.newWords(ws, 99), []);
+
+  const open = q.levelWords(ws, 3, {lang: "en"});
+  assert.deepEqual(open.map((l) => l.levelNo), [1, 2, 3]);
+  assert.equal(open.flatMap((l) => l.words).length, 15, "no word of a closed level");
+  const all = q.levelWords(ws, 99);
+  assert.ok(!all.some((l) => l.levelNo === 10), "exams have no words of their own");
+  assert.equal(all.flatMap((l) => l.words).length, 50);
+
+  const p = {hsk1: {unlocked: 3, best: {"3": 50}}};
+  assert.equal(q.passedBefore(p, 1, 2), true);
+  assert.equal(q.passedBefore(p, 1, 3), false);
+  assert.equal(q.passedBefore({hsk1: {unlocked: 34, best: {"34": 90}}}, 1, 34), true, "the last level");
+  assert.equal(q.passedBefore({}, 1, 1), false);
+}
+console.log("quiz: words before a level, the word list and missed words by days passed");

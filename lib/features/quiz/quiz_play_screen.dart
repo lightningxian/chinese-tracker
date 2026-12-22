@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_dates.dart';
 import '../../core/utils/screen_guard.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/confetti_burst.dart';
@@ -9,7 +10,7 @@ import '../../services/quiz_service.dart';
 import 'quiz_play_view_model.dart';
 import 'quiz_voice.dart';
 
-/// `/student/quiz/:hsk/:level`: one level, a question at a time; a tap on
+/// `/student/quiz/:hsk/:level`: one level, its new words first, a question at a time; a tap on
 /// a choice moves on; the result shows the stars, what was right, and
 /// opens the next level after a pass (owner 2026-12-16).
 class QuizPlayScreen extends StatefulWidget {
@@ -107,9 +108,119 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                     label: Text(_vm.canResend ? l.testsSendAgain : l.quizTryAgain),
                   ),
           ),
+        QuizPhase.words => _WordsView(vm: _vm),
         QuizPhase.playing => _QuestionView(vm: _vm),
         QuizPhase.result => _ResultView(vm: _vm, onBack: () => Navigator.of(context).maybePop()),
       },
+    );
+  }
+}
+
+/// The words a level brings, one card each, before its questions
+/// (owner 2026-12-22). The buttons stay in one place from card to card.
+class _WordsView extends StatelessWidget {
+  const _WordsView({required this.vm});
+
+  final QuizPlayViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final word = vm.newWords[vm.wordIndex];
+    final secondary = TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600);
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.quizNewWords, textAlign: TextAlign.center, style: secondary),
+                const SizedBox(height: 4),
+                Text(
+                  l.quizWordOf(vm.wordIndex + 1, vm.newWords.length),
+                  textAlign: TextAlign.center,
+                  style: secondary,
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: AppCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Column(
+                            children: [
+                              Text(
+                                word.hanzi,
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.question
+                                    .copyWith(fontSize: 64, height: 1.3, color: AppColors.navy),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                word.pinyin,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 24, color: AppColors.textSecondary),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                word.meaning,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  height: 1.4,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                              if (vm.canSpeak) ...[
+                                const SizedBox(height: 12),
+                                IconButton(
+                                  tooltip: l.quizHearWord,
+                                  iconSize: 32,
+                                  onPressed: () => vm.speak(word.hanzi),
+                                  icon: Icon(Icons.volume_up_outlined, color: AppColors.teal),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (vm.canSkipWords)
+                  Align(child: TextButton(onPressed: vm.startQuestions, child: Text(l.quizSkipWords))),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: vm.wordIndex == 0 ? null : vm.previousWord,
+                        child: Text(l.quizWordBack, textAlign: TextAlign.center),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: vm.onLastWord ? vm.startQuestions : vm.nextWord,
+                        child: Text(
+                          vm.onLastWord ? l.quizStartQuestions : l.quizWordNext,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -270,8 +381,13 @@ class _ResultView extends StatelessWidget {
     final level = vm.level!;
     final stars = r.passed ? quizStars(r.score, pass: 0) : 0;
     final lastDone = r.passed && !vm.hasNext && !vm.mistakes;
+    final next = r.missedNext;
     final message = vm.mistakes
-        ? (r.missed == 0 ? l.quizMistakesCleared : l.quizMistakesLeft(r.missed))
+        ? (r.missed == 0
+            ? l.quizMistakesCleared
+            : r.missedDue == 0 && next != null
+                ? l.quizMistakesRest(AppDates.dayWithWeekday(next))
+                : l.quizMistakesDueLeft(r.missedDue))
         : level.exam
             ? (r.passed ? l.quizExamPassed : l.quizExamNotPassed(r.pass, r.total))
             : (r.passed ? l.quizPassed : l.quizNotPassed(r.pass, r.total));

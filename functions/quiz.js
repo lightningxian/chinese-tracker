@@ -10,6 +10,8 @@
 // English added); meanings show in both languages, the app's language first;
 // the admin edits the words and these rules (settings/quiz).
 
+const mistakes = require("./mistakes");
+
 const NEW_PER_LEVEL = 5;
 const QUESTIONS = 10;
 const PASS = 7;
@@ -256,24 +258,100 @@ function buildMistakeLevel(words, missed, seed, earlier = [], opts = {}) {
   return {kind: "mistakes", questions: makeQuestions(targets, [...earlier, ...words], rand, 0, opts)};
 }
 
+/** The days of [word] on the missed list; none kept (older documents) = due now. */
+function missedDays(info, word) {
+  const m = (info && info[word]) || {};
+  return {right: Number(m.right) || 0, dueDay: String(m.dueDay || "")};
+}
+
 /**
- * The missed-words list after a level: words answered wrong go to the
- * front, words answered right leave it; at most 100 are kept.
+ * The missed-words list after a level (owner 2026-12-22, the rule of My
+ * mistakes, functions/mistakes.js): a word answered wrong goes to the front
+ * and is due today; answered right it rests three days; right again on or
+ * after that day it leaves the list. A word asked twice in one level counts
+ * once, wrong when any answer was wrong. At most 100 are kept.
+ * @param {Array<string>} oldList simplified words, newest wrong first
+ * @param {Object} oldInfo word → {right, dueDay} (days `yyyyMMdd`, Jakarta)
+ * @return {{missed: Array<string>, info: Object}}
  */
-function missedAfter(oldList, level, result) {
-  const right = new Set();
-  const wrong = [];
+function missedAfter(oldList, oldInfo, level, result, nowMs) {
+  const right = new Map();
   level.questions.forEach((q, i) => {
-    if (result.review[i] && result.review[i].correct) right.add(q.word);
-    else if (q.word) wrong.push(q.word);
+    if (!q.word) return;
+    const ok = !!(result.review[i] && result.review[i].correct);
+    right.set(q.word, ok && right.get(q.word) !== false);
   });
-  const out = [];
-  for (const w of [...wrong, ...(oldList || [])]) {
-    if (!w || out.includes(w)) continue;
-    if (right.has(w) && !wrong.includes(w)) continue;
-    out.push(w);
+  const old = [...new Set((oldList || []).filter(Boolean))];
+  const {items} = mistakes.applyOutcomes(
+      Object.fromEntries(old.map((w) => [w, missedDays(oldInfo, w)])),
+      [...right].map(([questionId, ok]) => ({questionId, right: ok})), nowMs);
+  const wrong = [...right].filter(([, ok]) => !ok).map(([w]) => w);
+  const missed = [...new Set([...wrong, ...old])].filter((w) => items[w]).slice(0, MAX_MISSED);
+  const info = {};
+  for (const w of missed) {
+    const m = missedDays(items, w);
+    if (m.dueDay) info[w] = m;
   }
-  return out.slice(0, MAX_MISSED);
+  return {missed, info};
+}
+
+/** The missed words that are still on the word list, the longest waiting first. */
+function missedInOrder(missed, info, words) {
+  const known = new Set(words.map((w) => w.s));
+  return (missed || []).filter((w) => known.has(w))
+      .map((word) => ({word, dueDay: missedDays(info, word).dueDay}))
+      .sort((a, b) => a.dueDay.localeCompare(b.dueDay));
+}
+
+/** The words of one mistakes round: at most 10, those due today first. */
+function pickMissed(missed, info, words, rules = DEFAULT_RULES) {
+  return missedInOrder(missed, info, words).map((m) => m.word)
+      .slice(0, Math.min(mistakes.ROUND, rules.questions));
+}
+
+/**
+ * How many missed words there are, how many are due today and, when none
+ * is, the day (`yyyyMMdd`) the next ones come back.
+ */
+function missedStatus(missed, info, words, nowMs) {
+  const list = missedInOrder(missed, info, words);
+  const today = mistakes.dayKey(nowMs);
+  const due = list.filter((m) => m.dueDay <= today).length;
+  return {missed: list.length, missedDue: due,
+    missedNext: due || !list.length ? "" : list[0].dueDay};
+}
+
+/** A word to read: the meaning exactly as the questions show it. */
+function wordCard(word, lang) {
+  return {hanzi: word.s, pinyin: word.p, meaning: meaningOf(word, lang)};
+}
+
+/** The words a learning level brings, to read before its questions; none for an exam. */
+function newWords(words, levelNo, {rules = DEFAULT_RULES, lang} = {}) {
+  const info = levelInfo(levelNo, words.length, rules);
+  if (!info || info.kind !== "learn") return [];
+  return words.slice(info.from, info.to).map((w) => wordCard(w, lang));
+}
+
+/**
+ * The words of the learning levels up to [unlocked], level by level (exams
+ * bring no words). Nothing of a level that is not open yet.
+ */
+function levelWords(words, unlocked, {rules = DEFAULT_RULES, lang} = {}) {
+  const last = Math.min(unlocked, totalLevels(words.length, rules));
+  const out = [];
+  for (let n = 1; n <= last; n++) {
+    const list = newWords(words, n, {rules, lang});
+    if (list.length) out.push({levelNo: n, words: list});
+  }
+  return out;
+}
+
+/** Whether the student has passed this level before (the words may be skipped). */
+function passedBefore(progress, hsk, levelNo, rules = DEFAULT_RULES) {
+  const best = ((progress && progress[`hsk${hsk}`]) || {}).best || {};
+  return Number(levelNo) < unlockedOf(progress, hsk) ||
+    (Number(best[String(levelNo)]) || 0) >= passScore(rules);
 }
 
 /** The questions as the student may see them: no answers, no target word. */
@@ -416,6 +494,6 @@ module.exports = {
   NEW_PER_LEVEL, QUESTIONS, PASS, BLOCK, DEFAULT_RULES,
   normalizeRules, passNeeded, passScore, cleanWords, englishFor,
   rng, learnLevels, totalLevels, levelInfo, shortMeaning, meaningOf, shortSenses, buildLevel,
-  buildMistakeLevel, missedAfter,
+  buildMistakeLevel, missedAfter, pickMissed, missedStatus, newWords, levelWords, passedBefore,
   publicQuestions, checkLevel, hskOf, unlockedOf, playRefusal, progressAfter,
 };

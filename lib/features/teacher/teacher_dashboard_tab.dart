@@ -29,7 +29,9 @@ import '../../models/student_progress.dart';
 import '../../models/teacher_dashboard_stat_kind.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/list_pages_service.dart';
 import '../announcements/announcements.dart';
+import 'widgets/active_this_week_card.dart';
 import 'widgets/teacher_today_card.dart';
 
 class TeacherDashboardTab extends StatelessWidget {
@@ -126,12 +128,6 @@ class TeacherDashboardTab extends StatelessWidget {
         final lessonsById = {
           for (final l in lessons) l.id: l,
         };
-
-        final activeThisWeek = TeacherActivityUtils.countActiveThisWeek(
-          students: students,
-          progress: allProgress,
-          results: results,
-        );
 
         final attentionItems = TeacherAttentionUtils.buildItems(
           students: students,
@@ -252,11 +248,8 @@ class TeacherDashboardTab extends StatelessWidget {
                         TeacherDashboardStatKind.students,
                       ),
                     ),
-                    AdminStatCard(
-                      label: l.teacherDashActiveThisWeek,
-                      value: '$activeThisWeek',
-                      icon: Icons.trending_up,
-                      color: AppColors.teal,
+                    ActiveThisWeekCard(
+                      count: ListPagesService(firestore).activeThisWeekCount,
                       onTap: () => _openStatDetail(
                         context,
                         TeacherDashboardStatKind.activeThisWeek,

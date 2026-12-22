@@ -31,13 +31,17 @@ abstract final class ExerciseUtils {
 
   /// Days in a row (ending today, or yesterday if nothing was done yet
   /// today) with at least one submitted exercise. 0 when the chain is broken.
-  static int streakDays(Iterable<ExerciseResult> results, {DateTime? now}) {
+  /// [playedAt]: other practice known to the screen, such as the last round
+  /// of "My mistakes" (owner 2026-12-22: it is practice too).
+  static int streakDays(
+    Iterable<ExerciseResult> results, {
+    Iterable<DateTime?> playedAt = const [],
+    DateTime? now,
+  }) {
     final today = now ?? DateTime.now();
     final days = <DateTime>{
-      for (final r in results)
-        if (r.submittedAt != null)
-          DateTime(
-              r.submittedAt!.year, r.submittedAt!.month, r.submittedAt!.day),
+      for (final at in [...results.map((r) => r.submittedAt), ...playedAt])
+        if (at != null) DateTime(at.year, at.month, at.day),
     };
     var day = DateTime(today.year, today.month, today.day);
     if (!days.contains(day)) {

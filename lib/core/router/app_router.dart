@@ -719,6 +719,13 @@ class AppRouter {
                     hsk: int.tryParse(state.pathParameters['hsk']!) ?? 1,
                   ),
                   routes: [
+                    // Before `:level`, which would take it as a level.
+                    GoRoute(
+                      path: 'words',
+                      builder: (_, state) => student.QuizWordsScreen(
+                        hsk: int.tryParse(state.pathParameters['hsk']!) ?? 1,
+                      ),
+                    ),
                     GoRoute(
                       path: ':level',
                       // `mistakes` = practise the missed words (level 0).

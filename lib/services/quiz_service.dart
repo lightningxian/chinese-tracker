@@ -28,6 +28,40 @@ int quizStars(int? score, {int pass = quizPassScore}) {
 
 int _int(Object? v, [int fallback = 0]) => v is num ? v.toInt() : fallback;
 
+/// A `yyyyMMdd` day from the server; null when there is none.
+DateTime? _day(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
+/// A word to read (owner 2026-12-22): on the cards before a level and in the
+/// word list. [meaning] is the text the questions use: both languages, the
+/// app's language first.
+@immutable
+class QuizCardWord {
+  const QuizCardWord({required this.hanzi, required this.pinyin, required this.meaning});
+
+  final String hanzi;
+  final String pinyin;
+  final String meaning;
+
+  static List<QuizCardWord> listFrom(Object? raw) => [
+        for (final w in (raw as List? ?? const []))
+          if (w is Map)
+            QuizCardWord(
+              hanzi: '${w['hanzi'] ?? ''}',
+              pinyin: '${w['pinyin'] ?? ''}',
+              meaning: '${w['meaning'] ?? ''}',
+            ),
+      ];
+}
+
+/// The words one learning level brings (the word list of a path).
+@immutable
+class QuizLevelWords {
+  const QuizLevelWords({required this.levelNo, required this.words});
+
+  final int levelNo;
+  final List<QuizCardWord> words;
+}
+
 @immutable
 class QuizPath {
   const QuizPath({
@@ -38,6 +72,8 @@ class QuizPath {
     required this.unlocked,
     this.best = const {},
     this.missed = 0,
+    this.missedDue = 0,
+    this.missedNext,
     this.examEvery = 10,
     this.passScore = quizPassScore,
   });
@@ -53,8 +89,14 @@ class QuizPath {
   /// Best score (0–100) per level number.
   final Map<int, int> best;
 
-  /// Words answered wrong and not yet answered right again (2026-12-17).
+  /// Words answered wrong that did not leave the list yet: that takes two
+  /// right answers at least three days apart (2026-12-22).
   final int missed;
+
+  /// Missed words to practise today, and the day the next ones come back
+  /// when none is due.
+  final int missedDue;
+  final DateTime? missedNext;
 
   /// The admin's rules (2026-12-21): an exam every N levels, the score that passes.
   final int examEvery;
@@ -79,6 +121,8 @@ class QuizPath {
       unlocked: _int(m['unlocked'], 1),
       best: best,
       missed: _int(m['missed']),
+      missedDue: _int(m['missedDue'], _int(m['missed'])),
+      missedNext: _day(m['missedNext']),
       examEvery: _int(m['examEvery'], 10),
       passScore: _int(m['passScore'], quizPassScore),
     );
@@ -176,6 +220,8 @@ class QuizLevel {
     required this.pass,
     required this.questions,
     this.mistakes = false,
+    this.newWords = const [],
+    this.passedBefore = false,
   });
 
   final int hsk;
@@ -192,6 +238,13 @@ class QuizLevel {
   final int pass;
   final List<QuizQuestion> questions;
 
+  /// The words this level brings, read before its questions (2026-12-22);
+  /// none for an exam or the missed words.
+  final List<QuizCardWord> newWords;
+
+  /// Passed on an earlier day or try: the words may be skipped.
+  final bool passedBefore;
+
   factory QuizLevel.fromServer(Map<String, dynamic> m) => QuizLevel(
         hsk: _int(m['hsk'], 1),
         levelNo: _int(m['levelNo'], 1),
@@ -203,6 +256,8 @@ class QuizLevel {
           for (final q in (m['questions'] as List? ?? const []))
             QuizQuestion.fromServer(Map<String, dynamic>.from(q as Map)),
         ],
+        newWords: QuizCardWord.listFrom(m['newWords']),
+        passedBefore: m['passedBefore'] == true,
       );
 }
 
@@ -233,6 +288,8 @@ class QuizResult {
     required this.lastLevel,
     this.review = const [],
     this.missed = 0,
+    this.missedDue = 0,
+    this.missedNext,
   });
 
   final int correct;
@@ -247,6 +304,10 @@ class QuizResult {
   /// Words left on the student's missed list for this HSK level.
   final int missed;
 
+  /// Those still to practise today; none: the day the next ones come back.
+  final int missedDue;
+  final DateTime? missedNext;
+
   factory QuizResult.fromServer(Map<String, dynamic> m) => QuizResult(
         correct: _int(m['correct']),
         total: _int(m['total'], 10),
@@ -256,6 +317,8 @@ class QuizResult {
         unlocked: _int(m['unlocked'], 1),
         lastLevel: _int(m['lastLevel']),
         missed: _int(m['missed']),
+        missedDue: _int(m['missedDue'], _int(m['missed'])),
+        missedNext: _day(m['missedNext']),
         review: [
           for (final r in (m['review'] as List? ?? const []))
             if (r is Map)
@@ -284,6 +347,9 @@ abstract class QuizSource {
   /// [listen]: the device can speak Mandarin, so listening questions may come.
   Future<QuizLevel> start(int hsk, int levelNo, {bool listen = false});
   Future<QuizResult> finish(int hsk, int levelNo, Map<String, int> answers);
+
+  /// The words of the levels the student has opened, level by level.
+  Future<List<QuizLevelWords>> words(int hsk);
 }
 
 class QuizService implements QuizSource {
@@ -317,4 +383,14 @@ class QuizService implements QuizSource {
   @override
   Future<QuizResult> finish(int hsk, int levelNo, Map<String, int> answers) async =>
       QuizResult.fromServer(await _call('finishQuizLevel', {..._level(hsk, levelNo), 'answers': answers}));
+
+  @override
+  Future<List<QuizLevelWords>> words(int hsk) async {
+    final m = await _call('quizLevelWords', {'hsk': hsk, 'lang': quizMeaningLanguage(Intl.defaultLocale)});
+    return [
+      for (final level in (m['levels'] as List? ?? const []))
+        if (level is Map)
+          QuizLevelWords(levelNo: _int(level['levelNo']), words: QuizCardWord.listFrom(level['words'])),
+    ];
+  }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/contact_centre_button.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../core/widgets/change_password_card.dart';
 import '../../core/widgets/app_version_note.dart';
@@ -49,6 +50,8 @@ class ParentProfileTab extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        ContactCentreButton(label: l.contactChat),
         const SizedBox(height: 16),
         PushSettingCard(uid: parent.uid),
         const AppCard(child: LanguageSettingRow()),

@@ -142,8 +142,7 @@
     "placeholders": {"name": {"type": "String"}}
   },
   "studentHomeContinueLearning": "Continue learning",
-  "studentHomeNoPracticeTitle": "No practice yet",
-  "studentHomeNoPracticeSubtitle": "Set your HSK level in Profile to unlock exercises, or wait for new practice to be published.",
+  "studentHomeNoPracticeSubtitle": "Your teacher will give you homework here. Start with the Quiz.",
   "studentHomeLevelPractice": "{level} practice",
   "@studentHomeLevelPractice": {
     "placeholders": {"level": {"type": "String"}}
@@ -153,7 +152,6 @@
   "@studentHomeLessonMeta": {
     "placeholders": {"term": {"type": "String"}, "order": {"type": "int"}}
   },
-  "studentHomeAllDoneTitle": "All lessons done",
   "studentHomeAllDoneSubtitle": "Great work — you completed every available lesson.",
   "studentHomeCompletedPractice": "Completed practice",
   "studentHomeSessionsLeft": "Sessions left",
@@ -202,8 +200,8 @@
 
   "studentLessonsNoContentTitle": "No content yet",
   "studentLessonsNoDemoData": "No demo data yet — run scripts/seed_test_accounts.sh then python3 scripts/seed_report_demo_data.py",
-  "studentLessonsSetLevel": "Set your HSK level in Profile to unlock practice and lessons.",
-  "studentLessonsWillAppear": "Published {level} exercises and lessons will appear here.",
+  "studentLessonsSetLevel": "The centre sets your HSK level. After that, the lessons of your level appear here.",
+  "studentLessonsWillAppear": "Homework from your teacher and {level} lessons will appear here.",
   "@studentLessonsWillAppear": {
     "placeholders": {"level": {"type": "String"}}
   },
@@ -212,8 +210,8 @@
     "placeholders": {"level": {"type": "String"}, "count": {"type": "int"}}
   },
   "studentLessonsNoExercisesTitle": "No exercises yet",
-  "studentLessonsNoExercisesSetLevel": "Set your HSK level in Profile to see practice exercises.",
-  "studentLessonsNoPublishedExercises": "No published {level} exercises yet.",
+  "studentLessonsNoExercisesSetLevel": "Homework from your teacher will appear here. The centre sets your HSK level.",
+  "studentLessonsNoPublishedExercises": "Homework from your teacher will appear here.",
   "@studentLessonsNoPublishedExercises": {
     "placeholders": {"level": {"type": "String"}}
   },
@@ -231,7 +229,7 @@
   },
 
   "studentMyClassesEmptyTitle": "No classes joined yet",
-  "studentMyClassesEmptySubtitle": "Go to Home and tap Join on an open class session.",
+  "studentMyClassesEmptySubtitle": "Booked classes will appear here.",
   "studentMyClassesTapToSee": "Tap to see who joined",
   "historyVouchersTitle": "Your vouchers",
   "historyNoVouchers": "No voucher yet. After you pay for a package the admin adds it here.",
@@ -1089,7 +1087,7 @@
   "teacherDashNoActivitySubtitle": "Lesson and practice activity will show up here.",
   "teacherDashStatStudentsTitle": "All students",
   "teacherDashStatStudentsDescription": "Every registered student with progress, homework, and session balance.",
-  "teacherDashStatActiveThisWeekDescription": "Students who completed a lesson or submitted practice in the last 7 days.",
+  "teacherDashStatActiveThisWeekDescription": "Students who practised (exercises, Quiz, My mistakes), finished a lesson or came to class in the last 7 days.",
   "teacherDashStatHomeworkDoneTitle": "Homework completed",
   "teacherDashStatHomeworkDoneDescription": "Assigned practice that students have finished.",
   "teacherDashStatOverdueTitle": "Overdue practice",
@@ -3808,9 +3806,7 @@
   "quizPlaySound": "Play the sound",
   "quizHearWord": "Hear the word",
   "quizMistakesTitle": "Practise my mistakes",
-  "quizMistakesButton": "Practise my mistakes ({n} words)",
-  "@quizMistakesButton": {"placeholders": {"n": {"type": "int"}}},
-  "quizMistakesLeft": "{n} words to practise",
+  "quizMistakesLeft": "Missed words: {n}",
   "@quizMistakesLeft": {"placeholders": {"n": {"type": "int"}}},
   "quizMistakesCleared": "All mistakes cleared. Well done!",
   "quizNoMistakes": "No words to practise right now. Words you get wrong in a level come here.",
@@ -4155,5 +4151,37 @@
   "bankEditorAnswerCheckBody": "This question was saved without its answer, and you did not change it:",
   "bankEditorAnswerCheckYes": "Yes, it is right",
   "bankEditorAnswerCheckNo": "Not yet",
-  "parentExercisesTitle": "Latest exercises"
+  "parentExercisesTitle": "Latest exercises",
+  "studentHomeNoLevel": "The centre sets your HSK level. If it is not set yet, ask us.",
+  "todayHomeworkOverdue": "Homework is overdue",
+  "todayHomeworkDue": "Homework due: {day}",
+  "@todayHomeworkDue": {"placeholders": {"day": {"type": "String"}}},
+  "todayHomework": "Homework to do",
+  "todayQuizTitle": "Learn new HSK words",
+  "todayPlayQuiz": "Play the Quiz",
+  "contactChat": "Chat with us",
+  "contactAskClass": "Ask about this class",
+  "contactClassMessage": "Question about my class on {when}",
+  "@contactClassMessage": {"placeholders": {"when": {"type": "String"}}},
+  "quizNewWords": "New words",
+  "quizWordOf": "{n} of {total}",
+  "@quizWordOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "quizWordBack": "Back",
+  "quizWordNext": "Next",
+  "quizSkipWords": "Skip the words",
+  "quizStartQuestions": "Start the questions",
+  "quizWordsButton": "Words",
+  "quizWordsTitle": "HSK {hsk} words",
+  "@quizWordsTitle": {"placeholders": {"hsk": {"type": "int"}}},
+  "quizWordsIntro": "The words of the levels you have opened.",
+  "quizWordsFailed": "The words could not be opened.",
+  "quizMistakesDueButton": "Practise my mistakes ({n, plural, =1{1 word} other{{n} words}} today)",
+  "@quizMistakesDueButton": {"placeholders": {"n": {"type": "int"}}},
+  "quizMistakesNext": "Missed words: the next ones come back on {date}.",
+  "@quizMistakesNext": {"placeholders": {"date": {"type": "String"}}},
+  "quizMistakesAnyway": "Practise now",
+  "quizMistakesDueLeft": "{n, plural, =1{1 word} other{{n} words}} left to practise today.",
+  "@quizMistakesDueLeft": {"placeholders": {"n": {"type": "int"}}},
+  "quizMistakesRest": "Done for today. The next words come back on {date}.",
+  "@quizMistakesRest": {"placeholders": {"date": {"type": "String"}}}
 }

@@ -10,6 +10,7 @@ import 'package:chinese_tracker/models/exercise_review.dart';
 import 'package:chinese_tracker/models/exercise_type.dart';
 import 'package:chinese_tracker/models/question_bank_item.dart';
 import 'package:chinese_tracker/services/exercise_play_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -168,6 +169,9 @@ void main() {
     expect(m.nextDue('20261222'), isNull);
     expect(m.dueCount('20261225'), 2);
     expect(ExerciseMistakes.dayKey(DateTime(2027, 1, 5)), '20270105');
+    expect(m.lastPlayedAt, isNull);
+    final played = DateTime(2026, 12, 22, 9);
+    expect(ExerciseMistakes.fromMap({'lastPlayedAt': Timestamp.fromDate(played)}).lastPlayedAt, played);
   });
 
   test('word order keeps its other right orders and can miss its key', () {

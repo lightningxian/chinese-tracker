@@ -1444,6 +1444,7 @@ async function syncPlacement(resultId, result) {
 const progress = require("./progress");
 const PROGRESS_SUMMARY = "progress_summary";
 const PROGRESS_NOTES = "progress_notes";
+const QUIZ_PROGRESS = "quiz_progress";
 
 function msOf(v) {
   if (!v) return null;
@@ -1476,7 +1477,7 @@ async function refreshProgressSummary(uid) {
   if ((user.role || "student") !== "student") return null;
   const ref = db.collection(PROGRESS_SUMMARY).doc(uid);
   const [prevSnap, promoSnap, exSnap, attSnap, termSnap, testSnap, noteSnap, histSnap,
-    assignSnap, lessonSnap] =
+    assignSnap, lessonSnap, quizSnap, mistakesSnap] =
     await Promise.all([
       ref.get(),
       db.collection(PROMOTION_PROGRESS).doc(uid).get(),
@@ -1492,7 +1493,13 @@ async function refreshProgressSummary(uid) {
       // Build 9 part 2: the roster block (Students list, drill-downs).
       db.collection(EXERCISE_ASSIGNMENTS).where("studentId", "==", uid).get(),
       db.collection(STUDENT_PROGRESS).where("studentId", "==", uid).get(),
+      // Owner 2026-12-22: the Quiz and "My mistakes" are practice too.
+      db.collection(QUIZ_PROGRESS).doc(uid).get(),
+      db.collection(EXERCISE_MISTAKES).doc(uid).get(),
     ]);
+  const playedMs = progress.playedMsOf(
+      {lastPlayedMs: msOf(quizSnap.get("lastPlayedAt")), updatedMs: msOf(quizSnap.get("updatedAt"))},
+      {lastPlayedMs: msOf(mistakesSnap.get("lastPlayedAt"))});
   const previous = prevSnap.exists ? prevSnap.data() || {} : {};
   const tests = testSnap.docs.map((d) => ({resultId: d.id, ...(d.data() || {})}))
       .map((t) => ({...t, finishedAtMs: msOf(t.finishedAt)}));
@@ -1516,6 +1523,7 @@ async function refreshProgressSummary(uid) {
       return {score: e.score, status: e.status, bySkill: e.bySkill,
         submittedAtMs: msOf(e.submittedAt)};
     }),
+    playedMs,
     attendance: attSnap.docs.map((d) => {
       const a = d.data() || {};
       return {sessionDate: a.sessionDate, status: a.attendanceStatus,
@@ -1533,7 +1541,7 @@ async function refreshProgressSummary(uid) {
   }, Date.now());
   const rosterIn = await rosterInputs(uid, user, exSnap, attSnap, termSnap, assignSnap,
       lessonSnap);
-  const {roster, stamps} = progress.rosterOf(rosterIn, Date.now());
+  const {roster, stamps} = progress.rosterOf({...rosterIn, playedMs}, Date.now());
   const chinese = String(user.nameChinese || "").trim();
   const latin = latinName(user);
   await ref.set({

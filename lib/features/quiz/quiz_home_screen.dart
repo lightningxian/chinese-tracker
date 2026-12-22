@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
@@ -66,7 +67,14 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
   late final QuizSource _source = widget.source ?? QuizService();
   late Future<QuizOverview> _future = _source.overview();
 
-  void _reload() => setState(() => _future = _source.overview());
+  void _reload() => setState(() {
+        _future = _source.overview();
+      });
+
+  Future<void> _open(String route) async {
+    await context.push(route);
+    if (mounted) _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +110,9 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
                       for (final path in overview.paths) ...[
                         _PathCard(
                           path: path,
-                          onOpen: () async {
-                            await context.push('/student/quiz/${path.hsk}');
-                            if (mounted) _reload();
-                          },
+                          onOpen: () => _open('/student/quiz/${path.hsk}'),
+                          onPractise: () => _open('/student/quiz/${path.hsk}/mistakes'),
+                          onWords: () => _openWords(context, path.hsk),
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -126,11 +133,54 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
   }
 }
 
+/// The word list has its own address: Back leaves it, Refresh reopens it.
+void _openWords(BuildContext context, int hsk) => context.push('/student/quiz/$hsk/words');
+
+/// The missed words of a path: those due today with the practice button, or
+/// the day the next ones come back (practising early is still possible).
+class _MissedWords extends StatelessWidget {
+  const _MissedWords({required this.path, required this.onPractise});
+
+  final QuizPath path;
+  final VoidCallback onPractise;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final next = path.missedNext;
+    if (path.missedDue > 0 || next == null) {
+      return OutlinedButton.icon(
+        onPressed: onPractise,
+        icon: const Icon(Icons.replay_circle_filled_outlined),
+        label: Text(l.quizMistakesDueButton(path.missedDue)),
+      );
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      children: [
+        Text(
+          l.quizMistakesNext(AppDates.dayWithWeekday(next)),
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        ),
+        TextButton(onPressed: onPractise, child: Text(l.quizMistakesAnyway)),
+      ],
+    );
+  }
+}
+
 class _PathCard extends StatelessWidget {
-  const _PathCard({required this.path, required this.onOpen});
+  const _PathCard({
+    required this.path,
+    required this.onOpen,
+    required this.onPractise,
+    required this.onWords,
+  });
 
   final QuizPath path;
   final VoidCallback onOpen;
+  final VoidCallback onPractise;
+  final VoidCallback onWords;
 
   @override
   Widget build(BuildContext context) {
@@ -142,66 +192,89 @@ class _PathCard extends StatelessWidget {
       child: AppCard(
         onTap: path.open ? onOpen : null,
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: path.open ? AppColors.teal : AppColors.border,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: path.open
-                  ? Text(
-                      'HSK\n${path.hsk}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    )
-                  : Icon(Icons.lock_outline, color: AppColors.textSecondary),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            _head(l, done, share),
+            if (path.open) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    l.quizPathTitle(path.hsk),
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.navy),
+                  TextButton.icon(
+                    onPressed: onWords,
+                    icon: const Icon(Icons.menu_book_outlined),
+                    label: Text(l.quizWordsButton),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    path.open ? l.quizLevelsProgress(done, path.total) : l.quizLockedHsk,
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                  ),
-                  if (path.open) ...[
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: share,
-                        minHeight: 6,
-                        backgroundColor: AppColors.border,
-                        color: AppColors.teal,
-                      ),
-                    ),
-                  ],
+                  if (path.missed > 0) _MissedWords(path: path, onPractise: onPractise),
                 ],
               ),
-            ),
-            if (path.open) ...[
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right, color: AppColors.textSecondary),
             ],
           ],
         ),
       ),
     );
   }
+
+  Widget _head(AppLocalizations l, int done, double share) => Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: path.open ? AppColors.teal : AppColors.border,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: path.open
+                ? Text(
+                    'HSK\n${path.hsk}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  )
+                : Icon(Icons.lock_outline, color: AppColors.textSecondary),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.quizPathTitle(path.hsk),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.navy),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  path.open ? l.quizLevelsProgress(done, path.total) : l.quizLockedHsk,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                ),
+                if (path.open) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: share,
+                      minHeight: 6,
+                      backgroundColor: AppColors.border,
+                      color: AppColors.teal,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (path.open) ...[
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, color: AppColors.textSecondary),
+          ],
+        ],
+      );
 }
 
 /// `/student/quiz/:hsk`: the level map of one path, like a game board.
@@ -243,7 +316,16 @@ class _QuizPathScreenState extends State<QuizPathScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.quizPathTitle(widget.hsk))),
+      appBar: AppBar(
+        title: Text(l.quizPathTitle(widget.hsk)),
+        actions: [
+          IconButton(
+            tooltip: l.quizWordsTitle(widget.hsk),
+            onPressed: () => _openWords(context, widget.hsk),
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
+        ],
+      ),
       body: FutureBuilder<QuizOverview>(
         future: _future,
         builder: (context, snap) {
@@ -304,11 +386,7 @@ class _QuizPathScreenState extends State<QuizPathScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _play(quizMistakesLevel),
-                        icon: const Icon(Icons.replay_circle_filled_outlined),
-                        label: Text(l.quizMistakesButton(path.missed)),
-                      ),
+                      child: _MissedWords(path: path, onPractise: () => _play(quizMistakesLevel)),
                     ),
                   ),
                 Expanded(

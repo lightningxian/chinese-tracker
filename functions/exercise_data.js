@@ -159,13 +159,17 @@ function storedFigures(result) {
 /**
  * Inside a transaction: the write of the student's mistakes after an attempt
  * ([snap] was read in it). Returns how many are on the list now.
+ * [played] = a round of "My mistakes": also stamps `lastPlayedAt`, the last
+ * practice of the progress summary (owner 2026-12-22).
  */
-function writeMistakes(tx, uid, snap, outcomes, nowMs) {
-  const current = snap.exists ? (snap.data() || {}).items || {} : {};
-  const next = mistakes.applyOutcomes(current, outcomes, nowMs);
-  if (next.changed) {
-    tx.set(db.collection(EXERCISE_MISTAKES).doc(uid),
-        {studentId: uid, items: next.items, updatedAt: FieldValue.serverTimestamp()});
+function writeMistakes(tx, uid, snap, outcomes, nowMs, {played = false} = {}) {
+  const data = snap.exists ? snap.data() || {} : {};
+  const next = mistakes.applyOutcomes(data.items || {}, outcomes, nowMs);
+  if (next.changed || played) {
+    tx.set(db.collection(EXERCISE_MISTAKES).doc(uid), {
+      ...data, studentId: uid, items: next.items, updatedAt: FieldValue.serverTimestamp(),
+      ...(played ? {lastPlayedAt: FieldValue.serverTimestamp()} : {}),
+    });
   }
   return Object.keys(next.items).length;
 }

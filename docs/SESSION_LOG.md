@@ -13,6 +13,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-22 — Claude (BUILD chat, PC): five parts for the students (v0.1.107, not live yet)
+- Owner asked for 10 ideas for the students, then "yes, all of them": Quiz word cards + word list + missed words
+  by days, Today card, Chat with us, two fixes. Details in the change log.
+- To go live: functions (98), then web and APK; the test-player fix and the `semver` update go with it. Then
+  Rebuild progress summaries.
+- Ideas that need no build, for the owner: a push key (`FCM_VAPID_KEY`, Firebase console → Cloud Messaging) so
+  phone notifications work; a class day on each regular student's voucher; a WhatsApp every Monday to students
+  who stopped coming; reviewing tests together; 5-minute dictation; the app in a new student's first class.
+
 ### 2026-12-22 — Claude (side session, PC): GitHub dependency alerts
 - Checked all 40 alerts. None is in the web or Android app. 31 (with the critical one) are in the old
   Figma design export that never runs, 2 in the rules tests, 4 in the live functions' packages, 3 in
@@ -21,7 +30,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   fix needs a forced major version. Table in the change log.
 - All function tests, the rules tests and the emulator flow pass. Nothing deployed: the `semver` update
   goes live with the next functions deploy.
-- For the owner: may the unused root `package.json` and its lock file be deleted (closes 3 alerts)?
+- The unused root `package.json` and its lock file were deleted with the owner's yes (closes 3 alerts).
 
 ### 2026-12-22 — Claude (side session, PC): two faults in the supervised test player
 - With one clock for the whole paper, a recording that had ended can be played again in a browser.

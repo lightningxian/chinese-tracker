@@ -24,6 +24,7 @@ const {
   play,
   requireCaller,
   requireStaff,
+  safeRefresh,
   sheetItems,
 } = require("../shared");
 const {
@@ -179,7 +180,7 @@ async function dueMistakes(uid) {
       const now = await tx.get(ref);
       const items = {...((now.data() || {}).items || {})};
       for (const id of gone) delete items[id];
-      tx.set(ref, {studentId: uid, items, updatedAt: FieldValue.serverTimestamp()});
+      tx.set(ref, {...now.data(), studentId: uid, items, updatedAt: FieldValue.serverTimestamp()});
     });
   }
   return out;
@@ -227,6 +228,7 @@ exports.startMistakes = onCall(async (request) => {
 /**
  * Checks a round and moves the student's list; no result is written. A
  * repeated call returns the same outcome from the answers of the first one.
+ * A round counts as practice in the progress summary (owner 2026-12-22).
  */
 exports.finishMistakes = onCall(async (request) => {
   const {uid, profile} = await requireCaller(request);
@@ -242,7 +244,7 @@ exports.finishMistakes = onCall(async (request) => {
   const byId = await bankItems(ids);
   const items = ids.map((id) => byId.get(id)).filter(Boolean);
 
-  const {scored, left} = await db.runTransaction(async (tx) => {
+  const {scored, left, again} = await db.runTransaction(async (tx) => {
     const [snap, listSnap] = await Promise.all([tx.get(sessionRef), tx.get(listRef)]);
     const session = roundOf(snap, sessionId);
     if (!session) throw noSession();
@@ -251,15 +253,19 @@ exports.finishMistakes = onCall(async (request) => {
     const result = play.scoreAttempt(items, answers, {skipNoKey: true});
     const outcomes = again ? [] : mistakes.outcomesOf(items, result.review,
         (id) => (session.exerciseOf || {})[id]);
-    const count = writeMistakes(tx, uid, listSnap, outcomes, Date.now());
+    const count = writeMistakes(tx, uid, listSnap, outcomes, Date.now(), {played: !again});
     if (!again) {
       tx.set(sessionRef, {rounds: {...snap.data().rounds,
         [sessionId]: {...session, answers, finishedAtMs: Date.now()}}});
     }
-    return {scored: result, left: count};
+    return {scored: result, left: count, again};
   });
   // Nothing here goes to a teacher: a nearly right answer is simply half.
   const review = scored.review.map((r) => ({...r, needsMarking: false}));
+  const [extras] = await Promise.all([
+    reviewExtras(items, review, profile.level),
+    again ? null : safeRefresh(uid, "mistakes"),
+  ]);
   return {
     score: scored.score,
     correct: scored.correct,
@@ -269,7 +275,7 @@ exports.finishMistakes = onCall(async (request) => {
     open: 0,
     bySkill: scored.bySkill,
     review,
-    ...(await reviewExtras(items, review, profile.level)),
+    ...extras,
     late: false,
     status: "final",
     attemptNo: null,

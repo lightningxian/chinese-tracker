@@ -38,6 +38,21 @@ void main() {
       expect(ExerciseUtils.streakDays(const [], now: now), 0);
     });
 
+    test('a round of My mistakes keeps the chain', () {
+      final now = DateTime(2026, 11, 11, 15);
+      final results = [_result('a', 80, DateTime(2026, 11, 10, 20))];
+      expect(
+        ExerciseUtils.streakDays(results,
+            playedAt: [DateTime(2026, 11, 11, 9), null], now: now),
+        2,
+      );
+      expect(
+        ExerciseUtils.streakDays(const [],
+            playedAt: [DateTime(2026, 11, 10, 9)], now: now),
+        1,
+      );
+    });
+
     test('stars by score', () {
       expect(ExerciseUtils.scoreStars(100), 3);
       expect(ExerciseUtils.scoreStars(90), 3);

@@ -6,11 +6,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/contact_centre_button.dart';
 import '../../core/widgets/leave_class_dialog.dart';
 import '../../core/widgets/status_pill.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
 import '../../models/attendance_record.dart';
+import '../../models/class_session.dart';
 import '../../core/errors/session_errors.dart';
 import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
@@ -25,6 +27,21 @@ class StudentClassDetailScreen extends StatelessWidget {
 
   final String sessionId;
   final AppUser student;
+
+  /// "Question about my class on Tue 23 Dec, 16:00 (HSK 1)". Not the class
+  /// title: a private class may carry a student's name, and this text goes
+  /// into a web address.
+  static String contactMessage(AppLocalizations l, ClassSession session) {
+    final date = DateTime.tryParse(session.sessionDate);
+    final day = date == null
+        ? session.sessionDate
+        : DateFormat('EEE d MMM', l.localeName).format(date);
+    final level = session.level.trim();
+    return l.contactClassMessage(
+      '$day, ${clockOf(session.startMinutes)}'
+      '${level.isEmpty ? '' : ' ($level)'}',
+    );
+  }
 
   Future<void> _confirmLeave(BuildContext context) async {
     final l = context.l10n;
@@ -166,8 +183,13 @@ class StudentClassDetailScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      ContactCentreButton(
+                        label: l.contactAskClass,
+                        message: contactMessage(l, session),
+                      ),
                       if (iAmJoined) ...[
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
                         OutlinedButton.icon(
                           onPressed: () => _confirmLeave(context),
                           icon: const Icon(Icons.cancel_outlined),

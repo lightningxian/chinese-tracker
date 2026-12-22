@@ -91,15 +91,7 @@ class _StatDetailBodyState extends State<_StatDetailBody> {
         final active = kind == TeacherDashboardStatKind.activeThisWeek;
         _roster = PagedController<StudentRosterSummary>(
           build: (_) => MappedPageSource<RosterRow, StudentRosterSummary>(
-            _lists.summarySource(
-              orderBy: active ? 'roster.lastActiveMs' : 'nameLower',
-              descending: active,
-              minMs: active
-                  ? DateTime.now()
-                      .subtract(const Duration(days: 7))
-                      .millisecondsSinceEpoch
-                  : null,
-            ),
+            active ? _lists.activeThisWeekSource() : _lists.summarySource(),
             (page) async {
               await _lists.lessonsFor(page.map((r) => r.student), _lessons);
               return [

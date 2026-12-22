@@ -34,6 +34,24 @@ assert.equal(pr.averagePrev14, 80);
 assert.equal(pr.attempts90, 4);
 assert.equal(pr.lastPracticeMs, daysAgo(1));
 
+// ---- Last practice (owner 2026-12-22): packages, the Quiz, My mistakes.
+// The latest wins and nothing else moves.
+const old = [ex(20, 90), ex(15, 70)];
+const {lastPracticeMs: before, ...figures} = p.practiceOf(old, NOW);
+const {lastPracticeMs: after, ...same} = p.practiceOf(old, NOW, daysAgo(2));
+assert.deepEqual([before, after], [daysAgo(15), daysAgo(2)]);
+assert.deepEqual(same, figures, "averages, chart and attempts stay");
+assert.equal(p.practiceOf([ex(1, 90)], NOW, daysAgo(2)).lastPracticeMs, daysAgo(1));
+assert.equal(p.practiceOf([ex(20, 90), ex(3, 0, {status: "pending_marking"})], NOW).lastPracticeMs,
+    daysAgo(3), "handed in is practice, marked or not");
+assert.equal(p.practiceOf([], NOW, NOW + 500).lastPracticeMs, NOW, "never in the future");
+assert.equal(p.practiceOf([{score: 5}], NOW).lastPracticeMs, null);
+assert.equal(p.playedMsOf({lastPlayedMs: 5, updatedMs: 9}, {lastPlayedMs: 3}), 5,
+    "lastPlayedAt goes before updatedAt");
+assert.equal(p.playedMsOf({lastPlayedMs: null, updatedMs: 9}, {lastPlayedMs: 3}), 9);
+assert.equal(p.playedMsOf({lastPlayedMs: 5}, {lastPlayedMs: 7}), 7);
+assert.equal(p.playedMsOf({lastPlayedMs: null, updatedMs: null}, {lastPlayedMs: null}), null);
+
 // ---- Skills over 90 days.
 // Owner 2026-12-22: the share right counts where it was saved.
 assert.equal(p.skillsOf([
@@ -98,6 +116,14 @@ assert.deepEqual(ids(base({practice: {attempts14: 0, lastPracticeMs: null},
   activeSinceMs: daysAgo(20)})), [3]);
 assert.deepEqual(ids(base({practice: {attempts14: 0, lastPracticeMs: null},
   activeSinceMs: daysAgo(3)})), []);
+// The Quiz or My mistakes 13 days ago: no warning, no notice; 14 days: both.
+const played = (dAgo) => p.summarize({user: {level: "HSK 3", activeSinceMs: daysAgo(100)},
+  exercises: [ex(30, 90)], playedMs: dAgo === null ? null : daysAgo(dAgo)}, NOW);
+assert.deepEqual(played(13).warnings, []);
+assert.deepEqual(played(14).warnings.map((w) => [w.id, w.detail]), [[3, "No practice for 14 days"]]);
+assert.deepEqual(played(null).warnings.map((w) => w.detail), ["No practice for 30 days"]);
+assert.deepEqual(p.noticesDue(played(13), NOW), []);
+assert.deepEqual(p.noticesDue(played(14), NOW)[0].roles, ["student", "teacher"]);
 // 4: 2 or fewer sessions, or the deadline within 7 days.
 assert.deepEqual(ids(base({voucher: {sessionsRemaining: 2, daysLeft: 30}})), [4]);
 assert.deepEqual(ids(base({voucher: {sessionsRemaining: 3, daysLeft: 8}})), []);
@@ -242,6 +268,14 @@ console.log("test_progress: all passed");
   assert.equal(waiting.roster.practiceCount, 1);
   assert.deepEqual(waiting.stamps, [{id: "a", done: true, bestScore: 70},
     {id: "b", done: true, bestScore: null}]);
+  // The Quiz or My mistakes: active in the Students list too, by the same time.
+  const quiet = {exercises: [{exerciseId: "x", score: 10, submittedAtMs: daysAgo(8)}], user: {}};
+  const reasons = (inputs) => p.rosterOf(inputs, NOW).roster.attention.map((a) => a.reason);
+  assert.deepEqual(reasons(quiet), ["inactiveStudent", "lowSessions"]);
+  assert.deepEqual(reasons({...quiet, playedMs: daysAgo(6)}), ["lowSessions"]);
+  assert.deepEqual(reasons({user: {}, playedMs: daysAgo(8)}), ["inactiveStudent", "lowSessions"],
+      "only ever played the Quiz: that is a history");
+  assert.equal(p.rosterOf({...quiet, playedMs: daysAgo(6)}, NOW).roster.lastActiveMs, daysAgo(6));
   // A new student: no history, no voucher → only "low sessions" (0 left).
   const fresh = p.rosterOf({user: {}}, NOW).roster;
   assert.deepEqual(fresh.attention, [{reason: "lowSessions", count: 0}]);

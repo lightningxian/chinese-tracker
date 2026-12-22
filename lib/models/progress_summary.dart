@@ -45,7 +45,8 @@ class PracticeWeek {
 class ProgressWarning {
   const ProgressWarning({required this.id, required this.since, required this.detail});
 
-  /// 1 attendance, 2 score drop, 3 inactive, 4 voucher, 5 two failed tests.
+  /// 1 attendance, 2 score drop, 3 inactive (no exercise, Quiz or "My
+  /// mistakes" for 14 days), 4 voucher, 5 two failed tests.
   final int id;
   final DateTime? since;
   final String detail;
@@ -146,6 +147,9 @@ class ProgressSummary {
   final int attempts14;
   final double? averagePrev14;
   final int attemptsPrev14;
+
+  /// The latest of an exercise handed in, the Quiz and "My mistakes" (owner
+  /// 2026-12-22); warning 3 counts its 14 days from here.
   final DateTime? lastPractice;
   final int attempts90;
   final List<SkillAverage> skills;

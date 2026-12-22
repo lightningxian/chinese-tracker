@@ -14,11 +14,15 @@ const {
   FieldValue,
   HttpsError,
   db,
+  logger,
+  msOf,
   onCall,
+  refreshProgressSummary,
   requireAdmin,
   requireCaller,
   writeAudit,
 } = require("../shared");
+const mistakesLogic = require("../mistakes");
 const quiz = require("../quiz");
 const {QUIZ_WORDS, RULES_DOC, BUILT_IN, quizData, forgetQuizData} = require("../quiz_data");
 
@@ -70,6 +74,17 @@ function missedOf(progress, hsk) {
   return Array.isArray(m) ? m.map(String) : [];
 }
 
+/** word → {right, dueDay} of the missed words (2026-12-22; older ones have none). */
+function missedInfoOf(progress, hsk) {
+  const m = progress && progress.missedInfo && progress.missedInfo[`hsk${hsk}`];
+  return m && typeof m === "object" ? m : {};
+}
+
+/** The highest open level: a shorter list or other rules never open past its end. */
+function unlockedIn(progress, hsk, total) {
+  return Math.min(quiz.unlockedOf(progress, hsk), Math.max(1, total));
+}
+
 /** The six paths with the student's progress and which are open. */
 exports.quizOverview = onCall(async (request) => {
   const {uid, profile} = await requireStudent(request);
@@ -77,6 +92,7 @@ exports.quizOverview = onCall(async (request) => {
   const progress = snap.exists ? snap.data() || {} : {};
   const own = Math.max(1, quiz.hskOf(profile.level));
   const t = totals(data);
+  const nowMs = Date.now();
   return {
     ownHsk: own,
     paths: [1, 2, 3, 4, 5, 6].map((hsk) => {
@@ -86,10 +102,10 @@ exports.quizOverview = onCall(async (request) => {
         open: hsk <= own,
         total: t[hsk],
         words: data.words[hsk].length,
-        // A shorter list or other rules: the path never opens past its end.
-        unlocked: Math.min(quiz.unlockedOf(progress, hsk), Math.max(1, t[hsk])),
+        unlocked: unlockedIn(progress, hsk, t[hsk]),
         best: p.best || {},
-        missed: missedOf(progress, hsk).length,
+        // missed, missedDue (today, Jakarta), missedNext (yyyyMMdd or "").
+        ...quiz.missedStatus(missedOf(progress, hsk), missedInfoOf(progress, hsk), data.words[hsk], nowMs),
         examEvery: data.rules.examEvery,
         passScore: quiz.passScore(data.rules),
       };
@@ -97,7 +113,9 @@ exports.quizOverview = onCall(async (request) => {
   };
 });
 
-/** Builds a level with a new seed and returns its questions (no answers). */
+/** Builds a level with a new seed and returns its questions (no answers).
+ * `newWords`: the words a learning level brings, to read first (2026-12-22);
+ * an attempt has no time limit, so reading costs nothing. */
 exports.startQuizLevel = onCall(async (request) => {
   const {uid, profile} = await requireStudent(request);
   const {hsk, levelNo, mistakes} = readArgs(request.data);
@@ -122,7 +140,8 @@ exports.startQuizLevel = onCall(async (request) => {
   }
   const seed = crypto.randomBytes(8).toString("hex");
   const earlier = quiz.earlierWords(data.words, hsk);
-  const missed = mistakes ? missedOf(progress, hsk) : [];
+  const missed = mistakes ?
+    quiz.pickMissed(missedOf(progress, hsk), missedInfoOf(progress, hsk), words, rules) : [];
   const opts = {listen, lang, rules};
   const level = mistakes ?
     quiz.buildMistakeLevel(words, missed, seed, earlier, opts) :
@@ -139,7 +158,33 @@ exports.startQuizLevel = onCall(async (request) => {
   return {
     hsk, levelNo, kind: level.kind, total,
     pass: quiz.passNeeded(level.questions.length, rules), questions: quiz.publicQuestions(level),
+    newWords: mistakes ? [] : quiz.newWords(words, levelNo, {rules, lang}),
+    passedBefore: !mistakes && quiz.passedBefore(progress, hsk, levelNo, rules),
   };
+});
+
+/**
+ * The words of the levels a student has opened on one HSK path, level by
+ * level (owner 2026-12-22). Same HSK permission as startQuizLevel; no words
+ * of a level that is still closed.
+ */
+exports.quizLevelWords = onCall(async (request) => {
+  const {uid, profile} = await requireStudent(request);
+  const hsk = readHsk(request.data);
+  const lang = request.data && request.data.lang === "en" ? "en" : "id";
+  const [snap, data] = await Promise.all([db.collection(QUIZ_PROGRESS).doc(uid).get(), quizData()]);
+  const progress = snap.exists ? snap.data() || {} : {};
+  const {rules} = data;
+  const words = data.words[hsk];
+  const refusal = quiz.playRefusal({
+    hsk, levelNo: 1, studentLevel: profile.level, progress, wordCount: words.length, rules,
+  });
+  if (refusal) {
+    throw new HttpsError("failed-precondition", "This level is not open yet.", {reason: refusal});
+  }
+  const total = quiz.totalLevels(words.length, rules);
+  const unlocked = unlockedIn(progress, hsk, total);
+  return {hsk, total, unlocked, levels: quiz.levelWords(words, unlocked, {rules, lang})};
 });
 
 /** Checks the level once, keeps the best score and opens the next level. */
@@ -156,7 +201,7 @@ exports.finishQuizLevel = onCall(async (request) => {
   // Started on a list this server has not read yet: read it again.
   if (want && want !== data.versions[hsk]) data = await quizData({force: true});
   const words = data.words[hsk];
-  return db.runTransaction(async (tx) => {
+  const {firstToday, out} = await db.runTransaction(async (tx) => {
     const [attemptSnap, progressSnap] = await Promise.all([tx.get(attemptRef), tx.get(progressRef)]);
     const attempt = attemptSnap.exists ? attemptSnap.data() || {} : null;
     // Before 2026-12-21 an attempt had no version: the built-in 2.0 list,
@@ -182,21 +227,48 @@ exports.finishQuizLevel = onCall(async (request) => {
     const entry = levelNo === 0 ?
       {unlocked: quiz.unlockedOf(progress, hsk), total: quiz.totalLevels(words.length, rules)} :
       quiz.progressAfter(progress, hsk, levelNo, words.length, result, rules);
-    const missed = quiz.missedAfter(missedOf(progress, hsk), level, result);
+    const nowMs = Date.now();
+    const playedMs = msOf(progress.lastPlayedAt);
+    // Words that left the word list go too: nobody can practise them.
+    const known = new Set(words.map((w) => w.s));
+    const {missed, info} = quiz.missedAfter(
+        missedOf(progress, hsk).filter((w) => known.has(w)), missedInfoOf(progress, hsk),
+        level, result, nowMs);
+    const key = `hsk${hsk}`;
+    // mergeFields, not merge: a word that left missedInfo must be gone.
     tx.set(progressRef, {
-      ...(levelNo === 0 ? {} : {[`hsk${hsk}`]: entry}),
-      missed: {[`hsk${hsk}`]: missed},
+      ...(levelNo === 0 ? {} : {[key]: entry}),
+      missed: {[key]: missed},
+      missedInfo: {[key]: info},
       updatedAt: FieldValue.serverTimestamp(),
-    }, {merge: true});
+      lastPlayedAt: FieldValue.serverTimestamp(),
+    }, {mergeFields: [...(levelNo === 0 ? [] : [key]), `missed.${key}`, `missedInfo.${key}`,
+      "updatedAt", "lastPlayedAt"]});
     tx.delete(attemptRef);
-    return {
+    const out = {
       hsk, levelNo, kind: level.kind,
       correct: result.correct, total: result.total, score: result.score,
       passed: result.passed, pass: quiz.passNeeded(level.questions.length, rules),
-      unlocked: entry.unlocked, lastLevel: entry.total, missed: missed.length,
+      unlocked: entry.unlocked, lastLevel: entry.total,
+      ...quiz.missedStatus(missed, info, words, nowMs),
       review: result.review.map((r) => ({id: r.id, given: r.given, answer: r.answer, correct: r.correct})),
     };
+    return {
+      firstToday: !playedMs || mistakesLogic.dayKey(playedMs) !== mistakesLogic.dayKey(nowMs),
+      out,
+    };
   });
+  // "Last practice" of the progress report counts days, and the refresh reads
+  // a lot while the student waits: only the first level of a Jakarta day. The
+  // result counts without it.
+  if (firstToday) {
+    try {
+      await refreshProgressSummary(uid);
+    } catch (err) {
+      logger.error(`progress summary ${uid} (quiz)`, err);
+    }
+  }
+  return out;
 });
 
 /**

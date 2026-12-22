@@ -76,6 +76,28 @@ function isoWeek(ms) {
   };
 }
 
+/** The latest of [values]; anything that is not a number is skipped. */
+function maxMs(...values) {
+  let out = null;
+  for (const v of values) {
+    if (Number.isFinite(v) && (out === null || v > out)) out = v;
+  }
+  return out;
+}
+
+/**
+ * The last practice outside the packages (owner 2026-12-22), or null.
+ * @param {{lastPlayedMs: ?number, updatedMs: ?number}} quiz the student's
+ *   quiz_progress; before `lastPlayedAt` existed only a finished level wrote
+ *   it, so `updatedAt` stands in
+ * @param {{lastPlayedMs: ?number}} mistakes the student's exercise_mistakes;
+ *   its `updatedAt` also moves when a teacher marks, so it never counts
+ */
+function playedMsOf(quiz, mistakes) {
+  return maxMs((quiz || {}).lastPlayedMs ?? (quiz || {}).updatedMs,
+      (mistakes || {}).lastPlayedMs);
+}
+
 function avg(list) {
   return list.length ? list.reduce((s, x) => s + x, 0) / list.length : null;
 }
@@ -96,8 +118,11 @@ function practiceRows(exercises) {
  * Practice block: the last 12 ISO weeks (oldest first) with the average
  * score and the attempts of each, the averages of the last 14 days and of
  * the 14 days before, the last practice time and the attempts in 90 days.
+ * Owner 2026-12-22: the last practice is the latest of any package handed in
+ * (also one that waits for marking), the Quiz and "My mistakes"
+ * ([playedMs]); the figures and the chart stay on the package results.
  */
-function practiceOf(exercises, nowMs) {
+function practiceOf(exercises, nowMs, playedMs = null) {
   const rows = practiceRows(exercises);
   const weeks = [];
   for (let i = WEEKS - 1; i >= 0; i--) {
@@ -108,7 +133,7 @@ function practiceOf(exercises, nowMs) {
   const last14 = [];
   const prev14 = [];
   let attempts90 = 0;
-  let lastMs = null;
+  const lastMs = maxMs(playedMs, ...(exercises || []).map((e) => e.submittedAtMs));
   for (const r of rows) {
     const age = nowMs - r.submittedAtMs;
     if (age < 0) continue;
@@ -117,7 +142,6 @@ function practiceOf(exercises, nowMs) {
     if (age < 14 * DAY_MS) last14.push(r.score);
     else if (age < 28 * DAY_MS) prev14.push(r.score);
     if (age < 90 * DAY_MS) attempts90 += 1;
-    if (lastMs === null || r.submittedAtMs > lastMs) lastMs = r.submittedAtMs;
   }
   return {
     weeks: weeks.map((w) => ({week: w.week, monday: w.monday,
@@ -126,7 +150,8 @@ function practiceOf(exercises, nowMs) {
     attempts14: last14.length,
     averagePrev14: round1(avg(prev14)),
     attemptsPrev14: prev14.length,
-    lastPracticeMs: lastMs,
+    // A server stamp may be a moment ahead of this clock.
+    lastPracticeMs: lastMs === null ? null : Math.min(lastMs, nowMs),
     attempts90,
   };
 }
@@ -268,6 +293,10 @@ function warningsOf(summary, nowMs, previous = []) {
       add(2, `Practice average fell from ${p.averagePrev14} to ${p.average14}`);
     }
   }
+  // The spec (THESIS_FEATURE_BACKLOG.md §9, warning 3) says "no practice for
+  // 14 days". Since 2026-12-22 (owner) the Quiz and "My mistakes" count as
+  // practice too, not only packages: see practiceOf. The daily job sends its
+  // notice from this warning, so both follow the same rule.
   const lastActive = p.lastPracticeMs !== null && p.lastPracticeMs !== undefined ?
     p.lastPracticeMs : summary.activeSinceMs;
   if (Number.isFinite(lastActive) && nowMs - lastActive >= 14 * DAY_MS) {
@@ -293,8 +322,9 @@ function statusOf(warnings) {
 
 /**
  * The whole summary.
- * @param {Object} inputs {user, promotion, exercises, attendance, terms,
- *   tests, note, levelHistory, previous}
+ * @param {Object} inputs {user, promotion, exercises, playedMs, attendance,
+ *   terms, tests, note, levelHistory, previous}; playedMs = the last Quiz or
+ *   "My mistakes" round (playedMsOf), or null
  * @param {number} nowMs
  * @return {Object} the `progress_summary` document (without timestamps)
  */
@@ -315,7 +345,7 @@ function summarize(inputs, nowMs) {
       next: String(promotion.next || "") || nextLevelLabel(levelKey),
       decision: String(promotion.decision || ""),
     },
-    practice: practiceOf(inputs.exercises, nowMs),
+    practice: practiceOf(inputs.exercises, nowMs, inputs.playedMs),
     skills: skillsOf(inputs.exercises, nowMs),
     tests,
     attendance: attendanceOf(inputs.attendance, nowMs),
@@ -390,20 +420,12 @@ function termCounts(t, today) {
   return today >= start && today <= end;
 }
 
-function maxMs(...values) {
-  let out = null;
-  for (const v of values) {
-    if (Number.isFinite(v) && (out === null || v > out)) out = v;
-  }
-  return out;
-}
-
 /**
  * The roster block of `progress_summary` and the "done" stamp of each
  * assignment.
  * @param {Object} inputs {assignments: [{id, exerciseId, assignedAtMs,
  *   dueAtMs, done, bestScore}], exercises: [{exerciseId, score, status,
- *   submittedAtMs}], terms, lessons: [{lessonId, completed, score,
+ *   submittedAtMs}], playedMs, terms, lessons: [{lessonId, completed, score,
  *   completedAtMs}], attendance: [{attended, joinedAtMs}], user:
  *   {lessonsPerTerm, level}}
  * @param {number} nowMs
@@ -415,7 +437,8 @@ function rosterOf(inputs, nowMs) {
   // Owner 2026-12-22: an attempt that waits for marking is handed in, but
   // has no score yet.
   const handedIn = new Set();
-  let lastExerciseMs = null;
+  // The Quiz and "My mistakes" are practice too (owner 2026-12-22).
+  let lastPracticeMs = maxMs(inputs.playedMs);
   for (const r of inputs.exercises || []) {
     const id = String(r.exerciseId || "");
     const score = Number(r.score);
@@ -424,7 +447,7 @@ function rosterOf(inputs, nowMs) {
       const final = (r.status || "final") === "final";
       if (final && (!best.has(id) || score > best.get(id))) best.set(id, score);
     }
-    lastExerciseMs = maxMs(lastExerciseMs, Number(r.submittedAtMs));
+    lastPracticeMs = maxMs(lastPracticeMs, Number(r.submittedAtMs));
   }
   const assignments = inputs.assignments || [];
   let completed = 0;
@@ -467,8 +490,9 @@ function rosterOf(inputs, nowMs) {
   const sessions = (inputs.terms || []).filter((t) => termCounts(t, today))
       .reduce((s, t) => s + Number(t.sessionsRemaining), 0);
   // Inactive: has done something before, nothing in the last 7 days.
-  const hasHistory = lessons.some((p) => p.completed) || (inputs.exercises || []).length > 0;
-  const lastActivity = maxMs(lastLessonMs, lastExerciseMs);
+  const hasHistory = lessons.some((p) => p.completed) || lastPracticeMs !== null ||
+    (inputs.exercises || []).length > 0;
+  const lastActivity = maxMs(lastLessonMs, lastPracticeMs);
   if (hasHistory && (lastActivity === null || lastActivity < nowMs - INACTIVE_DAYS * DAY_MS)) {
     attention.push({reason: "inactiveStudent", count: INACTIVE_DAYS});
   }
@@ -486,7 +510,7 @@ function rosterOf(inputs, nowMs) {
     lessons: lessons.slice(0, ROSTER_LESSONS_MAX),
     lessonsPerTerm: Number(user.lessonsPerTerm) > 0 ? Number(user.lessonsPerTerm) : 8,
     rawLevel: user.level ? String(user.level) : null,
-    lastActiveMs: maxMs(lastLessonMs, lastExerciseMs, lastAttendMs),
+    lastActiveMs: maxMs(lastLessonMs, lastPracticeMs, lastAttendMs),
     attention,
     attentionCount: attention.length,
     hasAttention: attention.length > 0,
@@ -526,6 +550,7 @@ module.exports = {
   daysBetween,
   isoWeek,
   practiceOf,
+  playedMsOf,
   skillsOf,
   attendanceOf,
   voucherOf,

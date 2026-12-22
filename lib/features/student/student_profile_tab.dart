@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../core/utils/progress_utils.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/class_term_widgets.dart';
+import '../../core/widgets/contact_centre_button.dart';
 import '../../core/widgets/language_toggle.dart';
 import '../../core/widgets/change_password_card.dart';
 import '../../core/widgets/app_version_note.dart';
@@ -152,6 +153,8 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
             const SizedBox(height: 16),
             Text(_error!, style: TextStyle(color: AppColors.error)),
           ],
+          const SizedBox(height: 12),
+          ContactCentreButton(label: l.contactChat),
           const SizedBox(height: 16),
           ProfileSectionCard(
             title: l.studentProfilePersonalTitle,

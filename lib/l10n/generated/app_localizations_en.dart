@@ -366,11 +366,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studentHomeContinueLearning => 'Continue learning';
 
   @override
-  String get studentHomeNoPracticeTitle => 'No practice yet';
-
-  @override
   String get studentHomeNoPracticeSubtitle =>
-      'Set your HSK level in Profile to unlock exercises, or wait for new practice to be published.';
+      'Your teacher will give you homework here. Start with the Quiz.';
 
   @override
   String studentHomeLevelPractice(String level) {
@@ -384,9 +381,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String studentHomeLessonMeta(String term, int order) {
     return '$term · Lesson $order';
   }
-
-  @override
-  String get studentHomeAllDoneTitle => 'All lessons done';
 
   @override
   String get studentHomeAllDoneSubtitle =>
@@ -513,11 +507,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studentLessonsSetLevel =>
-      'Set your HSK level in Profile to unlock practice and lessons.';
+      'The centre sets your HSK level. After that, the lessons of your level appear here.';
 
   @override
   String studentLessonsWillAppear(String level) {
-    return 'Published $level exercises and lessons will appear here.';
+    return 'Homework from your teacher and $level lessons will appear here.';
   }
 
   @override
@@ -530,11 +524,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studentLessonsNoExercisesSetLevel =>
-      'Set your HSK level in Profile to see practice exercises.';
+      'Homework from your teacher will appear here. The centre sets your HSK level.';
 
   @override
   String studentLessonsNoPublishedExercises(String level) {
-    return 'No published $level exercises yet.';
+    return 'Homework from your teacher will appear here.';
   }
 
   @override
@@ -563,7 +557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studentMyClassesEmptySubtitle =>
-      'Go to Home and tap Join on an open class session.';
+      'Booked classes will appear here.';
 
   @override
   String get studentMyClassesTapToSee => 'Tap to see who joined';
@@ -3160,7 +3154,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherDashStatActiveThisWeekDescription =>
-      'Students who completed a lesson or submitted practice in the last 7 days.';
+      'Students who practised (exercises, Quiz, My mistakes), finished a lesson or came to class in the last 7 days.';
 
   @override
   String get teacherDashStatHomeworkDoneTitle => 'Homework completed';
@@ -10660,13 +10654,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quizMistakesTitle => 'Practise my mistakes';
 
   @override
-  String quizMistakesButton(int n) {
-    return 'Practise my mistakes ($n words)';
-  }
-
-  @override
   String quizMistakesLeft(int n) {
-    return '$n words to practise';
+    return 'Missed words: $n';
   }
 
   @override
@@ -11807,4 +11796,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get parentExercisesTitle => 'Latest exercises';
+
+  @override
+  String get studentHomeNoLevel =>
+      'The centre sets your HSK level. If it is not set yet, ask us.';
+
+  @override
+  String get todayHomeworkOverdue => 'Homework is overdue';
+
+  @override
+  String todayHomeworkDue(String day) {
+    return 'Homework due: $day';
+  }
+
+  @override
+  String get todayHomework => 'Homework to do';
+
+  @override
+  String get todayQuizTitle => 'Learn new HSK words';
+
+  @override
+  String get todayPlayQuiz => 'Play the Quiz';
+
+  @override
+  String get contactChat => 'Chat with us';
+
+  @override
+  String get contactAskClass => 'Ask about this class';
+
+  @override
+  String contactClassMessage(String when) {
+    return 'Question about my class on $when';
+  }
+
+  @override
+  String get quizNewWords => 'New words';
+
+  @override
+  String quizWordOf(int n, int total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get quizWordBack => 'Back';
+
+  @override
+  String get quizWordNext => 'Next';
+
+  @override
+  String get quizSkipWords => 'Skip the words';
+
+  @override
+  String get quizStartQuestions => 'Start the questions';
+
+  @override
+  String get quizWordsButton => 'Words';
+
+  @override
+  String quizWordsTitle(int hsk) {
+    return 'HSK $hsk words';
+  }
+
+  @override
+  String get quizWordsIntro => 'The words of the levels you have opened.';
+
+  @override
+  String get quizWordsFailed => 'The words could not be opened.';
+
+  @override
+  String quizMistakesDueButton(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n words',
+      one: '1 word',
+    );
+    return 'Practise my mistakes ($_temp0 today)';
+  }
+
+  @override
+  String quizMistakesNext(String date) {
+    return 'Missed words: the next ones come back on $date.';
+  }
+
+  @override
+  String get quizMistakesAnyway => 'Practise now';
+
+  @override
+  String quizMistakesDueLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n words',
+      one: '1 word',
+    );
+    return '$_temp0 left to practise today.';
+  }
+
+  @override
+  String quizMistakesRest(String date) {
+    return 'Done for today. The next words come back on $date.';
+  }
 }

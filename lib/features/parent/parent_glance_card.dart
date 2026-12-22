@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/paging/date_range.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/app_dates.dart';
+import '../../core/utils/next_class.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/glance_line.dart';
 import '../../core/widgets/live_values.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
@@ -48,7 +48,10 @@ class ParentGlanceCard extends StatelessWidget {
         final visits = live.get<List<AttendanceRecord>>('visits', const []);
         final terms = live.get<List<StudentClassTerm>>('terms', const []);
         final invoices = live.get<List<Invoice>>('invoices', const []);
-        final next = _nextClass(visits);
+        final next = nextClassOf(
+          visits.where((v) => v.inClass),
+          (v) => (date: v.sessionDate, start: v.startMinutes, end: v.endMinutes),
+        );
         final left = firestore.totalRemainingClassSessions(terms);
         final unpaid = invoices.where((i) => i.isPending).toList();
         final unpaidTotal = unpaid.fold<int>(0, (sum, i) => sum + i.amount);
@@ -68,25 +71,25 @@ class ParentGlanceCard extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 6),
-              _Line(
+              GlanceLine(
                 icon: Icons.event_outlined,
                 color: AppColors.teal,
                 title: next == null
                     ? l.parentGlanceNoClass
                     : l.parentGlanceNextClass(
-                        _dayLabel(context, next.sessionDate),
+                        classDayLabel(l, next.sessionDate),
                         next.timeRangeLabel,
                       ),
                 subtitle: next?.sessionTitle,
                 actionLabel: next == null ? l.parentGlanceBook : null,
                 onAction: next == null ? onOpenClasses : null,
               ),
-              _Line(
+              GlanceLine(
                 icon: Icons.confirmation_number_outlined,
                 color: left <= 2 ? AppColors.error : AppColors.navy,
                 title: l.parentGlanceSessionsLeft(left),
               ),
-              _Line(
+              GlanceLine(
                 icon: Icons.receipt_long_outlined,
                 color: unpaid.isEmpty ? AppColors.success : AppColors.error,
                 title: unpaid.isEmpty
@@ -101,99 +104,6 @@ class ParentGlanceCard extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  /// The child's next booked class that has not ended yet.
-  static AttendanceRecord? _nextClass(List<AttendanceRecord> visits) {
-    final today = DateRangeSel.isoDay(DateRangeSel.jakartaToday());
-    final j = DateTime.now().toUtc().add(DateRangeSel.jakartaOffset);
-    final nowMinutes = j.hour * 60 + j.minute;
-    final coming = visits
-        .where((v) =>
-            v.inClass &&
-            (v.sessionDate.compareTo(today) > 0 ||
-                (v.sessionDate == today && v.endMinutes > nowMinutes)))
-        .toList()
-      ..sort((a, b) {
-        final d = a.sessionDate.compareTo(b.sessionDate);
-        return d != 0 ? d : a.startMinutes.compareTo(b.startMinutes);
-      });
-    return coming.isEmpty ? null : coming.first;
-  }
-
-  static String _dayLabel(BuildContext context, String iso) {
-    final l = context.l10n;
-    final today = DateRangeSel.jakartaToday();
-    final d = DateTime.tryParse(iso);
-    if (d == null) return iso;
-    if (DateRangeSel.isoDay(today) == iso) return l.parentGlanceToday;
-    if (DateRangeSel.isoDay(today.add(const Duration(days: 1))) == iso) {
-      return l.parentGlanceTomorrow;
-    }
-    return AppDates.dayWithWeekday(d);
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line({
-    required this.icon,
-    required this.color,
-    required this.title,
-    this.subtitle,
-    this.actionLabel,
-    this.onAction,
-    this.filledAction = false,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String? subtitle;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-  final bool filledAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 19, color: color),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 14.5)),
-                if (subtitle != null && subtitle!.isNotEmpty)
-                  Text(subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: AppColors.textSecondary, fontSize: 12.5)),
-              ],
-            ),
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(width: 8),
-            filledAction
-                ? FilledButton(onPressed: onAction, child: Text(actionLabel!))
-                : OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
-          ],
-        ],
-      ),
     );
   }
 }

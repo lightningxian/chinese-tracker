@@ -6,6 +6,36 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-22 — Claude (BUILD chat): five parts for the students (v0.1.107)
+
+**Not live yet.** Needs the owner's yes: functions first (one new: `quizLevelWords`, 98 in total; no rules or
+index change), then web and APK, then **Rebuild progress summaries** (Settings).
+
+**What changed**
+- **Quiz, words first:** a learning level opens with one card per new word (character, pinyin, both meanings,
+  sound when the device has a Chinese voice); Skip only on a level already passed. **Words**
+  (`/student/quiz/:hsk/words`) lists the words of the opened levels, never of a closed one (`quizLevelWords`).
+- **Quiz, missed words:** a word leaves the list after two right answers at least three days apart (the rule of
+  My mistakes), at most 10 a round, those due first. Stored in `quiz_progress.missedInfo`; `missed` stays a plain
+  list for older apps; words removed from the word list are dropped.
+- **Student home:** a **Today** card: the next class, and one thing to do (overdue homework, homework due within
+  3 days, My mistakes, other homework, else the Quiz). Grades and Materials moved to the bottom.
+- **Wrong text fixed:** the empty home no longer tells students to set their HSK level (only an admin can).
+- **Chat with us** on the student and parent profile, **Ask about this class** on the class page: WhatsApp with a
+  ready line, never a name or the class title.
+- **Practice:** the Quiz and My mistakes count as last practice, so they stop the 14-day "no practice" warning
+  (a change from the thesis spec, noted in `functions/progress.js`). Averages and charts stay the same. The
+  teacher's **Active this week** number and its list now use one rule.
+
+**For review**
+- 609 Flutter tests, 23 Node test files, 113 rules tests, emulator flow 116 of 116; the new screens tried in the
+  emulator app as student, parent and teacher.
+- Known: the home streak counts exercises and the last My mistakes round, not Quiz days. The centre summary PDF
+  still counts packages and lessons only. A hand-made class whose time is edited keeps the old time on the home.
+- Not tried on a real phone: the sound on the word cards.
+
+---
+
 ## 2026-12-22 — Claude (side session): the 40 GitHub dependency alerts checked, 34 fixed
 
 **Not deployed.** One small library update (`semver`) waits for the next functions deploy (owner's yes).

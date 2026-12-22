@@ -51,6 +51,7 @@ const write = {
 let autoId = 0;
 function docRef(col, id) {
   const ref = {id, path: `${col}/${id}`, col};
+  ref.collection = (sub) => db.collection(`${ref.path}/${sub}`);
   ref.get = async () => snapOf(ref);
   ref.set = async (d) => write.set(ref, d);
   ref.update = async (d) => write.update(ref, d);
@@ -68,6 +69,7 @@ function query(col, filters = [], max = Infinity) {
   return {
     where: (f, op, v) => query(col, [...filters, [f, op, v]], max),
     limit: (n) => query(col, filters, n),
+    orderBy: () => query(col, filters, max),
     get: async () => {
       const docs = [...store.keys()].filter((k) => k.startsWith(`${col}/`) && matches(store.get(k)))
           .slice(0, max).map((k) => snapOf(docRef(col, k.slice(col.length + 1))));
@@ -78,6 +80,8 @@ function query(col, filters = [], max = Infinity) {
 const db = {
   collection: (col) => ({...query(col), doc: (id = `auto${++autoId}`) => docRef(col, id)}),
   doc: (path) => docRef(...path.split("/")),
+  bulkWriter: () => ({onWriteError: () => {}, close: async () => {},
+    update: async (ref, data) => write.update(ref, data)}),
   getAll: async (...refs) => refs.map(snapOf),
   batch: () => {
     const jobs = [];
@@ -232,10 +236,62 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
   assert.deepEqual([done.score, done.correct, done.total, done.left, done.status], [50, 1, 2, 2, "final"]);
   assert.equal(read("exercise_mistakes/s1").items.q2.right, 1);
   assert.equal(read("exercise_mistakes/s1").items.q3.exerciseId, "ex");
+  // The round is practice (owner 2026-12-22): stamped, and in the summary.
+  const playedAt = read("exercise_mistakes/s1").lastPlayedAt.toMillis();
+  assert.ok(Date.now() - playedAt < 5000);
+  assert.ok(read("progress_summary/s1").practice.lastPracticeMs >= playedAt);
   // Sent twice (even with other answers): the first one stands.
   const twice = await call("finishMistakes", "s1", {sessionId: round.sessionId, answers: {}});
   assert.deepEqual([twice.score, twice.left], [50, 2]);
   assert.equal(listOf("exercise_results").length, results, "no result is written");
+  // Sent again: no new practice time. A round that moves nothing on the list
+  // counts; a summary that cannot be written does not lose the round.
+  const longAgo = Date.now() - 30 * 86400000;
+  const quietList = () => put("exercise_mistakes/s1", {...read("exercise_mistakes/s1"),
+    lastPlayedAt: new Timestamp(longAgo)});
+  quietList();
+  await call("finishMistakes", "s1", {sessionId: round.sessionId, answers: {}});
+  assert.equal(read("exercise_mistakes/s1").lastPlayedAt.toMillis(), longAgo);
+  put("question_bank/q9", {type: "multiple_choice", question: {prompt: "", options: ["A", "B"], correctIndex: 1}});
+  put("mistake_sessions/s1", {rounds: {quiet: {questionIds: ["q9"], exerciseOf: {}, startedAtMs: 1}}});
+  const realSet = write.set;
+  write.set = (ref, d) => {
+    if (ref.col === "progress_summary") throw new Error("the summary cannot be written");
+    realSet(ref, d);
+  };
+  assert.equal((await call("finishMistakes", "s1", {sessionId: "quiet", answers: {q9: {index: 1}}})).score, 100);
+  write.set = realSet;
+  assert.ok(read("exercise_mistakes/s1").lastPlayedAt.toMillis() > longAgo);
+
+  // Last practice of the summary: the Quiz (updatedAt before it had a stamp),
+  // My mistakes or a package, whichever is latest. The daily job follows it.
+  const {refreshProgressSummary, dailyProgressPass} = require("./shared");
+  const day = (n) => new Timestamp(Date.now() - n * 86400000);
+  const kept = [...store.entries()];
+  store.clear();
+  put("users/s1", {role: "student", nameIndonesian: "Rina", level: "HSK 4", createdAt: day(90)});
+  put("exercise_results/r1", {studentId: "s1", exerciseId: "ex", score: 80, status: "final", submittedAt: day(40)});
+  const last = async () => {
+    const {practice, warnings} = await refreshProgressSummary("s1");
+    return [Math.round((Date.now() - practice.lastPracticeMs) / 86400000), warnings.map((w) => w.id)];
+  };
+  assert.deepEqual(await last(), [40, [3]]);
+  put("quiz_progress/s1", {updatedAt: day(20)});
+  assert.deepEqual(await last(), [20, [3]]);
+  put("exercise_mistakes/s1", {items: {}, updatedAt: day(1), lastPlayedAt: day(15)});
+  assert.deepEqual(await last(), [15, [3]], "a list a teacher's mark changed is not practice");
+  await dailyProgressPass();
+  assert.deepEqual(listOf("notifications").map((n) => [n.forRole, n.warning]), [["student", 3]]);
+  put("quiz_progress/s1", {updatedAt: day(20), lastPlayedAt: day(5)});
+  assert.deepEqual(await last(), [5, []]);
+  assert.equal(read("progress_summary/s1").practice.attempts90, 1);
+  assert.equal(Math.round((Date.now() - read("progress_summary/s1").roster.lastActiveMs) / 86400000), 5);
+  for (const k of [...store.keys()]) if (k.startsWith("notifications/")) store.delete(k);
+  put("progress_summary/s1", {...read("progress_summary/s1"), notifiedAt: {}});
+  await dailyProgressPass();
+  assert.equal(listOf("notifications").length, 0, "played the Quiz: no notice");
+  store.clear();
+  kept.forEach(([k, v]) => store.set(k, v));
 
   // A second round on another device: both can be sent, the first one again.
   const A = await call("startMistakes", "s1", {resultId: a.resultId});
@@ -253,11 +309,13 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
     q2: {...read("exercise_mistakes/s1").items.q2, right: 0}}});
 
   // The list: q3 is due today, q2 rests; a question gone from the bank leaves it.
-  put("exercise_mistakes/s1", {items: {...read("exercise_mistakes/s1").items,
+  const playedLast = new Timestamp(1234567);
+  put("exercise_mistakes/s1", {lastPlayedAt: playedLast, items: {...read("exercise_mistakes/s1").items,
     gone: {exerciseId: "ex", addedAtMs: 1, right: 0, lastRightDay: "", dueDay: "20260101"}}});
   const due = await call("startMistakes", "s1", {});
   assert.deepEqual(due.questions.map((q) => q.id), ["q2", "q3"]);
   assert.deepEqual(Object.keys(read("exercise_mistakes/s1").items).sort(), ["q2", "q3"]);
+  assert.equal(read("exercise_mistakes/s1").lastPlayedAt, playedLast, "starting is not practice");
   await assert.rejects(call("startMistakes", "s2", {}), reason("no-mistakes"));
 
   // A nearly right answer the teacher accepts leaves the list; one that was
@@ -271,8 +329,10 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
   const listBefore = read("exercise_mistakes/s1");
   await call("markAnswer", "t1", {itemId: `${near.resultId}_h1`, decision: "keep"});
   assert.ok(read("exercise_mistakes/s1").items.h1, "half is still a mistake");
+  put("exercise_mistakes/s1", {...listBefore, lastPlayedAt: playedLast});
   await call("markAnswer", "t1", {itemId: `${near.resultId}_h1`, decision: "full"});
   assert.deepEqual(Object.keys(read("exercise_mistakes/s1").items), ["q2"]);
+  assert.equal(read("exercise_mistakes/s1").lastPlayedAt, playedLast, "a mark keeps the practice time");
   const later = {...listBefore.items.h1, addedAtMs: Date.now() + 3600000};
   put("exercise_mistakes/s1", {...listBefore, items: {...listBefore.items, h1: later}});
   await call("markAnswer", "t1", {itemId: `${near.resultId}_h1`, decision: "full"});

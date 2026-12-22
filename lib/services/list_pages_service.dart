@@ -101,9 +101,48 @@ class ListPagesService {
     }
   }
 
+  /// Students active in the last 7 days, latest first: the list behind the
+  /// dashboard's "Active this week".
+  Query<Map<String, dynamic>> get _activeThisWeek => _summaryQuery(
+        orderBy: 'roster.lastActiveMs',
+        descending: true,
+        minMs: DateTime.now()
+            .subtract(const Duration(days: 7))
+            .millisecondsSinceEpoch,
+      );
+
+  PageSource<RosterRow> activeThisWeekSource() => FirestorePageSource(
+      _activeThisWeek, (d) => RosterRow.fromSummary(d.id, d.data()));
+
+  /// How many [activeThisWeekSource] lists (one aggregation, the same query
+  /// and index); null when it could not be read.
+  Future<int?> activeThisWeekCount() async {
+    try {
+      return (await _activeThisWeek.count().get()).count;
+    } catch (e, stack) {
+      LoadErrors.notice(e, stack, where: 'activeThisWeekCount');
+      return null;
+    }
+  }
+
   /// A drill-down over the summaries, ordered by [orderBy] (a roster field
-  /// or `nameLower`), optionally from [minMs] on (activity).
+  /// or `nameLower`).
   PageSource<RosterRow> summarySource({
+    String orderBy = 'nameLower',
+    bool descending = false,
+    bool notNull = false,
+    bool attentionOnly = false,
+  }) =>
+      FirestorePageSource(
+          _summaryQuery(
+            orderBy: orderBy,
+            descending: descending,
+            notNull: notNull,
+            attentionOnly: attentionOnly,
+          ),
+          (d) => RosterRow.fromSummary(d.id, d.data()));
+
+  Query<Map<String, dynamic>> _summaryQuery({
     String orderBy = 'nameLower',
     bool descending = false,
     bool notNull = false,
@@ -116,8 +155,7 @@ class ListPagesService {
     if (notNull && minMs == null) q = q.where(orderBy, isNotEqualTo: null);
     q = q.orderBy(orderBy, descending: descending);
     if (orderBy != 'nameLower') q = q.orderBy('nameLower');
-    return FirestorePageSource(
-        q, (d) => RosterRow.fromSummary(d.id, d.data()));
+    return q;
   }
 
   /// Lessons of each content owner of [rows], read once per owner and

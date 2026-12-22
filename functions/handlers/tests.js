@@ -606,8 +606,8 @@ exports.markAnswer = onCall(async (request) => {
       mistakes.withoutAccepted((mistakesSnap.data() || {}).items, item.questionId,
           millisOf(result.submittedAt)) : null;
     if (left) {
-      tx.set(mistakesRef, {studentId: item.studentId, items: left,
-        updatedAt: FieldValue.serverTimestamp()});
+      // An update: `lastPlayedAt` stays.
+      tx.update(mistakesRef, {items: left, updatedAt: FieldValue.serverTimestamp()});
     }
     const becameFinal = result.status === "pending_marking" && update.status === "final";
     if (becameFinal) {
