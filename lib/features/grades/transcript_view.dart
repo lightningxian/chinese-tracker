@@ -9,6 +9,7 @@ import '../../core/paging/paged_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/grade_utils.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/exercise_results_list.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/labels_classes.dart';
@@ -189,7 +190,8 @@ class _TranscriptEntry {
         title: l.transcriptPracticeExercise,
         category: GradeCategory.exercise.localized(l),
         date: r.submittedAt ?? DateTime(1970),
-        score: r.score,
+        score: r.isPending ? null : r.score,
+        isPending: r.isPending,
       );
 
   factory _TranscriptEntry.fromQuiz(QuizResult q, AppLocalizations l) =>
@@ -237,7 +239,10 @@ class _EntryCard extends StatelessWidget {
               ],
             ),
           ),
-          if (score != null) _ScoreBadge(score: score),
+          if (score != null)
+            _ScoreBadge(score: score)
+          else if (entry.isPending)
+            const WaitingForMarkingPill(),
         ],
       ),
     );

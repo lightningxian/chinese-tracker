@@ -313,6 +313,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
         final contentOwnerId = AppConstants.contentOwnerFor(student);
         final viewer = context.read<AuthService>().appUser;
         final isAdmin = viewer?.isAdmin ?? false;
+        void openResult(String id) => context.push(
+            isAdmin ? '/admin/exercise-result/$id' : '/teacher/exercise-result/$id');
 
         return ShellNestedPage(
           embedded: widget.embedded,
@@ -382,7 +384,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                         firestore: firestore,
                       ),
                     ],
-                    if (_tab == 2) StudentActivityTimeline(studentId: widget.studentId),
+                    if (_tab == 2)
+                      StudentActivityTimeline(
+                        studentId: widget.studentId,
+                        onOpenResult: openResult,
+                      ),
                     if (_tab == 3) ...[
                       StudentEvaluationsSection(
                         studentId: widget.studentId,
@@ -392,8 +398,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                       const SizedBox(height: 24),
                       SectionHeader(title: l.studentDetailPracticeResults),
                       StudentPracticeResultsSection(
+                        key: ValueKey(widget.studentId),
                         studentId: widget.studentId,
                         firestore: firestore,
+                        onOpenResult: openResult,
                       ),
                       const SizedBox(height: 24),
                       SectionHeader(

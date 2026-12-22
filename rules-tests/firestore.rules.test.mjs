@@ -381,6 +381,28 @@ describe("hardening 2026-11-12 (registration, invoices, attendance, quizzes)", (
     await assertFails(setDoc(doc(as("student1"), "exercise_attempts", "e2_student1"), { studentId: "student1", exerciseId: "e2" }));
     await assertFails(getDoc(doc(as("student1"), "rate_limits", "abc")));
   });
+  it("exercise answers and mistake rounds are hidden; my mistakes is read by its student and staff (2026-12-22)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "exercise_answers", "r1"), { studentId: "student1", keys: { q1: { index: 2 } } });
+      await setDoc(doc(db, "mistake_sessions", "student1"), { sessionId: "s", questionIds: ["q1"] });
+      await setDoc(doc(db, "exercise_mistakes", "student1"), { studentId: "student1", items: {} });
+    });
+    for (const uid of ["student1", "parent1", "teacher1", "admin1"]) {
+      await assertFails(getDoc(doc(as(uid), "exercise_answers", "r1")));
+      await assertFails(getDoc(doc(as(uid), "mistake_sessions", "student1")));
+      await assertFails(setDoc(doc(as(uid), "exercise_answers", "r2"), { studentId: "student1" }));
+      await assertFails(setDoc(doc(as(uid), "mistake_sessions", "student1"), { sessionId: "x" }));
+      await assertFails(setDoc(doc(as(uid), "exercise_mistakes", "student1"), { items: {} }));
+      await assertFails(deleteDoc(doc(as(uid), "exercise_mistakes", "student1")));
+    }
+    await assertSucceeds(getDoc(doc(as("student1"), "exercise_mistakes", "student1")));
+    await assertSucceeds(getDoc(doc(as("teacher1"), "exercise_mistakes", "student1")));
+    await assertSucceeds(getDoc(doc(as("admin1"), "exercise_mistakes", "student1")));
+    await assertFails(getDoc(doc(as("student2"), "exercise_mistakes", "student1")));
+    // A student without mistakes has no document: an empty read, not an error.
+    await assertSucceeds(getDoc(doc(as("student2"), "exercise_mistakes", "student2")));
+  });
   it("quiz results cannot be written from the app any more", async () => {
     await assertFails(setDoc(doc(as("student1"), "quiz_results", "q1"), { studentId: "student1", score: 100 }));
   });

@@ -15,6 +15,9 @@ enum NotificationKind {
   /// Progress warnings (Build 4), sent by the daily job.
   progress('progress'),
 
+  /// New homework, or a teacher's reminder of it (2026-12-22).
+  homework('homework'),
+
   /// Owner 2026-11-23/24: a closed day or an admin's News post.
   announcement('announcement'),
 

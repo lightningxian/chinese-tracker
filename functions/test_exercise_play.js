@@ -87,7 +87,8 @@ assert.strictEqual(scored.total, 4);
 assert.deepStrictEqual(scored.review.map((r) => r.questionId), ["q1", "c1", "h1", "p1"]);
 assert.deepStrictEqual(scored.review.map((r) => r.answered), [true, false, true, false]);
 assert.deepStrictEqual(scored.review.map((r) => r.correct), [true, false, true, false]);
-assert.deepStrictEqual(scored.review[1].correctAnswer, {order: ["经理的", "办公室在", "二楼"]});
+assert.deepStrictEqual(scored.review[1].correctAnswer,
+    {order: ["经理的", "办公室在", "二楼"], also: []});
 assert.strictEqual(scored.review[0].explanation, "很 + verb of feeling, no 是.");
 assert.strictEqual(scored.review[1].explanation, "", "no explanation -> empty string");
 assert.deepStrictEqual(play.scoreAttempt([], null),
@@ -101,7 +102,7 @@ const listening = {id: "l1", type: "listening", skillCategory: "listening",
     optionImageUrls: ["https://i/a.png", "https://i/b.png", "https://i/c.png"]}};
 const skilled = play.scoreAttempt([listening, mc, compose], {l1: {index: 2}, q1: {index: 0}});
 assert.deepStrictEqual(skilled.bySkill,
-    {listening: {correct: 1, total: 1}, reading: {correct: 1, total: 2}});
+    {listening: {correct: 1, total: 1, credit: 1}, reading: {correct: 1, total: 2, credit: 1}});
 // Picture choices, the heading and the recording travel with the question;
 // the key still does not.
 const sl = play.stripQuestion(listening);
@@ -170,5 +171,96 @@ assert.strictEqual(play.checkAnswer(blanks, {text: "早就\n买好"}).credit, 0.
 assert.strictEqual(play.checkAnswer(blanks, {text: ""}).credit, 0);
 assert.deepStrictEqual(play.checkAnswer(blanks, {text: "x"}).correctAnswer.accepted,
     ["1. 早就", "2. 找好/订好"]);
+
+// Owner 2026-12-22: other correct orders of a word-order question count in
+// full; the parts must be the same; never half.
+const order = {id: "wo", type: "compose_sentences", question: {prompt: "",
+  segments: ["他", "昨天", "去了", "北京。"], altOrders: ["昨天他去了北京", " "]}};
+assert.strictEqual(play.checkAnswer(order, {order: ["昨天", "他", "去了", "北京。"]}).credit, 1);
+assert.strictEqual(play.checkAnswer(order, {order: ["他", "昨天", "去了", "北京。"]}).credit, 1);
+assert.strictEqual(play.checkAnswer(order, {order: ["他", "去了", "昨天", "北京。"]}).credit, 0);
+assert.strictEqual(play.checkAnswer(order, {order: ["昨天他", "去了", "北京。"]}).credit, 0,
+    "not the question's own parts");
+assert.deepStrictEqual(play.checkAnswer(order, {}).correctAnswer,
+    {order: ["他", "昨天", "去了", "北京。"], also: ["昨天他去了北京"]});
+assert.ok(!("altOrders" in play.stripQuestion(order)), "no key on the device");
+const commas = {type: "compose_sentences", question: {segments: ["我去", "，", "他来", "。"]}};
+assert.strictEqual(play.checkAnswer(commas, {order: ["我去", "，", "他来", "。"]}).credit, 1);
+assert.strictEqual(play.checkAnswer(commas, {order: ["，", "我去", "。", "他来"]}).credit, 0,
+    "a punctuation part in the wrong place");
+assert.strictEqual(play.checkAnswer({type: "compose_sentences", question: {}}, {}).credit, 0,
+    "no parts, nothing right");
+
+// A question without its answer key: shown in an exercise, never counted; a
+// test still counts it.
+const noKey = {id: "nk", type: "multiple_choice", keyMissing: true,
+  question: {prompt: "?", options: ["A", "B"], correctIndex: 0}};
+const printed = {id: "np", type: "compose_sentences", keyMissing: true,
+  question: {segments: ["在桌子上", "把", "书", "放"]}};
+const skipped = play.scoreAttempt([mc, noKey, printed],
+    {q1: {index: 0}, nk: {index: 1}}, {skipNoKey: true});
+assert.deepStrictEqual([skipped.score, skipped.correct, skipped.total, skipped.possible], [100, 1, 1, 1]);
+assert.deepStrictEqual(Object.keys(skipped.points), ["q1"]);
+assert.strictEqual(skipped.bySkill.reading.total, 1);
+assert.deepStrictEqual(skipped.review.map((r) => r.noKey === true), [false, true, true]);
+assert.deepStrictEqual(skipped.review[2].correctAnswer, {}, "the printed order is not shown as right");
+assert.strictEqual(play.scoreAttempt([mc, noKey], {q1: {index: 0}}).total, 2);
+
+// Skill figures: 4 of 5 blanks = 0.8 and an essay marked 9 of 10 = 0.9.
+const five = {id: "f5", type: "fill_blanks", skillCategory: "typing",
+  question: {prompt: "", options: ["一", "二", "三", "四", "五"]}};
+const typedEssay = {...essay, skillCategory: "typing"};
+const mixed = play.scoreAttempt([five, typedEssay], {f5: {text: "一\n二\n三\n四\n六"}, e1: {text: "我写了。"}});
+assert.deepStrictEqual(mixed.bySkill.typing, {correct: 0, total: 2, credit: 0.8});
+const after = play.applyMarks(mixed.points, {e1: 9});
+assert.deepStrictEqual(after.bySkill.typing, {correct: 0, total: 2, credit: 1.7});
+assert.deepStrictEqual([after.score, after.open, after.correct], [89, 0, 0]);
+assert.deepStrictEqual(after.points.e1,
+    {earned: 9, max: 10, skill: "typing", review: false, reason: "free_writing", marked: true});
+assert.strictEqual(play.applyMarks(mixed.points, {e1: 10}).correct, 1);
+assert.strictEqual(mixed.points.e1.earned, 0, "the stored map is not changed in place");
+
+// Only the shapes the player sends, for questions of the package.
+assert.deepStrictEqual(play.cleanAnswers([mc, compose, essay], {
+  q1: {index: 0, extra: "x"}, c1: {order: ["a", 2]}, e1: {text: "字".repeat(5000)}, other: {index: 1},
+  h1: "刚",
+}), {q1: {index: 0}, c1: {order: ["a", "2"]}, e1: {text: "字".repeat(4000)}});
+assert.deepStrictEqual(play.cleanAnswers([mc], {q1: {}}), {});
+
+// The stored review says what the first one said, whatever happened to the
+// bank since; the teacher's mark replaces the machine's points.
+const played = [mc, near, typedEssay, noKey];
+const given = {q1: {index: 1}, h2: {text: "我很喜欢和茶"}, e1: {text: "我写了。"}};
+const first = play.scoreAttempt(played, given, {skipNoKey: true});
+const keys = Object.fromEntries(first.review.filter((r) => !r.noKey)
+    .map((r) => [r.questionId, r.correctAnswer]));
+const changedBank = played.map((it) => it === mc ?
+  {...mc, question: {...mc.question, correctIndex: 1}} : it);
+const again = play.storedReview(changedBank, {points: first.points, answers: given, keys});
+assert.deepStrictEqual(again.map(({marking, ...r}) => r), first.review);
+const marked = play.storedReview(played, {points: first.points, answers: given, keys,
+  markings: {e1: {status: "marked", points: 9}, h2: {status: "open", points: 0}}});
+assert.deepStrictEqual(marked.map((r) => [r.points, r.credit, r.needsMarking]),
+    [[0, 0, false], [0.5, 0.5, true], [9, 0.9, false], [0, 0, false]]);
+// From before the answers were kept: right or wrong and the live key.
+const old = play.storedReview([mc, compose], {points: {q1: {earned: 1, max: 1}, c1: {earned: 0, max: 1}}});
+assert.deepStrictEqual(old.map((r) => r.correct), [true, false]);
+assert.deepStrictEqual(old[0].correctAnswer, {index: 0});
+// Late: nothing counts, the review keeps what was right.
+const lateOne = play.zeroed(play.scoreAttempt([mc], {q1: {index: 0}}));
+assert.deepStrictEqual([lateOne.score, lateOne.correct, lateOne.total, lateOne.points.q1.earned], [0, 0, 1, 0]);
+assert.strictEqual(lateOne.review[0].correct, true);
+assert.strictEqual(play.storedReview([mc], {points: lateOne.points, answers: {}, credits: {q1: 1}})[0].correct, true);
+
+// Listening scripts: once per worksheet, at its first listening question.
+const sheetOf = (code, id, more) => ({id, type: "multiple_choice", sheetCode: code,
+  transcript: `text ${code}`, question: {}, ...more});
+assert.deepStrictEqual(play.transcriptsOf([
+  sheetOf("A", "a1", {skillCategory: "reading"}),
+  sheetOf("A", "a2", {skillCategory: "listening", sectionAudioUrl: "u"}),
+  sheetOf("A", "a3", {skillCategory: "listening", sectionAudioUrl: "u"}),
+  sheetOf("B", "b1", {section: "一、听力", transcript: ""}),
+  sheetOf("C", "c1", {}),
+]), [{questionId: "a2", audioUrl: "u", text: "text A"}]);
 
 console.log("exercise_play: all checks passed");

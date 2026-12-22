@@ -170,6 +170,7 @@ class WorksheetAnswerKeys {
       out.add(ParsedComposeQuestion(
         prompt: q.prompt,
         segments: _strings(match['segments']),
+        orderKnown: true,
       ));
       applied++;
     }

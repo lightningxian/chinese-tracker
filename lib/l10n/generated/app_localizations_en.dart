@@ -1151,7 +1151,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scoreSummaryKeepPracticing =>
-      'Keep practicing — you\'re improving.';
+      'Some parts need more work. Read the answers below.';
 
   @override
   String get statusPillOpen => 'Open';
@@ -4128,7 +4128,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bankDeleteBulkBody(String questions) {
-    return 'All $questions leave the bank. Exercises that already use them keep their copies. This cannot be undone.';
+    return 'All $questions leave the bank. No exercise or test code uses them now. Scores students already have stay, but the review of an old attempt no longer shows these questions. This cannot be undone.';
   }
 
   @override
@@ -4244,7 +4244,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankSheetRemoveQuestionBody =>
-      'It leaves the worksheet and the bank. Exercises that already use it keep their copy.';
+      'It leaves the bank. No exercise or test code uses it now. Scores students already have stay, but the review of an old attempt no longer shows it. This cannot be undone.';
 
   @override
   String bankSheetDeleteSheetTitle(String code) {
@@ -4253,7 +4253,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bankSheetDeleteSheetBody(String questions) {
-    return 'All $questions leave the bank. Exercises that already use them keep their copies.';
+    return 'All $questions leave the bank. No exercise or test code uses this worksheet now. Scores students already have stay, but the review of an old attempt no longer shows these questions. This cannot be undone.';
   }
 
   @override
@@ -6231,7 +6231,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paperAnswerKeyWrittenHint =>
-      'Writing: “71 the sentence” orders that question\'s words; “76 长” sets the character.';
+      'Writing: “71 the sentence” orders that question\'s words; put / between two right orders. “76 长” sets the character.';
 
   @override
   String paperAnswerKeyNotMatched(String numbers) {
@@ -9537,7 +9537,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get answerSheetHint =>
-      'A, √ or ×, a sentence, or blanks with | between';
+      'A, √ or ×, a sentence (/ between two right orders), or blanks with | between';
 
   @override
   String answerSheetNumber(int number) {
@@ -11062,4 +11062,749 @@ class AppLocalizationsEn extends AppLocalizations {
   String levelMovedDown(String level) {
     return 'Done. The student is now $level.';
   }
+
+  @override
+  String get routeTitleExerciseResults => 'Exercise results';
+
+  @override
+  String get routeTitleExerciseReview => 'Answers and review';
+
+  @override
+  String get routeTitleExplanations => 'Explanations';
+
+  @override
+  String get mistakesTitle => 'My mistakes';
+
+  @override
+  String mistakesCardTitle(int n) {
+    return 'My mistakes ($n)';
+  }
+
+  @override
+  String mistakesDueToday(int n) {
+    return '$n to practise today';
+  }
+
+  @override
+  String mistakesNextDue(String date) {
+    return 'Nothing to practise today. The next ones come back on $date.';
+  }
+
+  @override
+  String get mistakesPractise => 'Practise';
+
+  @override
+  String activityPracticeWaiting(String title) {
+    return 'Practice: $title · waiting for marking';
+  }
+
+  @override
+  String activityHandedIn(String name) {
+    return '$name handed in an exercise · waiting for marking';
+  }
+
+  @override
+  String get activitySubmittedWaiting =>
+      'Practice submitted · waiting for marking';
+
+  @override
+  String get notificationKindRegistration => 'Registration';
+
+  @override
+  String get notificationKindSession => 'Class';
+
+  @override
+  String get notificationKindGrading => 'Score';
+
+  @override
+  String get notificationKindReminder => 'Reminder';
+
+  @override
+  String get notificationKindPromotion => 'Level';
+
+  @override
+  String get notificationKindProgress => 'Progress';
+
+  @override
+  String get notificationKindHomework => 'Homework';
+
+  @override
+  String get notificationKindAnnouncement => 'News';
+
+  @override
+  String get notificationKindSystem => 'System';
+
+  @override
+  String get scoreSummaryGood =>
+      'Good work! Have a look at the ones you missed.';
+
+  @override
+  String get scoreSummaryHard =>
+      'This one was hard. Read the answers below, and ask your teacher about anything that is not clear.';
+
+  @override
+  String reviewSentWaiting(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Sent. Your teacher will mark $n answers',
+      one: 'Sent. Your teacher will mark 1 answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewWaitingStaff(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n answers wait for marking',
+      one: '1 answer waits for marking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewSoFar(int right, int checked) {
+    return 'So far: $right of $checked right';
+  }
+
+  @override
+  String reviewPractiseWrong(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Practise the $n wrong ones',
+      one: 'Practise the wrong one',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewNotAllSaved =>
+      'This attempt was sent before the app kept the answers. You see what was right or wrong and the right answers, but not what was answered.';
+
+  @override
+  String reviewMissingQuestions(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n questions are no longer in the question bank and are not shown.',
+      one: '1 question is no longer in the question bank and is not shown.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewMistakesLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n questions are still in My mistakes. They come back until you know them.',
+      one:
+          '1 question is still in My mistakes. It comes back until you know it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewMistakesNone => 'My mistakes is empty now. Well done!';
+
+  @override
+  String get reviewNoKey => 'No answer key yet, not counted.';
+
+  @override
+  String reviewAlsoRight(String answers) {
+    return 'Also right: $answers';
+  }
+
+  @override
+  String reviewAnswerOf(String answer) {
+    return 'Answer: $answer';
+  }
+
+  @override
+  String get reviewYourAnswerPicture => 'Your answer';
+
+  @override
+  String get reviewAnswerPicture => 'Answer';
+
+  @override
+  String get reviewRightAnswerPicture => 'Correct answer';
+
+  @override
+  String get reviewWaitingMark => 'Waiting to be marked';
+
+  @override
+  String get reviewHalfRight => 'Nearly right: half marks';
+
+  @override
+  String reviewMarks(String points, String max) {
+    return 'Marks: $points of $max points';
+  }
+
+  @override
+  String reviewMarkedBy(String name) {
+    return 'Marked by $name';
+  }
+
+  @override
+  String get reviewComment => 'Comment';
+
+  @override
+  String get reviewCorrection => 'Corrected text';
+
+  @override
+  String reviewWords(int n) {
+    return 'Words ($n)';
+  }
+
+  @override
+  String get reviewScript => 'Listening script';
+
+  @override
+  String get reviewAudioBack => 'Back 5 seconds';
+
+  @override
+  String get reviewAudioForward => 'Forward 5 seconds';
+
+  @override
+  String get reviewAudioSpeed => 'Speed';
+
+  @override
+  String get reviewAudioFailed => 'The recording did not load.';
+
+  @override
+  String get reviewLoadFailed => 'Could not open the review';
+
+  @override
+  String get reviewAttemptOpen =>
+      'You have started this exam again. Finish the open attempt first, then the review opens.';
+
+  @override
+  String reviewPicture(String letter) {
+    return 'Picture $letter';
+  }
+
+  @override
+  String get assignDifferentDates => 'Different dates';
+
+  @override
+  String get assignDueLabel => 'Due date';
+
+  @override
+  String get assignChooseDate => 'Choose a date';
+
+  @override
+  String get assignClearDate => 'Clear the due date';
+
+  @override
+  String get assignDifferentDatesHint =>
+      'The students have different due dates. Choose a date to give every ticked student the same one; otherwise new students get no due date.';
+
+  @override
+  String assignDateChangeHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count students who already have it get this date too.',
+      one: '1 student who already has it gets this date too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assignOutcomeAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count students added',
+      one: '1 student added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assignOutcomeDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count due dates changed',
+      one: '1 due date changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assignOutcomeRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count students removed',
+      one: '1 student removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assignOutcomePublished => 'Published';
+
+  @override
+  String get assignOutcomeNothing => 'Nothing changed.';
+
+  @override
+  String get assignOutcomeStillDraft =>
+      'The exercise is still a draft, so students cannot see it yet.';
+
+  @override
+  String get assignDraftNote =>
+      'This exercise is a draft. Students see it only after it is published.';
+
+  @override
+  String get assignPublishAndAssign => 'Publish and assign';
+
+  @override
+  String get assignKeepDraft => 'Save, keep as draft';
+
+  @override
+  String get assignFinished => 'finished';
+
+  @override
+  String assignRowDue(String date) {
+    return 'due $date';
+  }
+
+  @override
+  String get assignRowNoDue => 'no due date';
+
+  @override
+  String get packageProblemTitle => 'Not ready for students yet';
+
+  @override
+  String get packageProblemBody =>
+      'Every question needs its answer, and listening questions need their recording, before students can do this exercise.';
+
+  @override
+  String get packageProblemOrDraft =>
+      'You can also save it as a draft (turn off Published) and finish it later.';
+
+  @override
+  String packageProblemAnswers(int count, String numbers) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No answers yet: questions $numbers',
+      one: 'No answer yet: question $numbers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get packageProblemAnswerSingle => 'No answer yet';
+
+  @override
+  String get packageProblemRecording => 'Needs its listening recording';
+
+  @override
+  String get packageProblemOpenSheet => 'Open worksheet';
+
+  @override
+  String packageMissingAnswers(int count) {
+    return 'Missing answers ($count)';
+  }
+
+  @override
+  String get exResultsTabStudents => 'Students';
+
+  @override
+  String get exResultsTabQuestions => 'Questions';
+
+  @override
+  String get exResultsNotFound => 'This exercise was deleted';
+
+  @override
+  String get exResultsNotAssigned => 'Not assigned to anyone yet';
+
+  @override
+  String get exResultsNotAssignedHint =>
+      'Assign the exercise on the Exercises tab; the students then appear here.';
+
+  @override
+  String get exResultsAll => 'All';
+
+  @override
+  String get exResultsNotFinished => 'Not finished';
+
+  @override
+  String get exResultsLate => 'Late';
+
+  @override
+  String get exResultsWaiting => 'Waiting for marking';
+
+  @override
+  String get exResultsDone => 'Done';
+
+  @override
+  String exResultsCount(String label, int count) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get exResultsNobodyHere => 'No students in this group';
+
+  @override
+  String get exResultsStudent => 'Student';
+
+  @override
+  String get exResultsFirstTry => 'First try';
+
+  @override
+  String get exResultsBest => 'Best';
+
+  @override
+  String get exResultsTries => 'Tries';
+
+  @override
+  String get exResultsUnassigned => 'not assigned any more';
+
+  @override
+  String exResultsRemind(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Remind $count students',
+      one: 'Remind 1 student',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exResultsRemindHint =>
+      'Rings the bell of every student without a result, at most once a day.';
+
+  @override
+  String exResultsReminded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reminder sent to $count students.',
+      one: 'Reminder sent to 1 student.',
+      zero: 'No reminder sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exResultsRemindSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count students were already reminded today or have just finished.',
+      one: '1 student was already reminded today or has just finished.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exResultsAttempts(String name) {
+    return 'Attempts of $name';
+  }
+
+  @override
+  String get exResultsQuestionsIntro =>
+      'Each student\'s first try, hardest question first. Repeats and tests sent after the time ran out are not counted.';
+
+  @override
+  String get exResultsNoQuestions => 'No results per question yet';
+
+  @override
+  String get exResultsNoQuestionsHint =>
+      'They appear when the first student sends this exercise.';
+
+  @override
+  String exResultsQuestionNo(int number) {
+    return 'Question $number';
+  }
+
+  @override
+  String exResultsRightOf(int right, int total) {
+    return '$right of $total students right';
+  }
+
+  @override
+  String exResultsMarkedAverage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Average mark of $count students',
+      one: 'Average mark of 1 student',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exResultsWaitingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count answers wait for marking',
+      one: '1 answer waits for marking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get markingComment => 'Comment for the student (optional)';
+
+  @override
+  String get markingCorrection => 'Corrected text (optional)';
+
+  @override
+  String get markingFeedbackHint => 'The student sees both with the mark.';
+
+  @override
+  String get markingPhraseWordOrder => 'Check the word order.';
+
+  @override
+  String get markingPhraseCharacters => 'Check how the characters are written.';
+
+  @override
+  String get markingPhraseTones => 'Check the tones.';
+
+  @override
+  String get markingPhraseMeasure => 'Check the measure word.';
+
+  @override
+  String get markingPhraseLonger => 'Write a little more.';
+
+  @override
+  String get markingPhraseGood => 'Good work!';
+
+  @override
+  String get bankInUseTitle => 'Still in use, not deleted';
+
+  @override
+  String get bankInUseBody =>
+      'Exercises and tests read their questions from the bank, so deleting here would take questions out of them. Remove the worksheet or question from the ones below first, or edit it instead.';
+
+  @override
+  String bankInUseExercises(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n exercises',
+      one: '1 exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bankInUseTestCodes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n test codes',
+      one: '1 test code',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bankDeleteFailed(String error) {
+    return 'Could not delete: $error';
+  }
+
+  @override
+  String bankImportReplaceInUse(String names) {
+    return 'Not replaced: this worksheet or its questions are still used in: $names. Take it out of there first, or edit its questions in the bank instead.';
+  }
+
+  @override
+  String bankTextOrderAlso(String segments, String also) {
+    return 'Order: $segments · also right: $also';
+  }
+
+  @override
+  String get bankTextNoAnswerYet => 'No answer yet';
+
+  @override
+  String bankTextWordsNoOrder(String segments) {
+    return 'Words: $segments · right order not set yet';
+  }
+
+  @override
+  String get bankEditorNoAnswerYet =>
+      'This question was saved without its answer. Set the right answer here, then save.';
+
+  @override
+  String get bankEditorOtherOrders => 'Other correct orders (optional)';
+
+  @override
+  String get bankEditorOtherOrdersHelper =>
+      'One whole sentence per line, with the same parts, for example 我明天去北京. Each gets full marks.';
+
+  @override
+  String bankEditorOtherOrderWrong(String sentence) {
+    return '“$sentence” does not use exactly the sentence parts above.';
+  }
+
+  @override
+  String explanationsCount(int done, int total) {
+    return 'Explanations $done / $total';
+  }
+
+  @override
+  String get explanationsCardHelp =>
+      'Why each answer is right. Students see it on the result page.';
+
+  @override
+  String get explanationsWrite => 'Write explanations';
+
+  @override
+  String get explanationsView => 'View explanations';
+
+  @override
+  String get explanationsPageHelp =>
+      'Write why the answer is right, in one or two short sentences. Students see it after they send their answers, never before. Leave a box empty when it needs no explanation.';
+
+  @override
+  String get explanationsReadOnly =>
+      'Only the admin, or the teacher who made this worksheet, can change these, on the web.';
+
+  @override
+  String get explanationsPaste => 'Paste many';
+
+  @override
+  String get explanationsPasteHint =>
+      'One line per question: its number, a full stop, then the explanation. The boxes are filled in; check them, then press Save.';
+
+  @override
+  String get explanationsPasteFill => 'Fill in';
+
+  @override
+  String get explanationsPasteNone =>
+      'No line starts with a question number, such as “12. text”.';
+
+  @override
+  String explanationsPasted(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n explanations filled in. Check them, then save.',
+      one: '1 explanation filled in. Check it, then save.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String explanationsPasteUnknown(String numbers) {
+    return 'Not on this worksheet: $numbers.';
+  }
+
+  @override
+  String get explanationsSave => 'Save';
+
+  @override
+  String explanationsSaveCount(int n) {
+    return 'Save ($n)';
+  }
+
+  @override
+  String explanationsSaved(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n explanations saved.',
+      one: '1 explanation saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String explanationsSaveFailed(String error) {
+    return 'Could not save: $error';
+  }
+
+  @override
+  String playAllAnsweredTitle(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'All $n answered. Send now?',
+      one: 'Your answer is ready. Send now?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playLeaveBodyPractice =>
+      'Your answers are not sent yet. They are kept on this device for 14 days, so you can come back and finish.';
+
+  @override
+  String get playLeaveBodyMistakes =>
+      'This practice is not saved if you leave now. You can start it again later.';
+
+  @override
+  String playAnswersDropped(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          'This exercise was changed: $n of your earlier answers were removed.',
+      one: 'This exercise was changed: 1 of your earlier answers was removed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playClockStartsInfo =>
+      'The clock starts when you press Start. When the time is up, your answers are sent.';
+
+  @override
+  String get playAudioFailed => 'The recording did not load.';
+
+  @override
+  String get playAudioRestart => 'Play from the start';
+
+  @override
+  String get playAudioBack5 => 'Back 5 seconds';
+
+  @override
+  String get playAudioForward5 => 'Forward 5 seconds';
+
+  @override
+  String get playAudioPosition => 'Position in the recording';
+
+  @override
+  String get playAudioSpeed => 'Speed';
+
+  @override
+  String get playMistakesNoneTitle => 'Nothing to practise now';
+
+  @override
+  String get playMistakesNoneSubtitle =>
+      'Questions you got wrong come back here on the day they are due.';
+
+  @override
+  String get assignPastDateHint =>
+      'This due date has passed. New students get no due date unless you choose a new one.';
+
+  @override
+  String get bankEditorAnswerCheckTitle => 'Is this the right answer?';
+
+  @override
+  String get bankEditorAnswerCheckBody =>
+      'This question was saved without its answer, and you did not change it:';
+
+  @override
+  String get bankEditorAnswerCheckYes => 'Yes, it is right';
+
+  @override
+  String get bankEditorAnswerCheckNo => 'Not yet';
+
+  @override
+  String get parentExercisesTitle => 'Latest exercises';
 }

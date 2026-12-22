@@ -471,6 +471,41 @@ await step("the teacher turns the half into full: the score changes, the result 
   assert.ok(notes.some((n) => str(n.fields, "title") === "Marked"), "a notification arrived");
 });
 
+await step("the review opens again with the teacher's mark; another student is refused (2026-12-22)", async () => {
+  const r = await call(s1, "getExerciseReview", {resultId: typingResultId});
+  assert.ok(r.data, JSON.stringify(r.error));
+  assert.equal(r.data.answersSaved, true);
+  assert.deepEqual(r.data.answers.ty_1, {text: "我很喜欢和茶"});
+  assert.deepEqual(r.data.review.map((x) => x.credit), [1, 1, 0], "the mark counts in full");
+  assert.equal(r.data.review[0].marking.status, "marked");
+  const other = await call(s2, "getExerciseReview", {resultId: typingResultId});
+  assert.equal(other.error.status, "PERMISSION_DENIED");
+});
+
+await step("one submitId is one result, however often it is sent (2026-12-22)", async () => {
+  const send = {exerciseId: "pkg_practice", submitId: `flow${Date.now()}`,
+    answers: {pq_1: {index: 0}, pq_2: {index: 1}}};
+  const a = await call(s1, "finishExercise", send);
+  const b = await call(s1, "finishExercise", send);
+  assert.ok(a.data && b.data, JSON.stringify(a.error || b.error));
+  assert.equal(b.data.resultId, a.data.resultId);
+  assert.equal(b.data.score, 100);
+});
+
+await step("Practise the wrong ones: the round is checked, no result is written (2026-12-22)", async () => {
+  const st = await call(s1, "startMistakes", {resultId: typingResultId});
+  assert.ok(st.data, JSON.stringify(st.error));
+  assert.deepEqual(st.data.questions.map((q) => q.id), ["ty_3"], "the marked answer is right now");
+  const before = (await queryDocs("exercise_results", "studentId", s1.uid)).length;
+  const fin = await call(s1, "finishMistakes", {sessionId: st.data.sessionId, answers: {}});
+  assert.ok(fin.data, JSON.stringify(fin.error));
+  assert.equal(fin.data.score, 0);
+  const list = await readDoc(`exercise_mistakes/${s1.uid}`);
+  assert.equal(list.items.ty_3.right, 0);
+  assert.equal(list.items.ty_1, undefined, "accepted in full: no mistake any more");
+  assert.equal((await queryDocs("exercise_results", "studentId", s1.uid)).length, before);
+});
+
 let essaySession;
 await step("free writing in a test: pending with no pass or fail, then the rubric makes it final", async () => {
   essaySession = (await call(teacher, "openTestSession", {codeId: ESSAY})).data;

@@ -415,7 +415,7 @@ module.exports = {
   loadWords, earlierWords,
   NEW_PER_LEVEL, QUESTIONS, PASS, BLOCK, DEFAULT_RULES,
   normalizeRules, passNeeded, passScore, cleanWords, englishFor,
-  rng, learnLevels, totalLevels, levelInfo, shortMeaning, meaningOf, buildLevel,
+  rng, learnLevels, totalLevels, levelInfo, shortMeaning, meaningOf, shortSenses, buildLevel,
   buildMistakeLevel, missedAfter,
   publicQuestions, checkLevel, hskOf, unlockedOf, playRefusal, progressAfter,
 };

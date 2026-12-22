@@ -58,4 +58,29 @@ void main() {
     final admin = _n('progress', 'admin', '/admin/users/u1/progress');
     expect(NotificationRoutes.pathFor(admin, role: 'admin'), '/admin/users/u1/progress');
   });
+
+  test('2026-12-22: a notice that names a page opens that page', () {
+    void opensPage(String kind, String role, String route) {
+      final n = _n(kind, role, route);
+      expect(NotificationRoutes.tabFor(n, role: role), isNull, reason: route);
+      expect(NotificationRoutes.pathFor(n, role: role), route);
+    }
+
+    opensPage('grading', 'student', '/student/exercise-result/r1');
+    opensPage('grading', 'teacher', '/teacher/tests/marking');
+    opensPage('homework', 'student', '/student/exercise/e1');
+    opensPage('session', 'admin', '/admin/timetable');
+    // Without a page the kind still decides.
+    expect(NotificationRoutes.tabFor(_n('grading', 'teacher', '/teacher'), role: 'teacher'), 2);
+    expect(NotificationRoutes.tabFor(_n('session', 'student', '/student'), role: 'student'), 1);
+  });
+
+  test('homework: one exercise opens it, several open the Exercises tab', () {
+    final several = _n('homework', 'student', '/student?tab=exercises');
+    expect(several.kind, NotificationKind.homework);
+    expect(NotificationRoutes.tabFor(several, role: 'student'), 2);
+    final bare = _n('homework', 'student');
+    expect(NotificationRoutes.tabFor(bare, role: 'student'), 2);
+    expect(NotificationRoutes.pathFor(bare, role: 'student'), '/student?tab=exercises');
+  });
 }

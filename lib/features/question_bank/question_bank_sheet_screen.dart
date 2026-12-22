@@ -21,6 +21,8 @@ import '../../services/list_pages_service.dart';
 import '../../services/hsk_paper/paper_truth.dart';
 import '../teacher/exercise_assign_dialog.dart';
 import 'answer_sheet_screen.dart';
+import 'bank_delete.dart';
+import 'explanations_page.dart';
 import 'question_bank_editor.dart';
 import 'question_bank_pictures.dart';
 import 'question_bank_text.dart';
@@ -170,6 +172,12 @@ class QuestionBankSheetScreen extends StatelessWidget {
                     SheetTranscriptCard(
                       sheet: sheet,
                       readOnly: !canEdit,
+                    ),
+                    const SizedBox(height: 12),
+                    _ExplanationsCard(
+                      sheet: sheet,
+                      readOnly: !canEdit,
+                      onOpen: () => _explanations(context),
                     ),
                     if (SheetContextCard.shows(sheet)) ...[
                       const SizedBox(height: 12),
@@ -358,60 +366,36 @@ class QuestionBankSheetScreen extends StatelessWidget {
   Future<void> _deleteQuestion(
       BuildContext context, QuestionBankItem item) async {
     final l = context.l10n;
-    final ok = await _confirm(
+    await deleteFromBank(
       context,
       title: l.bankSheetRemoveQuestionTitle,
       body: l.bankSheetRemoveQuestionBody,
+      sheets: [if (item.sheetKey != null) item.sheetKey!],
+      questionIds: [item.id],
     );
-    if (ok && context.mounted) {
-      await context.read<FirestoreService>().deleteQuestionBankItem(item.id);
-    }
   }
 
   Future<void> _deleteSheet(
       BuildContext context, QuestionBankSheet sheet) async {
     final l = context.l10n;
-    final ok = await _confirm(
+    final navigator = Navigator.of(context);
+    final deleted = await deleteFromBank(
       context,
       title: l.bankSheetDeleteSheetTitle(sheet.code),
       body: l.bankSheetDeleteSheetBody(
         QuestionBankText.questionCount(l, sheet.count),
       ),
+      sheets: [if (sheet.isSheet) sheet.key!],
+      questionIds: [for (final i in sheet.items) i.id],
     );
-    if (!ok || !context.mounted) return;
-    final navigator = Navigator.of(context);
-    await context
-        .read<FirestoreService>()
-        .deleteQuestionBankItems(sheet.items.map((i) => i.id));
-    if (navigator.canPop()) navigator.pop();
+    if (deleted && navigator.canPop()) navigator.pop();
   }
 
-  Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String body,
-  }) async {
-    final l = context.l10n;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text(l.bankDelete),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
+  void _explanations(BuildContext context) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ExplanationsPage(sheetKey: sheetKey),
+        ),
+      );
 }
 
 class _SheetHeader extends StatelessWidget {
@@ -1006,6 +990,55 @@ class _MissingAnswersCard extends StatelessWidget {
             const SizedBox(width: 12),
             FilledButton(onPressed: onAdd, child: Text(l.bankAddAnswers)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Owner 2026-12-22: how many answers say why they are right, with the page
+/// to write them one tap away.
+class _ExplanationsCard extends StatelessWidget {
+  const _ExplanationsCard({
+    required this.sheet,
+    required this.readOnly,
+    required this.onOpen,
+  });
+
+  final QuestionBankSheet sheet;
+  final bool readOnly;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      child: Row(
+        children: [
+          Icon(Icons.lightbulb_outline, color: AppColors.navy),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.explanationsCount(sheet.explanationCount, sheet.count),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l.explanationsCardHelp,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: onOpen,
+            child: Text(readOnly ? l.explanationsView : l.explanationsWrite),
+          ),
         ],
       ),
     );

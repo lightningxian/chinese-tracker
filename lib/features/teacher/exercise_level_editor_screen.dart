@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/load_errors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
 import '../../models/app_user.dart';
@@ -11,6 +12,8 @@ import '../../models/exercise.dart';
 import '../../models/exercise_level.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/package_check.dart';
+import 'package_problems.dart';
 
 /// Create or edit a level: name, HSK level, the exercises in it and the
 /// students who get them. Saving syncs the assignments.
@@ -92,7 +95,16 @@ class _ExerciseLevelEditorScreenState extends State<ExerciseLevelEditorScreen> {
       _saving = true;
       _error = null;
     });
+    final firestore = context.read<FirestoreService>();
+    final teacherId = AppConstants.contentTeacherId(user);
     try {
+      final problems = await _problems(firestore);
+      if (!mounted) return;
+      if (problems.isNotEmpty) {
+        await showPackageProblems(context,
+            problems: problems, ownerId: teacherId);
+        return;
+      }
       final level = ExerciseLevel(
         id: _loaded?.id ?? '',
         name: _name.text.trim(),
@@ -104,10 +116,7 @@ class _ExerciseLevelEditorScreenState extends State<ExerciseLevelEditorScreen> {
         createdBy: _loaded?.createdBy,
         createdAt: _loaded?.createdAt,
       );
-      await context.read<FirestoreService>().saveExerciseLevel(
-            level,
-            teacherId: AppConstants.contentTeacherId(user),
-          );
+      await firestore.saveExerciseLevel(level, teacherId: teacherId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -119,10 +128,27 @@ class _ExerciseLevelEditorScreenState extends State<ExerciseLevelEditorScreen> {
       );
       if (context.canPop()) context.pop();
     } catch (e) {
-      setState(() => _error = 'Could not save: $e');
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// What the exercises still miss, when this save gives any of them to
+  /// someone new. Taking students or exercises out is always allowed.
+  Future<List<PackageProblem>> _problems(FirestoreService firestore) async {
+    if (_studentIds.isEmpty) return const [];
+    final gives = !_exerciseIds.every(
+            (_loaded?.exerciseIds ?? const <String>[]).contains) ||
+        !_studentIds.every((_loaded?.studentIds ?? const <String>[]).contains);
+    if (!gives) return const [];
+    final exercises =
+        (await Future.wait(_exerciseIds.map(firestore.getExercise))).nonNulls;
+    return packageProblems(
+      bankSheets: [for (final e in exercises) ...e.bankSheets],
+      bankQuestionIds: [for (final e in exercises) ...e.bankQuestionIds],
+      source: FirestorePackageCheckSource(service: firestore),
+    );
   }
 
   @override

@@ -139,14 +139,17 @@ function skillsOf(exercises, nowMs) {
     for (const [skill, b] of Object.entries(r.bySkill || {})) {
       const total = Number((b || {}).total) || 0;
       if (total <= 0) continue;
-      const s = sums[skill] || (sums[skill] = {correct: 0, total: 0});
+      const s = sums[skill] || (sums[skill] = {correct: 0, total: 0, credit: 0});
       s.correct += Number(b.correct) || 0;
+      // Owner 2026-12-22: the share right (an essay marked 9/10 = 0.9);
+      // results from before it count right answers only.
+      s.credit += Number(b.credit ?? b.correct) || 0;
       s.total += total;
     }
   }
   const out = {};
   for (const [skill, s] of Object.entries(sums)) {
-    out[skill] = {percent: Math.round((s.correct / s.total) * 100),
+    out[skill] = {percent: Math.round((s.credit / s.total) * 100),
       correct: s.correct, total: s.total};
   }
   return out;
@@ -399,7 +402,7 @@ function maxMs(...values) {
  * The roster block of `progress_summary` and the "done" stamp of each
  * assignment.
  * @param {Object} inputs {assignments: [{id, exerciseId, assignedAtMs,
- *   dueAtMs, done, bestScore}], exercises: [{exerciseId, score,
+ *   dueAtMs, done, bestScore}], exercises: [{exerciseId, score, status,
  *   submittedAtMs}], terms, lessons: [{lessonId, completed, score,
  *   completedAtMs}], attendance: [{attended, joinedAtMs}], user:
  *   {lessonsPerTerm, level}}
@@ -409,27 +412,36 @@ function maxMs(...values) {
 function rosterOf(inputs, nowMs) {
   const today = jakartaDate(nowMs);
   const best = new Map();
+  // Owner 2026-12-22: an attempt that waits for marking is handed in, but
+  // has no score yet.
+  const handedIn = new Set();
   let lastExerciseMs = null;
   for (const r of inputs.exercises || []) {
     const id = String(r.exerciseId || "");
     const score = Number(r.score);
     if (id && Number.isFinite(score)) {
-      if (!best.has(id) || score > best.get(id)) best.set(id, score);
+      handedIn.add(id);
+      const final = (r.status || "final") === "final";
+      if (final && (!best.has(id) || score > best.get(id))) best.set(id, score);
     }
     lastExerciseMs = maxMs(lastExerciseMs, Number(r.submittedAtMs));
   }
   const assignments = inputs.assignments || [];
   let completed = 0;
+  let scoredCount = 0;
   let overdue = 0;
   let practiceSum = 0;
   const attention = [];
   const stamps = [];
   for (const a of assignments) {
     const score = best.has(a.exerciseId) ? Math.round(best.get(a.exerciseId)) : null;
-    const done = score !== null;
+    const done = handedIn.has(a.exerciseId);
+    if (score !== null) {
+      scoredCount += 1;
+      practiceSum += score;
+    }
     if (done) {
       completed += 1;
-      practiceSum += score;
     } else if (Number.isFinite(a.dueAtMs) && jakartaDate(a.dueAtMs) < today) {
       overdue += 1;
       attention.push({reason: "overdueExercise", count: null});
@@ -466,8 +478,8 @@ function rosterOf(inputs, nowMs) {
     homeworkAssigned: assignments.length,
     homeworkCompleted: completed,
     homeworkOverdue: overdue,
-    practiceAvg: completed ? Math.round(practiceSum / completed) : null,
-    practiceCount: completed,
+    practiceAvg: scoredCount ? Math.round(practiceSum / scoredCount) : null,
+    practiceCount: scoredCount,
     sessionsRemaining: sessions,
     lessonsCompleted: lessons.filter((p) => p.completed).length,
     lessonAvg: scored.length ? Math.round(scored.reduce((s, x) => s + x, 0) / scored.length) : null,
@@ -485,7 +497,7 @@ function rosterOf(inputs, nowMs) {
   return {roster, stamps};
 }
 
-const STAMP_KEYS = new Set(["done", "bestScore"]);
+const STAMP_KEYS = new Set(["done", "bestScore", "homeworkNoticeAt"]);
 
 function sameValue(a, b) {
   if (a === b) return true;
@@ -493,7 +505,7 @@ function sameValue(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** True when an assignment changed only in the stamp the refresh writes. */
+/** True when an assignment changed only in the stamps the functions write. */
 function onlyStampChanged(before, after) {
   const keys = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
   for (const k of keys) {

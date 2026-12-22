@@ -80,8 +80,9 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
   }
 
   /// Written answers from the answer key (Build 1B): question id → the
-  /// fields to set, `question.segments` (word order in the right order) or
-  /// `question.options` (accepted characters).
+  /// fields to set, `question.segments` (word order in the right order),
+  /// `question.altOrders` (other right sentences) or `question.options`
+  /// (accepted characters).
   Future<void> updateQuestionBankWrittenKeys(
       Map<String, Map<String, Object>> fieldsById) async {
     if (fieldsById.isEmpty) return;
@@ -89,10 +90,35 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
     for (final entry in fieldsById.entries) {
       batch.update(
         _db.collection(AppConstants.questionBankCollection).doc(entry.key),
-        {...entry.value, 'updatedAt': FieldValue.serverTimestamp()},
+        {
+          ...entry.value,
+          'keyMissing': FieldValue.delete(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
       );
     }
     await batch.commit();
+  }
+
+  /// Why each answer is right (owner 2026-12-22, the Explanations page):
+  /// question id → text, empty removes it. Nothing else on the question
+  /// changes, so a missing answer stays flagged.
+  Future<void> setQuestionBankExplanations(Map<String, String> byId) async {
+    final entries = byId.entries.toList();
+    for (var i = 0; i < entries.length; i += 400) {
+      final batch = _db.batch();
+      for (final e in entries.skip(i).take(400)) {
+        batch.update(
+          _db.collection(AppConstants.questionBankCollection).doc(e.key),
+          {
+            'question.explanation':
+                e.value.trim().isEmpty ? FieldValue.delete() : e.value.trim(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+        );
+      }
+      await batch.commit();
+    }
   }
 
   /// The transcript of a worksheet's recording (Build 1B), on every
@@ -205,17 +231,16 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
         .doc(item.id)
         .update({
       ...item.toMap(),
-      // Saved in the editor: its answer is the one the admin kept.
-      'keyMissing': FieldValue.delete(),
+      // Saved in the editor: its answer is the one the admin kept, unless
+      // they said it is not right yet.
+      if (!item.keyMissing) 'keyMissing': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 
-  Future<void> deleteQuestionBankItem(String id) async {
-    await _db.collection(AppConstants.questionBankCollection).doc(id).delete();
-  }
-
   /// Delete a whole worksheet (or any set of bank questions) in batches.
+  /// Screens go through `deleteFromBank`, which first checks that no
+  /// exercise or test code uses them.
   Future<void> deleteQuestionBankItems(Iterable<String> ids) async {
     final list = ids.where((id) => id.isNotEmpty).toSet().toList();
     const chunkSize = 400;

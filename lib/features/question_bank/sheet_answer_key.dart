@@ -35,9 +35,9 @@ Future<int?> showSheetAnswerKeyDialog(
           minLines: 4,
           maxLines: 12,
           decoration: InputDecoration(
-            hintText: '1 D 2 A 3 C\n11 √ 12 ×\n41-45 ECBAD\n71 我们一起去吧\n76 长',
+            hintText: '1 D 2 A 3 C\n11 √ 12 ×\n41-45 ECBAD\n71 明天我去北京 / 我明天去北京\n76 长',
             helperText: '${l.bankSheetAnswerKeyHint} ${l.paperAnswerKeyWrittenHint}',
-            helperMaxLines: 4,
+            helperMaxLines: 5,
             border: const OutlineInputBorder(),
           ),
         ),
@@ -118,7 +118,7 @@ class SheetAnswerKeyPlan {
   }
 
   /// One question's key in the dialog's form (`D`, `√`, `我们一起去吧`,
-  /// `长`, `想 | 要/想`), or null when it has none (free writing, no
+  /// `明天我去 / 我明天去`, `长`, `想 | 要/想`), or null when it has none (free writing, no
   /// choice set). Shared with the answer-sheet check screen.
   static String? keyFor(QuestionBankItem item) {
     // Saved with no answer (owner 2026-12-21): the stored first choice is
@@ -137,7 +137,9 @@ class SheetAnswerKeyPlan {
             ? (q.correctIndex == 0 ? '√' : '×')
             : String.fromCharCode(65 + q.correctIndex);
       case ExerciseType.composeSentences:
-        return q.segments.length > 1 ? q.segments.join() : null;
+        return q.segments.length > 1
+            ? [q.segments.join(), ...q.altOrders].join(' / ')
+            : null;
       case ExerciseType.typeHanzi || ExerciseType.typePinyin:
         // Every accepted answer, ` / ` between (2026-11-26).
         final accepted = [
@@ -192,12 +194,17 @@ class SheetAnswerKeyPlan {
       final item = sheet.items[index];
       switch (item.type) {
         case ExerciseType.composeSentences:
-          final ordered = AnswerKeyParser.orderSegments(
-              item.question.segments, entry.value);
-          if (ordered == null) {
+          final key =
+              AnswerKeyParser.wordOrder(item.question.segments, entry.value);
+          if (key == null) {
             notMatched.add(entry.key);
           } else {
-            fields[item.id] = {'question.segments': ordered};
+            fields[item.id] = {
+              'question.segments': key.order,
+              // The line is the whole key: an order taken out is removed.
+              if (key.also.isNotEmpty || item.question.altOrders.isNotEmpty)
+                'question.altOrders': key.also,
+            };
           }
         case ExerciseType.typeHanzi || ExerciseType.typePinyin:
           final accepted = alternatives(entry.value);

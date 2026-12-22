@@ -35,6 +35,11 @@ assert.equal(pr.attempts90, 4);
 assert.equal(pr.lastPracticeMs, daysAgo(1));
 
 // ---- Skills over 90 days.
+// Owner 2026-12-22: the share right counts where it was saved.
+assert.equal(p.skillsOf([
+  {score: 90, submittedAtMs: daysAgo(1), bySkill: {typing: {correct: 0, total: 1, credit: 0.9}}},
+  {score: 100, submittedAtMs: daysAgo(1), bySkill: {typing: {correct: 1, total: 1}}},
+], NOW).typing.percent, 95);
 const sk = p.skillsOf([
   ex(1, 0, {bySkill: {listening: {correct: 3, total: 4}, reading: {correct: 1, total: 2}}}),
   ex(5, 0, {bySkill: {listening: {correct: 1, total: 4}}}),
@@ -221,6 +226,22 @@ console.log("test_progress: all passed");
     {id: "e3_s", done: false, bestScore: null},
     {id: "e4_s", done: false, bestScore: null},
   ]);
+  // Owner 2026-12-22: an attempt that waits for marking is handed in, but its
+  // 0 is no score: not in the average, not the best score.
+  const waiting = p.rosterOf({
+    assignments: [{id: "a", exerciseId: "e1"}, {id: "b", exerciseId: "e2", done: true, bestScore: 0}],
+    exercises: [
+      {exerciseId: "e1", score: 0, status: "pending_marking", submittedAtMs: daysAgo(1)},
+      {exerciseId: "e1", score: 70, status: "final", submittedAtMs: daysAgo(2)},
+      {exerciseId: "e2", score: 0, status: "pending_marking", submittedAtMs: daysAgo(1)},
+    ],
+    user: {},
+  }, NOW);
+  assert.equal(waiting.roster.homeworkCompleted, 2);
+  assert.equal(waiting.roster.practiceAvg, 70);
+  assert.equal(waiting.roster.practiceCount, 1);
+  assert.deepEqual(waiting.stamps, [{id: "a", done: true, bestScore: 70},
+    {id: "b", done: true, bestScore: null}]);
   // A new student: no history, no voucher → only "low sessions" (0 left).
   const fresh = p.rosterOf({user: {}}, NOW).roster;
   assert.deepEqual(fresh.attention, [{reason: "lowSessions", count: 0}]);
@@ -231,5 +252,6 @@ console.log("test_progress: all passed");
 console.log("roster block: ok");
 assert.equal(p.onlyStampChanged({exerciseId: "e", dueDate: 1}, {exerciseId: "e", dueDate: 1,
   done: true, bestScore: 80}), true);
+assert.equal(p.onlyStampChanged({exerciseId: "e"}, {exerciseId: "e", homeworkNoticeAt: 1}), true);
 assert.equal(p.onlyStampChanged({exerciseId: "e", dueDate: 1}, {exerciseId: "e", dueDate: 2}), false);
 console.log("assignment stamp check: ok");

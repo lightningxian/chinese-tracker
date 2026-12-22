@@ -124,6 +124,11 @@ abstract final class ShellRouteUtils {
     // Owner 2026-12-11: one voucher's class history.
     if (location.contains('/vouchers/')) return l.routeTitleVoucher;
     if (location.endsWith('/exercise/new')) return l.routeTitleNewExercise;
+    if (location.contains('/exercise/') && location.endsWith('/results')) {
+      return l.routeTitleExerciseResults;
+    }
+    if (location.contains('/exercise-result/')) return l.routeTitleExerciseReview;
+    if (location.endsWith('/explanations')) return l.routeTitleExplanations;
     if (location.contains('/exercise/') && location.endsWith('/edit')) {
       return l.routeTitleEditExercise;
     }
@@ -160,6 +165,11 @@ abstract final class ShellRouteUtils {
     if (location.endsWith('/progress')) return l.progressReportTitle;
     if (location.contains('/student/')) return l.routeTitleStudentProfile;
     if (location.endsWith('/exercise/new')) return l.routeTitleNewExercise;
+    if (location.contains('/exercise/') && location.endsWith('/results')) {
+      return l.routeTitleExerciseResults;
+    }
+    if (location.contains('/exercise-result/')) return l.routeTitleExerciseReview;
+    if (location.endsWith('/explanations')) return l.routeTitleExplanations;
     if (location.contains('/exercise/') && location.endsWith('/edit')) {
       return l.routeTitleEditExercise;
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -185,6 +186,7 @@ class _ExerciseHistoryState extends State<_ExerciseHistory> {
             itemBuilder: (context, result) => ExerciseResultTile(
               result: result,
               fallbackTitle: titles[result.exerciseId],
+              onTap: () => context.push('/student/exercise-result/${result.id}'),
             ),
           ),
         );

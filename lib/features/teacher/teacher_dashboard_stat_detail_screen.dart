@@ -9,6 +9,7 @@ import '../../core/utils/exercise_utils.dart';
 import '../../core/utils/teacher_attention_utils.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/cohort_stats_widgets.dart';
+import '../../core/widgets/exercise_results_list.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../core/widgets/shell_nested_page.dart';
 import '../../core/widgets/status_pill.dart';
@@ -371,9 +372,9 @@ class _HomeworkCard extends StatelessWidget {
             ),
           ),
           if (row.bestScore != null)
-            Text('${row.bestScore}%',
-                style: TextStyle(
-                    fontWeight: FontWeight.w700, color: AppColors.success))
+            ScoreBadge(score: row.bestScore!)
+          else if (row.isDone)
+            const WaitingForMarkingPill()
           else
             StatusPill(
               label: row.isOverdue ? l.teacherDashOverdue : l.teacherDashPending,

@@ -2,26 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/app_dates.dart';
 import '../utils/exercise_utils.dart';
+import '../utils/load_errors.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/labels_exercises.dart';
-import '../../models/app_user.dart';
 import '../../models/exercise.dart';
 import '../../models/exercise_assignment.dart';
+import '../../models/exercise_mistakes.dart';
 import '../../models/exercise_result.dart';
 import '../../models/student_assigned_exercise.dart';
 import '../../services/firestore_service.dart';
 import 'app_card.dart';
+import 'exercise_results_list.dart';
+import 'first_load.dart';
 import 'responsive_card_grid.dart';
 import 'status_pill.dart';
 
-enum HomeworkStatus { pending, overdue, done }
+enum HomeworkStatus { pending, overdue, waiting, done }
 
+/// [handedIn] without a [bestScore]: the answers wait for a teacher.
 HomeworkStatus homeworkStatus({
   required int? bestScore,
+  required bool handedIn,
   required bool isOverdue,
 }) {
   if (bestScore != null) return HomeworkStatus.done;
+  if (handedIn) return HomeworkStatus.waiting;
   if (isOverdue) return HomeworkStatus.overdue;
   return HomeworkStatus.pending;
 }
@@ -128,6 +135,7 @@ class AssignedExerciseCard extends StatelessWidget {
     required this.exercise,
     this.assignment,
     required this.bestScore,
+    this.handedIn = false,
     this.attempts,
     this.latestResult,
     this.onTap,
@@ -136,7 +144,12 @@ class AssignedExerciseCard extends StatelessWidget {
 
   final Exercise exercise;
   final ExerciseAssignment? assignment;
+
+  /// Best final score; null before the first one.
   final int? bestScore;
+
+  /// There is an attempt, marked or not.
+  final bool handedIn;
   final int? attempts;
   final ExerciseResult? latestResult;
   final VoidCallback? onTap;
@@ -145,23 +158,27 @@ class AssignedExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final overdue = assignment?.isOverdue == true && bestScore == null;
     final status = homeworkStatus(
       bestScore: bestScore,
+      handedIn: handedIn,
       isOverdue: assignment?.isOverdue ?? false,
     );
+    final overdue = status == HomeworkStatus.overdue;
+    final open = overdue || status == HomeworkStatus.pending;
     final statusColor = switch (status) {
       HomeworkStatus.overdue => AppColors.error,
+      HomeworkStatus.waiting => AppColors.chipAmberFg,
       HomeworkStatus.done => AppColors.success,
       HomeworkStatus.pending => AppColors.teal,
     };
     final statusIcon = switch (status) {
       HomeworkStatus.overdue => Icons.warning_amber_rounded,
+      HomeworkStatus.waiting => Icons.hourglass_top_rounded,
       HomeworkStatus.done => Icons.check_circle_outline,
       HomeworkStatus.pending => Icons.fitness_center_outlined,
     };
     final trailingIcon =
-        bestScore == null ? Icons.play_arrow_rounded : Icons.chevron_right;
+        open ? Icons.play_arrow_rounded : Icons.chevron_right;
 
     return AppCard(
       onTap: onTap,
@@ -208,7 +225,7 @@ class AssignedExerciseCard extends StatelessWidget {
                             ScoreStars(score: bestScore!),
                             const SizedBox(width: 6),
                           ],
-                          _HomeworkStatusPill(status: status),
+                          Flexible(child: _HomeworkStatusPill(status: status)),
                         ],
                       ),
                     ],
@@ -216,9 +233,9 @@ class AssignedExerciseCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _categorySubtitle(l, overdue: overdue),
+                  _categorySubtitle(l),
                   style: TextStyle(
-                    color: overdue ? AppColors.error : AppColors.textSecondary,
+                    color: AppColors.textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -231,7 +248,11 @@ class AssignedExerciseCard extends StatelessWidget {
                       isOverdue: overdue,
                     ),
                     style: TextStyle(
-                      color: overdue ? AppColors.error : AppColors.teal,
+                      color: overdue
+                          ? AppColors.error
+                          : open
+                              ? AppColors.teal
+                              : AppColors.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -244,8 +265,7 @@ class AssignedExerciseCard extends StatelessWidget {
             const SizedBox(width: 8),
             Icon(
               trailingIcon,
-              color:
-                  bestScore == null ? AppColors.navy : AppColors.textSecondary,
+              color: open ? AppColors.navy : AppColors.textSecondary,
             ),
           ],
         ],
@@ -253,31 +273,32 @@ class AssignedExerciseCard extends StatelessWidget {
     );
   }
 
-  String _categorySubtitle(AppLocalizations l, {required bool overdue}) {
+  String _categorySubtitle(AppLocalizations l) {
     final categoryParts = <String>[
       if (exercise.level != null) exercise.level!,
       exercise.skillCategory.localized(l),
     ];
-    final progress = _subtitle(l, overdue: overdue);
+    final progress = _subtitle(l);
     if (categoryParts.isEmpty) return progress;
     return '${categoryParts.join(' · ')} · $progress';
   }
 
-  String _subtitle(AppLocalizations l, {required bool overdue}) {
-    if (bestScore == null) {
+  String _subtitle(AppLocalizations l) {
+    if (bestScore == null && !handedIn) {
       return [
         exerciseContentsLabel(l, exercise),
         l.exerciseCardNotStarted,
-        if (overdue) l.exerciseCardOverdueLower,
       ].join(' · ');
     }
 
-    final parts = <String>[l.exerciseCardBest(bestScore!)];
-    if (attempts != null) {
-      parts.insert(0, l.exerciseCardAttempts(attempts!));
-    } else {
-      parts.add(l.exerciseCardTapToRetry);
-    }
+    final parts = <String>[
+      if (attempts != null)
+        l.exerciseCardAttempts(attempts!)
+      else if (bestScore == null)
+        exerciseContentsLabel(l, exercise),
+      if (bestScore != null) l.exerciseCardBest(bestScore!),
+      if (bestScore != null && attempts == null) l.exerciseCardTapToRetry,
+    ];
 
     final submittedAt = latestResult?.submittedAt;
     if (submittedAt != null) {
@@ -296,221 +317,69 @@ class _HomeworkStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    if (status == HomeworkStatus.waiting) return const WaitingForMarkingPill();
     final (label, color) = switch (status) {
       HomeworkStatus.pending => (l.exerciseCardStatusToDo, AppColors.teal),
       HomeworkStatus.overdue => (l.exerciseCardStatusOverdue, AppColors.error),
-      HomeworkStatus.done => (l.exerciseCardStatusDone, AppColors.success),
+      _ => (l.exerciseCardStatusDone, AppColors.success),
     };
     return StatusPill(label: label, color: color);
   }
 }
 
-Future<void> showExerciseHomeworkProgressDialog({
-  required BuildContext context,
-  required Exercise exercise,
-  List<ExerciseAssignment> assignments = const [],
-  required List<ExerciseResult> results,
-  required List<AppUser> students,
-}) {
-  final l = context.l10n;
-  final scoresByStudent =
-      ExerciseUtils.bestScoresByStudentForExercise(exercise.id, results);
-
-  final rows = <_ProgressRow>[];
-  if (assignments.isNotEmpty) {
-    final studentsById = {for (final s in students) s.uid: s};
-    for (final assignment in assignments) {
-      final student = studentsById[assignment.studentId];
-      final best = scoresByStudent[assignment.studentId];
-      final overdue = assignment.isOverdue && best == null;
-      rows.add(
-        _ProgressRow(
-          name: student?.staffLabel ?? l.exerciseCardUnknownStudent,
-          level: student?.level,
-          dueDate: assignment.dueDate,
-          bestScore: best,
-          overdue: overdue,
-        ),
-      );
-    }
-  } else {
-    final level = exercise.level;
-    final eligible = students.where(
-      (student) =>
-          student.isStudent &&
-          student.active &&
-          level != null &&
-          student.level == level,
-    );
-    for (final student in eligible) {
-      rows.add(
-        _ProgressRow(
-          name: student.staffLabel,
-          level: student.level,
-          bestScore: scoresByStudent[student.uid],
-          overdue: false,
-        ),
-      );
-    }
-  }
-
-  rows.sort((a, b) {
-    if (a.bestScore == null && b.bestScore != null) return -1;
-    if (a.bestScore != null && b.bestScore == null) return 1;
-    if (a.overdue != b.overdue) return a.overdue ? -1 : 1;
-    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-  });
-
-  final completed = rows.where((r) => r.bestScore != null).length;
-  final levelLabel = exercise.level ?? l.exerciseCardThisLevel;
-
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: AppColors.border),
-      ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.exerciseCardStudentProgress),
-          const SizedBox(height: 4),
-          Text(
-            exercise.title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: rows.isEmpty
-            ? Text(l.exerciseCardNoStudentsRegistered(levelLabel))
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.exerciseCardCompletedOpenTo(
-                      completed,
-                      rows.length,
-                      levelLabel,
-                    ),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.teal,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 320),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: rows.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final row = rows[index];
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            row.name,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(
-                            [
-                              if (row.level != null) row.level!,
-                              if (row.dueDate != null)
-                                exerciseDueDateLabel(
-                                  l,
-                                  row.dueDate,
-                                  isOverdue: row.overdue,
-                                ),
-                            ].join(' · '),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: row.overdue
-                                  ? AppColors.error
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                          trailing: row.bestScore != null
-                              ? Text(
-                                  '${row.bestScore}%',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.success,
-                                  ),
-                                )
-                              : StatusPill(
-                                  label: row.overdue
-                                      ? l.exerciseCardStatusOverdue
-                                      : l.exerciseCardPending,
-                                  color: row.overdue
-                                      ? AppColors.error
-                                      : AppColors.textSecondary,
-                                ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(l.exerciseCardClose),
-        ),
-      ],
-    ),
-  );
-}
-
-class _ProgressRow {
-  const _ProgressRow({
-    required this.name,
-    this.level,
-    this.dueDate,
-    this.bestScore,
-    required this.overdue,
-  });
-
-  final String name;
-  final String? level;
-  final DateTime? dueDate;
-  final int? bestScore;
-  final bool overdue;
-}
-
-class StudentPracticeResultsSection extends StatelessWidget {
+/// The student's assigned exercises on the staff student page. A card with
+/// an attempt opens the review of the newest one.
+class StudentPracticeResultsSection extends StatefulWidget {
   const StudentPracticeResultsSection({
     super.key,
     required this.studentId,
     required this.firestore,
+    required this.onOpenResult,
   });
 
   final String studentId;
   final FirestoreService firestore;
+  final void Function(String resultId) onOpenResult;
+
+  @override
+  State<StudentPracticeResultsSection> createState() =>
+      _StudentPracticeResultsSectionState();
+}
+
+class _StudentPracticeResultsSectionState
+    extends State<StudentPracticeResultsSection> {
+  late final Stream<List<StudentAssignedExercise>> _assigned =
+      widget.firestore.watchAssignedExercisesForStudent(widget.studentId);
+  late final Stream<List<ExerciseResult>> _results =
+      widget.firestore.watchStudentExerciseResults(widget.studentId);
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<ExerciseAssignment>>(
-      stream: firestore.watchAssignmentsForStudent(studentId),
-      builder: (context, assignmentsSnap) {
+    return StreamBuilder<List<StudentAssignedExercise>>(
+      stream: _assigned,
+      builder: (context, assignedSnap) {
         return StreamBuilder<List<ExerciseResult>>(
-          stream: firestore.watchStudentExerciseResults(studentId),
+          stream: _results,
           builder: (context, resultsSnap) {
-            if (assignmentsSnap.connectionState == ConnectionState.waiting ||
-                resultsSnap.connectionState == ConnectionState.waiting) {
+            if (assignedSnap.firstLoad || resultsSnap.firstLoad) {
               return const Center(child: CircularProgressIndicator());
             }
+            final error = assignedSnap.error ?? resultsSnap.error;
+            if (error != null) {
+              return AppCard(
+                child: Text(
+                  friendlyError(error),
+                  style: TextStyle(color: AppColors.error),
+                ),
+              );
+            }
 
-            final assignments = assignmentsSnap.data ?? [];
-            if (assignments.isEmpty) {
+            final results = resultsSnap.data ?? [];
+            final done = ExerciseUtils.doneIds(results);
+            final assigned = [...?assignedSnap.data]..sort(
+                (a, b) => ExerciseUtils.compareAssigned(a, b, done: done),
+              );
+            if (assigned.isEmpty) {
               return EmptyState(
                 icon: Icons.fitness_center_outlined,
                 title: context.l10n.exerciseCardNoPracticeTitle,
@@ -518,50 +387,36 @@ class StudentPracticeResultsSection extends StatelessWidget {
               );
             }
 
-            final results = resultsSnap.data ?? [];
             final bestScores = ExerciseUtils.bestScores(results);
             final attemptCounts = ExerciseUtils.attemptCounts(results);
             final latestResults = ExerciseUtils.latestResults(results);
 
-            return FutureBuilder<List<StudentAssignedExercise>>(
-              future: _loadAssignedExercises(assignments),
-              builder: (context, assignedSnap) {
-                if (assignedSnap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                final assigned = assignedSnap.data ?? [];
-                assigned.sort(
-                  (a, b) => ExerciseUtils.compareAssigned(
-                    a,
-                    b,
-                    bestScores: bestScores,
-                  ),
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = ResponsiveCardGrid.columnCount(
+                  constraints.maxWidth,
+                  minCardWidth: 300,
                 );
+                final compact = columns > 1;
 
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = ResponsiveCardGrid.columnCount(
-                      constraints.maxWidth,
-                      minCardWidth: 300,
-                    );
-                    final compact = columns > 1;
-
-                    return ResponsiveCardGrid(
-                      width: constraints.maxWidth,
-                      children: [
-                        for (final item in assigned)
-                          AssignedExerciseCard(
-                            exercise: item.exercise,
-                            assignment: item.assignment,
-                            bestScore: bestScores[item.exercise.id],
-                            attempts: attemptCounts[item.exercise.id] ?? 0,
-                            latestResult: latestResults[item.exercise.id],
-                            compact: compact,
-                          ),
-                      ],
-                    );
-                  },
+                return ResponsiveCardGrid(
+                  width: constraints.maxWidth,
+                  children: [
+                    for (final item in assigned)
+                      AssignedExerciseCard(
+                        exercise: item.exercise,
+                        assignment: item.assignment,
+                        bestScore: bestScores[item.exercise.id],
+                        handedIn: done.contains(item.exercise.id),
+                        attempts: attemptCounts[item.exercise.id] ?? 0,
+                        latestResult: latestResults[item.exercise.id],
+                        compact: compact,
+                        onTap: switch (latestResults[item.exercise.id]) {
+                          final r? => () => widget.onOpenResult(r.id),
+                          null => null,
+                        },
+                      ),
+                  ],
                 );
               },
             );
@@ -570,47 +425,114 @@ class StudentPracticeResultsSection extends StatelessWidget {
       },
     );
   }
+}
 
-  Future<List<StudentAssignedExercise>> _loadAssignedExercises(
-    List<ExerciseAssignment> assignments,
-  ) async {
-    final assigned = <StudentAssignedExercise>[];
-    for (final assignment in assignments) {
-      final exercise = await firestore.getExercise(assignment.exerciseId);
-      if (exercise != null && exercise.isPublished) {
-        assigned.add(
-          StudentAssignedExercise(
-            exercise: exercise,
-            assignment: assignment,
+/// The student's exercises as cards, the most urgent first.
+class AssignedExerciseGrid extends StatelessWidget {
+  const AssignedExerciseGrid({
+    super.key,
+    required this.width,
+    required this.items,
+    required this.results,
+    required this.onOpen,
+  });
+
+  final double width;
+  final List<StudentAssignedExercise> items;
+  final List<ExerciseResult> results;
+  final void Function(Exercise exercise) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final bestScores = ExerciseUtils.bestScores(results);
+    final done = ExerciseUtils.doneIds(results);
+    final compact =
+        ResponsiveCardGrid.columnCount(width, minCardWidth: 300) > 1;
+    return ResponsiveCardGrid(
+      width: width,
+      children: [
+        for (final item in items)
+          AssignedExerciseCard(
+            exercise: item.exercise,
+            assignment: item.assignment,
+            bestScore: bestScores[item.exercise.id],
+            handedIn: done.contains(item.exercise.id),
+            compact: compact,
+            onTap: () => onOpen(item.exercise),
           ),
-        );
-      }
-    }
-    return assigned;
+      ],
+    );
   }
 }
 
-String assignedExerciseSubtitle(
-  AppLocalizations l, {
-  required Exercise exercise,
-  required ExerciseAssignment assignment,
-  required int? bestScore,
-}) {
-  final parts = <String>[];
-  if (bestScore == null) {
-    parts.add(
-        '${exerciseContentsLabel(l, exercise)} · ${l.exerciseCardNotStarted}');
-  } else {
-    parts.add(l.exerciseCardBestScoreRetry(bestScore));
-  }
-  if (assignment.dueDate != null) {
-    parts.add(
-      exerciseDueDateLabel(
-        l,
-        assignment.dueDate,
-        isOverdue: assignment.isOverdue && bestScore == null,
+/// "My mistakes (12)" with how many come back today. Nothing on the list:
+/// nothing on the page.
+class MistakesCard extends StatelessWidget {
+  const MistakesCard({
+    super.key,
+    required this.mistakes,
+    required this.onPractise,
+    this.today,
+  });
+
+  final ExerciseMistakes mistakes;
+  final VoidCallback onPractise;
+
+  /// `yyyyMMdd`; today in Jakarta when null.
+  final String? today;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mistakes.total == 0) return const SizedBox.shrink();
+    final l = context.l10n;
+    final day = today ?? ExerciseMistakes.dayKey();
+    final due = mistakes.dueCount(day);
+    final next = mistakes.nextDue(day);
+    return AppCard(
+      onTap: due > 0 ? onPractise : null,
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.teal.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.replay_rounded, color: AppColors.teal, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.mistakesCardTitle(mistakes.total),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  next == null
+                      ? l.mistakesDueToday(due)
+                      : l.mistakesNextDue(AppDates.dayWithWeekday(next)),
+                  style: TextStyle(color: AppColors.textSecondary, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          if (due > 0) ...[
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: onPractise,
+              child: Text(l.mistakesPractise),
+            ),
+          ],
+        ],
       ),
     );
   }
-  return parts.join(' · ');
 }

@@ -329,13 +329,30 @@ abstract final class AnswerSheetCheck {
 
     switch (item.type) {
       case ExerciseType.composeSentences:
-        final ordered = AnswerKeyParser.orderSegments(q.segments, v);
-        if (ordered == null) {
+        final key = AnswerKeyParser.wordOrder(q.segments, v);
+        if (key == null) {
           return const AnswerSheetVerdict(AnswerSheetStatus.check, AnswerSheetIssue.wordsDoNotMatch);
         }
-        final same = ordered.join('\u0000') == q.segments.join('\u0000');
-        return AnswerSheetVerdict(same ? AnswerSheetStatus.same : AnswerSheetStatus.changed,
-            AnswerSheetIssue.none, null, v);
+        // An answer sheet prints one order; the other right orders the
+        // centre typed stay beside it. Saved with no answer (2026-12-22):
+        // the stored words are only the printed order, so any key is new.
+        String bare(String s) => AnswerKeyParser.bareSentence(s);
+        final read = [key.order.join(), ...key.also];
+        final stored = [
+          if (!item.keyMissing) q.segments.join(),
+          ...q.altOrders,
+        ];
+        final known = {for (final s in stored) bare(s)};
+        if (!item.keyMissing && read.every((s) => known.contains(bare(s)))) {
+          return const AnswerSheetVerdict(AnswerSheetStatus.same);
+        }
+        final seen = {for (final s in key.also) bare(s), bare(read.first)};
+        final kept = [
+          for (final s in q.altOrders)
+            if (seen.add(bare(s))) s,
+        ];
+        return AnswerSheetVerdict(AnswerSheetStatus.changed, AnswerSheetIssue.none, null,
+            [...read, ...kept].join(' / '));
       case ExerciseType.typeHanzi || ExerciseType.typePinyin:
         final wantHanzi = item.type == ExerciseType.typeHanzi;
         if (wantHanzi ? !_hanzi.hasMatch(v) : !_latin.hasMatch(v)) {

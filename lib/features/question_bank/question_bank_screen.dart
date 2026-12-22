@@ -25,6 +25,7 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/list_pages_service.dart';
 import '../../core/widgets/exercise_category_chip.dart';
+import 'bank_delete.dart';
 import 'question_bank_ai_import.dart';
 import '../../services/hsk_paper/paper_draft_service.dart';
 import 'hsk_paper_scan.dart';
@@ -206,40 +207,37 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     );
   }
 
-  Future<void> _bulkDelete(
-    FirestoreService firestore,
-    List<BankSheetRow> picked,
-  ) async {
+  Future<void> _bulkDelete(List<BankSheetRow> picked) async {
     final l = context.l10n;
     final questions = picked.fold(0, (n, s) => n + s.count);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.bankDeleteWhat(_countLabel(l, picked))),
-        content: Text(
-          l.bankDeleteBulkBody(QuestionBankText.questionCount(l, questions)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text(l.bankDelete),
-          ),
-        ],
-      ),
+    final label = _countLabel(l, picked);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    final deleted = await deleteFromBank(
+      context,
+      title: l.bankDeleteWhat(label),
+      body: l.bankDeleteBulkBody(QuestionBankText.questionCount(l, questions)),
+      sheets: [
+        for (final s in picked)
+          if (s.isSheet) s.key!,
+      ],
+      questionIds: [for (final s in picked) ..._idsOf(s)],
     );
-    if (ok != true || !mounted) return;
-    await _runBulk(
-      () => firestore.deleteQuestionBankItems(
-        [for (final s in picked) ...s.itemIds],
-      ),
-      l.bankDeleted(_countLabel(l, picked)),
-    );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (deleted) _selected = {};
+    });
+    if (!deleted) return;
+    messenger.showSnackBar(SnackBar(content: Text(l.bankDeleted(label))));
+    _refreshSoon();
   }
+
+  static List<String> _idsOf(BankSheetRow s) => [
+        ...s.itemIds,
+        if (!s.isSheet && s.itemId != null && !s.itemIds.contains(s.itemId))
+          s.itemId!,
+      ];
 
   /// "2 worksheets and 1 question" for the ticked rows.
   static String _countLabel(
@@ -340,7 +338,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
               label: l.bankDelete,
               icon: Icons.delete_outline,
               destructive: true,
-              onPressed: _busy ? null : () => _bulkDelete(firestore, picked),
+              onPressed: _busy ? null : () => _bulkDelete(picked),
             ),
           ],
         ],
@@ -553,14 +551,14 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                     onSelectionChanged: (keys) =>
                         setState(() => _selected = keys),
                     onRowTap: (sheet) => _open(ownerId, sheet),
-                    columns: _buildColumns(firestore),
+                    columns: _buildColumns(),
                     mobileCardBuilder: (sheet) => _SheetCard(
                       sheet: sheet,
                       onTap: () => _open(ownerId, sheet),
                       onEdit: () => _open(ownerId, sheet),
                       onDelete: ExerciseAuthoringPlatform.canEditBankRow(
                               user, sheet)
-                          ? () => _delete(firestore, sheet)
+                          ? () => _delete(sheet)
                           : null,
                     ),
                   ),
@@ -573,9 +571,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     );
   }
 
-  List<AppTableColumn<BankSheetRow>> _buildColumns(
-    FirestoreService firestore,
-  ) {
+  List<AppTableColumn<BankSheetRow>> _buildColumns() {
     final l = context.l10n;
     final user = context.read<AuthService>().appUser!;
     final ownerId = AppConstants.contentTeacherId(user);
@@ -604,11 +600,11 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                   child: Icon(Icons.headset_off_outlined, size: 18, color: AppColors.error),
                 ),
               ),
-            if (sheet.missingAnswers > 0)
+            if ((sheet.missingAnswers ?? 0) > 0)
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Tooltip(
-                  message: l.bankMissingAnswers(sheet.missingAnswers),
+                  message: l.bankMissingAnswers(sheet.missingAnswers ?? 0),
                   child: Icon(Icons.rule_outlined, size: 18, color: AppColors.error),
                 ),
               ),
@@ -655,7 +651,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
           iconOnly: true,
           onEdit: () => _open(ownerId, sheet),
           onDelete: ExerciseAuthoringPlatform.canEditBankRow(user, sheet)
-              ? () => _delete(firestore, sheet)
+              ? () => _delete(sheet)
               : null,
         ),
       ),
@@ -684,40 +680,21 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     }
   }
 
-  Future<void> _delete(
-      FirestoreService firestore, BankSheetRow sheet) async {
-    if (!sheet.isSheet) {
-      await firestore.deleteQuestionBankItem(sheet.itemId!);
-      _refreshSoon();
-      return;
-    }
+  Future<void> _delete(BankSheetRow sheet) async {
     final l = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l.bankSheetDeleteSheetTitle(sheet.code)),
-        content: Text(
-          l.bankSheetDeleteSheetBody(
-            QuestionBankText.questionCount(l, sheet.count),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            child: Text(l.bankDelete),
-          ),
-        ],
-      ),
+    final deleted = await deleteFromBank(
+      context,
+      title: sheet.isSheet
+          ? l.bankSheetDeleteSheetTitle(sheet.code)
+          : l.bankSheetRemoveQuestionTitle,
+      body: sheet.isSheet
+          ? l.bankSheetDeleteSheetBody(
+              QuestionBankText.questionCount(l, sheet.count))
+          : l.bankSheetRemoveQuestionBody,
+      sheets: [if (sheet.isSheet) sheet.key!],
+      questionIds: _idsOf(sheet),
     );
-    if (ok == true) {
-      await firestore.deleteQuestionBankItems(sheet.itemIds);
-      _refreshSoon();
-    }
+    if (deleted) _refreshSoon();
   }
 
   Future<void> _openEditor({
@@ -829,8 +806,8 @@ class _SheetCard extends StatelessWidget {
                     _Chip(label: sheet.category.localized(l)),
                     _Chip(label: sheet.typeLocalized(l)),
                     if (sheet.missingRecording) _Chip(label: l.bankNeedsRecording),
-                    if (sheet.missingAnswers > 0)
-                      _Chip(label: l.bankMissingAnswers(sheet.missingAnswers)),
+                    if ((sheet.missingAnswers ?? 0) > 0)
+                      _Chip(label: l.bankMissingAnswers(sheet.missingAnswers ?? 0)),
                     if (sheet.level != null && sheet.level!.isNotEmpty)
                       _Chip(label: sheet.level!),
                     if (sheet.isSheet)

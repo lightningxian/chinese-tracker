@@ -9,9 +9,15 @@ abstract final class QuestionBankText {
     final q = item.question;
     switch (item.type) {
       case ExerciseType.composeSentences:
-        return l.bankTextOrder(q.segments.join(' / '));
+        final parts = q.segments.join(' / ');
+        // The stored first choice or printed order is not an answer.
+        if (item.keyMissing) return l.bankTextWordsNoOrder(parts);
+        return q.altOrders.isEmpty
+            ? l.bankTextOrder(parts)
+            : l.bankTextOrderAlso(parts, q.altOrders.join(' / '));
       case ExerciseType.matching:
       case ExerciseType.readingCloze:
+        if (item.keyMissing) return l.bankTextNoAnswerYet;
         final letter = String.fromCharCode(65 + q.correctIndex);
         final word = q.correctIndex < q.options.length
             ? ' ${q.options[q.correctIndex]}'
@@ -43,7 +49,8 @@ abstract final class QuestionBankText {
         if (q.options.isEmpty) return l.bankTextNoOptionsYet;
         return [
           for (var i = 0; i < q.options.length; i++)
-            '${i == q.correctIndex ? '✓ ' : ''}${String.fromCharCode(65 + i)}. ${q.options[i]}',
+            '${i == q.correctIndex && !item.keyMissing ? '✓ ' : ''}${String.fromCharCode(65 + i)}. ${q.options[i]}',
+          if (item.keyMissing) l.bankTextNoAnswerYet,
         ].join('   ');
     }
   }

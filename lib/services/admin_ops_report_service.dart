@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/utils/exercise_utils.dart';
 import '../core/utils/level_utils.dart';
 import '../models/app_user.dart';
 import '../models/attendance_record.dart';
@@ -882,10 +883,14 @@ abstract final class AdminOpsReportService {
     // Best score per (student, exercise) and last activity per student.
     final bestByStudent = <String, Map<String, int>>{};
     final lastByStudent = <String, DateTime>{};
+    // Handed in counts as completed; a score waits until it is marked.
+    final done = ExerciseUtils.doneByStudentExercise(results);
     for (final r in results) {
       final best = bestByStudent.putIfAbsent(r.studentId, () => {});
       final prev = best[r.exerciseId];
-      if (prev == null || r.score > prev) best[r.exerciseId] = r.score;
+      if (!r.isPending && (prev == null || r.score > prev)) {
+        best[r.exerciseId] = r.score;
+      }
       final at = r.submittedAt;
       if (at != null) {
         final prevAt = lastByStudent[r.studentId];
@@ -901,7 +906,8 @@ abstract final class AdminOpsReportService {
     for (final s in students.where((s) => s.active)) {
       final assigned = assignedByStudent[s.uid] ?? const <String>{};
       final best = bestByStudent[s.uid] ?? const <String, int>{};
-      final completed = assigned.where(best.containsKey).length;
+      final completed =
+          assigned.where((id) => done.contains('${s.uid}_$id')).length;
       final scores = [
         for (final id in assigned)
           if (best[id] != null) best[id]!

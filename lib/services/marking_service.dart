@@ -51,9 +51,19 @@ class MarkingService {
         .map((s) => s.docs.map(MarkingItem.fromDoc).toList());
   }
 
-  /// Typed answer: `keep` (the machine's half), `full` or `zero`.
-  Future<double> markTyped(String itemId, String decision) =>
-      _mark({'itemId': itemId, 'decision': decision});
+  /// Longest comment and corrected text the function keeps.
+  static const maxComment = 1000;
+  static const maxCorrection = 4000;
+
+  /// Typed answer: `keep` (the machine's half), `full` or `zero`. The
+  /// student reads [comment] and [correction] with the mark.
+  Future<double> markTyped(
+    String itemId,
+    String decision, {
+    String comment = '',
+    String correction = '',
+  }) =>
+      _mark({'itemId': itemId, 'decision': decision}, comment, correction);
 
   /// Free writing with the rubric (grammar 0-40, vocabulary 0-30,
   /// content 0-30). Returns the points given.
@@ -62,6 +72,8 @@ class MarkingService {
     required int grammar,
     required int vocabulary,
     required int content,
+    String comment = '',
+    String correction = '',
   }) =>
       _mark({
         'itemId': itemId,
@@ -70,10 +82,15 @@ class MarkingService {
           'vocabulary': vocabulary,
           'content': content,
         },
-      });
+      }, comment, correction);
 
-  Future<double> _mark(Map<String, Object?> data) async {
-    final r = await _functions.httpsCallable('markAnswer').call(data);
+  Future<double> _mark(
+      Map<String, Object?> data, String comment, String correction) async {
+    final r = await _functions.httpsCallable('markAnswer').call({
+      ...data,
+      if (comment.trim().isNotEmpty) 'comment': comment.trim(),
+      if (correction.trim().isNotEmpty) 'correction': correction.trim(),
+    });
     return ((r.data as Map)['points'] as num?)?.toDouble() ?? 0;
   }
 }

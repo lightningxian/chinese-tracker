@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
@@ -14,8 +15,6 @@ import '../../services/firestore_service.dart';
 import '../../services/test_service.dart' show playAnswerFromJson;
 import 'widgets/story_pages.dart';
 
-/// Where [ExercisePlayViewModel] gets its data. The app uses
-/// [FirebaseExercisePlaySource]; tests pass a fake.
 /// Which screen the player shows.
 enum PlayView {
   loading,
@@ -23,8 +22,11 @@ enum PlayView {
   legacy,
   attemptUsed,
 
-  /// The start screen of a one-attempt exam.
+  /// The start screen of a package with a clock (exam or time limit).
   intro,
+
+  /// My mistakes: nothing to practise now.
+  nothingLeft,
   loadFailed,
   notFound,
   noQuestions,
@@ -57,23 +59,6 @@ class HskMarks {
   }
 }
 
-/// Which recordings to load when the question changes. The part recording
-/// is left alone while its URL stays the same, so it keeps playing across
-/// the questions of that part.
-class PlayAudioTracker {
-  String _section = '';
-  String _question = '';
-
-  /// The URLs to load now (null = leave that player alone; '' = stop it).
-  ({String? section, String? question}) next(PlayQuestion q) {
-    String? section;
-    String? question;
-    if (q.sectionAudioUrl != _section) section = _section = q.sectionAudioUrl;
-    if (q.audioUrl != _question) question = _question = q.audioUrl;
-    return (section: section, question: question);
-  }
-}
-
 /// What a student has done in an exercise that is not sent yet: kept on
 /// the device so a reload, a closed tab or a phone that drops the page does
 /// not lose the answers (owner 2026-12-16).
@@ -82,28 +67,59 @@ class ExerciseDraft {
   const ExerciseDraft({
     required this.startedAtMs,
     required this.questionIds,
+    this.answeredAtMs,
+    this.spentSeconds = 0,
+    this.submitId = '',
+    this.attemptNo,
+    this.sendTried = false,
     this.answers = const {},
     this.flagged = const {},
     this.index = 0,
   });
 
-  /// When the questions first appeared (the clock runs from here).
+  /// When the questions first appeared: a time limit runs from here.
   final int startedAtMs;
 
-  /// The questions it belongs to; a changed package drops the draft.
+  /// The last answer; null in drafts from before 2026-12-22.
+  final int? answeredAtMs;
+
+  /// Without a time limit: how long the exercise was open so far.
+  final int spentSeconds;
+
+  /// Names the attempt on the server, so a repeated send counts once.
+  final String submitId;
+
+  /// Which attempt of an exam the answers belong to; null for practice.
+  final int? attemptNo;
+
+  /// It was sent, but no answer came back.
+  final bool sendTried;
+
+  /// The questions it belongs to, in the order they were shown.
   final List<String> questionIds;
   final Map<String, PlayAnswer> answers;
   final Set<String> flagged;
   final int index;
 
-  /// A practice draft is kept for a day.
-  static const maxAge = Duration(hours: 24);
+  /// With a time limit: a day from the start.
+  static const timedMaxAge = Duration(hours: 24);
 
-  bool fits(List<PlayQuestion> questions) =>
-      listEquals(questionIds, [for (final q in questions) q.id]);
+  /// Without one: 14 days from the last answer (owner 2026-12-22).
+  static const practiceMaxAge = Duration(days: 14);
+
+  bool isFresh(DateTime now, {required bool timed}) {
+    final from = timed ? startedAtMs : answeredAtMs ?? startedAtMs;
+    return now.difference(DateTime.fromMillisecondsSinceEpoch(from)) <
+        (timed ? timedMaxAge : practiceMaxAge);
+  }
 
   Map<String, dynamic> toJson() => {
         'startedAtMs': startedAtMs,
+        if (answeredAtMs != null) 'answeredAtMs': answeredAtMs,
+        'spentSeconds': spentSeconds,
+        if (submitId.isNotEmpty) 'submitId': submitId,
+        if (attemptNo != null) 'attemptNo': attemptNo,
+        if (sendTried) 'sendTried': true,
         'questionIds': questionIds,
         'answers': answers.map((k, v) => MapEntry(k, v.toJson())),
         'flagged': flagged.toList(),
@@ -126,6 +142,11 @@ class ExerciseDraft {
     }
     return ExerciseDraft(
       startedAtMs: started,
+      answeredAtMs: (m['answeredAtMs'] as num?)?.toInt(),
+      spentSeconds: (m['spentSeconds'] as num?)?.toInt() ?? 0,
+      submitId: m['submitId'] as String? ?? '',
+      attemptNo: (m['attemptNo'] as num?)?.toInt(),
+      sendTried: m['sendTried'] == true,
       questionIds: [for (final id in ids) '$id'],
       answers: answers,
       flagged: {for (final f in (m['flagged'] as List? ?? const [])) '$f'},
@@ -181,6 +202,9 @@ class PrefsExerciseDraftStore implements ExerciseDraftStore {
   }
 }
 
+/// Where [ExercisePlayViewModel] gets its data. The app uses
+/// [FirebaseExercisePlaySource] for a package and [MistakesPlaySource] for
+/// My mistakes; tests pass a fake.
 abstract class ExercisePlaySource {
   Future<bool> canAccess(String exerciseId);
   Future<Exercise?> getExercise(String exerciseId);
@@ -214,15 +238,41 @@ class FirebaseExercisePlaySource implements ExercisePlaySource {
       _play.start(exercise, newAttempt: newAttempt);
 }
 
+/// My mistakes (owner 2026-12-22): the same player with the questions of
+/// `startMistakes`: those of one own result ([resultId]) or the ones due.
+class MistakesPlaySource implements ExercisePlaySource {
+  MistakesPlaySource({this.resultId, ExercisePlayService? play})
+      : _play = play ?? ExercisePlayService();
+
+  final String? resultId;
+  final ExercisePlayService _play;
+
+  @override
+  Future<bool> canAccess(String exerciseId) async => true;
+
+  /// No document behind it: a stand-in the session replaces.
+  @override
+  Future<Exercise?> getExercise(String exerciseId) async => const Exercise(
+      id: '', title: '', instructions: '', teacherId: '', questions: [], order: 0);
+
+  @override
+  Future<ExercisePeek> peek(Exercise exercise) async => const ExercisePeek(
+      category: ExerciseCategory.exercise, oneAttempt: false, questionCount: 0);
+
+  @override
+  Future<ExercisePlaySession> start(Exercise exercise, {bool newAttempt = false}) =>
+      _play.startMistakes(resultId: resultId);
+}
+
 /// Review 2026-12-09: the state and rules of playing one exercise, moved out
 /// of `ExerciseScreen` (which keeps the layout, dialogs and audio players).
 ///
 /// The student answers every question first, moving back and forth freely,
-/// and submits once; the session scores the attempt on the server. A clock
-/// runs from the moment the questions appear; with a time limit (the
-/// package's, or the server clock of a one-attempt exam) it submits by
-/// itself at zero. A one-attempt exam waits on a start screen ([peek]) so
-/// the clock does not run while the student reads it.
+/// and submits once; the session scores the attempt on the server. With a
+/// time limit (the package's, or the server clock of a one-attempt exam) it
+/// submits by itself at zero, and it waits on a start screen ([peek]) so the
+/// clock does not run while the student reads it. Without one, the clock
+/// only counts the time the exercise is open.
 class ExercisePlayViewModel extends ChangeNotifier {
   ExercisePlayViewModel({
     required this.exerciseId,
@@ -246,12 +296,28 @@ class ExercisePlayViewModel extends ChangeNotifier {
   Timer? _ticker;
   bool _disposed = false;
 
-  /// The clock runs from a fixed moment, not a stopwatch: a phone that
-  /// sleeps or a page that reloads cannot stop it (owner 2026-12-16).
+  /// The clock runs from a fixed moment, not a stopwatch: with a time limit,
+  /// a phone that sleeps or a page that reloads cannot stop it (owner
+  /// 2026-12-16). Null while practice without a limit is paused.
   DateTime? _startedAt;
+
+  /// Practice without a limit: seconds from before this opening or pause.
+  int _spentBefore = 0;
+
+  /// The first start of the attempt and its last answer (kept in the draft).
+  DateTime? _firstStart;
+  DateTime? _answeredAt;
+
+  /// One id per attempt: the server saves an attempt once, however often it
+  /// is sent.
+  String _submitId = newSubmitId();
+  bool _sendTried = false;
 
   /// Answers came back from the device after a reload.
   bool restored = false;
+
+  /// Kept answers whose question is gone or changed since.
+  int droppedAnswers = 0;
 
   ExercisePlaySession? session;
   bool loading = true;
@@ -265,11 +331,17 @@ class ExercisePlayViewModel extends ChangeNotifier {
   bool hskSimulationInTests = false;
   String? loadError;
 
-  /// A one-attempt exam not started yet: the start screen is showing.
+  /// My mistakes: nothing to practise now.
+  bool nothingLeft = false;
+
+  /// A clock not started yet: the start screen is showing.
   ExercisePeek? peek;
   Exercise? pendingExercise;
 
   int currentIndex = 0;
+
+  /// Counts [jumpTo]: asking for the same question again scrolls to it again.
+  int jumps = 0;
 
   /// Owner 2026-12-04: questions marked "Check again" (by id).
   final Set<String> flagged = {};
@@ -328,8 +400,11 @@ class ExercisePlayViewModel extends ChangeNotifier {
           if (flagged.contains(q.id)) i + 1,
       ];
 
-  /// Submitting now should ask first (something missing or flagged).
-  bool get submitNeedsConfirm => unansweredCount > 0 || flaggedNumbers.isNotEmpty;
+  /// An exam (one attempt at a time): the recording has no seek or speed.
+  bool get isExam => switch (session?.category) {
+        ExerciseCategory.exam || ExerciseCategory.hskSimulation => true,
+        _ => false,
+      };
 
   /// Answers not sent yet: leaving asks first (they stay on the device).
   bool get inProgress =>
@@ -341,8 +416,9 @@ class ExercisePlayViewModel extends ChangeNotifier {
     if (notAssigned) return PlayView.notAssigned;
     if (legacy) return PlayView.legacy;
     if (attemptUsed) return PlayView.attemptUsed;
-    if (peek != null && session == null) return PlayView.intro;
+    if (nothingLeft) return PlayView.nothingLeft;
     if (loadError != null || hskSimulationInTests) return PlayView.loadFailed;
+    if (peek != null && session == null) return PlayView.intro;
     if (session == null) return PlayView.notFound;
     if (questions.isEmpty) return PlayView.noQuestions;
     if (finished) return PlayView.result;
@@ -358,10 +434,11 @@ class ExercisePlayViewModel extends ChangeNotifier {
   Duration get _elapsed {
     final o = _elapsedOverride;
     if (o != null) return o();
+    final before = Duration(seconds: _spentBefore);
     final at = _startedAt;
-    if (at == null) return Duration.zero;
+    if (at == null) return before;
     final d = _now().difference(at);
-    return d.isNegative ? Duration.zero : d;
+    return d.isNegative ? before : before + d;
   }
 
   void _changed() {
@@ -386,13 +463,26 @@ class ExercisePlayViewModel extends ChangeNotifier {
         if (p.oneAttempt && (!p.started || p.finished)) {
           // Build 9D: a finished exam shows the same screen with "Start
           // attempt n" and the earlier attempts.
-          peek = p;
-          pendingExercise = ex;
-          loading = false;
-          return _changed();
+          return _showIntro(p, ex);
+        }
+        // A practice package with a time limit: the clock starts at Start.
+        // Answers kept from earlier today go on where they were.
+        if (!p.oneAttempt && _minutesOf(p, ex) != null) {
+          final kept = await _drafts?.read(exerciseId);
+          if (kept == null ||
+              kept.answers.isEmpty ||
+              !kept.isFresh(_now(), timed: true)) {
+            await _drafts?.clear(exerciseId);
+            return _showIntro(p, ex);
+          }
+          return await _open(ex, resumed: p);
         }
       }
       await _open(ex);
+    } on NoMistakesException {
+      loading = false;
+      nothingLeft = true;
+      _changed();
     } on LegacyExerciseException {
       loading = false;
       legacy = true;
@@ -406,12 +496,37 @@ class ExercisePlayViewModel extends ChangeNotifier {
     }
   }
 
-  /// Start button of the exam start screen.
+  static int? _minutesOf(ExercisePeek p, Exercise ex) {
+    final minutes = p.timeLimitMinutes ?? ex.timeLimitMinutes;
+    return minutes == null || minutes <= 0 ? null : minutes;
+  }
+
+  void _showIntro(ExercisePeek p, Exercise ex) {
+    peek = p;
+    pendingExercise = ex;
+    session = null;
+    loading = false;
+    _changed();
+  }
+
+  /// "Try again" after the exercise could not be loaded.
+  Future<void> retryLoad() async {
+    if (loading) return;
+    // The start screen was already read: go on from its Start button.
+    if (peek != null) return startExam();
+    loading = true;
+    loadError = null;
+    _changed();
+    await load();
+  }
+
+  /// Start button of the start screen.
   Future<void> startExam() async {
     final ex = pendingExercise;
     if (ex == null || loading) return;
     final newAttempt = peek?.finished == true;
     loading = true;
+    loadError = null;
     _changed();
     // A new numbered attempt never takes the answers of the one before.
     if (newAttempt) await _drafts?.clear(exerciseId);
@@ -426,62 +541,106 @@ class ExercisePlayViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> _open(Exercise ex, {bool newAttempt = false}) async {
+  /// [resumed]: a timed practice whose answers are on this device; when none
+  /// of them fits any more, its start screen shows instead.
+  Future<void> _open(Exercise ex, {bool newAttempt = false, ExercisePeek? resumed}) async {
     final s = await _source.start(ex, newAttempt: newAttempt);
     if (_disposed) return;
     session = s;
-    peek = null;
-    loading = false;
     currentIndex = 0;
     if (s.questions.isNotEmpty) {
       final draft = await _restoreDraft(s);
       if (_disposed) return;
-      // A one-attempt exam keeps the server clock: it runs from now with the
-      // time the server says is left. Practice runs from the first start.
-      _startClock(s.remainingSeconds == null && draft != null
-          ? DateTime.fromMillisecondsSinceEpoch(draft.startedAtMs)
-          : _now());
-      if (draft == null) _saveDraft();
+      if (draft == null && resumed != null) return _showIntro(resumed, ex);
+      final start = draft == null
+          ? _now()
+          : DateTime.fromMillisecondsSinceEpoch(draft.startedAtMs);
+      _firstStart = start;
+      // The package's own limit runs from the first start. An exam has the
+      // server clock: from now, with the time the server says is left.
+      // Without a limit the clock goes on from the time spent so far.
+      final ownLimit = limitSeconds != null && s.remainingSeconds == null;
+      if (limitSeconds == null) _spentBefore = draft?.spentSeconds ?? 0;
+      _startClock(ownLimit ? start : _now());
     }
+    peek = null;
+    loading = false;
     _changed();
     // Opened again after the time ran out: send what was kept.
     if (s.questions.isNotEmpty) tick();
   }
 
-  /// Puts back the answers kept on this device, when they belong to these
-  /// questions and are recent enough.
+  /// Puts back the answers kept on this device when they are recent enough.
+  /// Answers of questions that left the package (or whose choices changed)
+  /// are dropped and counted; a draft without answers is dropped as a whole.
   Future<ExerciseDraft?> _restoreDraft(ExercisePlaySession s) async {
     final store = _drafts;
     if (store == null) return null;
     final d = await store.read(exerciseId);
     if (d == null) return null;
-    final age = _now().difference(DateTime.fromMillisecondsSinceEpoch(d.startedAtMs));
-    final fresh = s.remainingSeconds != null || age < ExerciseDraft.maxAge;
-    if (!d.fits(s.questions) || !fresh) {
+    // Of another attempt of this exam (the next one was started on another
+    // device): its answers and its submit id must not go into this one.
+    if (d.attemptNo != null && s.attemptNo != null && d.attemptNo != s.attemptNo) {
       await store.clear(exerciseId);
       return null;
     }
-    for (final q in s.questions) {
-      final a = d.answers[q.id];
-      if (a != null) s.answer(q, a);
+    final fresh = s.remainingSeconds != null ||
+        d.isFresh(_now(), timed: limitSeconds != null);
+    final kept = {
+      if (fresh)
+        for (final q in s.questions)
+          if (d.answers[q.id] case final a? when _fits(q, a)) q: a,
+    };
+    if (fresh) droppedAnswers = d.answers.length - kept.length;
+    if (kept.isEmpty) {
+      await store.clear(exerciseId);
+      return null;
     }
+    kept.forEach(s.answer);
+    final ids = {for (final q in s.questions) q.id};
     flagged
       ..clear()
-      ..addAll(d.flagged);
-    currentIndex = d.index.clamp(0, s.questions.length - 1);
-    restored = d.answers.isNotEmpty;
+      ..addAll(d.flagged.where(ids.contains));
+    // The same question, wherever it stands now.
+    final at = d.index >= 0 && d.index < d.questionIds.length
+        ? s.questions.indexWhere((q) => q.id == d.questionIds[d.index])
+        : -1;
+    currentIndex = at < 0 ? 0 : at;
+    if (d.submitId.isNotEmpty) _submitId = d.submitId;
+    _sendTried = d.sendTried;
+    _answeredAt = DateTime.fromMillisecondsSinceEpoch(d.answeredAtMs ?? d.startedAtMs);
+    restored = true;
     return d;
+  }
+
+  /// A kept answer still belongs to the question as it is now.
+  static bool _fits(PlayQuestion q, PlayAnswer a) {
+    final index = a.index;
+    if (index != null) {
+      return !q.isTyped && !q.isCompose && index >= 0 && index < q.options.length;
+    }
+    if (a.order case final order?) return q.isCompose && order.every(q.segments.contains);
+    return q.isTyped;
   }
 
   void _saveDraft() {
     final store = _drafts;
     final s = session;
-    final at = _startedAt;
     if (store == null || s == null || finished) return;
+    // Nothing answered: nothing worth keeping.
+    if (s.answers.isEmpty) {
+      unawaited(store.clear(exerciseId));
+      return;
+    }
     unawaited(store.write(
       exerciseId,
       ExerciseDraft(
-        startedAtMs: (at ?? _now()).millisecondsSinceEpoch,
+        startedAtMs: (_firstStart ?? _now()).millisecondsSinceEpoch,
+        answeredAtMs: _answeredAt?.millisecondsSinceEpoch,
+        spentSeconds: limitSeconds == null ? _elapsed.inSeconds : 0,
+        submitId: _submitId,
+        attemptNo: s.attemptNo,
+        sendTried: _sendTried,
         questionIds: [for (final q in s.questions) q.id],
         answers: Map.of(s.answers),
         flagged: Set.of(flagged),
@@ -497,7 +656,7 @@ class ExercisePlayViewModel extends ChangeNotifier {
     attemptUsed = reason == 'already-attempted';
     hskSimulationInTests = reason == 'hsk-simulation-in-tests';
     notAssigned = e.code == 'permission-denied';
-    loadError = attemptUsed || hskSimulationInTests ? null : e.message;
+    loadError = attemptUsed || hskSimulationInTests ? null : _message(e);
     _changed();
   }
 
@@ -507,6 +666,19 @@ class ExercisePlayViewModel extends ChangeNotifier {
     _ticker?.cancel();
     if (_startTicker) {
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    }
+  }
+
+  /// The app went to the background or came back. Only practice without a
+  /// time limit waits; a time limit keeps running.
+  void setAway(bool away) {
+    if (session == null || finished || limitSeconds != null) return;
+    if (away && _startedAt != null) {
+      _spentBefore = _elapsed.inSeconds;
+      _startedAt = null;
+      _saveDraft();
+    } else if (!away && _startedAt == null) {
+      _startedAt = _now();
     }
   }
 
@@ -532,6 +704,13 @@ class ExercisePlayViewModel extends ChangeNotifier {
   void answerFor(PlayQuestion q, PlayAnswer? answer) {
     if (questions.isEmpty || finished) return;
     session!.answer(q, answer);
+    _answeredAt = _now();
+    // Sent before without an answer from the server, and changed since: this
+    // is another attempt, or the server would return the one it may have.
+    if (_sendTried) {
+      _sendTried = false;
+      _submitId = newSubmitId();
+    }
     _saveDraft();
     _changed();
   }
@@ -546,6 +725,12 @@ class ExercisePlayViewModel extends ChangeNotifier {
     _changed();
   }
 
+  /// To a question picked by its number (the map, "Go to question n").
+  void jumpTo(int index) {
+    jumps++;
+    goTo(index);
+  }
+
   void back() => goTo(StoryPages.previousIndex(stories, currentIndex));
 
   void toggleFlag(String questionId) {
@@ -554,29 +739,66 @@ class ExercisePlayViewModel extends ChangeNotifier {
     _changed();
   }
 
+  /// Waits between the tries of a send; tests set it to zero.
+  @visibleForTesting
+  Duration retryPause = const Duration(seconds: 2);
+
+  /// A failure worth trying again: the request did not reach the server or
+  /// its answer did not come back.
+  static bool isConnectionError(Object e) {
+    if (e is FirebaseFunctionsException) {
+      return const {'unavailable', 'deadline-exceeded', 'internal', 'unknown', 'cancelled'}
+          .contains(e.code);
+    }
+    return e is TimeoutException;
+  }
+
+  static String _message(Object e) => friendlyError(e is FirebaseFunctionsException &&
+          const {'unavailable', 'deadline-exceeded'}.contains(e.code)
+      ? TimeoutException(null)
+      : e);
+
+  /// 24 letters and digits, different for every attempt.
+  static String newSubmitId() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final random = Random.secure();
+    return [for (var i = 0; i < 24; i++) chars[random.nextInt(chars.length)]].join();
+  }
+
+  /// Sends the attempt. A lost connection is tried again a few times; the
+  /// answers stay on the device until the server has them.
   Future<void> submit({bool timeUp = false}) async {
     if (submitting || result != null || session == null) return;
     _ticker?.cancel();
+    if (!finished) {
+      elapsedSeconds = _elapsed.inSeconds;
+      _sendTried = true;
+      _saveDraft();
+    }
     finished = true;
     submitting = true;
     submitError = null;
     this.timeUp = this.timeUp || timeUp;
-    elapsedSeconds = _elapsed.inSeconds;
     _changed();
-    try {
-      // Grading notifications are created server-side by the
-      // onExerciseResultCreated function; students cannot write them.
-      result = await session!.finish(durationSeconds: elapsedSeconds);
-      // Sent: the device copy is no longer needed.
-      await _drafts?.clear(exerciseId);
-    } on FirebaseFunctionsException catch (e) {
-      submitError = e.message;
-    } catch (e) {
-      submitError = friendlyError(e);
-    } finally {
-      submitting = false;
-      _changed();
+    for (var attempt = 0; attempt < 4; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(retryPause * attempt);
+      if (_disposed) return;
+      try {
+        // Grading notifications are created server-side by the
+        // onExerciseResultCreated function; students cannot write them.
+        result = await session!.finish(durationSeconds: elapsedSeconds, submitId: _submitId);
+        submitError = null;
+        // Sent: the device copy is no longer needed.
+        await _drafts?.clear(exerciseId);
+        break;
+      } catch (e) {
+        debugPrint('exercise send: $e');
+        submitError = _message(e);
+        if (!isConnectionError(e)) break;
+      }
     }
+    submitting = false;
+    _changed();
   }
 
   @override

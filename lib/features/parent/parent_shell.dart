@@ -13,6 +13,7 @@ import '../../models/app_notification.dart';
 import '../../models/app_user.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import 'parent_exercise_results.dart';
 import 'parent_overview_tab.dart';
 import '../progress/student_progress_report_screen.dart';
 import '../timetable/classes_tab.dart';
@@ -166,6 +167,7 @@ class _ParentShellState extends State<ParentShell> {
       0 => StudentProgressReport(
           key: ValueKey(child.uid),
           studentId: child.uid,
+          exercises: ParentExerciseResults(childId: child.uid),
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

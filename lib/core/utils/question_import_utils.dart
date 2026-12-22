@@ -31,10 +31,19 @@ class ParsedComposeQuestion {
   const ParsedComposeQuestion({
     this.prompt = '',
     required this.segments,
+    this.orderKnown = false,
+    this.printedOrder = false,
   });
 
   final String prompt;
   final List<String> segments;
+
+  /// [segments] follow a printed or stored key; false = as printed.
+  final bool orderKnown;
+
+  /// Lettered or circled sentences copied from a sheet with no key line:
+  /// mixed even in pasted text, where typed `word / word` lines are in order.
+  final bool printedOrder;
 }
 
 class ParsedMatchingQuestion {
@@ -993,6 +1002,8 @@ abstract final class QuestionImportUtils {
               ? 'Arrange the sentences in the correct order'
               : 'Arrange the sentences in the correct order (order not detected: put them in the right order before saving)',
           segments: ordered,
+          orderKnown: hasKey,
+          printedOrder: !hasKey,
         ),
       );
       i = j;

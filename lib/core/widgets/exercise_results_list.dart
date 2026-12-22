@@ -7,21 +7,27 @@ import '../theme/app_theme.dart';
 import '../utils/exercise_utils.dart';
 import 'app_card.dart';
 import 'exercise_category_chip.dart';
+import 'status_pill.dart';
 
 /// One attempt in a student's exercise history: title, type of exercise,
-/// date, correct count and time, with the score on the right. Used by the
-/// student's Progress tab and the parent's overview.
+/// date, correct count and time, with the score on the right (or "Waiting
+/// for marking": there is no score yet). Used by the student's Progress tab
+/// and the parent's overview.
 class ExerciseResultTile extends StatelessWidget {
   const ExerciseResultTile({
     super.key,
     required this.result,
     this.fallbackTitle,
+    this.onTap,
   });
 
   final ExerciseResult result;
 
   /// Title for results from before titles were stored with the attempt.
   final String? fallbackTitle;
+
+  /// Opens the review of this attempt.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -37,13 +43,15 @@ class ExerciseResultTile extends StatelessWidget {
       if (result.attemptNo != null) l.resultAttemptNo(result.attemptNo!),
       if (submittedAt != null)
         DateFormat('d MMM yyyy, HH:mm', l.localeName).format(submittedAt),
-      if (result.hasCounts) l.resultCorrectOf(result.correct!, result.total!),
+      if (result.hasCounts && !result.isPending)
+        l.resultCorrectOf(result.correct!, result.total!),
       if (result.durationSeconds != null)
         ExerciseUtils.formatClock(result.durationSeconds),
       if (result.late) l.resultLate,
     ].join(' · ');
 
     return AppCard(
+      onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
@@ -66,6 +74,7 @@ class ExerciseResultTile extends StatelessWidget {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (result.isPending) const WaitingForMarkingPill(),
                     if (result.category != null)
                       ExerciseCategoryChip(category: result.category!),
                     Text(
@@ -80,12 +89,30 @@ class ExerciseResultTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          ScoreBadge(score: result.score),
+          if (!result.isPending) ...[
+            const SizedBox(width: 12),
+            ScoreBadge(score: result.score),
+          ],
+          if (onTap != null) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right, color: AppColors.textSecondary),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Handed in, but a teacher still marks some answers: no score yet.
+class WaitingForMarkingPill extends StatelessWidget {
+  const WaitingForMarkingPill({super.key});
+
+  @override
+  Widget build(BuildContext context) => StatusPill(
+        label: context.l10n.testsPendingMarking,
+        color: AppColors.chipAmberFg,
+        backgroundColor: AppColors.chipAmberBg,
+      );
 }
 
 /// "85%" in a tinted pill: green from 70, amber from 40, red below.

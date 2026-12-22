@@ -9,6 +9,7 @@ import '../../core/utils/exercise_utils.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/class_history_section.dart';
 import '../../core/widgets/exercise_results_list.dart';
+import '../../core/widgets/first_load.dart';
 import '../../core/widgets/stat_card.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
@@ -174,6 +175,7 @@ class ParentOverviewTab extends StatelessWidget {
         StreamBuilder<List<ExerciseResult>>(
           stream: firestore.watchStudentExerciseResults(child.uid),
           builder: (context, snap) {
+            if (snap.firstLoad) return const LoadingBlock(lines: 2);
             final results = ExerciseUtils.newestFirst(snap.data ?? const []);
             if (results.isEmpty) {
               return _EmptyLine(text: l.parentOverviewNoGrades);
@@ -183,7 +185,11 @@ class ParentOverviewTab extends StatelessWidget {
                 for (final r in results.take(5))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: ExerciseResultTile(result: r),
+                    child: ExerciseResultTile(
+                      result: r,
+                      onTap: () =>
+                          context.push('/parent/exercise-result/${r.id}'),
+                    ),
                   ),
               ],
             );

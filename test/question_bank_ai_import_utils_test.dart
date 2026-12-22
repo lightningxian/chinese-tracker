@@ -181,12 +181,13 @@ void main() {
     expect(hanzi.question.acceptedAnswers, ['去']);
   });
 
-  test('summary counts the missing keys of choice questions only', () {
+  test('summary counts the missing keys of choice and word-order questions', () {
     final summary =
         QuestionBankAiImportUtils.summarize(worksheet, pictures: 6);
     expect(summary.questions, 8);
     expect(summary.sections, 5);
-    expect(summary.missingKeys, 3, reason: 'Q1, Q2 and Q11');
+    expect(summary.missingKeys, 4,
+        reason: 'Q1, Q2, Q11 and the word order nobody put in order');
     expect(summary.level, 'HSK 3');
   });
 

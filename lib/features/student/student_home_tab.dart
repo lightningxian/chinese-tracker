@@ -5,15 +5,15 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/exercise_utils.dart';
+import '../../core/utils/load_errors.dart';
 import '../../core/utils/progress_utils.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/exercise_widgets.dart';
-import '../../core/widgets/responsive_card_grid.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
-import '../../models/exercise.dart';
 import '../../models/exercise_result.dart';
 import '../../models/lesson.dart';
+import '../../models/student_assigned_exercise.dart';
 import '../../models/student_class_term.dart';
 import '../../models/student_progress.dart';
 import '../../services/firestore_service.dart';
@@ -51,8 +51,6 @@ class StudentHomeTab extends StatelessWidget {
       stream: firestore.watchStudentExerciseResults(student.uid),
       builder: (context, resultsSnap) {
         final results = resultsSnap.data ?? const <ExerciseResult>[];
-        final bestScores = ExerciseUtils.bestScores(results);
-
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -61,7 +59,6 @@ class StudentHomeTab extends StatelessWidget {
             _HeroHeader(
               student: student,
               results: results,
-              bestScores: bestScores,
               resultsLoading: resultsSnap.firstLoad,
             ),
             const SizedBox(height: 14),
@@ -89,7 +86,8 @@ class StudentHomeTab extends StatelessWidget {
             _ContinueLearning(
               student: student,
               contentOwnerId: contentOwnerId,
-              bestScores: bestScores,
+              results: results,
+              resultsLoading: resultsSnap.firstLoad,
               onOpenTab: onOpenTab,
             ),
             const SizedBox(height: 20),
@@ -107,14 +105,12 @@ class _HeroHeader extends StatelessWidget {
   const _HeroHeader({
     required this.student,
     required this.results,
-    required this.bestScores,
     required this.resultsLoading,
   });
 
   final bool resultsLoading;
   final AppUser student;
   final List<ExerciseResult> results;
-  final Map<String, int> bestScores;
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +193,9 @@ class _HeroHeader extends StatelessWidget {
                     ? Icons.local_fire_department
                     : Icons.fitness_center_outlined,
                 color: streak > 0 ? AppColors.brandYellow : AppColors.navy,
-                value: resultsLoading ? '…' : '${bestScores.length}',
+                value: resultsLoading
+                    ? '…'
+                    : '${ExerciseUtils.doneIds(results).length}',
                 label: l.studentHomeExercisesDone,
                 subtitle: streak > 0 ? l.studentHomeStreak(streak) : null,
               ),
@@ -207,7 +205,11 @@ class _HeroHeader extends StatelessWidget {
               child: _HeroTile(
                 icon: Icons.star_outline,
                 color: AppColors.success,
-                value: stats.average == null ? '—' : '${stats.average}%',
+                value: resultsLoading
+                    ? '…'
+                    : stats.average == null
+                        ? '—'
+                        : '${stats.average}%',
                 label: l.studentHomeAvgScore,
                 subtitle:
                     stats.best == null ? null : l.studentHomeBest(stats.best!),
@@ -368,13 +370,15 @@ class _ContinueLearning extends StatelessWidget {
   const _ContinueLearning({
     required this.student,
     required this.contentOwnerId,
-    required this.bestScores,
+    required this.results,
+    required this.resultsLoading,
     required this.onOpenTab,
   });
 
   final AppUser student;
   final String contentOwnerId;
-  final Map<String, int> bestScores;
+  final List<ExerciseResult> results;
+  final bool resultsLoading;
   final void Function(int index)? onOpenTab;
 
   @override
@@ -382,25 +386,30 @@ class _ContinueLearning extends StatelessWidget {
     final firestore = context.read<FirestoreService>();
     final l = context.l10n;
 
-    return StreamBuilder<List<Exercise>>(
-      stream: firestore.watchAvailableExercisesForStudent(student),
+    return StreamBuilder<List<StudentAssignedExercise>>(
+      stream: firestore.watchAssignedExercisesForStudent(student.uid),
       builder: (context, exercisesSnap) {
         return StreamBuilder<List<Lesson>>(
           stream: firestore.watchLessons(contentOwnerId),
           builder: (context, lessonsSnap) {
-            if (exercisesSnap.firstLoad || lessonsSnap.firstLoad) {
+            if (resultsLoading ||
+                exercisesSnap.firstLoad ||
+                lessonsSnap.firstLoad) {
               return const LoadingBlock(height: 72, lines: 2);
             }
             if (exercisesSnap.hasError) {
               return AppCard(
                 child: Text(
-                  exercisesSnap.error.toString(),
+                  friendlyError(exercisesSnap.error),
                   style: TextStyle(color: AppColors.error),
                 ),
               );
             }
 
-            final availableExercises = exercisesSnap.data ?? [];
+            final done = ExerciseUtils.doneIds(results);
+            final assigned = [...?exercisesSnap.data]..sort(
+                (a, b) => ExerciseUtils.compareAssigned(a, b, done: done),
+              );
             final lessons = ProgressUtils.lessonsForStudent(
               lessonsSnap.data ?? [],
               student,
@@ -422,25 +431,14 @@ class _ContinueLearning extends StatelessWidget {
                   }
                 }
 
-                final pending = availableExercises
-                    .where((exercise) => bestScores[exercise.id] == null)
-                    .toList()
-                  ..sort(
-                    (a, b) => ExerciseUtils.compareExercises(
-                      a,
-                      b,
-                      bestScores: bestScores,
-                    ),
-                  );
-                final doneCount = availableExercises
-                    .where((exercise) => bestScores[exercise.id] != null)
-                    .length;
-                final counts = ExerciseUtils.practiceCounts(
-                  availableExercises,
-                  bestScores: bestScores,
-                );
+                final pending = [
+                  for (final item in assigned)
+                    if (!done.contains(item.exercise.id)) item,
+                ];
+                final counts =
+                    ExerciseUtils.homeworkCounts(assigned, done: done);
 
-                if (availableExercises.isEmpty && nextLesson == null) {
+                if (assigned.isEmpty && nextLesson == null) {
                   return EmptyState(
                     icon: Icons.fitness_center_outlined,
                     title: l.studentHomeNoPracticeTitle,
@@ -456,18 +454,13 @@ class _ContinueLearning extends StatelessWidget {
 
                 return LayoutBuilder(
                   builder: (context, constraints) {
-                    final columns = ResponsiveCardGrid.columnCount(
-                      constraints.maxWidth,
-                      minCardWidth: 300,
-                    );
-                    final compact = columns > 1;
                     final shown =
                         pending.take(StudentHomeTab._maxPendingShown).toList();
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (availableExercises.isNotEmpty)
+                        if (assigned.isNotEmpty)
                           HomeworkSummaryBar(
                             pending: counts.pending,
                             overdue: counts.overdue,
@@ -495,19 +488,13 @@ class _ContinueLearning extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          ResponsiveCardGrid(
+                          AssignedExerciseGrid(
                             width: constraints.maxWidth,
-                            children: [
-                              for (final exercise in shown)
-                                AssignedExerciseCard(
-                                  exercise: exercise,
-                                  bestScore: null,
-                                  compact: compact,
-                                  onTap: () => context.push(
-                                    '/student/exercise/${exercise.id}',
-                                  ),
-                                ),
-                            ],
+                            items: shown,
+                            results: results,
+                            onOpen: (exercise) => context.push(
+                              '/student/exercise/${exercise.id}',
+                            ),
                           ),
                           const SizedBox(height: 8),
                         ],
@@ -522,7 +509,7 @@ class _ContinueLearning extends StatelessWidget {
                             subtitle: l.studentHomeAllDoneSubtitle,
                           ),
                         ],
-                        if (doneCount > 0 && onOpenTab != null) ...[
+                        if (counts.done > 0 && onOpenTab != null) ...[
                           const SizedBox(height: 10),
                           AppCard(
                             onTap: () => onOpenTab!(3),
@@ -537,7 +524,7 @@ class _ContinueLearning extends StatelessWidget {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    l.studentHomeSeeScores(doneCount),
+                                    l.studentHomeSeeScores(counts.done),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                     ),

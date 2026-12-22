@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
 
-import '../../models/exercise.dart';
 import '../../models/exercise_result.dart';
 import '../../models/student_assigned_exercise.dart';
 
@@ -63,32 +62,55 @@ abstract final class ExerciseUtils {
               : 0;
 
   /// Attempt count, rounded average score and best score over [results]
-  /// (average and best are null when there are no attempts).
+  /// (average and best are null when there is no final score yet).
   static ({int attempts, int? average, int? best}) resultStats(
     Iterable<ExerciseResult> results,
   ) {
-    var attempts = 0;
-    var sum = 0;
-    int? best;
-    for (final r in results) {
-      attempts++;
-      sum += r.score;
-      if (best == null || r.score > best) best = r.score;
-    }
+    final scores = [
+      for (final r in results)
+        if (!r.isPending) r.score,
+    ];
     return (
-      attempts: attempts,
-      average: attempts == 0 ? null : (sum / attempts).round(),
-      best: best,
+      attempts: results.length,
+      average: scores.isEmpty
+          ? null
+          : (scores.reduce((a, b) => a + b) / scores.length).round(),
+      best: scores.isEmpty ? null : scores.reduce((a, b) => a > b ? a : b),
     );
   }
 
-  static Map<String, int> bestScores(List<ExerciseResult> results) {
+  /// The average the server gives counts every attempt of a range; this
+  /// takes out the ones that still wait for a teacher ([waiting]).
+  static int? averageWithoutWaiting({
+    required int attempts,
+    required double? average,
+    required Iterable<ExerciseResult> waiting,
+  }) {
+    final marked = attempts - waiting.length;
+    if (average == null || marked <= 0) return null;
+    final sum = average * attempts - waiting.fold(0, (s, r) => s + r.score);
+    return (sum / marked).round();
+  }
+
+  /// Best final score per exercise. An attempt whose answers wait for a
+  /// teacher has no score yet; it does count as handed in, see [doneIds].
+  static Map<String, int> bestScores(Iterable<ExerciseResult> results) =>
+      _best(results, (r) => r.exerciseId);
+
+  /// The exercises with an attempt, marked or not.
+  static Set<String> doneIds(Iterable<ExerciseResult> results) =>
+      {for (final r in results) r.exerciseId};
+
+  static Map<String, int> _best(
+    Iterable<ExerciseResult> results,
+    String Function(ExerciseResult) keyOf,
+  ) {
     final best = <String, int>{};
     for (final result in results) {
-      final current = best[result.exerciseId];
-      if (current == null || result.score > current) {
-        best[result.exerciseId] = result.score;
-      }
+      if (result.isPending) continue;
+      final key = keyOf(result);
+      final current = best[key];
+      if (current == null || result.score > current) best[key] = result.score;
     }
     return best;
   }
@@ -131,113 +153,59 @@ abstract final class ExerciseUtils {
     return 'Due ${formatDueDate(dueDate)}';
   }
 
-  static Map<String, int> bestScoresForExercise(
-    String exerciseId,
-    List<ExerciseResult> results,
-  ) {
-    final filtered = results.where((r) => r.exerciseId == exerciseId).toList();
-    return bestScores(filtered);
-  }
-
-  static int compareExercises(
-    Exercise a,
-    Exercise b, {
-    required Map<String, int> bestScores,
-  }) {
-    final aDone = bestScores.containsKey(a.id);
-    final bDone = bestScores.containsKey(b.id);
-    if (!aDone && bDone) return -1;
-    if (aDone && !bDone) return 1;
-    return a.title.toLowerCase().compareTo(b.title.toLowerCase());
-  }
-
-  static ({int pending, int overdue, int done}) practiceCounts(
-    List<Exercise> exercises, {
-    required Map<String, int> bestScores,
-  }) {
-    var pending = 0;
-    var done = 0;
-    for (final exercise in exercises) {
-      if (bestScores.containsKey(exercise.id)) {
-        done++;
-      } else {
-        pending++;
-      }
-    }
-    return (pending: pending, overdue: 0, done: done);
-  }
-
-  static Map<String, int> bestScoresByStudentForExercise(
-    String exerciseId,
-    List<ExerciseResult> results,
-  ) {
-    final best = <String, int>{};
-    for (final result in results) {
-      if (result.exerciseId != exerciseId) continue;
-      final current = best[result.studentId];
-      if (current == null || result.score > current) {
-        best[result.studentId] = result.score;
-      }
-    }
-    return best;
-  }
-
+  /// To do, overdue and done; [done] = [doneIds] of the student's results.
   static ({int pending, int overdue, int done}) homeworkCounts(
     List<StudentAssignedExercise> items, {
-    required Map<String, int> bestScores,
+    required Set<String> done,
   }) {
     var pending = 0;
     var overdue = 0;
-    var done = 0;
+    var handedIn = 0;
     for (final item in items) {
-      final best = bestScores[item.exercise.id];
-      if (best != null) {
-        done++;
+      if (done.contains(item.exercise.id)) {
+        handedIn++;
       } else if (item.assignment.isOverdue) {
         overdue++;
       } else {
         pending++;
       }
     }
-    return (pending: pending, overdue: overdue, done: done);
+    return (pending: pending, overdue: overdue, done: handedIn);
   }
 
   static Map<String, int> bestScoresByStudentExercise(
     List<ExerciseResult> results,
-  ) {
-    final best = <String, int>{};
-    for (final result in results) {
-      final key = '${result.studentId}_${result.exerciseId}';
-      final current = best[key];
-      if (current == null || result.score > current) {
-        best[key] = result.score;
-      }
-    }
-    return best;
-  }
+  ) =>
+      _best(results, studentExerciseKey);
 
+  /// The key of [bestScoresByStudentExercise] and [doneByStudentExercise].
+  static String studentExerciseKey(ExerciseResult r) =>
+      '${r.studentId}_${r.exerciseId}';
+
+  static Set<String> doneByStudentExercise(Iterable<ExerciseResult> results) =>
+      results.map(studentExerciseKey).toSet();
+
+  /// Overdue first, then the nearest due date, then without a date, then
+  /// done; by title inside each.
   static int compareAssigned(
     StudentAssignedExercise a,
     StudentAssignedExercise b, {
-    required Map<String, int> bestScores,
+    required Set<String> done,
   }) {
-    final aDone = bestScores.containsKey(a.exercise.id);
-    final bDone = bestScores.containsKey(b.exercise.id);
-    if (!aDone && bDone) return -1;
-    if (aDone && !bDone) return 1;
+    final aDone = done.contains(a.exercise.id);
+    final bDone = done.contains(b.exercise.id);
+    if (aDone != bDone) return aDone ? 1 : -1;
 
-    if (!aDone && !bDone) {
-      final aOverdue = a.assignment.isOverdue;
-      final bOverdue = b.assignment.isOverdue;
-      if (aOverdue != bOverdue) return aOverdue ? -1 : 1;
-
+    if (!aDone) {
+      // An overdue date is always before a coming one.
       final aDue = a.assignment.dueDate;
       final bDue = b.assignment.dueDate;
       if (aDue != null && bDue != null) {
-        return aDue.compareTo(bDue);
+        final byDate = aDue.compareTo(bDue);
+        if (byDate != 0) return byDate;
+      } else if (aDue != null || bDue != null) {
+        return aDue != null ? -1 : 1;
       }
-      if (aDue != null) return -1;
-      if (bDue != null) return 1;
     }
 
     return a.exercise.title

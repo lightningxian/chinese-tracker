@@ -29,7 +29,10 @@ const UMLAUT = "\u0308";
  */
 function chunksOf(text) {
   const s = String(text || "").toLowerCase().normalize("NFD")
-      .replace(/u:/g, "v");
+      .replace(/u:/g, "v")
+      // `na3r` = `nar3`: an r on its own after a tone number belongs to the
+      // syllable before it (2026-12-22).
+      .replace(/([0-5])r(?![a-z])[05]?/g, "r$1");
   const chunks = [];
   let cur = {letters: [], digit: null};
   const close = () => {
@@ -76,6 +79,12 @@ function split(word) {
   return best[0];
 }
 
+/** Syllables of a word that ends in a spoken r (`yidianr`: yi, dianr). */
+function splitR(word) {
+  const pieces = word.length > 1 && word.endsWith("r") ? split(word.slice(0, -1)) : null;
+  return pieces ? [...pieces.slice(0, -1), `${pieces[pieces.length - 1]}r`] : null;
+}
+
 /**
  * @param {string} text typed pinyin
  * @return {Array<{base: string, tone: number}>}
@@ -84,7 +93,7 @@ function parse(text) {
   const out = [];
   for (const chunk of chunksOf(text)) {
     const word = chunk.letters.map((l) => l.c).join("");
-    const pieces = split(word) || [word];
+    const pieces = split(word) || splitR(word) || [word];
     let at = 0;
     pieces.forEach((piece, k) => {
       const letters = chunk.letters.slice(at, at + piece.length);

@@ -22,6 +22,7 @@ const {
   studentIdOfEvent,
   writeAudit,
 } = require("../shared");
+const {noticeAssignment} = require("../exercise_data");
 
 exports.onExerciseResultWritten = onDocumentWritten(`${EXERCISE_RESULTS}/{id}`,
     async (event) => safeRefresh(studentIdOfEvent(event), "exercise result"));
@@ -53,12 +54,20 @@ exports.onProgressNoteWritten = onDocumentWritten(`${PROGRESS_NOTES}/{id}`,
  * Build 9 part 2: an assignment (made, changed, removed) and a lesson
  * marked done move the roster numbers. The stamp this refresh writes on
  * an assignment (`done`, `bestScore`) does not start another refresh.
+ * Owner 2026-12-22: a new one rings the student's bell.
  */
 exports.onAssignmentWritten = onDocumentWritten(`${EXERCISE_ASSIGNMENTS}/{id}`,
     async (event) => {
       const before = event.data && event.data.before.exists ? event.data.before.data() || {} : null;
       const after = event.data && event.data.after.exists ? event.data.after.data() || {} : null;
       if (before && after && progress.onlyStampChanged(before, after)) return;
+      if (!before && after) {
+        try {
+          await noticeAssignment(after, Date.parse(event.time) || Date.now());
+        } catch (err) {
+          logger.error(`homework notice ${event.params.id}`, err);
+        }
+      }
       await safeRefresh(studentIdOfEvent(event), "assignment");
     });
 

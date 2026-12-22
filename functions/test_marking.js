@@ -47,4 +47,10 @@ assert.deepEqual(mk.teacherIdsFor("same", "same"), ["same"]);
 assert.deepEqual(mk.teacherIdsFor("opener", undefined), ["opener"]);
 assert.deepEqual(mk.teacherIdsFor("", null, " t2 "), ["t2"]);
 
+// Owner 2026-12-22: the comment and the corrected text of a mark.
+assert.deepEqual(mk.markWords({comment: "  Good ", correction: "字".repeat(5000)}),
+    {comment: "Good", correction: "字".repeat(4000)});
+assert.deepEqual(mk.markWords({comment: 5}), {comment: "", correction: ""});
+assert.equal(mk.markWords({comment: "x".repeat(1200)}).comment.length, 1000);
+
 console.log("marking: all checks passed");

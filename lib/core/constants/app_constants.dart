@@ -22,6 +22,7 @@ abstract final class AppConstants {
   static const quizzesCollection = 'quizzes';
   static const quizResultsCollection = 'quiz_results';
   static const exerciseResultsCollection = 'exercise_results';
+  static const exerciseMistakesCollection = 'exercise_mistakes';
   static const attendanceCollection = 'attendance';
   static const classSessionsCollection = 'class_sessions';
   static const studentClassTermsCollection = 'student_class_terms';

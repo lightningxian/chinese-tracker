@@ -10,9 +10,10 @@ import '../../core/widgets/exercise_widgets.dart';
 import '../../core/widgets/responsive_card_grid.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
-import '../../models/exercise.dart';
+import '../../models/exercise_mistakes.dart';
 import '../../models/exercise_result.dart';
 import '../../models/lesson.dart';
+import '../../models/student_assigned_exercise.dart';
 import '../../models/student_progress.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/first_load.dart';
@@ -34,10 +35,10 @@ class StudentLessonsTab extends StatelessWidget {
     final l = context.l10n;
     final levelLabel = student.level ?? l.commonYourLevel;
 
-    return StreamBuilder<List<Exercise>>(
-      stream: firestore.watchAvailableExercisesForStudent(student),
+    return StreamBuilder<List<StudentAssignedExercise>>(
+      stream: firestore.watchAssignedExercisesForStudent(student.uid),
       builder: (context, exercisesSnap) {
-        final availableExercises = exercisesSnap.data ?? [];
+        final assigned = exercisesSnap.data ?? [];
 
         return StreamBuilder(
           stream: firestore.watchLessons(contentOwnerId),
@@ -50,13 +51,14 @@ class StudentLessonsTab extends StatelessWidget {
             final lessons =
                 ProgressUtils.lessonsForStudent(allLessons, student);
 
-            if (lessons.isEmpty && availableExercises.isEmpty) {
+            if (lessons.isEmpty && assigned.isEmpty) {
               // The Quiz is open to every student, with or without homework.
               return ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
                   const QuizEntryCard(),
                   const SizedBox(height: 16),
+                  _MyMistakes(key: ValueKey(student.uid), studentId: student.uid),
                   EmptyState(
                     icon: Icons.menu_book_outlined,
                     title: l.studentLessonsNoContentTitle,
@@ -78,22 +80,20 @@ class StudentLessonsTab extends StatelessWidget {
                 return StreamBuilder<List<ExerciseResult>>(
                   stream: firestore.watchStudentExerciseResults(student.uid),
                   builder: (context, resultsSnap) {
+                    // Without the results everything would read "To do".
+                    if (resultsSnap.firstLoad) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final results = resultsSnap.data ?? [];
                     final progressByLesson = ProgressUtils.progressByLessonId(
                         progressSnap.data ?? []);
-                    final bestScores =
-                        ExerciseUtils.bestScores(resultsSnap.data ?? []);
-                    final sortedExercises = [...availableExercises]..sort(
-                        (a, b) => ExerciseUtils.compareExercises(
-                          a,
-                          b,
-                          bestScores: bestScores,
-                        ),
+                    final done = ExerciseUtils.doneIds(results);
+                    final sortedExercises = [...assigned]..sort(
+                        (a, b) =>
+                            ExerciseUtils.compareAssigned(a, b, done: done),
                       );
-
-                    final counts = ExerciseUtils.practiceCounts(
-                      sortedExercises,
-                      bestScores: bestScores,
-                    );
+                    final counts =
+                        ExerciseUtils.homeworkCounts(sortedExercises, done: done);
 
                     return LayoutBuilder(
                       builder: (context, constraints) {
@@ -108,6 +108,10 @@ class StudentLessonsTab extends StatelessWidget {
                           children: [
                             const QuizEntryCard(),
                             const SizedBox(height: 16),
+                            _MyMistakes(
+                              key: ValueKey(student.uid),
+                              studentId: student.uid,
+                            ),
                             if (sortedExercises.isNotEmpty) ...[
                               SectionHeader(
                                 title: l.studentLessonsExercisesHeader(
@@ -120,19 +124,13 @@ class StudentLessonsTab extends StatelessWidget {
                                 overdue: counts.overdue,
                                 done: counts.done,
                               ),
-                              ResponsiveCardGrid(
+                              AssignedExerciseGrid(
                                 width: constraints.maxWidth,
-                                children: [
-                                  for (final exercise in sortedExercises)
-                                    AssignedExerciseCard(
-                                      exercise: exercise,
-                                      bestScore: bestScores[exercise.id],
-                                      compact: compact,
-                                      onTap: () => context.push(
-                                        '/student/exercise/${exercise.id}',
-                                      ),
-                                    ),
-                                ],
+                                items: sortedExercises,
+                                results: results,
+                                onOpen: (exercise) => context.push(
+                                  '/student/exercise/${exercise.id}',
+                                ),
                               ),
                               const SizedBox(height: 16),
                             ] else ...[
@@ -197,6 +195,39 @@ class StudentLessonsTab extends StatelessWidget {
       },
     );
   }
+}
+
+/// The questions answered wrong that come back for practice.
+class _MyMistakes extends StatefulWidget {
+  const _MyMistakes({super.key, required this.studentId});
+
+  final String studentId;
+
+  @override
+  State<_MyMistakes> createState() => _MyMistakesState();
+}
+
+class _MyMistakesState extends State<_MyMistakes> {
+  late final Stream<ExerciseMistakes> _mistakes =
+      context.read<FirestoreService>().watchExerciseMistakes(widget.studentId);
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<ExerciseMistakes>(
+        stream: _mistakes,
+        builder: (context, snap) {
+          final mistakes = snap.data;
+          if (mistakes == null || mistakes.total == 0) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: MistakesCard(
+              mistakes: mistakes,
+              onPractise: () => context.push('/student/mistakes'),
+            ),
+          );
+        },
+      );
 }
 
 class _LessonCard extends StatelessWidget {

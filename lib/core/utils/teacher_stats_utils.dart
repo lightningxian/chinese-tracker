@@ -90,7 +90,7 @@ abstract final class TeacherStatsUtils {
       attendanceByStudent.putIfAbsent(record.studentId, () => []).add(record);
     }
 
-    final bestByAssignment = ExerciseUtils.bestScoresByStudentExercise(results);
+    final handedIn = ExerciseUtils.doneByStudentExercise(results);
 
     final rosters = students.map((student) {
       final studentProgress = progressByStudent[student.uid] ?? [];
@@ -117,8 +117,7 @@ abstract final class TeacherStatsUtils {
       var homeworkOverdue = 0;
       for (final assignment in studentAssignments) {
         final key = '${assignment.studentId}_${assignment.exerciseId}';
-        final best = bestByAssignment[key];
-        if (best != null) {
+        if (handedIn.contains(key)) {
           homeworkCompleted++;
         } else if (assignment.isOverdue) {
           homeworkOverdue++;

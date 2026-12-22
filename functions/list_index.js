@@ -81,6 +81,11 @@ function isListeningItem(item) {
     String(item.section || "").includes("听");
 }
 
+/** A question with its own recording needs none of the worksheet. */
+function hasOwnRecording(item) {
+  return String((item.question || {}).audioUrl || "") !== "";
+}
+
 /**
  * Owner 2026-12-21: whether a question still needs its answer
  * (QuestionBankItem.needsAnswer in the app). Free writing never does.
@@ -93,7 +98,8 @@ function needsAnswer(item) {
     case "picture_sentence":
       return false;
     case "compose_sentences":
-      return !Array.isArray(q.segments) || q.segments.length < 2;
+      // Owner 2026-12-22: a scanned word order saved in its printed order.
+      return item.keyMissing === true || !Array.isArray(q.segments) || q.segments.length < 2;
     case "type_hanzi":
     case "type_pinyin":
     case "fill_blanks":
@@ -170,7 +176,7 @@ function sheetSummaryOf(key, items) {
     usageCount: list.reduce((s, it) => s + (Number(it.usageCount) || 0), 0),
     hasRecording: audio,
     missingRecording: Boolean(key) && NEEDS_RECORDING.has(category) &&
-      list.some(isListeningItem) && !audio,
+      !audio && list.some((it) => isListeningItem(it) && !hasOwnRecording(it)),
     missingAnswers: list.filter(needsAnswer).length,
     hasPaperRecord: list.some((it) => it.paperRecord && typeof it.paperRecord === "object"),
     creators,

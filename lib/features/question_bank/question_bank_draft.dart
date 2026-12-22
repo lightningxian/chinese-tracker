@@ -1,4 +1,5 @@
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/answer_key_parser.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/exercise.dart';
 import '../../models/exercise_category.dart';
@@ -29,6 +30,7 @@ class QuestionBankDraft {
     this.source = '',
     this.sourceMinutes = '',
     this.lines = '',
+    this.otherOrders = '',
     List<String>? options,
     List<String>? optionImageUrls,
   })  : level = level ?? AppConstants.hskLevels.first,
@@ -55,6 +57,7 @@ class QuestionBankDraft {
     switch (e.type) {
       case ExerciseType.composeSentences:
         d.lines = q.segments.join('\n');
+        d.otherOrders = q.altOrders.join('\n');
       case ExerciseType.matching:
       case ExerciseType.readingCloze:
       case ExerciseType.typeHanzi:
@@ -124,6 +127,9 @@ class QuestionBankDraft {
   /// answers (type the hanzi, pinyin, blanks) or sentence parts (compose).
   String lines;
 
+  /// Word order: other fully right sentences, one per line.
+  String otherOrders;
+
   /// Multiple choice / listening: the text of each choice.
   List<String> options;
 
@@ -163,6 +169,15 @@ class QuestionBankDraft {
 
   List<String> get lineList => splitLines(lines);
 
+  /// [otherOrders] without repeats of each other or of [lines] in order.
+  List<String> get otherOrderList {
+    final seen = {AnswerKeyParser.bareSentence(lineList.join())};
+    return [
+      for (final s in splitLines(otherOrders))
+        if (seen.add(AnswerKeyParser.bareSentence(s))) s,
+    ];
+  }
+
   List<String> get tagList => tags
       .split(',')
       .map((t) => t.trim())
@@ -180,6 +195,7 @@ class QuestionBankDraft {
           prompt: p,
           explanation: expl,
           segments: lineList,
+          altOrders: otherOrderList,
           imageUrl: imageUrl,
           audioUrl: audioUrl,
         );
@@ -270,6 +286,11 @@ class QuestionBankDraft {
     switch (type) {
       case ExerciseType.composeSentences:
         if (q.segments.length < 2) return l.bankEditorNeedTwoParts;
+        for (final s in q.altOrders) {
+          if (AnswerKeyParser.orderSegments(q.segments, s) == null) {
+            return l.bankEditorOtherOrderWrong(s);
+          }
+        }
       case ExerciseType.matching:
       case ExerciseType.readingCloze:
         if (q.prompt.isEmpty) return l.bankEditorEnterQuestion;
@@ -315,13 +336,38 @@ class QuestionBankDraft {
               .fold(-1, (a, b) => a > b ? a : b) +
           1;
 
+  /// [existing] was saved without its answer and [q] still holds what was
+  /// stored: the printed word order, or the first choice.
+  static bool answerUntouched(
+      QuestionBankItem existing, ExerciseType type, ExerciseQuestion q) {
+    if (!existing.keyMissing) return false;
+    final old = existing.question;
+    if (type == ExerciseType.composeSentences) {
+      return existing.type == type && _sameList(old.segments, q.segments);
+    }
+    return _hasChoices(type) &&
+        _hasChoices(existing.type) &&
+        old.correctIndex == q.correctIndex;
+  }
+
+  static bool _hasChoices(ExerciseType t) => switch (t) {
+        ExerciseType.multipleChoice ||
+        ExerciseType.listening ||
+        ExerciseType.matching ||
+        ExerciseType.readingCloze =>
+          true,
+        _ => false,
+      };
+
   /// The bank item that is written: [existing] keeps its id, sheet and usage;
-  /// a new question on [sheet] goes last on it.
+  /// a new question on [sheet] goes last on it. [keyMissing]: its answer is
+  /// still not set.
   QuestionBankItem toItem({
     required String ownerId,
     QuestionBankItem? existing,
     QuestionBankSheet? sheet,
     ExerciseQuestion? question,
+    bool keyMissing = false,
   }) {
     return QuestionBankItem(
       id: existing?.id ?? '',
@@ -338,6 +384,7 @@ class QuestionBankDraft {
       usageCount: existing?.usageCount ?? 0,
       lastUsedAt: existing?.lastUsedAt,
       sourceExerciseId: existing?.sourceExerciseId,
+      keyMissing: keyMissing,
     );
   }
 
@@ -382,6 +429,7 @@ class QuestionBankDraft {
         source,
         sourceMinutes,
         lines,
+        otherOrders,
         ...options,
         ...optionImageUrls,
       ].join('|');

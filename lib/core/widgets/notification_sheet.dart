@@ -8,6 +8,48 @@ import '../../services/firestore_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/notification_routes.dart';
 
+/// The picture of a notice's kind, with its name for screen readers.
+(IconData, String) notificationKindLook(
+        AppLocalizations l, NotificationKind kind) =>
+    switch (kind) {
+      NotificationKind.registration => (
+          Icons.person_add_alt_outlined,
+          l.notificationKindRegistration
+        ),
+      NotificationKind.session => (
+          Icons.event_outlined,
+          l.notificationKindSession
+        ),
+      NotificationKind.grading => (
+          Icons.grading_outlined,
+          l.notificationKindGrading
+        ),
+      NotificationKind.reminder => (
+          Icons.alarm_outlined,
+          l.notificationKindReminder
+        ),
+      NotificationKind.promotion => (
+          Icons.trending_up,
+          l.notificationKindPromotion
+        ),
+      NotificationKind.progress => (
+          Icons.insights_outlined,
+          l.notificationKindProgress
+        ),
+      NotificationKind.homework => (
+          Icons.menu_book_outlined,
+          l.notificationKindHomework
+        ),
+      NotificationKind.announcement => (
+          Icons.campaign_outlined,
+          l.notificationKindAnnouncement
+        ),
+      NotificationKind.system => (
+          Icons.error_outline,
+          l.notificationKindSystem
+        ),
+    };
+
 Future<void> showNotificationsSheet({
   required BuildContext context,
   required List<AppNotification> notifications,
@@ -51,8 +93,16 @@ Future<void> showNotificationsSheet({
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) {
                     final n = notifications[i];
+                    final (icon, kind) =
+                        notificationKindLook(ctx.l10n, n.kind);
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
+                      leading: Icon(icon,
+                          size: 22,
+                          color: AppColors.teal,
+                          semanticLabel: kind),
+                      minLeadingWidth: 24,
+                      horizontalTitleGap: 12,
                       title: Text(
                         n.title,
                         style: TextStyle(

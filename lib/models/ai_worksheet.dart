@@ -44,6 +44,7 @@ class AiQuestion {
     this.options = const [],
     this.correctIndex,
     this.segments = const [],
+    this.orderKnown = false,
     this.keyword = '',
     this.accepted = const [],
     this.imageBox,
@@ -64,6 +65,10 @@ class AiQuestion {
   /// the reader could not work it out (listening without a transcript).
   final int? correctIndex;
   final List<String> segments;
+
+  /// Word order: someone put [segments] in the right order. False = the
+  /// printed (mixed) order, or a reader's guess nobody checked.
+  final bool orderKnown;
   final String keyword;
   final List<String> accepted;
 

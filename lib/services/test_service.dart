@@ -444,15 +444,8 @@ class TestService implements TestPlayBackend {
   }
 }
 
-PlayAnswer? playAnswerFromJson(Map<String, dynamic> m) {
-  final index = (m['index'] as num?)?.toInt();
-  if (index != null) return PlayAnswer.index(index);
-  final order = m['order'];
-  if (order is List) return PlayAnswer.order(order.map((e) => '$e').toList());
-  final text = m['text'];
-  if (text is String) return PlayAnswer.text(text);
-  return null;
-}
+PlayAnswer? playAnswerFromJson(Map<String, dynamic> m) =>
+    PlayAnswer.fromJson(m);
 
 class DuplicateTestCodeException implements Exception {
   const DuplicateTestCodeException();

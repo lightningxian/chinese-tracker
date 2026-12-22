@@ -13,6 +13,17 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-22 — Claude (BUILD chat, PC): ten improvements to the exercises (v0.1.106, not live yet)
+- Owner asked for a check of the exercises and ten recommendations, then "build all, and recheck it".
+  All ten are built (see the change log): saved answers, missing-answer checks, homework dates and bells,
+  My mistakes, listening controls, a results page for staff, phone fixes, fair averages, safe sending and
+  deleting, explanations.
+- Rechecked: all automatic tests, the emulator flow, a second review (14 fixes) and each role in the app.
+- To go live: functions + rules first, then web and APK, then Rebuild list indexes and Rebuild progress
+  summaries.
+- Follow-up found, not changed: `_deferAll` in `app_router.dart` drops `onExit`, so `LeaveGuard.onExit`
+  does not run on the test player; a naive fix could trap a student who signs out.
+
 ### 2026-12-22 — Claude (BUILD chat, PC): cloze passages (v0.1.105)
 - Owner showed an HSK 5 passage with blanks 53-56. The blanks already made one story, but each showed
   `第53题`. Now the passage marks its blanks, fills them with the chosen words, and each blank's

@@ -3,6 +3,7 @@
 // Review 2026-12-09: Cloud Functions for tests, moved out of
 // index.js unchanged. Shared setup and helpers come from ../shared.js.
 const {
+  EXERCISE_MISTAKES,
   EXERCISE_RESULTS,
   FieldValue,
   HttpsError,
@@ -55,6 +56,7 @@ const {
   writeAudit,
   writeTestResult,
 } = require("../shared");
+const mistakes = require("../mistakes");
 
 /**
  * Staff: open a supervised session for a test code (→ token, 15-minute
@@ -541,7 +543,10 @@ exports.getTestReview = onCall(async (request) => {
 // is open, and the student is told.
 // ---------------------------------------------------------------------------
 
-/** Staff: mark one queue item. `{itemId, decision}` or `{itemId, rubric}`. */
+/**
+ * Staff: mark one queue item. `{itemId, decision}` or `{itemId, rubric}`,
+ * with an optional `comment` and `correction` (owner 2026-12-22).
+ */
 exports.markAnswer = onCall(async (request) => {
   const {uid, profile} = await requireStaff(request);
   const data = request.data || {};
@@ -558,9 +563,11 @@ exports.markAnswer = onCall(async (request) => {
     const isTest = item.source === "test";
     const resultRef = db.collection(isTest ? TEST_RESULTS : EXERCISE_RESULTS)
         .doc(String(item.resultId || ""));
-    const [resultSnap, siblings] = await Promise.all([
+    const mistakesRef = db.collection(EXERCISE_MISTAKES).doc(String(item.studentId || "-"));
+    const [resultSnap, siblings, mistakesSnap] = await Promise.all([
       tx.get(resultRef),
       tx.get(db.collection(MARKING_ITEMS).where("resultId", "==", item.resultId)),
+      isTest ? null : tx.get(mistakesRef),
     ]);
     if (!resultSnap.exists) throw new HttpsError("not-found", "Result not found.");
     const result = resultSnap.data() || {};
@@ -578,17 +585,30 @@ exports.markAnswer = onCall(async (request) => {
       update = {parts: r.parts, total: r.total, status: r.status,
         openMarking: r.open, passed: r.passed};
     } else {
-      const r = play.totalsOf(result.points || {}, marks);
+      // Owner 2026-12-22: the marks also count per question and per skill.
+      const r = play.applyMarks(result.points || {}, marks);
       update = {score: r.score, earned: r.earned, status: r.open ? "pending_marking" : "final",
-        openMarking: r.open};
+        openMarking: r.open, points: r.points, correct: r.correct, bySkill: r.bySkill};
     }
     tx.update(itemRef, {
       status: "marked", mark: points, rubric: rubric || null,
       decision: rubric ? "rubric" : String(data.decision || "keep"),
+      ...marking.markWords(data),
       markedBy: uid, markedByName: latinName(profile),
       markedAt: FieldValue.serverTimestamp(),
     });
     tx.update(resultRef, {...update, markedAt: FieldValue.serverTimestamp()});
+    // Owner 2026-12-22: an answer accepted in full leaves "My mistakes"
+    // (exam questions never were on it).
+    const max = Number(item.maxPoints) || 0;
+    const left = mistakesSnap && mistakesSnap.exists && max > 0 && points >= max &&
+      !play.isOneAttempt(result.category) ?
+      mistakes.withoutAccepted((mistakesSnap.data() || {}).items, item.questionId,
+          millisOf(result.submittedAt)) : null;
+    if (left) {
+      tx.set(mistakesRef, {studentId: item.studentId, items: left,
+        updatedAt: FieldValue.serverTimestamp()});
+    }
     const becameFinal = result.status === "pending_marking" && update.status === "final";
     if (becameFinal) {
       const scoreText = isTest ? `${update.total} / ${result.max}` : `${update.score}%`;
@@ -598,7 +618,7 @@ exports.markAnswer = onCall(async (request) => {
         body: `Your teacher has marked ${item.title || "your answers"}: ${scoreText}.`,
         forRole: "student",
         userId: item.studentId,
-        targetRoute: isTest ? "/student/tests" : "/student",
+        targetRoute: isTest ? "/student/tests" : `/student/exercise-result/${item.resultId}`,
         read: false,
         createdAt: FieldValue.serverTimestamp(),
       });

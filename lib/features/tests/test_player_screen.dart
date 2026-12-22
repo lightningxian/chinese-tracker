@@ -1069,6 +1069,7 @@ class _PartView extends StatelessWidget {
           onFlag: vm.toggleFlag,
           enabled: playing,
           keyPrefix: '${s.partIndex}-',
+          current: vm.current,
         ),
       ]
       else ...[
@@ -1219,6 +1220,7 @@ class _PartView extends StatelessWidget {
       onNext: atEnd ? null : vm.nextPage,
       onBack: atStart ? null : vm.previousPage,
       child: PlayLayout(
+        pageKey: '${s.partIndex}-${story?.start ?? vm.current}',
         map: QuestionMap(
           count: qs.length,
           current: vm.current,

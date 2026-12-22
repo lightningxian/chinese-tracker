@@ -102,6 +102,13 @@ function markPoints(item, input) {
   return {points: Number(item.machinePoints) || 0, rubric: null};
 }
 
+/** The teacher's words with a mark: a comment and a corrected text. */
+function markWords(input) {
+  const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  return {comment: text((input || {}).comment, 1000),
+    correction: text((input || {}).correction, 4000)};
+}
+
 /**
  * The teachers who see a marking item: for a package its owner and the
  * student's own teacher, for a test the teacher who opened the session and
@@ -114,4 +121,4 @@ function teacherIdsFor(...ids) {
   return [...new Set(ids.map((x) => String(x || "").trim()).filter((x) => x))];
 }
 
-module.exports = {RUBRIC, answerText, queueItems, keywordsIn, markPoints, teacherIdsFor};
+module.exports = {RUBRIC, answerText, queueItems, keywordsIn, markPoints, markWords, teacherIdsFor};

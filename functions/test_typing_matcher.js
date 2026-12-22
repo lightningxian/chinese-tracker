@@ -76,4 +76,13 @@ check("syllable split: xi'an is two syllables, xian is one", () => {
   assert.equal(m.pinyin.parse("xian1").length, 1);
 });
 
+check("an r after the tone number joins its syllable: na3r = nar3 (2026-12-22)", () => {
+  assert.equal(m.matchPinyin("na3r", ["nǎr"]).credit, 1);
+  assert.equal(m.matchPinyin("zai4 na3r?", ["zài nǎr"]).credit, 1);
+  assert.equal(m.matchPinyin("yi4dian3r", ["yìdiǎnr"]).credit, 1);
+  assert.equal(m.matchPinyin("na4r", ["nǎr"]).credit, 0.5, "a wrong tone stays half");
+  assert.equal(m.matchPinyin("sheng1ri4", ["shēngrì"]).credit, 1, "ri is its own syllable");
+  assert.equal(m.matchPinyin("na3", ["nǎr"]).credit, 0);
+});
+
 console.log(`typing_matcher: ${passed} checks passed`);

@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../l10n/labels_exercises.dart';
 import '../../models/exercise_type.dart';
 import '../../models/question_bank_item.dart';
+import '../../services/bank_usage.dart';
 import '../../services/firestore_service.dart';
 import '../teacher/worksheet_import_review_screen.dart';
 import '../teacher/worksheet_scan_flow.dart';
@@ -171,6 +172,7 @@ Future<List<String>?> addReviewedWorksheetToBank(
     result: result.parseResult!,
     ownerId: ownerId,
     typeOverride: result.selectedType,
+    scanned: true,
   );
   if (items.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -198,12 +200,14 @@ Future<List<String>?> addReviewedWorksheetToBank(
 }
 
 /// Returns the questions that were written, or null when cancelled/failed.
+/// Tests pass [usageSource].
 Future<List<QuestionBankItem>?> confirmAndInsertQuestionBankItems(
   BuildContext context, {
   required String ownerId,
   required List<QuestionBankItem> items,
   String? summary,
   List<QuestionBankItem> existingBank = const [],
+  BankUsageSource? usageSource,
 }) async {
   final l = context.l10n;
   final decision = await Navigator.of(context, rootNavigator: true).push<QuestionBankImportDecision>(
@@ -222,6 +226,28 @@ Future<List<QuestionBankItem>?> confirmAndInsertQuestionBankItems(
   final confirmed = decision.items;
 
   try {
+    if (decision.replaceIds.isNotEmpty) {
+      // The new questions get new ids: answers being given now and past
+      // reviews would lose theirs, so a worksheet in use is not replaced.
+      final old = decision.replaceIds.toSet();
+      final usage = await bankUsage(
+        sheets: [
+          for (final i in existingBank)
+            if (old.contains(i.id)) i.sheetKey ?? '',
+        ],
+        questionIds: old,
+        source: usageSource,
+      );
+      if (!usage.isEmpty) {
+        if (!context.mounted) return null;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          duration: const Duration(seconds: 12),
+          content: Text(l.bankImportReplaceInUse(usage.names)),
+        ));
+        return null;
+      }
+    }
+    if (!context.mounted) return null;
     final firestore = context.read<FirestoreService>();
     if (decision.replaceIds.isNotEmpty) {
       await firestore.deleteQuestionBankItems(decision.replaceIds);

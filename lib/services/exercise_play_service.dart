@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
+import '../models/exercise_review.dart';
 import '../models/exercise_type.dart';
 
 /// Thrown by [ExercisePlayService.start] for an exercise made before the
@@ -168,6 +169,17 @@ class PlayAnswer {
         if (order != null) 'order': order,
         if (text != null) 'text': text,
       };
+
+  /// The opposite of [toJson]; null when none of the fields is there.
+  static PlayAnswer? fromJson(Map<String, dynamic> m) {
+    final index = (m['index'] as num?)?.toInt();
+    if (index != null) return PlayAnswer.index(index);
+    final order = m['order'];
+    if (order is List) return PlayAnswer.order([for (final e in order) '$e']);
+    final text = m['text'];
+    if (text is String) return PlayAnswer.text(text);
+    return null;
+  }
 }
 
 /// Outcome of one question in the review, with the key for the result page.
@@ -185,9 +197,24 @@ class AnswerCheck {
     this.keywords = const [],
     this.markedPoints,
     this.maxPoints,
+    this.noKey = false,
+    this.alsoOrders = const [],
+    this.marking,
   });
 
   final bool correct;
+
+  /// The bank has no answer for this question yet: it is left out of the
+  /// score, neither right nor wrong (owner 2026-12-22).
+  final bool noKey;
+
+  /// Word order: other fully right sentences, beside [correctOrder].
+  final List<String> alsoOrders;
+
+  /// The teacher's part of an exercise review: the marks per rubric part,
+  /// the comment and the corrected text. Null when no teacher is involved;
+  /// `marked` is false while the answer still waits.
+  final ReviewMarking? marking;
 
   /// Build 2A: 1, 0.5 (a typed answer that is nearly right) or 0; null from
   /// older servers.
@@ -234,6 +261,9 @@ class AnswerCheck {
           ? ((m['marking'] as Map)['points'] as num?)?.toDouble()
           : null,
       maxPoints: (m['maxPoints'] as num?)?.toDouble(),
+      noKey: m['noKey'] == true,
+      alsoOrders: [for (final s in (key['also'] as List? ?? const [])) '$s'],
+      marking: ReviewMarking.fromServer(m['marking']),
     );
   }
 }
@@ -311,19 +341,6 @@ class AttemptSummary {
   final Map<String, SkillScore> bySkill;
 
   factory AttemptSummary.fromServer(Map<String, dynamic> m) {
-    final skills = <String, SkillScore>{};
-    final raw = m['bySkill'];
-    if (raw is Map) {
-      for (final e in raw.entries) {
-        final v = e.value;
-        if (v is Map) {
-          skills['${e.key}'] = SkillScore(
-            correct: (v['correct'] as num?)?.toInt() ?? 0,
-            total: (v['total'] as num?)?.toInt() ?? 0,
-          );
-        }
-      }
-    }
     final ms = (m['submittedAtMs'] as num?)?.toInt();
     return AttemptSummary(
       attemptNo: (m['attemptNo'] as num?)?.toInt() ?? 0,
@@ -333,19 +350,35 @@ class AttemptSummary {
       submittedAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
       late: m['late'] == true,
       pendingMarking: m['status'] == 'pending_marking',
-      bySkill: skills,
+      bySkill: SkillScore.mapFromServer(m['bySkill']),
     );
   }
 }
 
 /// Right answers out of the questions of one skill (HSK part).
 class SkillScore {
-  const SkillScore({required this.correct, required this.total});
+  const SkillScore({required this.correct, required this.total, this.credit});
   final int correct;
   final int total;
 
+  /// Sum of the credits (0 to 1 each: half answers and a teacher's marks
+  /// count for their share); null from results saved before 2026-12-22.
+  final double? credit;
+
   /// 0–100, the way HSK reports each part.
-  int get scaled => total == 0 ? 0 : ((correct / total) * 100).round();
+  int get scaled =>
+      total == 0 ? 0 : (((credit ?? correct) / total) * 100).round();
+
+  static Map<String, SkillScore> mapFromServer(Object? raw) => {
+        if (raw is Map)
+          for (final e in raw.entries)
+            if (e.value case final Map v)
+              '${e.key}': SkillScore(
+                correct: (v['correct'] as num?)?.toInt() ?? 0,
+                total: (v['total'] as num?)?.toInt() ?? 0,
+                credit: (v['credit'] as num?)?.toDouble(),
+              ),
+      };
 }
 
 class PlayResult {
@@ -359,7 +392,83 @@ class PlayResult {
     this.bySkill = const {},
     this.pendingMarking = false,
     this.attemptNo,
+    this.resultId = '',
+    this.earned,
+    this.possible,
+    this.open = 0,
+    this.transcripts = const [],
+    this.words = const {},
+    this.left,
   });
+
+  /// Id of the saved `exercise_results` document; empty for a mistakes
+  /// session (it saves no result).
+  final String resultId;
+
+  /// Points given and points possible; null from older servers.
+  final double? earned;
+  final double? possible;
+
+  /// Answers that still wait for a teacher's marks.
+  final int open;
+
+  /// What the recordings say, one per worksheet with a listening script.
+  final List<ReviewTranscript> transcripts;
+
+  /// Words to learn by question id, for questions not fully right.
+  final Map<String, List<ReviewWord>> words;
+
+  /// Mistakes session only: questions still on the student's list.
+  final int? left;
+
+  /// Same as [pendingMarking] (the name `ExerciseResult` uses).
+  bool get isPending => pendingMarking;
+
+  /// Questions the machine checked and found not fully right: what
+  /// "Practise the N wrong ones" counts. Never free writing or a question
+  /// without a key.
+  List<String> wrongIds(Iterable<PlayQuestion> questions) => [
+        for (final q in questions)
+          if (!q.type.isTeacherMarked &&
+              review[q.id] is AnswerCheck &&
+              !review[q.id]!.correct &&
+              !review[q.id]!.noKey)
+            q.id,
+      ];
+
+  /// Reads what `finishExercise`, `finishMistakes` and `getExerciseReview`
+  /// return. [questionCount] stands in for a missing total.
+  factory PlayResult.fromServer(
+    Map<String, dynamic> m, {
+    int questionCount = 0,
+    int? durationSeconds,
+  }) {
+    final review = <String, AnswerCheck>{};
+    for (final item in m['review'] as List? ?? const []) {
+      final entry = Map<String, dynamic>.from(item as Map);
+      final id = entry['questionId'] as String? ?? '';
+      if (id.isNotEmpty) review[id] = AnswerCheck.fromServer(entry);
+    }
+    return PlayResult(
+      score: (m['score'] as num?)?.toInt() ?? 0,
+      correct: (m['correct'] as num?)?.toInt() ?? 0,
+      total: (m['total'] as num?)?.toInt() ?? questionCount,
+      durationSeconds:
+          durationSeconds ?? (m['durationSeconds'] as num?)?.toInt(),
+      review: review,
+      late: m['late'] == true,
+      bySkill: SkillScore.mapFromServer(m['bySkill']),
+      pendingMarking: m['status'] == 'pending_marking',
+      attemptNo: (m['attemptNo'] as num?)?.toInt(),
+      resultId: m['resultId'] as String? ?? '',
+      earned: (m['earned'] as num?)?.toDouble(),
+      possible: (m['possible'] as num?)?.toDouble(),
+      open: (m['open'] as num?)?.toInt() ?? 0,
+      transcripts: ReviewTranscript.listFromServer(m['transcripts']),
+      words: ReviewWord.mapFromServer(m['words']),
+      left: (m['left'] as num?)?.toInt(),
+    );
+  }
 
   /// Build 9D: which attempt of a timed exam this was (null for practice).
   final int? attemptNo;
@@ -398,15 +507,34 @@ abstract class ExercisePlaySession {
   /// player then uses the package's own time limit from the start).
   int? get remainingSeconds;
 
+  /// Which attempt of a one-attempt exam this is; null for practice.
+  int? get attemptNo;
+
   /// Answers given so far, by question id (read-only view).
   Map<String, PlayAnswer> get answers;
 
   /// Records the student's answer to [question]; null clears it.
   void answer(PlayQuestion question, PlayAnswer? answer);
 
-  /// Scores the whole attempt and records the result. Call once, at the end;
-  /// [durationSeconds] is the time the student took.
-  Future<PlayResult> finish({required int durationSeconds});
+  /// Scores the whole attempt and records the result; [durationSeconds] is
+  /// the time the student took. [submitId] (8 to 64 of `A-Za-z0-9_-`, made
+  /// once per attempt) makes sending again safe: the server saves an attempt
+  /// once and answers the same every time.
+  Future<PlayResult> finish({required int durationSeconds, String? submitId});
+}
+
+/// Thrown by [ExercisePlayService.startMistakes] when nothing is left to
+/// practise.
+class NoMistakesException implements Exception {
+  const NoMistakesException();
+}
+
+/// What `remindHomework` did: bells sent, students skipped (they finished,
+/// or were reminded today).
+class HomeworkReminder {
+  const HomeworkReminder({required this.sent, required this.skipped});
+  final int sent;
+  final int skipped;
 }
 
 class ExercisePlayService {
@@ -444,10 +572,79 @@ class ExercisePlayService {
       exercise: exercise,
       questions: questions,
       remainingSeconds: (data['remainingSeconds'] as num?)?.toInt(),
+      attemptNo: (data['attemptNo'] as num?)?.toInt(),
       category: ExerciseCategory.fromValue(data['category'] as String?),
       functions: _functions,
     );
   }
+
+  /// One saved attempt with its questions, answers and review: for the
+  /// student, their linked parent and staff.
+  Future<ExerciseReviewData> getReview(String resultId) async {
+    final result = await _functions
+        .httpsCallable('getExerciseReview')
+        .call({'resultId': resultId});
+    return ExerciseReviewData.fromServer(
+        Map<String, dynamic>.from(result.data as Map));
+  }
+
+  /// A practice session of questions the student got wrong: those of one own
+  /// result ([resultId]), or the ones due on their mistakes list. Throws
+  /// [NoMistakesException] when there are none.
+  Future<MistakesSession> startMistakes({String? resultId}) async {
+    try {
+      final result = await _functions
+          .httpsCallable('startMistakes')
+          .call({if (resultId != null) 'resultId': resultId});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      return MistakesSession(
+        sessionId: data['sessionId'] as String? ?? '',
+        title: data['title'] as String? ?? '',
+        questions:
+            PlayQuestion.listFromServer(data['questions'] as List? ?? const []),
+        service: this,
+      );
+    } on FirebaseFunctionsException catch (e) {
+      final details = e.details;
+      if (details is Map && details['reason'] == 'no-mistakes') {
+        throw const NoMistakesException();
+      }
+      rethrow;
+    }
+  }
+
+  /// Checks a mistakes session and updates the student's list. Safe to
+  /// repeat. [MistakesSession.finish] calls it.
+  Future<PlayResult> finishMistakes(
+      String sessionId, Map<String, PlayAnswer> answers,
+      {int? durationSeconds}) async {
+    final result = await _functions.httpsCallable('finishMistakes').call({
+      'sessionId': sessionId,
+      'answers': _answersJson(answers),
+    });
+    return PlayResult.fromServer(
+      Map<String, dynamic>.from(result.data as Map),
+      questionCount: answers.length,
+      durationSeconds: durationSeconds,
+    );
+  }
+
+  /// Staff: a bell to each of [studentIds] (at most 100) who has not done
+  /// [exerciseId] yet, once a day per student.
+  Future<HomeworkReminder> remindHomework(
+      String exerciseId, List<String> studentIds) async {
+    final result = await _functions
+        .httpsCallable('remindHomework')
+        .call({'exerciseId': exerciseId, 'studentIds': studentIds});
+    final m = Map<String, dynamic>.from(result.data as Map);
+    return HomeworkReminder(
+      sent: (m['sent'] as num?)?.toInt() ?? 0,
+      skipped: (m['skipped'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  static Map<String, dynamic> _answersJson(Map<String, PlayAnswer> answers) =>
+      {for (final e in answers.entries) e.key: e.value.toJson()};
 }
 
 /// Keeps the student's answers until the attempt is submitted.
@@ -474,6 +671,7 @@ class _ServerSession extends _AnswerStore {
     required this.exercise,
     required this.questions,
     required this.remainingSeconds,
+    required this.attemptNo,
     required this.category,
     required FirebaseFunctions functions,
   }) : _functions = functions;
@@ -485,6 +683,8 @@ class _ServerSession extends _AnswerStore {
   @override
   final int? remainingSeconds;
   @override
+  final int? attemptNo;
+  @override
   final ExerciseCategory category;
   @override
   String get passage => exercise.passage;
@@ -492,44 +692,63 @@ class _ServerSession extends _AnswerStore {
   final FirebaseFunctions _functions;
 
   @override
-  Future<PlayResult> finish({required int durationSeconds}) async {
+  Future<PlayResult> finish(
+      {required int durationSeconds, String? submitId}) async {
     final result = await _functions.httpsCallable('finishExercise').call({
       'exerciseId': exercise.id,
-      'answers': {
-        for (final entry in _answers.entries) entry.key: entry.value.toJson(),
-      },
+      'answers': ExercisePlayService._answersJson(_answers),
       'durationSeconds': durationSeconds,
+      if (submitId != null) 'submitId': submitId,
     });
-    final m = Map<String, dynamic>.from(result.data as Map);
-    final review = <String, AnswerCheck>{};
-    for (final item in m['review'] as List? ?? const []) {
-      final entry = Map<String, dynamic>.from(item as Map);
-      final id = entry['questionId'] as String? ?? '';
-      if (id.isNotEmpty) review[id] = AnswerCheck.fromServer(entry);
-    }
-    final bySkill = <String, SkillScore>{};
-    final rawSkills = m['bySkill'];
-    if (rawSkills is Map) {
-      for (final entry in rawSkills.entries) {
-        final v = entry.value;
-        if (v is Map) {
-          bySkill['${entry.key}'] = SkillScore(
-            correct: (v['correct'] as num?)?.toInt() ?? 0,
-            total: (v['total'] as num?)?.toInt() ?? 0,
-          );
-        }
-      }
-    }
-    return PlayResult(
-      score: (m['score'] as num?)?.toInt() ?? 0,
-      correct: (m['correct'] as num?)?.toInt() ?? 0,
-      total: (m['total'] as num?)?.toInt() ?? questions.length,
+    return PlayResult.fromServer(
+      Map<String, dynamic>.from(result.data as Map),
+      questionCount: questions.length,
       durationSeconds: durationSeconds,
-      review: review,
-      late: m['late'] == true,
-      bySkill: bySkill,
-      pendingMarking: m['status'] == 'pending_marking',
-      attemptNo: (m['attemptNo'] as num?)?.toInt(),
     );
   }
+}
+
+/// Mistakes practice: played like a package, but it saves no result; the
+/// server only updates the student's list ([PlayResult.left] = still there).
+class MistakesSession extends _AnswerStore {
+  MistakesSession({
+    required this.sessionId,
+    required this.questions,
+    required ExercisePlayService service,
+    String title = '',
+  })  : _service = service,
+        exercise = Exercise(
+          id: '',
+          title: title,
+          instructions: '',
+          teacherId: '',
+          questions: const [],
+          order: 0,
+        );
+
+  final String sessionId;
+  final ExercisePlayService _service;
+
+  /// Stands in for the package: no id, no instructions, no time limit. The
+  /// title may be empty (the screen then says "My mistakes").
+  @override
+  final Exercise exercise;
+  @override
+  final List<PlayQuestion> questions;
+  @override
+  int? get remainingSeconds => null;
+  @override
+  int? get attemptNo => null;
+  @override
+  ExerciseCategory get category => ExerciseCategory.exercise;
+  @override
+  String get passage => '';
+
+  /// [submitId] is not needed: the session id already makes it safe to
+  /// send again.
+  @override
+  Future<PlayResult> finish(
+          {required int durationSeconds, String? submitId}) =>
+      _service.finishMistakes(sessionId, _answers,
+          durationSeconds: durationSeconds);
 }

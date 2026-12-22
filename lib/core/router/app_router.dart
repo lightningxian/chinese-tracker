@@ -304,6 +304,21 @@ class AppRouter {
                     );
                   },
                 ),
+                // Owner 2026-12-22: who did an exercise and how it went.
+                GoRoute(
+                  path: 'exercise/:id/results',
+                  builder: (_, state) => staff.ExerciseResultsPage(
+                    exerciseId: state.pathParameters['id']!,
+                    embedded: true,
+                  ),
+                ),
+                GoRoute(
+                  path: 'exercise-result/:id',
+                  builder: (_, state) => common.ExerciseReviewPage(
+                    resultId: state.pathParameters['id']!,
+                    staff: true,
+                  ),
+                ),
                 GoRoute(
                   path: 'session/new',
                   builder: (context, state) {
@@ -327,6 +342,15 @@ class AppRouter {
                 GoRoute(
                   path: 'question-bank',
                   builder: (_, __) => staff.QuestionBankScreen(embedded: true),
+                  routes: [
+                    GoRoute(
+                      path: ':sheet/explanations',
+                      builder: (_, state) => staff.ExplanationsPage(
+                        sheetKey: state.pathParameters['sheet']!,
+                        embedded: true,
+                      ),
+                    ),
+                  ],
                 ),
                 GoRoute(
                   path: 'levels',
@@ -508,6 +532,21 @@ class AppRouter {
                     );
                   },
                 ),
+                // Owner 2026-12-22: who did an exercise and how it went.
+                GoRoute(
+                  path: 'exercise/:id/results',
+                  builder: (_, state) => staff.ExerciseResultsPage(
+                    exerciseId: state.pathParameters['id']!,
+                    embedded: true,
+                  ),
+                ),
+                GoRoute(
+                  path: 'exercise-result/:id',
+                  builder: (_, state) => common.ExerciseReviewPage(
+                    resultId: state.pathParameters['id']!,
+                    staff: true,
+                  ),
+                ),
                 GoRoute(
                   path: 'session/new',
                   builder: (context, state) => staff.TeacherSessionFormScreen(
@@ -558,6 +597,15 @@ class AppRouter {
                 GoRoute(
                   path: 'question-bank',
                   builder: (_, __) => staff.QuestionBankScreen(embedded: true),
+                  routes: [
+                    GoRoute(
+                      path: ':sheet/explanations',
+                      builder: (_, state) => staff.ExplanationsPage(
+                        sheetKey: state.pathParameters['sheet']!,
+                        embedded: true,
+                      ),
+                    ),
+                  ],
                 ),
                 GoRoute(
                   path: 'levels',
@@ -645,6 +693,19 @@ class AppRouter {
               path: 'exercise/:id',
               builder: (_, state) => student.ExerciseScreen(
                 exerciseId: state.pathParameters['id']!,
+              ),
+            ),
+            GoRoute(
+              path: 'exercise-result/:id',
+              builder: (_, state) => common.ExerciseReviewPage(
+                resultId: state.pathParameters['id']!,
+              ),
+            ),
+            // The wrong questions again: the day's list, or one result's.
+            GoRoute(
+              path: 'mistakes',
+              builder: (_, state) => student.MistakesScreen(
+                resultId: state.uri.queryParameters['result'],
               ),
             ),
             // Quiz (owner 2026-12-16): the HSK paths, a path's level map, a level.
@@ -751,6 +812,13 @@ class AppRouter {
           path: '/parent',
           builder: (_, __) => parent.ParentShell(),
           routes: [
+            // The server lets a linked parent only.
+            GoRoute(
+              path: 'exercise-result/:id',
+              builder: (_, state) => common.ExerciseReviewPage(
+                resultId: state.pathParameters['id']!,
+              ),
+            ),
             GoRoute(
               path: 'calendar/:childId',
               builder: (context, state) {

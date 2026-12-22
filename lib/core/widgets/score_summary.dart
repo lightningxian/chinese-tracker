@@ -18,6 +18,9 @@ class ScoreSummary extends StatelessWidget {
     this.timeLabel,
     this.details = const [],
     this.actions = const [],
+    this.waitingTitle,
+    this.countsLabel,
+    this.message,
   });
 
   final int scorePercent;
@@ -38,10 +41,27 @@ class ScoreSummary extends StatelessWidget {
   /// scrolled to the end (owner 2026-12-18).
   final List<Widget> actions;
 
+  /// The score is not final yet (owner 2026-12-22): this line, in amber,
+  /// takes the place of the percentage.
+  final String? waitingTitle;
+
+  /// In place of "12 of 20 correct"; empty = no line.
+  final String? countsLabel;
+
+  /// A sentence about the result under the figures; null = none.
+  final String? message;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final passed = scorePercent >= 70;
+    final waiting = waitingTitle != null;
+    final passed = !waiting && scorePercent >= 70;
+    final color = waiting
+        ? AppColors.chipAmberFg
+        : passed
+            ? AppColors.success
+            : AppColors.teal;
+    final counts = countsLabel ?? l.scoreSummaryCorrectOf(correctCount, totalCount);
 
     return Center(
       child: SingleChildScrollView(
@@ -60,34 +80,48 @@ class ScoreSummary extends StatelessWidget {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: (passed ? AppColors.success : AppColors.teal)
-                            .withValues(alpha: 0.12),
+                        color: color.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        passed
-                            ? Icons.emoji_events_outlined
-                            : Icons.school_outlined,
-                        color: passed ? AppColors.success : AppColors.teal,
+                        waiting
+                            ? Icons.hourglass_top
+                            : passed
+                                ? Icons.emoji_events_outlined
+                                : Icons.school_outlined,
+                        color: color,
                         size: 32,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      '$scorePercent%',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l.scoreSummaryCorrectOf(correctCount, totalCount),
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 15,
+                    if (waiting)
+                      Text(
+                        waitingTitle!,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                      )
+                    else
+                      Text(
+                        '$scorePercent%',
+                        style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
                       ),
-                    ),
+                    if (counts.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        counts,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
                     if (timeLabel != null) ...[
                       const SizedBox(height: 6),
                       Row(
@@ -120,17 +154,17 @@ class ScoreSummary extends StatelessWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    Text(
-                      passed
-                          ? l.scoreSummaryPassed
-                          : l.scoreSummaryKeepPracticing,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: passed ? AppColors.success : AppColors.navy,
+                    if (message != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        message!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: passed ? AppColors.success : AppColors.navy,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

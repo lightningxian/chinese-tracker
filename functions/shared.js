@@ -26,6 +26,11 @@ const USERS = "users";
 const NOTIFICATIONS = "notifications";
 const EXERCISE_RESULTS = "exercise_results";
 const EXERCISE_ATTEMPTS = "exercise_attempts";
+// Owner 2026-12-22 (functions write): the answers and keys of a result, the
+// student's "My mistakes" list and its open round.
+const EXERCISE_ANSWERS = "exercise_answers";
+const EXERCISE_MISTAKES = "exercise_mistakes";
+const MISTAKE_SESSIONS = "mistake_sessions";
 const RATE_LIMITS = "rate_limits";
 const EXERCISES = "exercises";
 const INVOICES = "invoices";
@@ -645,8 +650,20 @@ async function deleteAccountCore(targetUid, actorId, action) {
     if (err && err.code !== "auth/user-not-found") throw err;
   }
 
+  // Owner 2026-12-22: the answers of every exercise go with the account.
+  for (;;) {
+    const answers = await db.collection(EXERCISE_ANSWERS)
+        .where("studentId", "==", targetUid).limit(300).get();
+    if (answers.empty) break;
+    const gone = db.batch();
+    answers.docs.forEach((d) => gone.delete(d.ref));
+    await gone.commit();
+  }
+
   const batch = db.batch();
   batch.delete(db.collection(USERS).doc(targetUid));
+  batch.delete(db.collection(EXERCISE_MISTAKES).doc(targetUid));
+  batch.delete(db.collection(MISTAKE_SESSIONS).doc(targetUid));
   // Lesson progress is one doc per lesson with its own id.
   const progress = await db.collection(STUDENT_PROGRESS)
       .where("studentId", "==", targetUid).limit(400).get();
@@ -1545,7 +1562,8 @@ async function refreshProgressSummary(uid) {
 async function rosterInputs(uid, user, exSnap, attSnap, termSnap, assignSnap, lessonSnap) {
   const exercises = exSnap.docs.map((d) => {
     const e = d.data() || {};
-    return {exerciseId: e.exerciseId || "", score: e.score, submittedAtMs: msOf(e.submittedAt)};
+    return {exerciseId: e.exerciseId || "", score: e.score, status: e.status,
+      submittedAtMs: msOf(e.submittedAt)};
   });
   const seen = new Set(exercises.map((e) => e.exerciseId));
   const missing = [...new Set(assignSnap.docs.map((d) => String((d.data() || {}).exerciseId || "")))]
@@ -1556,7 +1574,8 @@ async function rosterInputs(uid, user, exSnap, attSnap, termSnap, assignSnap, le
     for (const snap of older) {
       for (const d of snap.docs) {
         const e = d.data() || {};
-        exercises.push({exerciseId: e.exerciseId || "", score: e.score, submittedAtMs: msOf(e.submittedAt)});
+        exercises.push({exerciseId: e.exerciseId || "", score: e.score, status: e.status,
+          submittedAtMs: msOf(e.submittedAt)});
       }
     }
   }
@@ -2536,19 +2555,17 @@ async function closeForgottenAttempts(nowMs = Date.now()) {
       const exSnap = await db.collection(EXERCISES).doc(String(a.exerciseId || "")).get();
       const exercise = exSnap.exists ? exSnap.data() || {} : {};
       const items = exSnap.exists ? await loadPackageItems(exercise) : [];
-      const scored = play.scoreAttempt(items, {});
+      const scored = play.zeroed(play.scoreAttempt(items, {}, {skipNoKey: true}));
       await db.collection(EXERCISE_RESULTS).doc(`${d.id}_closed`).set({
         studentId: a.studentId || "",
         exerciseId: a.exerciseId || "",
         exerciseTitle: exercise.title || "",
         category: a.category || "",
         score: 0, correct: 0, total: scored.total, earned: 0, possible: scored.possible,
-        points: Object.fromEntries(Object.entries(scored.points).map(
-            ([id, p]) => [id, {...p, earned: 0, review: false}])),
+        points: scored.points,
         status: "final",
         openMarking: 0,
-        bySkill: Object.fromEntries(Object.entries(scored.bySkill).map(
-            ([skill, b]) => [skill, {correct: 0, total: b.total}])),
+        bySkill: scored.bySkill,
         late: true,
         closedBy: "system",
         scoredBy: "server",
@@ -2696,8 +2713,10 @@ module.exports = {
   DEFAULT_TERM_VALID_DAYS,
   DISCARD_MESSAGES,
   EXERCISES,
+  EXERCISE_ANSWERS,
   EXERCISE_ASSIGNMENTS,
   EXERCISE_ATTEMPTS,
+  EXERCISE_MISTAKES,
   EXERCISE_RESULTS,
   FieldValue,
   HOLIDAYS,
@@ -2712,6 +2731,7 @@ module.exports = {
   MARKING_ITEMS,
   MIDTRANS_SERVER_KEY,
   MIDTRANS_SNAP_URL,
+  MISTAKE_SESSIONS,
   NOTIFICATIONS,
   PAYMENT_PROOFS,
   PLACEMENT_RESULTS,

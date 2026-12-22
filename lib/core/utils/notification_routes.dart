@@ -1,5 +1,6 @@
 import '../../models/app_notification.dart';
 import '../constants/app_constants.dart';
+import 'shell_tabs.dart';
 
 /// Resolves where a notification should take the user.
 abstract final class NotificationRoutes {
@@ -8,6 +9,14 @@ abstract final class NotificationRoutes {
 
   /// Position of **Progress** in the student shell.
   static const studentProgressTab = 3;
+
+  static ShellTabs? _shellOf(String role) => switch (role) {
+        AppConstants.roleAdmin => ShellTabs.admin,
+        AppConstants.roleTeacher => ShellTabs.teacher,
+        AppConstants.roleStudent => ShellTabs.student,
+        AppConstants.roleParent => ShellTabs.parent,
+        _ => null,
+      };
 
   /// Prefer [AppNotification.targetRoute]; otherwise kind + role defaults.
   static String? pathFor(AppNotification notification, {required String role}) {
@@ -35,6 +44,9 @@ abstract final class NotificationRoutes {
       // An announcement opens the home page, where its banner is.
       NotificationKind.announcement => '/$role',
       NotificationKind.system => '/admin/app-errors',
+      NotificationKind.homework => role == AppConstants.roleStudent
+          ? '/student?tab=exercises'
+          : '/$role',
       NotificationKind.progress => switch (role) {
           AppConstants.roleAdmin => '/admin',
           AppConstants.roleStudent => '/student',
@@ -65,10 +77,16 @@ abstract final class NotificationRoutes {
     if (notification.kind == NotificationKind.progress) {
       return role == AppConstants.roleStudent ? studentProgressTab : null;
     }
-    // Build 3: a registration waiting for approval opens its own page.
+    // An address that names a page (a result, the marking queue, Approval)
+    // or a tab opens just that; the kind decides only for a bare home.
+    final shell = _shellOf(role);
+    final uri = Uri.tryParse(notification.targetRoute?.trim() ?? '');
+    if (shell != null && uri != null && uri.path.startsWith('/')) {
+      if (uri.path != shell.home) return null;
+      if (uri.queryParameters.containsKey('tab')) return shell.indexOf(uri);
+    }
     if (notification.kind == NotificationKind.registration &&
-        (role == AppConstants.roleStudent ||
-            notification.targetRoute?.trim() == '/admin/users/approval')) {
+        role == AppConstants.roleStudent) {
       return null;
     }
     return switch ((role, notification.kind)) {
@@ -81,6 +99,7 @@ abstract final class NotificationRoutes {
       (AppConstants.roleTeacher, NotificationKind.session) => 3, // Classes
       (AppConstants.roleStudent, NotificationKind.grading) => 3, // Progress
       (AppConstants.roleStudent, NotificationKind.session) => 1, // My Classes
+      (AppConstants.roleStudent, NotificationKind.homework) => 2, // Exercises
       _ => null,
     };
   }

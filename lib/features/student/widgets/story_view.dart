@@ -92,8 +92,9 @@ class StoryText extends StatelessWidget {
 }
 
 /// "Questions 83–86 of 100" and every question of the story under it, each
-/// with its own number and Mark to review.
-class StoryQuestions extends StatelessWidget {
+/// with its own number and Mark to review. When [current] is not the first
+/// one (picked in the map), the page scrolls to it.
+class StoryQuestions extends StatefulWidget {
   const StoryQuestions({
     super.key,
     required this.page,
@@ -103,8 +104,17 @@ class StoryQuestions extends StatelessWidget {
     required this.isFlagged,
     required this.onFlag,
     required this.enabled,
+    required this.current,
+    this.jumps = 0,
     this.keyPrefix = '',
   });
+
+  /// The question the student is at; a new one on this page is scrolled to.
+  final int current;
+
+  /// Goes up each time a question is picked by its number, so picking the
+  /// same one again scrolls to it again.
+  final int jumps;
 
   final StoryPage page;
   final List<PlayQuestion> questions;
@@ -116,23 +126,58 @@ class StoryQuestions extends StatelessWidget {
   final String keyPrefix;
 
   @override
+  State<StoryQuestions> createState() => _StoryQuestionsState();
+}
+
+class _StoryQuestionsState extends State<StoryQuestions> {
+  final _keys = <int, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // The first question: the page opens at its top, with the story.
+    if (widget.current != widget.page.start) _toCurrent();
+  }
+
+  @override
+  void didUpdateWidget(StoryQuestions old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current || old.jumps != widget.jumps) _toCurrent();
+  }
+
+  void _toCurrent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _keys[widget.current]?.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.02,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final w = widget;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          l.playQuestionsOf(page.start + 1, page.end + 1, questions.length),
+          l.playQuestionsOf(w.page.start + 1, w.page.end + 1, w.questions.length),
           style: TextStyle(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
-        for (var i = page.start; i <= page.end; i++) ...[
+        for (var i = w.page.start; i <= w.page.end; i++) ...[
           const SizedBox(height: 14),
-          if (i > page.start) Divider(color: AppColors.border, height: 1),
-          if (i > page.start) const SizedBox(height: 14),
+          if (i > w.page.start) Divider(color: AppColors.border, height: 1),
+          if (i > w.page.start) const SizedBox(height: 14),
           Row(
+            key: _keys.putIfAbsent(i, GlobalKey.new),
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -149,7 +194,7 @@ class StoryQuestions extends StatelessWidget {
                 ),
               ),
               // A cloze blank: which blank of the story these choices fill.
-              if (StoryPages.blankAt(page, questions, i) case final n?) ...[
+              if (StoryPages.blankAt(w.page, w.questions, i) case final n?) ...[
                 const SizedBox(width: 10),
                 Text(
                   l.playBlank(n),
@@ -158,18 +203,19 @@ class StoryQuestions extends StatelessWidget {
               ],
               const Spacer(),
               CheckAgainButton(
-                flagged: isFlagged(questions[i]),
-                onPressed: () => onFlag(questions[i]),
+                flagged: w.isFlagged(w.questions[i]),
+                onPressed: () => w.onFlag(w.questions[i]),
               ),
             ],
           ),
           const SizedBox(height: 8),
           QuestionAnswerView(
-            key: ValueKey('$keyPrefix${questions[i].id}'),
-            question: StoryPages.withoutStory(questions[i], page.story),
-            answer: answerOf(questions[i]),
-            onChanged: (a) => onChanged(questions[i], a),
-            enabled: enabled,
+            key: ValueKey('${w.keyPrefix}${w.questions[i].id}'),
+            question: StoryPages.withoutStory(w.questions[i], w.page.story),
+            answer: w.answerOf(w.questions[i]),
+            onChanged: (a) => w.onChanged(w.questions[i], a),
+            enabled: w.enabled,
+            autofocus: false,
           ),
         ],
       ],

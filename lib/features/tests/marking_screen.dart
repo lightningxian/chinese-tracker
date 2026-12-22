@@ -13,8 +13,29 @@ import '../../services/marking_service.dart';
 import 'test_labels.dart';
 import '../../core/utils/app_dates.dart';
 
-/// What the marking screen is doing: which item is being saved, and the
-/// last error. The queue itself is a live stream from [MarkingService].
+/// What a teacher has filled in for one answer, kept while the screen is
+/// open: closing the answer and opening it again loses nothing.
+class MarkingDraft {
+  int grammar = 0;
+  int vocabulary = 0;
+  int content = 0;
+  String comment = '';
+  String correction = '';
+
+  int get rubricTotal => grammar + vocabulary + content;
+
+  /// A ready phrase on a line of its own under what is there; the same
+  /// phrase is not added twice.
+  void addPhrase(String phrase) {
+    if (comment.contains(phrase)) return;
+    final text = comment.trimRight();
+    comment = text.isEmpty ? phrase : '$text\n$phrase';
+  }
+}
+
+/// What the marking screen is doing: which item is being saved, which one
+/// is open, and what was typed for each. The queue itself is read a page at
+/// a time from [MarkingService].
 class MarkingViewModel extends ChangeNotifier {
   MarkingViewModel({MarkingService? service})
       : service = service ?? MarkingService();
@@ -22,6 +43,35 @@ class MarkingViewModel extends ChangeNotifier {
   final MarkingService service;
   String? savingId;
   String? openId;
+  final _drafts = <String, MarkingDraft>{};
+
+  MarkingDraft draftOf(String id) => _drafts[id] ??= MarkingDraft();
+
+  /// Typed answer: keep the half, full marks or zero.
+  Future<void> markTyped(String id, String decision) {
+    final d = draftOf(id);
+    return run(
+      id,
+      () => service.markTyped(id, decision,
+          comment: d.comment, correction: d.correction),
+    );
+  }
+
+  /// Free writing: the rubric of the draft.
+  Future<void> markRubric(String id) {
+    final d = draftOf(id);
+    return run(
+      id,
+      () => service.markRubric(
+        id,
+        grammar: d.grammar,
+        vocabulary: d.vocabulary,
+        content: d.content,
+        comment: d.comment,
+        correction: d.correction,
+      ),
+    );
+  }
 
   void toggle(String id) {
     openId = openId == id ? null : id;
@@ -33,6 +83,7 @@ class MarkingViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       await action();
+      _drafts.remove(id);
       if (openId == id) openId = null;
     } finally {
       savingId = null;
@@ -200,14 +251,84 @@ class _MarkingDetail extends StatefulWidget {
 }
 
 class _MarkingDetailState extends State<_MarkingDetail> {
-  double _grammar = 0;
-  double _vocabulary = 0;
-  double _content = 0;
+  late final MarkingDraft _draft = widget.vm.draftOf(widget.item.id);
+  late final _comment = TextEditingController(text: _draft.comment);
+  late final _correction = TextEditingController(text: _draft.correction);
 
   MarkingItem get item => widget.item;
 
-  int get _rubricTotal =>
-      _grammar.round() + _vocabulary.round() + _content.round();
+  @override
+  void dispose() {
+    _comment.dispose();
+    _correction.dispose();
+    super.dispose();
+  }
+
+  void _addPhrase(String phrase) {
+    _draft.addPhrase(phrase);
+    _comment.value = TextEditingValue(
+      text: _draft.comment,
+      selection: TextSelection.collapsed(offset: _draft.comment.length),
+    );
+  }
+
+  /// Practice only: the review of a supervised test does not show a comment.
+  bool get _hasFeedback => item.source != 'test';
+
+  /// The comment (with ready phrases) and the corrected text.
+  Widget _feedback(AppLocalizations l, bool saving) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _comment,
+            enabled: !saving,
+            minLines: 1,
+            maxLines: 5,
+            maxLength: MarkingService.maxComment,
+            decoration: InputDecoration(
+              labelText: l.markingComment,
+              helperText: l.markingFeedbackHint,
+              counterText: '',
+            ),
+            onChanged: (v) => _draft.comment = v,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final phrase in [
+                l.markingPhraseWordOrder,
+                l.markingPhraseCharacters,
+                l.markingPhraseTones,
+                l.markingPhraseMeasure,
+                if (item.isFreeWriting) l.markingPhraseLonger,
+                l.markingPhraseGood,
+              ])
+                ActionChip(
+                  label: Text(phrase),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: saving ? null : () => _addPhrase(phrase),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _correction,
+            enabled: !saving,
+            minLines: 1,
+            maxLines: 8,
+            maxLength: MarkingService.maxCorrection,
+            style: AppTextStyles.question.copyWith(fontSize: 18),
+            decoration: InputDecoration(
+              labelText: l.markingCorrection,
+              counterText: '',
+            ),
+            onChanged: (v) => _draft.correction = v,
+          ),
+          const SizedBox(height: 14),
+        ],
+      );
 
   String _points(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
@@ -216,29 +337,29 @@ class _MarkingDetailState extends State<_MarkingDetail> {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await widget.vm.run(item.id, action);
+      await action();
       messenger.showSnackBar(SnackBar(content: Text(l.markingSaved)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(testErrorMessage(l, e))));
     }
   }
 
-  Widget _slider(String label, double value, int max, ValueChanged<double> on) {
+  Widget _slider(String label, int value, int max, ValueChanged<int> on) {
     return Row(
       children: [
         SizedBox(width: 110, child: Text(label)),
         Expanded(
           child: Slider(
-            value: value,
+            value: value.toDouble(),
             max: max.toDouble(),
             divisions: max,
-            label: '${value.round()}',
-            onChanged: (v) => setState(() => on(v)),
+            label: '$value',
+            onChanged: (v) => setState(() => on(v.round())),
           ),
         ),
         SizedBox(
           width: 72,
-          child: Text('${value.round()} / $max',
+          child: Text('$value / $max',
               textAlign: TextAlign.end, maxLines: 1, softWrap: false),
         ),
       ],
@@ -249,7 +370,7 @@ class _MarkingDetailState extends State<_MarkingDetail> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final saving = widget.vm.savingId == item.id;
-    final service = widget.vm.service;
+    final vm = widget.vm;
     final check = item.keywordCheck;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -317,7 +438,8 @@ class _MarkingDetailState extends State<_MarkingDetail> {
             l.markingMachineGave(_points(item.machinePoints), _points(item.maxPoints)),
             style: TextStyle(color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          if (_hasFeedback) _feedback(l, saving),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -325,52 +447,47 @@ class _MarkingDetailState extends State<_MarkingDetail> {
               FilledButton(
                 onPressed: saving
                     ? null
-                    : () => _save(context, () => service.markTyped(item.id, 'full')),
+                    : () => _save(context, () => vm.markTyped(item.id, 'full')),
                 child: Text(l.markingFull),
               ),
               OutlinedButton(
                 onPressed: saving
                     ? null
-                    : () => _save(context, () => service.markTyped(item.id, 'keep')),
+                    : () => _save(context, () => vm.markTyped(item.id, 'keep')),
                 child: Text(l.markingKeepHalf),
               ),
               OutlinedButton(
                 onPressed: saving
                     ? null
-                    : () => _save(context, () => service.markTyped(item.id, 'zero')),
+                    : () => _save(context, () => vm.markTyped(item.id, 'zero')),
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
                 child: Text(l.markingZero),
               ),
             ],
           ),
         ] else ...[
-          _slider(l.markingGrammar, _grammar, MarkingRubric.grammar,
-              (v) => _grammar = v),
-          _slider(l.markingVocabulary, _vocabulary, MarkingRubric.vocabulary,
-              (v) => _vocabulary = v),
-          _slider(l.markingContent, _content, MarkingRubric.content,
-              (v) => _content = v),
+          _slider(l.markingGrammar, _draft.grammar, MarkingRubric.grammar,
+              (v) => _draft.grammar = v),
+          _slider(l.markingVocabulary, _draft.vocabulary,
+              MarkingRubric.vocabulary, (v) => _draft.vocabulary = v),
+          _slider(l.markingContent, _draft.content, MarkingRubric.content,
+              (v) => _draft.content = v),
           const SizedBox(height: 4),
           Text(
-            l.markingRubricTotal(_rubricTotal,
-                _points(_rubricTotal / 100 * item.maxPoints), _points(item.maxPoints)),
+            l.markingRubricTotal(
+                _draft.rubricTotal,
+                _points(_draft.rubricTotal / 100 * item.maxPoints),
+                _points(item.maxPoints)),
             style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          if (_hasFeedback) _feedback(l, saving),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               onPressed: saving
                   ? null
-                  : () => _save(
-                        context,
-                        () => service.markRubric(
-                          item.id,
-                          grammar: _grammar.round(),
-                          vocabulary: _vocabulary.round(),
-                          content: _content.round(),
-                        ),
-                      ),
+                  : () => _save(context, () => vm.markRubric(item.id)),
               icon: const Icon(Icons.save_outlined),
               label: Text(l.markingSave),
             ),

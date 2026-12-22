@@ -3,12 +3,11 @@
 import 'package:chinese_tracker/core/paging/date_range.dart';
 import 'package:chinese_tracker/core/paging/paged_controller.dart';
 import 'package:chinese_tracker/features/teacher/teacher_exercises_view_model.dart';
-import 'package:chinese_tracker/models/app_user.dart';
 import 'package:chinese_tracker/models/exercise.dart';
 import 'package:chinese_tracker/models/exercise_assignment.dart';
 import 'package:chinese_tracker/models/exercise_category.dart';
-import 'package:chinese_tracker/models/exercise_result.dart';
 import 'package:chinese_tracker/models/exercise_skill_category.dart';
+import 'package:chinese_tracker/services/package_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Exercise _ex(String id, String title,
@@ -86,12 +85,11 @@ class _FakeSource implements ExercisesSource {
   @override
   Future<void> delete(String id) async => deleted.add(id);
 
-  @override
-  Future<List<ExerciseResult>> resultsOf(String exerciseId) async => const [];
+  List<PackageProblem> problems = const [];
 
   @override
-  Future<Map<String, AppUser>> usersById(Iterable<String> ids) async =>
-      const {};
+  Future<List<PackageProblem>> problemsOf(List<Exercise> exercises) async =>
+      problems;
 }
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
@@ -222,6 +220,25 @@ void main() {
     vm.setSelected({'e1', 'e3'});
     await vm.bulkDelete(vm.selectedRows(vm.rows));
     expect(src.deleted..sort(), ['e1', 'e3']);
+    vm.dispose();
+  });
+
+  test('publishing is refused while a package misses answers', () async {
+    final src = source()
+      ..problems = const [
+        PackageProblem(sheetCode: 'sheet', missingAnswers: [3])
+      ];
+    final vm = TeacherExercisesViewModel(src);
+    await _settle();
+    vm.setSelected({'e2'});
+    final picked = vm.selectedRows(vm.rows);
+    expect(await vm.bulkPublish(picked, true), hasLength(1));
+    expect(src.published, isEmpty);
+    expect(vm.selected, {'e2'});
+    expect(vm.busy, isFalse);
+    // Back to draft needs no check.
+    expect(await vm.bulkPublish(picked, false), isEmpty);
+    expect(src.published.single.$2, isFalse);
     vm.dispose();
   });
 

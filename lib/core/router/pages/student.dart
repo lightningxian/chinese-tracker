@@ -5,5 +5,6 @@ export '../../../features/quiz/quiz_home_screen.dart';
 export '../../../features/quiz/quiz_play_screen.dart';
 export '../../../features/student/exercise_screen.dart';
 export '../../../features/student/lesson_detail_screen.dart';
+export '../../../features/student/mistakes_screen.dart';
 export '../../../features/student/student_class_detail_screen.dart';
 export '../../../features/student/student_shell.dart';

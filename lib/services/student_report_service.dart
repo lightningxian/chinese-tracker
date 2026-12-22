@@ -52,6 +52,15 @@ class StudentReportService {
     final classTerms = await _firestore.watchStudentClassTerms(studentId).first;
 
     final bestScores = ExerciseUtils.bestScores(results);
+    final done = ExerciseUtils.doneIds(results);
+    String status(String exerciseId, bool overdue) =>
+        bestScores.containsKey(exerciseId)
+            ? 'Completed'
+            : done.contains(exerciseId)
+                ? 'Waiting for marking'
+                : overdue
+                    ? 'Overdue'
+                    : 'Not started';
     final attemptCounts = ExerciseUtils.attemptCounts(results);
     final assignmentsByExerciseId = {
       for (final assignment in assignments) assignment.exerciseId: assignment,
@@ -61,15 +70,10 @@ class StudentReportService {
     for (final exercise in availableExercises) {
       final assignment = assignmentsByExerciseId[exercise.id];
       final best = bestScores[exercise.id];
-      final overdue = assignment?.isOverdue == true && best == null;
       exerciseLines.add(
         ReportExerciseLine(
           title: exercise.title,
-          status: best != null
-              ? 'Completed'
-              : overdue
-                  ? 'Overdue'
-                  : 'Not started',
+          status: status(exercise.id, assignment?.isOverdue == true),
           bestScore: best,
           attempts: attemptCounts[exercise.id],
           dueDate: assignment?.dueDate,
@@ -85,15 +89,10 @@ class StudentReportService {
       if (exercise == null || !exercise.isPublished) continue;
 
       final best = bestScores[exercise.id];
-      final overdue = assignment.isOverdue && best == null;
       exerciseLines.add(
         ReportExerciseLine(
           title: exercise.title,
-          status: best != null
-              ? 'Completed'
-              : overdue
-                  ? 'Overdue'
-                  : 'Not started',
+          status: status(exercise.id, assignment.isOverdue),
           bestScore: best,
           attempts: attemptCounts[exercise.id],
           dueDate: assignment.dueDate,
@@ -109,15 +108,11 @@ class StudentReportService {
       return a.title.compareTo(b.title);
     });
 
-    final practiceCounts = ExerciseUtils.practiceCounts(
-      availableExercises,
-      bestScores: bestScores,
-    );
     final exercisesOverdue = assignments
         .where(
           (assignment) =>
               assignment.isOverdue &&
-              !bestScores.containsKey(assignment.exerciseId),
+              !done.contains(assignment.exerciseId),
         )
         .length;
 
@@ -139,7 +134,8 @@ class StudentReportService {
       exercisesAssigned: availableExercises.isNotEmpty
           ? availableExercises.length
           : assignments.length,
-      exercisesCompleted: practiceCounts.done,
+      exercisesCompleted:
+          availableExercises.where((e) => done.contains(e.id)).length,
       exercisesOverdue: exercisesOverdue,
       classSessionsRemaining: sessionsRemaining,
       classSessionsUsed: sessionsUsed,

@@ -634,6 +634,22 @@ service cloud.firestore {
       );
     }
 
+    // Owner 2026-12-22: the answers and keys of a submitted exercise. The
+    // review goes through getExerciseReview, so a key never reaches a client
+    // that may not see it.
+    match /exercise_answers/{resultId} {
+      allow read, write: if false;
+    }
+    // "My mistakes": the student and staff read the list (no answers in it);
+    // only finishExercise / startMistakes / finishMistakes write.
+    match /exercise_mistakes/{uid} {
+      allow read: if isApprovedUser() && (request.auth.uid == uid || isStaff());
+      allow write: if false;
+    }
+    match /mistake_sessions/{uid} {
+      allow read, write: if false;
+    }
+
     match /quiz_results/{resultId} {
       allow read: if isSignedIn() && (
         resource == null ||

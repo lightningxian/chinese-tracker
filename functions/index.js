@@ -7,6 +7,7 @@ Object.assign(exports, require("./handlers/accounts"));
 Object.assign(exports, require("./handlers/notifications"));
 Object.assign(exports, require("./handlers/payments"));
 Object.assign(exports, require("./handlers/exercises"));
+Object.assign(exports, require("./handlers/exercise_review"));
 Object.assign(exports, require("./handlers/tests"));
 Object.assign(exports, require("./handlers/placement"));
 Object.assign(exports, require("./handlers/progress"));

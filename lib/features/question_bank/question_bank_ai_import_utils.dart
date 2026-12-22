@@ -20,8 +20,8 @@ class AiImportSummary {
   final int questions;
   final int sections;
 
-  /// Questions the reader could not key (listening without a transcript):
-  /// they default to the first choice until the admin sets the key.
+  /// Questions the reader could not key (listening without a transcript,
+  /// a word order nobody put in order): flagged until the admin sets the key.
   final int missingKeys;
   final int pictures;
   final String? level;
@@ -71,8 +71,9 @@ abstract final class QuestionBankAiImportUtils {
           section: section.title.isEmpty ? null : section.title,
           context: worksheet.context.isEmpty ? null : worksheet.context,
           // Owner 2026-12-21: no answer read or marked: flag it, so the
-          // worksheet says so instead of keeping the first choice.
-          keyMissing: q.correctIndex == null && _isChoice(q.type),
+          // worksheet says so instead of keeping the first choice, or the
+          // printed (mixed) words of a word order (2026-12-22).
+          keyMissing: _noAnswer(q),
           paperNumber: q.number > 0 ? q.number : null,
         ));
       }
@@ -103,9 +104,7 @@ abstract final class QuestionBankAiImportUtils {
     return AiImportSummary(
       questions: questions.length,
       sections: worksheet.sections.length,
-      missingKeys: questions
-          .where((q) => q.correctIndex == null && _isChoice(q.type))
-          .length,
+      missingKeys: questions.where(_noAnswer).length,
       pictures: pictures,
       level: worksheet.hskLevel == null ? null : 'HSK ${worksheet.hskLevel}',
     );
@@ -126,6 +125,10 @@ abstract final class QuestionBankAiImportUtils {
         'writing' => ExerciseSkillCategory.typing,
         _ => ExerciseSkillCategory.reading,
       };
+
+  static bool _noAnswer(AiQuestion q) => q.type == 'reorder'
+      ? !q.orderKnown
+      : q.correctIndex == null && _isChoice(q.type);
 
   static bool _isChoice(String type) => const {
         'picture_choice',

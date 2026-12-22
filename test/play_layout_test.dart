@@ -1,5 +1,7 @@
 import 'package:chinese_tracker/features/student/widgets/play_layout.dart';
 import 'package:chinese_tracker/features/student/widgets/question_answer_view.dart';
+import 'package:chinese_tracker/features/student/widgets/story_pages.dart';
+import 'package:chinese_tracker/features/student/widgets/story_view.dart';
 import 'package:chinese_tracker/l10n/generated/app_localizations.dart';
 import 'package:chinese_tracker/models/exercise_type.dart';
 import 'package:chinese_tracker/services/exercise_play_service.dart';
@@ -51,6 +53,8 @@ void main() {
         bottomBar: const Text('BAR'),
       );
 
+  Finder page(String part, [Object? pageKey]) => find.byKey(ValueKey((part, pageKey)));
+
   Future<void> sized(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -62,7 +66,7 @@ void main() {
     await tester.pumpWidget(app(layout(rail: true), const Size(1600, 900)));
     expect(find.text('Questions'), findsOneWidget);
     expect(find.text('1 of 5 answered'), findsOneWidget);
-    expect(tester.getSize(find.byType(ListView)).width,
+    expect(tester.getSize(page('play-main')).width,
         lessThanOrEqualTo(PlayLayout.paperWidth));
     expect(find.text('BAR'), findsOneWidget);
   });
@@ -71,7 +75,8 @@ void main() {
     await sized(tester, const Size(1600, 900));
     await tester.pumpWidget(app(
         layout(rail: true, side: const [Text('PASSAGE')]), const Size(1600, 900)));
-    expect(find.byType(ListView), findsNWidgets(2));
+    expect(page('play-side'), findsOneWidget);
+    expect(page('play-main'), findsOneWidget);
     expect(tester.getCenter(find.text('PASSAGE')).dx,
         lessThan(tester.getCenter(find.text('QUESTION')).dx));
   });
@@ -82,7 +87,8 @@ void main() {
         layout(rail: false, side: const [Text('PASSAGE')]), const Size(400, 800)));
     expect(find.text('Questions'), findsNothing);
     expect(find.text('5'), findsOneWidget);
-    expect(find.byType(ListView), findsOneWidget);
+    expect(page('play-side'), findsNothing);
+    expect(page('play-main'), findsOneWidget);
   });
 
   // Owner 2026-12-18: the strip follows you, shows sections, opens every
@@ -187,5 +193,131 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     expect(chosen, isNull);
+  });
+
+  // Owner 2026-12-22: the next question opened scrolled down, and picking a
+  // number inside a story did nothing.
+  for (final size in const [Size(400, 700), Size(1600, 700)]) {
+    testWidgets('another page opens at its top (${size.width})', (tester) async {
+      await sized(tester, size);
+      Widget at(int question) => app(
+            PlayLayout(
+              pageKey: question,
+              map: const SizedBox(),
+              side: const [SizedBox(height: 2000, child: Text('SIDE'))],
+              main: [Text('Q$question'), const SizedBox(height: 2000)],
+              bottomBar: const Text('BAR'),
+            ),
+            size,
+          );
+      await tester.pumpWidget(at(1));
+      final parts = size.width > 1100 ? ['play-side', 'play-main'] : ['play-main'];
+      double offset(String part, int q) => tester
+          .state<ScrollableState>(
+              find.descendant(of: page(part, q), matching: find.byType(Scrollable)).first)
+          .position
+          .pixels;
+      for (final part in parts) {
+        await tester.drag(page(part, 1), const Offset(0, -500));
+        await tester.pump();
+        expect(offset(part, 1), greaterThan(300));
+      }
+      await tester.pumpWidget(at(2));
+      for (final part in parts) {
+        expect(offset(part, 2), 0);
+      }
+      await tester.pumpWidget(at(1));
+      expect(offset('play-main', 1), 0, reason: 'going back too');
+    });
+  }
+
+  testWidgets('a question picked inside a story is scrolled to', (tester) async {
+    const size = Size(400, 700);
+    await sized(tester, size);
+    final story = '很长的故事。' * 60;
+    final questions = [
+      for (var i = 0; i < 4; i++)
+        PlayQuestion(
+          id: 's-$i',
+          type: ExerciseType.multipleChoice,
+          prompt: '$story\n\n问题$i？',
+          options: const ['a', 'b', 'c', 'd'],
+        ),
+    ];
+    final storyPage = StoryPages.of(questions).first!;
+    Widget at(int current, int jumps) => app(
+          PlayLayout(
+            pageKey: 0,
+            map: const SizedBox(),
+            main: [
+              StoryCard(story: storyPage.story),
+              StoryQuestions(
+                page: storyPage,
+                questions: questions,
+                answerOf: (_) => null,
+                onChanged: (_, __) {},
+                isFlagged: (_) => false,
+                onFlag: (_) {},
+                enabled: true,
+                current: current,
+                jumps: jumps,
+              ),
+            ],
+            bottomBar: const Text('BAR'),
+          ),
+          size,
+        );
+    double top(int i) => tester.getTopLeft(find.text('问题$i？')).dy;
+
+    await tester.pumpWidget(at(0, 0));
+    await tester.pumpAndSettle();
+    expect(top(0), greaterThan(700), reason: 'the page opens at the story');
+
+    await tester.pumpWidget(at(2, 1));
+    await tester.pumpAndSettle();
+    expect(top(2), inInclusiveRange(0, 200));
+
+    // Scrolled away, then the same number again.
+    await tester.drag(page('play-main', 0), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(top(2), greaterThan(400));
+    await tester.pumpWidget(at(2, 2));
+    await tester.pumpAndSettle();
+    expect(top(2), inInclusiveRange(0, 200));
+
+    // Opened straight at a question of the story.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(at(3, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('问题3？').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the picture shows for every type; no keyboard by itself on a phone',
+      (tester) async {
+    const size = Size(400, 1600);
+    await sized(tester, size);
+    for (final type in ExerciseType.values) {
+      await tester.pumpWidget(app(
+        SingleChildScrollView(
+          child: QuestionAnswerView(
+            key: ValueKey(type),
+            question: PlayQuestion(
+              id: 'p-${type.name}',
+              type: type,
+              prompt: '我____你',
+              options: const ['a', 'b'],
+              segments: const ['我', '你'],
+              imageUrl: 'https://example.com/a.png',
+            ),
+            answer: null,
+            onChanged: (_) {},
+          ),
+        ),
+        size,
+      ));
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget, reason: type.name);
+      expect(tester.testTextInput.isVisible, isFalse, reason: type.name);
+    }
   });
 }

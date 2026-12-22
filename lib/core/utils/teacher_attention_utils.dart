@@ -60,12 +60,12 @@ abstract final class TeacherAttentionUtils {
       final studentResults = exerciseResults
           .where((result) => result.studentId == student.uid)
           .toList();
-      final studentBest = ExerciseUtils.bestScores(studentResults);
+      final handedIn = ExerciseUtils.doneIds(studentResults);
       final studentTerms =
           classTerms.where((term) => term.studentId == student.uid).toList();
 
       for (final assignment in studentAssignments) {
-        if (studentBest.containsKey(assignment.exerciseId)) continue;
+        if (handedIn.contains(assignment.exerciseId)) continue;
 
         if (assignment.isOverdue) {
           items.add(

@@ -11,6 +11,15 @@ import '../../models/student_progress.dart';
 import '../../models/teacher_activity_event.dart';
 import 'exercise_utils.dart';
 
+/// "Mei scored 80%"; without a [score] the answers wait for a teacher.
+String activityPracticeTitle(AppLocalizations l, String? name, int? score) =>
+    switch ((name, score)) {
+      (final n?, final s?) => l.activityScored(n, s),
+      (final n?, null) => l.activityHandedIn(n),
+      (null, final s?) => l.activitySubmitted(s),
+      (null, null) => l.activitySubmittedWaiting,
+    };
+
 abstract final class TeacherActivityUtils {
   static const _feedLimit = 25;
 
@@ -42,9 +51,8 @@ abstract final class TeacherActivityUtils {
           occurredAt: at,
           studentId: result.studentId,
           studentName: student?.staffLabel,
-          title: student != null
-              ? l.activityScored(student.staffLabel, result.score)
-              : l.activitySubmitted(result.score),
+          title: activityPracticeTitle(
+              l, student?.staffLabel, result.isPending ? null : result.score),
           subtitle: exercise?.title ?? l.activityExerciseFallback,
         ),
       );
@@ -181,6 +189,7 @@ abstract final class TeacherActivityUtils {
   }) {
     final studentsById = {for (final s in students) s.uid: s};
     final bestScores = ExerciseUtils.bestScoresByStudentExercise(results);
+    final handedIn = ExerciseUtils.doneByStudentExercise(results);
     final rows = <HomeworkOverviewRow>[];
 
     for (final assignment in assignments) {
@@ -189,7 +198,7 @@ abstract final class TeacherActivityUtils {
       final student = studentsById[assignment.studentId];
       final key = '${assignment.studentId}_${assignment.exerciseId}';
       final best = bestScores[key];
-      final overdue = assignment.isOverdue && best == null;
+      final done = handedIn.contains(key);
       rows.add(
         HomeworkOverviewRow(
           studentId: assignment.studentId,
@@ -197,7 +206,8 @@ abstract final class TeacherActivityUtils {
           exerciseId: assignment.exerciseId,
           exerciseTitle: exercise.title,
           bestScore: best,
-          isOverdue: overdue,
+          isDone: done,
+          isOverdue: assignment.isOverdue && !done,
           dueDate: assignment.dueDate,
         ),
       );

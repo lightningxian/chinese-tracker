@@ -7,9 +7,14 @@ import '../../models/question_bank_item.dart';
 
 /// Converts parsed worksheet / paste text into bank items.
 abstract final class QuestionBankImportUtils {
+  /// [scanned]: the text came from a scanned worksheet, so a word order
+  /// without a key is in its printed (mixed) order and is flagged; pasted
+  /// text is typed in the right order, except lettered sentences copied
+  /// from a sheet ([ParsedComposeQuestion.printedOrder]).
   static List<QuestionBankItem> fromParseResult({
     required WorksheetParseResult result,
     required String ownerId,
+    bool scanned = false,
     ExerciseType? typeOverride,
     String? levelOverride,
     List<String> tags = const [],
@@ -26,7 +31,8 @@ abstract final class QuestionBankImportUtils {
         : [sheetCode, ...tags];
     final sheetTitle = result.suggestedTitle?.trim();
 
-    QuestionBankItem item(int index, ExerciseQuestion question) =>
+    QuestionBankItem item(int index, ExerciseQuestion question,
+            {bool keyMissing = false}) =>
         QuestionBankItem(
           id: '',
           ownerId: ownerId,
@@ -38,12 +44,14 @@ abstract final class QuestionBankImportUtils {
           sheetCode: sheetCode,
           sheetTitle: sheetCode == null ? null : sheetTitle,
           sheetIndex: sheetCode == null ? null : index,
+          keyMissing: keyMissing,
         );
 
     return switch (type) {
       ExerciseType.composeSentences => [
           for (final (i, q) in result.composeQuestions.indexed)
-            item(i, ExerciseQuestion(prompt: q.prompt, segments: q.segments)),
+            item(i, ExerciseQuestion(prompt: q.prompt, segments: q.segments),
+                keyMissing: !q.orderKnown && (scanned || q.printedOrder)),
         ],
       // Matching and fill in the blank share one answer bank; each bank
       // item keeps a copy of it so the question stays usable on its own.

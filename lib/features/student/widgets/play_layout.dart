@@ -21,7 +21,12 @@ class PlayLayout extends StatelessWidget {
     this.side = const [],
     this.top = const [],
     this.pinned = const [],
+    this.pageKey,
   });
+
+  /// Which page is open (its first question). Another page opens at its top
+  /// (owner 2026-12-22: it kept the scroll of the page before).
+  final Object? pageKey;
 
   /// The [QuestionMap].
   final Widget map;
@@ -55,15 +60,15 @@ class PlayLayout extends StatelessWidget {
     return LayoutBuilder(builder: (context, box) {
       final wide = box.maxWidth >= wideAt;
       final spread = wide && side.isNotEmpty;
-      Widget column(List<Widget> children, {double maxWidth = paperWidth}) =>
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                children: children,
-              ),
+      // One page that scrolls. All of it is built (no lazy list), so a
+      // question further down can be scrolled to.
+      Widget page(String part, EdgeInsets padding, List<Widget> children) =>
+          SingleChildScrollView(
+            key: ValueKey((part, pageKey)),
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
             ),
           );
 
@@ -77,26 +82,27 @@ class PlayLayout extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: ListView(
-                    key: const PageStorageKey('play-side'),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 12, 28),
-                    children: [...top, ...side],
-                  ),
+                  child: page('play-side',
+                      const EdgeInsets.fromLTRB(20, 20, 12, 28), [...top, ...side]),
                 ),
                 VerticalDivider(width: 1, color: AppColors.border),
                 Expanded(
-                  child: ListView(
-                    key: const PageStorageKey('play-main'),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                    children: main,
-                  ),
+                  child: page('play-main',
+                      const EdgeInsets.fromLTRB(20, 20, 20, 28), main),
                 ),
               ],
             ),
           ),
         );
       } else {
-        content = column([...top, ...side, ...main]);
+        content = Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: paperWidth),
+            child: page('play-main', const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                [...top, ...side, ...main]),
+          ),
+        );
       }
       final Widget body = pinned.isEmpty
           ? content

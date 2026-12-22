@@ -20,14 +20,10 @@ const {
   writeAudit,
 } = require("../shared");
 const quiz = require("../quiz");
+const {QUIZ_WORDS, RULES_DOC, BUILT_IN, quizData, forgetQuizData} = require("../quiz_data");
 
 const QUIZ_PROGRESS = "quiz_progress";
 const QUIZ_ATTEMPTS = "quiz_attempts";
-const QUIZ_WORDS = "quiz_words";
-const RULES_DOC = "settings/quiz";
-const BUILT_IN = quiz.loadWords();
-const BUILT_IN_VERSION = "builtin-3.0";
-const CACHE_MS = 60 * 1000;
 
 /** simplified word -> built-in entries, for English of imported words. */
 const ENGLISH_INDEX = (() => {
@@ -37,31 +33,6 @@ const ENGLISH_INDEX = (() => {
   }
   return index;
 })();
-
-let cache = null;
-
-/**
- * The words of every HSK level (edited or built-in), their versions and the
- * rules; kept for a minute. [force] reads again (an attempt saw a newer list).
- */
-async function quizData({force = false} = {}) {
-  if (!force && cache && Date.now() - cache.at < CACHE_MS) return cache;
-  const snaps = await Promise.all([
-    db.doc(RULES_DOC).get(),
-    ...[1, 2, 3, 4, 5, 6].map((n) => db.collection(QUIZ_WORDS).doc(`hsk${n}`).get()),
-  ]);
-  const words = {};
-  const versions = {};
-  for (let n = 1; n <= 6; n++) {
-    const doc = snaps[n].exists ? snaps[n].data() || {} : null;
-    const edited = doc && Array.isArray(doc.words) && doc.words.length;
-    words[n] = edited ? doc.words : BUILT_IN[n];
-    versions[n] = edited ? `v${doc.version || 1}` : BUILT_IN_VERSION;
-  }
-  const rules = quiz.normalizeRules(snaps[0].exists ? snaps[0].data() : null);
-  cache = {at: Date.now(), words, versions, rules};
-  return cache;
-}
 
 function totals(data) {
   const out = {};
@@ -293,7 +264,7 @@ exports.saveQuizWords = onCall(async (request) => {
     });
     return next;
   });
-  cache = null;
+  forgetQuizData();
   await writeAudit({
     action: reset ? "quiz.words.reset" : "quiz.words.save",
     actorId: caller.uid, actorName: caller.profile.name || caller.profile.email || "",
@@ -315,7 +286,7 @@ exports.saveQuizRules = onCall(async (request) => {
     }
   }
   await db.doc(RULES_DOC).set({...rules, updatedAt: FieldValue.serverTimestamp(), updatedBy: caller.uid});
-  cache = null;
+  forgetQuizData();
   await writeAudit({
     action: "quiz.rules.save", actorId: caller.uid,
     actorName: caller.profile.name || caller.profile.email || "",

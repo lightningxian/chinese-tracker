@@ -5,14 +5,13 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
-import '../../models/app_user.dart';
 import '../../models/exercise.dart';
 import '../../models/exercise_assignment.dart';
 import '../../models/exercise_category.dart';
-import '../../models/exercise_result.dart';
 import '../../models/exercise_skill_category.dart';
 import '../../services/firestore_service.dart';
 import '../../services/list_pages_service.dart';
+import '../../services/package_check.dart';
 
 /// What the Exercises table asks the database for (Build 9 part 2: the
 /// filters and the search are queries on the list fields the functions
@@ -89,8 +88,9 @@ abstract class ExercisesSource {
   Future<void> rebuildListIndexes();
   Future<void> setPublished(List<String> ids, bool published);
   Future<void> delete(String id);
-  Future<List<ExerciseResult>> resultsOf(String exerciseId);
-  Future<Map<String, AppUser>> usersById(Iterable<String> ids);
+
+  /// What these packages still miss before students may open them.
+  Future<List<PackageProblem>> problemsOf(List<Exercise> exercises);
 }
 
 class FirebaseExercisesSource implements ExercisesSource {
@@ -135,12 +135,12 @@ class FirebaseExercisesSource implements ExercisesSource {
   Future<void> delete(String id) => _firestore.deleteExercise(id);
 
   @override
-  Future<List<ExerciseResult>> resultsOf(String exerciseId) =>
-      _lists.resultsOfExercise(exerciseId);
-
-  @override
-  Future<Map<String, AppUser>> usersById(Iterable<String> ids) =>
-      _lists.usersById(ids);
+  Future<List<PackageProblem>> problemsOf(List<Exercise> exercises) =>
+      packageProblems(
+        bankSheets: [for (final e in exercises) ...e.bankSheets],
+        bankQuestionIds: [for (final e in exercises) ...e.bankQuestionIds],
+        source: FirestorePackageCheckSource(service: _firestore),
+      );
 }
 
 /// Admin / teacher → Exercises. The table is read a page at a time; a
@@ -177,8 +177,6 @@ class TeacherExercisesViewModel extends ChangeNotifier {
   /// Exercise ids ticked in the table.
   Set<String> selected = {};
   bool busy = false;
-
-  ExercisesSource get source => _source;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -385,8 +383,25 @@ class TeacherExercisesViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> bulkPublish(List<ExerciseListRow> rows, bool published) =>
-      _runBulk(rows, (ids) => _source.setPublished(ids, published));
+  /// Publishing is refused while a package misses answers or a recording:
+  /// the problems come back and nothing is written (owner 2026-12-22).
+  Future<List<PackageProblem>> bulkPublish(
+      List<ExerciseListRow> rows, bool published) async {
+    if (published) {
+      busy = true;
+      _notify();
+      try {
+        final problems =
+            await _source.problemsOf([for (final r in rows) r.exercise]);
+        if (problems.isNotEmpty) return problems;
+      } finally {
+        busy = false;
+        _notify();
+      }
+    }
+    await _runBulk(rows, (ids) => _source.setPublished(ids, published));
+    return const [];
+  }
 
   Future<void> bulkDelete(List<ExerciseListRow> rows) =>
       _runBulk(rows, (ids) async {

@@ -6,6 +6,50 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-22 — Claude (BUILD chat): ten improvements to the exercises (v0.1.106)
+
+**Not live yet.** Needs the owner's yes: functions + Firestore rules first, then web and APK, then
+**Rebuild list indexes** and **Rebuild progress summaries** (Settings).
+
+**What changed**
+1. **Answers are kept.** Every attempt saves its answers (`exercise_answers`, functions only). Student,
+   linked parent and staff can reopen a result with the full review. Results from before show the score
+   and say that the answers were not kept. A teacher can add a comment and a corrected sentence to writing.
+2. **Right answers are no longer marked wrong.** An exercise cannot be published or assigned while a
+   worksheet has missing answers or a missing recording; scanned or pasted word orders wait for their
+   answer; a word order may have more than one right order (`altOrders`).
+3. **Homework.** Due date, Due today and Overdue show to the student; new homework rings the bell
+   (one notice per 10 minutes, once per assignment); a changed due date is saved.
+4. **My mistakes.** Practise the wrong ones straight away; a wrong question stays on the
+   list until it is right twice, at least three days apart. Exam and HSK Simulation questions are never in it.
+5. **Listening.** Back / forward 5 s, speed, a message with Try again when a recording fails. The review
+   has the recording, the script and the pictures.
+6. **Results page for staff** (`/teacher|admin/exercise/:id/results`): who is late, not finished or
+   waiting for marking, first try and best, hardest questions first, **Remind** (once a day).
+7. **Player on phones.** Each question opens at its top, Done on the keyboard never submits, a timed
+   exercise starts only on **Start**.
+8. **Fair scores.** A result waiting for marking is left out of averages and counts after marking.
+9. **Safer.** One attempt has one id (`submitId`), so sending twice on weak internet makes one result; a
+   worksheet used by an exercise or a test code cannot be deleted or replaced, and the app names them.
+10. **Why it is wrong.** An **Explanations** page per worksheet with **Paste many**, and pinyin and
+    meanings from the Quiz word lists under each answer.
+
+**Why**
+- Owner 2026-12-22: "give me 10 recommendation ... i want the best one", then "build all, and recheck it".
+
+**For review**
+- Found while walking through as a parent: results could not be opened there (the list sat on an
+  unreachable page). The report now has **Latest exercises** (`ParentExerciseResults`). Also an older
+  bug: the skill "typing" was named "Reading" in the progress report (`practiceSkillLabel`).
+- New callables `getExerciseReview`, `startMistakes`, `finishMistakes`, `remindHomework` (97 functions).
+  New collections `exercise_answers`, `exercise_mistakes`, `mistake_sessions`. No new index.
+- Checks: 561 Flutter tests, 22 Node test files, 113 rules tests, emulator flow of 116 steps, a second
+  review by fresh reviewers (14 more problems found and fixed) and a walk through the app per role.
+- Known limits: word orders scanned before this version cannot be recognised as unchecked, look at them
+  by hand; homework assigned before the deploy can ring once more if its exercise is republished; the
+  comment on writing is for exercises, not for supervised tests; listening in the review was not tried
+  on a real iPhone.
+
 ## 2026-12-22 — Claude (BUILD chat): a cloze passage reads as one story with its blanks (v0.1.105)
 
 **Live 2026-12-22:** web and APK 0.1.105 (build 364, release signer, SHA-256 `05247ec8…`) on both

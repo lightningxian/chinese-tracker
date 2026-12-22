@@ -2009,7 +2009,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoreSummaryKeepPracticing.
   ///
   /// In en, this message translates to:
-  /// **'Keep practicing — you\'re improving.'**
+  /// **'Some parts need more work. Read the answers below.'**
   String get scoreSummaryKeepPracticing;
 
   /// No description provided for @statusPillOpen.
@@ -6755,7 +6755,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankDeleteBulkBody.
   ///
   /// In en, this message translates to:
-  /// **'All {questions} leave the bank. Exercises that already use them keep their copies. This cannot be undone.'**
+  /// **'All {questions} leave the bank. No exercise or test code uses them now. Scores students already have stay, but the review of an old attempt no longer shows these questions. This cannot be undone.'**
   String bankDeleteBulkBody(String questions);
 
   /// No description provided for @bankDeleted.
@@ -6947,7 +6947,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankSheetRemoveQuestionBody.
   ///
   /// In en, this message translates to:
-  /// **'It leaves the worksheet and the bank. Exercises that already use it keep their copy.'**
+  /// **'It leaves the bank. No exercise or test code uses it now. Scores students already have stay, but the review of an old attempt no longer shows it. This cannot be undone.'**
   String get bankSheetRemoveQuestionBody;
 
   /// No description provided for @bankSheetDeleteSheetTitle.
@@ -6959,7 +6959,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankSheetDeleteSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'All {questions} leave the bank. Exercises that already use them keep their copies.'**
+  /// **'All {questions} leave the bank. No exercise or test code uses this worksheet now. Scores students already have stay, but the review of an old attempt no longer shows these questions. This cannot be undone.'**
   String bankSheetDeleteSheetBody(String questions);
 
   /// No description provided for @bankSheetUsedTimes.
@@ -10081,7 +10081,7 @@ abstract class AppLocalizations {
   /// No description provided for @paperAnswerKeyWrittenHint.
   ///
   /// In en, this message translates to:
-  /// **'Writing: “71 the sentence” orders that question\'s words; “76 长” sets the character.'**
+  /// **'Writing: “71 the sentence” orders that question\'s words; put / between two right orders. “76 长” sets the character.'**
   String get paperAnswerKeyWrittenHint;
 
   /// No description provided for @paperAnswerKeyNotMatched.
@@ -15627,7 +15627,7 @@ abstract class AppLocalizations {
   /// No description provided for @answerSheetHint.
   ///
   /// In en, this message translates to:
-  /// **'A, √ or ×, a sentence, or blanks with | between'**
+  /// **'A, √ or ×, a sentence (/ between two right orders), or blanks with | between'**
   String get answerSheetHint;
 
   /// No description provided for @answerSheetNumber.
@@ -18113,6 +18113,984 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done. The student is now {level}.'**
   String levelMovedDown(String level);
+
+  /// No description provided for @routeTitleExerciseResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise results'**
+  String get routeTitleExerciseResults;
+
+  /// No description provided for @routeTitleExerciseReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers and review'**
+  String get routeTitleExerciseReview;
+
+  /// No description provided for @routeTitleExplanations.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanations'**
+  String get routeTitleExplanations;
+
+  /// No description provided for @mistakesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My mistakes'**
+  String get mistakesTitle;
+
+  /// No description provided for @mistakesCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My mistakes ({n})'**
+  String mistakesCardTitle(int n);
+
+  /// No description provided for @mistakesDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} to practise today'**
+  String mistakesDueToday(int n);
+
+  /// No description provided for @mistakesNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to practise today. The next ones come back on {date}.'**
+  String mistakesNextDue(String date);
+
+  /// No description provided for @mistakesPractise.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise'**
+  String get mistakesPractise;
+
+  /// No description provided for @activityPracticeWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice: {title} · waiting for marking'**
+  String activityPracticeWaiting(String title);
+
+  /// No description provided for @activityHandedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} handed in an exercise · waiting for marking'**
+  String activityHandedIn(String name);
+
+  /// No description provided for @activitySubmittedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice submitted · waiting for marking'**
+  String get activitySubmittedWaiting;
+
+  /// No description provided for @notificationKindRegistration.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration'**
+  String get notificationKindRegistration;
+
+  /// No description provided for @notificationKindSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get notificationKindSession;
+
+  /// No description provided for @notificationKindGrading.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get notificationKindGrading;
+
+  /// No description provided for @notificationKindReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get notificationKindReminder;
+
+  /// No description provided for @notificationKindPromotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get notificationKindPromotion;
+
+  /// No description provided for @notificationKindProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get notificationKindProgress;
+
+  /// No description provided for @notificationKindHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get notificationKindHomework;
+
+  /// No description provided for @notificationKindAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'News'**
+  String get notificationKindAnnouncement;
+
+  /// No description provided for @notificationKindSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get notificationKindSystem;
+
+  /// No description provided for @scoreSummaryGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good work! Have a look at the ones you missed.'**
+  String get scoreSummaryGood;
+
+  /// No description provided for @scoreSummaryHard.
+  ///
+  /// In en, this message translates to:
+  /// **'This one was hard. Read the answers below, and ask your teacher about anything that is not clear.'**
+  String get scoreSummaryHard;
+
+  /// No description provided for @reviewSentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Sent. Your teacher will mark 1 answer} other{Sent. Your teacher will mark {n} answers}}'**
+  String reviewSentWaiting(int n);
+
+  /// No description provided for @reviewWaitingStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 answer waits for marking} other{{n} answers wait for marking}}'**
+  String reviewWaitingStaff(int n);
+
+  /// No description provided for @reviewSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'So far: {right} of {checked} right'**
+  String reviewSoFar(int right, int checked);
+
+  /// No description provided for @reviewPractiseWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Practise the wrong one} other{Practise the {n} wrong ones}}'**
+  String reviewPractiseWrong(int n);
+
+  /// No description provided for @reviewNotAllSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This attempt was sent before the app kept the answers. You see what was right or wrong and the right answers, but not what was answered.'**
+  String get reviewNotAllSaved;
+
+  /// No description provided for @reviewMissingQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 question is no longer in the question bank and is not shown.} other{{n} questions are no longer in the question bank and are not shown.}}'**
+  String reviewMissingQuestions(int n);
+
+  /// No description provided for @reviewMistakesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 question is still in My mistakes. It comes back until you know it.} other{{n} questions are still in My mistakes. They come back until you know them.}}'**
+  String reviewMistakesLeft(int n);
+
+  /// No description provided for @reviewMistakesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'My mistakes is empty now. Well done!'**
+  String get reviewMistakesNone;
+
+  /// No description provided for @reviewNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer key yet, not counted.'**
+  String get reviewNoKey;
+
+  /// No description provided for @reviewAlsoRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Also right: {answers}'**
+  String reviewAlsoRight(String answers);
+
+  /// No description provided for @reviewAnswerOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answer}'**
+  String reviewAnswerOf(String answer);
+
+  /// No description provided for @reviewYourAnswerPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get reviewYourAnswerPicture;
+
+  /// No description provided for @reviewAnswerPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get reviewAnswerPicture;
+
+  /// No description provided for @reviewRightAnswerPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answer'**
+  String get reviewRightAnswerPicture;
+
+  /// No description provided for @reviewWaitingMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be marked'**
+  String get reviewWaitingMark;
+
+  /// No description provided for @reviewHalfRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly right: half marks'**
+  String get reviewHalfRight;
+
+  /// No description provided for @reviewMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks: {points} of {max} points'**
+  String reviewMarks(String points, String max);
+
+  /// No description provided for @reviewMarkedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked by {name}'**
+  String reviewMarkedBy(String name);
+
+  /// No description provided for @reviewComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get reviewComment;
+
+  /// No description provided for @reviewCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrected text'**
+  String get reviewCorrection;
+
+  /// No description provided for @reviewWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words ({n})'**
+  String reviewWords(int n);
+
+  /// No description provided for @reviewScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening script'**
+  String get reviewScript;
+
+  /// No description provided for @reviewAudioBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 5 seconds'**
+  String get reviewAudioBack;
+
+  /// No description provided for @reviewAudioForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 5 seconds'**
+  String get reviewAudioForward;
+
+  /// No description provided for @reviewAudioSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get reviewAudioSpeed;
+
+  /// No description provided for @reviewAudioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording did not load.'**
+  String get reviewAudioFailed;
+
+  /// No description provided for @reviewLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the review'**
+  String get reviewLoadFailed;
+
+  /// No description provided for @reviewAttemptOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You have started this exam again. Finish the open attempt first, then the review opens.'**
+  String get reviewAttemptOpen;
+
+  /// No description provided for @reviewPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture {letter}'**
+  String reviewPicture(String letter);
+
+  /// No description provided for @assignDifferentDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Different dates'**
+  String get assignDifferentDates;
+
+  /// No description provided for @assignDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get assignDueLabel;
+
+  /// No description provided for @assignChooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get assignChooseDate;
+
+  /// No description provided for @assignClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the due date'**
+  String get assignClearDate;
+
+  /// No description provided for @assignDifferentDatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The students have different due dates. Choose a date to give every ticked student the same one; otherwise new students get no due date.'**
+  String get assignDifferentDatesHint;
+
+  /// No description provided for @assignDateChangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student who already has it gets this date too.} other{{count} students who already have it get this date too.}}'**
+  String assignDateChangeHint(int count);
+
+  /// No description provided for @assignOutcomeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student added} other{{count} students added}}'**
+  String assignOutcomeAdded(int count);
+
+  /// No description provided for @assignOutcomeDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 due date changed} other{{count} due dates changed}}'**
+  String assignOutcomeDates(int count);
+
+  /// No description provided for @assignOutcomeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student removed} other{{count} students removed}}'**
+  String assignOutcomeRemoved(int count);
+
+  /// No description provided for @assignOutcomePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get assignOutcomePublished;
+
+  /// No description provided for @assignOutcomeNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changed.'**
+  String get assignOutcomeNothing;
+
+  /// No description provided for @assignOutcomeStillDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'The exercise is still a draft, so students cannot see it yet.'**
+  String get assignOutcomeStillDraft;
+
+  /// No description provided for @assignDraftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise is a draft. Students see it only after it is published.'**
+  String get assignDraftNote;
+
+  /// No description provided for @assignPublishAndAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish and assign'**
+  String get assignPublishAndAssign;
+
+  /// No description provided for @assignKeepDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save, keep as draft'**
+  String get assignKeepDraft;
+
+  /// No description provided for @assignFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'finished'**
+  String get assignFinished;
+
+  /// No description provided for @assignRowDue.
+  ///
+  /// In en, this message translates to:
+  /// **'due {date}'**
+  String assignRowDue(String date);
+
+  /// No description provided for @assignRowNoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'no due date'**
+  String get assignRowNoDue;
+
+  /// No description provided for @packageProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready for students yet'**
+  String get packageProblemTitle;
+
+  /// No description provided for @packageProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every question needs its answer, and listening questions need their recording, before students can do this exercise.'**
+  String get packageProblemBody;
+
+  /// No description provided for @packageProblemOrDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also save it as a draft (turn off Published) and finish it later.'**
+  String get packageProblemOrDraft;
+
+  /// No description provided for @packageProblemAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No answer yet: question {numbers}} other{No answers yet: questions {numbers}}}'**
+  String packageProblemAnswers(int count, String numbers);
+
+  /// No description provided for @packageProblemAnswerSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get packageProblemAnswerSingle;
+
+  /// No description provided for @packageProblemRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs its listening recording'**
+  String get packageProblemRecording;
+
+  /// No description provided for @packageProblemOpenSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Open worksheet'**
+  String get packageProblemOpenSheet;
+
+  /// No description provided for @packageMissingAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing answers ({count})'**
+  String packageMissingAnswers(int count);
+
+  /// No description provided for @exResultsTabStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get exResultsTabStudents;
+
+  /// No description provided for @exResultsTabQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get exResultsTabQuestions;
+
+  /// No description provided for @exResultsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise was deleted'**
+  String get exResultsNotFound;
+
+  /// No description provided for @exResultsNotAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assigned to anyone yet'**
+  String get exResultsNotAssigned;
+
+  /// No description provided for @exResultsNotAssignedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign the exercise on the Exercises tab; the students then appear here.'**
+  String get exResultsNotAssignedHint;
+
+  /// No description provided for @exResultsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get exResultsAll;
+
+  /// No description provided for @exResultsNotFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished'**
+  String get exResultsNotFinished;
+
+  /// No description provided for @exResultsLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get exResultsLate;
+
+  /// No description provided for @exResultsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for marking'**
+  String get exResultsWaiting;
+
+  /// No description provided for @exResultsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get exResultsDone;
+
+  /// No description provided for @exResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({count})'**
+  String exResultsCount(String label, int count);
+
+  /// No description provided for @exResultsNobodyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No students in this group'**
+  String get exResultsNobodyHere;
+
+  /// No description provided for @exResultsStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get exResultsStudent;
+
+  /// No description provided for @exResultsFirstTry.
+  ///
+  /// In en, this message translates to:
+  /// **'First try'**
+  String get exResultsFirstTry;
+
+  /// No description provided for @exResultsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get exResultsBest;
+
+  /// No description provided for @exResultsTries.
+  ///
+  /// In en, this message translates to:
+  /// **'Tries'**
+  String get exResultsTries;
+
+  /// No description provided for @exResultsUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'not assigned any more'**
+  String get exResultsUnassigned;
+
+  /// No description provided for @exResultsRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Remind 1 student} other{Remind {count} students}}'**
+  String exResultsRemind(int count);
+
+  /// No description provided for @exResultsRemindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings the bell of every student without a result, at most once a day.'**
+  String get exResultsRemindHint;
+
+  /// No description provided for @exResultsReminded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No reminder sent.} =1{Reminder sent to 1 student.} other{Reminder sent to {count} students.}}'**
+  String exResultsReminded(int count);
+
+  /// No description provided for @exResultsRemindSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student was already reminded today or has just finished.} other{{count} students were already reminded today or have just finished.}}'**
+  String exResultsRemindSkipped(int count);
+
+  /// No description provided for @exResultsAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts of {name}'**
+  String exResultsAttempts(String name);
+
+  /// No description provided for @exResultsQuestionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each student\'s first try, hardest question first. Repeats and tests sent after the time ran out are not counted.'**
+  String get exResultsQuestionsIntro;
+
+  /// No description provided for @exResultsNoQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No results per question yet'**
+  String get exResultsNoQuestions;
+
+  /// No description provided for @exResultsNoQuestionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They appear when the first student sends this exercise.'**
+  String get exResultsNoQuestionsHint;
+
+  /// No description provided for @exResultsQuestionNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number}'**
+  String exResultsQuestionNo(int number);
+
+  /// No description provided for @exResultsRightOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{right} of {total} students right'**
+  String exResultsRightOf(int right, int total);
+
+  /// No description provided for @exResultsMarkedAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Average mark of 1 student} other{Average mark of {count} students}}'**
+  String exResultsMarkedAverage(int count);
+
+  /// No description provided for @exResultsWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 answer waits for marking} other{{count} answers wait for marking}}'**
+  String exResultsWaitingCount(int count);
+
+  /// No description provided for @markingComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment for the student (optional)'**
+  String get markingComment;
+
+  /// No description provided for @markingCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrected text (optional)'**
+  String get markingCorrection;
+
+  /// No description provided for @markingFeedbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The student sees both with the mark.'**
+  String get markingFeedbackHint;
+
+  /// No description provided for @markingPhraseWordOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the word order.'**
+  String get markingPhraseWordOrder;
+
+  /// No description provided for @markingPhraseCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Check how the characters are written.'**
+  String get markingPhraseCharacters;
+
+  /// No description provided for @markingPhraseTones.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the tones.'**
+  String get markingPhraseTones;
+
+  /// No description provided for @markingPhraseMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the measure word.'**
+  String get markingPhraseMeasure;
+
+  /// No description provided for @markingPhraseLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a little more.'**
+  String get markingPhraseLonger;
+
+  /// No description provided for @markingPhraseGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good work!'**
+  String get markingPhraseGood;
+
+  /// No description provided for @bankInUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still in use, not deleted'**
+  String get bankInUseTitle;
+
+  /// No description provided for @bankInUseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises and tests read their questions from the bank, so deleting here would take questions out of them. Remove the worksheet or question from the ones below first, or edit it instead.'**
+  String get bankInUseBody;
+
+  /// No description provided for @bankInUseExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 exercise} other{{n} exercises}}'**
+  String bankInUseExercises(int n);
+
+  /// No description provided for @bankInUseTestCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 test code} other{{n} test codes}}'**
+  String bankInUseTestCodes(int n);
+
+  /// No description provided for @bankDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete: {error}'**
+  String bankDeleteFailed(String error);
+
+  /// No description provided for @bankImportReplaceInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Not replaced: this worksheet or its questions are still used in: {names}. Take it out of there first, or edit its questions in the bank instead.'**
+  String bankImportReplaceInUse(String names);
+
+  /// No description provided for @bankTextOrderAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Order: {segments} · also right: {also}'**
+  String bankTextOrderAlso(String segments, String also);
+
+  /// No description provided for @bankTextNoAnswerYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get bankTextNoAnswerYet;
+
+  /// No description provided for @bankTextWordsNoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Words: {segments} · right order not set yet'**
+  String bankTextWordsNoOrder(String segments);
+
+  /// No description provided for @bankEditorNoAnswerYet.
+  ///
+  /// In en, this message translates to:
+  /// **'This question was saved without its answer. Set the right answer here, then save.'**
+  String get bankEditorNoAnswerYet;
+
+  /// No description provided for @bankEditorOtherOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Other correct orders (optional)'**
+  String get bankEditorOtherOrders;
+
+  /// No description provided for @bankEditorOtherOrdersHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'One whole sentence per line, with the same parts, for example 我明天去北京. Each gets full marks.'**
+  String get bankEditorOtherOrdersHelper;
+
+  /// No description provided for @bankEditorOtherOrderWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'“{sentence}” does not use exactly the sentence parts above.'**
+  String bankEditorOtherOrderWrong(String sentence);
+
+  /// No description provided for @explanationsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanations {done} / {total}'**
+  String explanationsCount(int done, int total);
+
+  /// No description provided for @explanationsCardHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Why each answer is right. Students see it on the result page.'**
+  String get explanationsCardHelp;
+
+  /// No description provided for @explanationsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write explanations'**
+  String get explanationsWrite;
+
+  /// No description provided for @explanationsView.
+  ///
+  /// In en, this message translates to:
+  /// **'View explanations'**
+  String get explanationsView;
+
+  /// No description provided for @explanationsPageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Write why the answer is right, in one or two short sentences. Students see it after they send their answers, never before. Leave a box empty when it needs no explanation.'**
+  String get explanationsPageHelp;
+
+  /// No description provided for @explanationsReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the admin, or the teacher who made this worksheet, can change these, on the web.'**
+  String get explanationsReadOnly;
+
+  /// No description provided for @explanationsPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste many'**
+  String get explanationsPaste;
+
+  /// No description provided for @explanationsPasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One line per question: its number, a full stop, then the explanation. The boxes are filled in; check them, then press Save.'**
+  String get explanationsPasteHint;
+
+  /// No description provided for @explanationsPasteFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in'**
+  String get explanationsPasteFill;
+
+  /// No description provided for @explanationsPasteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No line starts with a question number, such as “12. text”.'**
+  String get explanationsPasteNone;
+
+  /// No description provided for @explanationsPasted.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 explanation filled in. Check it, then save.} other{{n} explanations filled in. Check them, then save.}}'**
+  String explanationsPasted(int n);
+
+  /// No description provided for @explanationsPasteUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this worksheet: {numbers}.'**
+  String explanationsPasteUnknown(String numbers);
+
+  /// No description provided for @explanationsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get explanationsSave;
+
+  /// No description provided for @explanationsSaveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Save ({n})'**
+  String explanationsSaveCount(int n);
+
+  /// No description provided for @explanationsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 explanation saved.} other{{n} explanations saved.}}'**
+  String explanationsSaved(int n);
+
+  /// No description provided for @explanationsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save: {error}'**
+  String explanationsSaveFailed(String error);
+
+  /// No description provided for @playAllAnsweredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Your answer is ready. Send now?} other{All {n} answered. Send now?}}'**
+  String playAllAnsweredTitle(int n);
+
+  /// No description provided for @playLeaveBodyPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers are not sent yet. They are kept on this device for 14 days, so you can come back and finish.'**
+  String get playLeaveBodyPractice;
+
+  /// No description provided for @playLeaveBodyMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice is not saved if you leave now. You can start it again later.'**
+  String get playLeaveBodyMistakes;
+
+  /// No description provided for @playAnswersDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{This exercise was changed: 1 of your earlier answers was removed.} other{This exercise was changed: {n} of your earlier answers were removed.}}'**
+  String playAnswersDropped(int n);
+
+  /// No description provided for @playClockStartsInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock starts when you press Start. When the time is up, your answers are sent.'**
+  String get playClockStartsInfo;
+
+  /// No description provided for @playAudioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording did not load.'**
+  String get playAudioFailed;
+
+  /// No description provided for @playAudioRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from the start'**
+  String get playAudioRestart;
+
+  /// No description provided for @playAudioBack5.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 5 seconds'**
+  String get playAudioBack5;
+
+  /// No description provided for @playAudioForward5.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 5 seconds'**
+  String get playAudioForward5;
+
+  /// No description provided for @playAudioPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in the recording'**
+  String get playAudioPosition;
+
+  /// No description provided for @playAudioSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get playAudioSpeed;
+
+  /// No description provided for @playMistakesNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to practise now'**
+  String get playMistakesNoneTitle;
+
+  /// No description provided for @playMistakesNoneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions you got wrong come back here on the day they are due.'**
+  String get playMistakesNoneSubtitle;
+
+  /// No description provided for @assignPastDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This due date has passed. New students get no due date unless you choose a new one.'**
+  String get assignPastDateHint;
+
+  /// No description provided for @bankEditorAnswerCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this the right answer?'**
+  String get bankEditorAnswerCheckTitle;
+
+  /// No description provided for @bankEditorAnswerCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This question was saved without its answer, and you did not change it:'**
+  String get bankEditorAnswerCheckBody;
+
+  /// No description provided for @bankEditorAnswerCheckYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, it is right'**
+  String get bankEditorAnswerCheckYes;
+
+  /// No description provided for @bankEditorAnswerCheckNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get bankEditorAnswerCheckNo;
+
+  /// No description provided for @parentExercisesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest exercises'**
+  String get parentExercisesTitle;
 }
 
 class _AppLocalizationsDelegate

@@ -26,13 +26,19 @@ class QuestionAnswerView extends StatefulWidget {
     required this.onChanged,
     this.onSubmitted,
     this.enabled = true,
+    this.autofocus = true,
   });
+
+  /// A typed answer takes the keyboard at once on a wide screen; not on a
+  /// story page, where it would scroll away from the story.
+  final bool autofocus;
 
   final PlayQuestion question;
   final PlayAnswer? answer;
   final ValueChanged<PlayAnswer?> onChanged;
 
-  /// Enter in a typed answer (the package player moves on).
+  /// Enter or Done in a typed answer (the player moves on); null = it only
+  /// closes the keyboard.
   final VoidCallback? onSubmitted;
   final bool enabled;
 
@@ -94,6 +100,10 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
     ];
   }();
 
+  /// A phone keyboard that opens by itself hides the question.
+  bool get _keyboardFits =>
+      widget.autofocus && MediaQuery.sizeOf(context).width >= 700;
+
   void _blankTyped() {
     final parts = [for (final c in _blankControllers) c.text.trim()];
     widget.onChanged(parts.every((p) => p.isEmpty)
@@ -133,7 +143,7 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
                 child: TextField(
                   controller: c,
                   enabled: widget.enabled,
-                  autofocus: i == 0,
+                  autofocus: i == 0 && _keyboardFits,
                   style: AppTextStyles.question.copyWith(fontSize: 20),
                   textInputAction: i + 1 < _blankControllers.length
                       ? TextInputAction.next
@@ -191,8 +201,33 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
     widget.onChanged(typed.isEmpty ? null : PlayAnswer.text(typed));
   }
 
+  /// The question's picture above its answer area, for every type (owner
+  /// 2026-12-22: word order, matching and typed questions left it out).
   @override
   Widget build(BuildContext context) {
+    final url = _question.imageUrl;
+    final body = _buildBody(context);
+    if (url.isEmpty) return body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(
+            url,
+            height: 220,
+            // Contain, not cover: an HSK picture must not lose its edges.
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const ImageFailedNote(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        body,
+      ],
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final l = context.l10n;
     final question = _question;
     if (question.usesWordBank) {
@@ -227,19 +262,6 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (question.imageUrl.isNotEmpty) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              question.imageUrl,
-              height: 220,
-              // Contain, not cover: an HSK picture must not lose its edges.
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const ImageFailedNote(),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
         // Owner 2026-12-04: the question in the reading face, larger.
         // A cloze blank has no text of its own (its story shows the blank).
         if (question.prompt.isNotEmpty) ...[
@@ -330,19 +352,6 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (question.imageUrl.isNotEmpty) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              question.imageUrl,
-              height: 220,
-              // Contain, not cover: an HSK picture must not lose its edges.
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const ImageFailedNote(),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
         Text(
           question.prompt,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -426,19 +435,6 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isPicture && question.imageUrl.isNotEmpty) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              question.imageUrl,
-              height: 220,
-              // Contain, not cover: an HSK picture must not lose its edges.
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const ImageFailedNote(),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
         if (isPinyin) ...[
           Text(l.playPinyinPrompt,
               style: TextStyle(color: AppColors.textSecondary)),
@@ -477,8 +473,7 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
         const SizedBox(height: 16),
         TextField(
           controller: _typedController,
-          // A phone keyboard on every question hides the question itself.
-          autofocus: MediaQuery.sizeOf(context).width >= 700,
+          autofocus: _keyboardFits,
           enabled: widget.enabled,
           maxLines: isPicture ? 3 : 1,
           style: AppTextStyles.question.copyWith(fontSize: 22),

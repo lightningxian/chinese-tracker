@@ -14,6 +14,7 @@ import '../../services/question_bank_media_service.dart';
 import '../../core/widgets/discard_guard.dart';
 import '../../core/utils/load_errors.dart';
 import 'question_bank_draft.dart';
+import 'question_bank_text.dart';
 
 /// Opens the question editor as a bottom sheet. [existing] edits that
 /// question; [sheet] adds a new question to that worksheet (type, level, skill
@@ -85,6 +86,9 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
   /// answers (type the hanzi) or sentence parts (compose).
   final _linesController = TextEditingController();
 
+  /// Word order: other right sentences, one per line.
+  final _otherOrdersController = TextEditingController();
+
   /// The non-text values (type, level, answer, pictures…) live here; the
   /// text boxes are copied in by [_synced] before any check or save.
   late final QuestionBankDraft _d;
@@ -114,6 +118,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     _sourceController.text = _d.source;
     _sourceMinutesController.text = _d.sourceMinutes;
     _linesController.text = _d.lines;
+    _otherOrdersController.text = _d.otherOrders;
     for (final o in _d.options) {
       _optionControllers.add(TextEditingController(text: o));
     }
@@ -142,6 +147,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     _sourceController.dispose();
     _sourceMinutesController.dispose();
     _linesController.dispose();
+    _otherOrdersController.dispose();
     for (final c in _optionControllers) {
       c.dispose();
     }
@@ -158,6 +164,7 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     ..source = _sourceController.text
     ..sourceMinutes = _sourceMinutesController.text
     ..lines = _linesController.text
+    ..otherOrders = _otherOrdersController.text
     ..options = [for (final c in _optionControllers) c.text];
 
   List<String> get _lines => QuestionBankDraft.splitLines(_linesController.text);
@@ -207,6 +214,42 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
     }
   }
 
+  /// A question saved without its answer, and the answer was not changed:
+  /// is it right as it stands? Null when closed.
+  Future<bool?> _askAnswerRight(QuestionBankItem item) {
+    final l = context.l10n;
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.bankEditorAnswerCheckTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.bankEditorAnswerCheckBody),
+              const SizedBox(height: 12),
+              Text(
+                QuestionBankText.answerLine(l, item),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.bankEditorAnswerCheckNo),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.bankEditorAnswerCheckYes),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _save() async {
     final l = context.l10n;
     final draft = _synced();
@@ -217,18 +260,26 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
           .showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
+    final existing = widget.existing;
+    final sheet = widget.sheet;
+    QuestionBankItem itemOf({bool keyMissing = false}) => draft.toItem(
+          ownerId: widget.ownerId,
+          existing: existing,
+          sheet: sheet,
+          question: question,
+          keyMissing: keyMissing,
+        );
+    var item = itemOf();
+    if (existing != null &&
+        QuestionBankDraft.answerUntouched(existing, draft.type, question)) {
+      final right = await _askAnswerRight(item);
+      if (right == null || !mounted) return;
+      if (!right) item = itemOf(keyMissing: true);
+    }
     setState(() => _saving = true);
 
     final firestore = context.read<FirestoreService>();
     final navigator = Navigator.of(context);
-    final existing = widget.existing;
-    final sheet = widget.sheet;
-    final item = draft.toItem(
-      ownerId: widget.ownerId,
-      existing: existing,
-      sheet: sheet,
-      question: question,
-    );
 
     try {
       if (_isEditing) {
@@ -292,6 +343,24 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
                       color: AppColors.navy,
                     ),
               ),
+              // Owner 2026-12-22: saved from a scan without its answer; the
+              // boxes below only hold what the paper printed.
+              if (widget.existing?.keyMissing ?? false) ...[
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.rule_outlined, size: 20, color: AppColors.error),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.bankEditorNoAnswerYet,
+                        style: TextStyle(color: AppColors.error, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               DropdownButtonFormField<ExerciseType>(
                 initialValue: _d.type,
@@ -524,6 +593,19 @@ class _QuestionBankEditorSheetState extends State<QuestionBankEditorSheet> {
           _linesField(
             label: l.bankEditorSentenceParts,
             helper: l.bankEditorSentencePartsHelper,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _otherOrdersController,
+            style: AppTextStyles.question,
+            minLines: 1,
+            maxLines: 6,
+            decoration: InputDecoration(
+              labelText: l.bankEditorOtherOrders,
+              helperText: l.bankEditorOtherOrdersHelper,
+              helperMaxLines: 3,
+              alignLabelWithHint: true,
+            ),
           ),
           const SizedBox(height: 12),
           _prompt(label: l.bankEditorInstruction, optional: true),

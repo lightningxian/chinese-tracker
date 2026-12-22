@@ -12,6 +12,7 @@
  */
 
 const matcher = require("./typing_matcher");
+const {isListeningItem, needsAnswer, sheetKeyOf} = require("./list_index");
 
 /** Types a teacher marks by hand (T5); the machine never scores them. */
 const TEACHER_MARKED = new Set(["picture_sentence", "essay"]);
@@ -171,6 +172,39 @@ function shareContext(questions) {
   });
 }
 
+/** The student's answers in the only shapes the player sends (index, order,
+ * text), for questions of the package only; an empty one is dropped. */
+function cleanAnswers(items, answers) {
+  const given = answers && typeof answers === "object" ? answers : {};
+  const out = {};
+  for (const it of items) {
+    if (!Object.prototype.hasOwnProperty.call(given, it.id)) continue;
+    const a = given[it.id];
+    if (!a || typeof a !== "object") continue;
+    const clean = {};
+    if (Number.isInteger(a.index)) clean.index = a.index;
+    if (Array.isArray(a.order)) {
+      clean.order = a.order.slice(0, 50).map((s) => String(s).slice(0, 200));
+    }
+    if (typeof a.text === "string") clean.text = a.text.slice(0, 4000);
+    if (Object.keys(clean).length) out[it.id] = clean;
+  }
+  return out;
+}
+
+/** A sentence as word order compares it: no spaces, no punctuation. */
+function sentenceKey(text) {
+  return String(text || "").replace(/[\s\p{P}]/gu, "");
+}
+
+/** Whether two lists hold the same parts, in any order. */
+function sameParts(a, b) {
+  if (a.length !== b.length) return false;
+  const x = [...a].sort();
+  const y = [...b].sort();
+  return x.every((s, i) => s === y[i]);
+}
+
 /**
  * Checks one answer against the bank item. The answer shape depends on the
  * type: `{index}` for choices and the word bank, `{order: [...]}` for
@@ -197,8 +231,17 @@ function checkAnswer(item, answer) {
       // T4: the word order is what is tested, so no half credit.
       const want = (q.segments || []).map(String);
       const got = Array.isArray(a.order) ? a.order.map(String) : [];
-      const ok = got.length === want.length && want.every((s, i) => s === got[i]);
-      return out(ok ? 1 : 0, false, ok ? "exact" : "wrong", {order: want});
+      // Owner 2026-12-22: other orders the centre calls right as well.
+      const also = (Array.isArray(q.altOrders) ? q.altOrders : [])
+          .map(String).filter((s) => s.trim());
+      const built = sentenceKey(got.join(""));
+      // A part that is only punctuation must stand in its own place.
+      const exact = want.some((s) => !sentenceKey(s));
+      const main = exact ? got.join("") === want.join("") :
+        built === sentenceKey(want.join(""));
+      const ok = want.length > 0 && sameParts(got, want) &&
+        (main || also.some((s) => sentenceKey(s) === built));
+      return out(ok ? 1 : 0, false, ok ? "exact" : "wrong", {order: want, also});
     }
     case "type_hanzi": {
       const accepted = (q.options || []).map(String);
@@ -258,29 +301,30 @@ function checkAnswer(item, answer) {
  * @param {Object<string, Object>} answers questionId → answer
  * `bySkill` counts per skill (listening / reading / typing / speaking, as
  * stored on the bank items; missing = reading) so an HSK simulation can show
- * a mark per part.
+ * a mark per part; its `credit` adds up the share right of each question
+ * (4 of 5 blanks = 0.8).
+ * @param {{skipNoKey: boolean}} opts exercises pass `skipNoKey`: a question
+ *   that still needs its answer key is left out of every figure and its
+ *   review item says `noKey` (owner 2026-12-22). Tests count every question.
  * @return {{score: number, correct: number, total: number,
  *   review: Array<{questionId: string, answered: boolean,
  *   correct: boolean, correctAnswer: Object, explanation: string}>,
- *   bySkill: Object<string, {correct: number, total: number}>}}
+ *   bySkill: Object<string, {correct: number, total: number, credit: number}>}}
  */
-function scoreAttempt(items, answers) {
+function scoreAttempt(items, answers, {skipNoKey = false} = {}) {
   const given = answers && typeof answers === "object" ? answers : {};
-  const bySkill = {};
   // Build 2A: points per question (credit × points). With 1-point choice
   // questions only, the score is the same as correct ÷ total × 100.
   const points = {};
   const review = items.map((it) => {
     const answered = Object.prototype.hasOwnProperty.call(given, it.id);
+    if (skipNoKey && needsAnswer(it)) return noKeyReview(it, answered);
     const check = checkAnswer(it, given[it.id]);
     const q = it.question || {};
     const skill = String(it.skillCategory || "reading");
     const max = pointsOf(it);
     const earned = check.credit * max;
     points[it.id] = {earned, max, skill, review: check.review, reason: check.reason};
-    const bucket = bySkill[skill] || (bySkill[skill] = {correct: 0, total: 0});
-    bucket.total += 1;
-    if (check.correct) bucket.correct += 1;
     return {
       questionId: it.id,
       answered,
@@ -297,14 +341,153 @@ function scoreAttempt(items, answers) {
   return {
     score: totals.score,
     correct: review.filter((r) => r.correct).length,
-    total: items.length,
+    total: Object.keys(points).length,
     earned: totals.earned,
     possible: totals.possible,
     open: totals.open,
     review,
-    bySkill,
+    bySkill: bySkillOf(points),
     points,
   };
+}
+
+/** The review item of a question without an answer key: shown, not counted. */
+function noKeyReview(item, answered) {
+  return {
+    questionId: item.id,
+    answered,
+    correct: false,
+    credit: 0,
+    needsMarking: false,
+    points: 0,
+    maxPoints: 0,
+    correctAnswer: {},
+    explanation: String((item.question || {}).explanation || ""),
+    noKey: true,
+  };
+}
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/** The credit (0 to 1) of a stored points entry. */
+function creditOf(p) {
+  const max = Number(p && p.max) || 0;
+  return max > 0 ? round2((Number(p.earned) || 0) / max) : 0;
+}
+
+/** Figures per skill from a points map (see [scoreAttempt]). */
+function bySkillOf(points) {
+  const out = {};
+  for (const p of Object.values(points || {})) {
+    const skill = String(p.skill || "reading");
+    const b = out[skill] || (out[skill] = {correct: 0, total: 0, credit: 0});
+    const credit = creditOf(p);
+    b.total += 1;
+    if (credit >= 1) b.correct += 1;
+    b.credit = round2(b.credit + credit);
+  }
+  return out;
+}
+
+/**
+ * A stored exercise result after a teacher marked: the marks go into the
+ * points, and every figure is worked out again from them.
+ * @param {Object<string, Object>} points the result's points map
+ * @param {Object<string, number>} marks questionId → points the teacher gave
+ */
+function applyMarks(points, marks) {
+  const next = {};
+  for (const [id, p] of Object.entries(points || {})) {
+    next[id] = Object.prototype.hasOwnProperty.call(marks, id) ?
+      {...p, earned: Number(marks[id]) || 0, review: false, marked: true} : p;
+  }
+  return {
+    ...totalsOf(next),
+    points: next,
+    correct: Object.values(next).filter((p) => creditOf(p) >= 1).length,
+    bySkill: bySkillOf(next),
+  };
+}
+
+/** An attempt sent after its clock (or never sent): everything counts 0,
+ * the review still shows the keys. */
+function zeroed(scored) {
+  const points = Object.fromEntries(Object.entries(scored.points).map(
+      ([id, p]) => [id, {...p, earned: 0, review: false}]));
+  return {
+    ...scored,
+    score: 0, correct: 0, earned: 0, open: 0,
+    points,
+    bySkill: bySkillOf(points),
+  };
+}
+
+/**
+ * The review of a stored attempt (owner 2026-12-22), in the shape
+ * [scoreAttempt] gives. Right or wrong comes from the stored points, the
+ * key from the stored keys (the live key for results from before they were
+ * stored).
+ * @param {Array<Object>} items the bank items still there, in play order
+ * @param {Object} stored `points`, `answers` (null = not stored), `keys`,
+ *   `credits` (late attempts: the real credit beside the 0 points) and
+ *   `markings` (questionId → the teacher's marks)
+ * @return {Array<Object>} review items, each with `marking` (or null)
+ */
+function storedReview(items, {points = {}, answers = null, keys = {}, credits = {},
+  markings = {}}) {
+  const has = (o, id) => Object.prototype.hasOwnProperty.call(o || {}, id);
+  return items.map((it) => {
+    const answered = answers ? has(answers, it.id) : true;
+    const marking = markings[it.id] || null;
+    if (!has(points, it.id)) return {...noKeyReview(it, answered), marking};
+    const p = points[it.id];
+    const marked = marking && marking.status === "marked";
+    const earned = marked ? marking.points : Number(p.earned) || 0;
+    const credit = !marked && has(credits, it.id) ?
+      Number(credits[it.id]) || 0 : creditOf({...p, earned});
+    const key = has(keys, it.id) ? keys[it.id] :
+      needsAnswer(it) ? {} : checkAnswer(it, {}).correctAnswer;
+    return {
+      questionId: it.id,
+      answered,
+      correct: credit >= 1,
+      credit,
+      needsMarking: !marked && p.review === true,
+      points: earned,
+      maxPoints: Number(p.max) || 0,
+      correctAnswer: key,
+      explanation: String((it.question || {}).explanation || ""),
+      marking,
+    };
+  });
+}
+
+/**
+ * The listening scripts of the played worksheets, one per worksheet that
+ * has one, at its first listening question (sent only with a review).
+ * @return {Array<{questionId: string, audioUrl: string, text: string}>}
+ */
+function transcriptsOf(items) {
+  const sheets = new Map();
+  for (const it of items) {
+    const key = sheetKeyOf(it) || `q:${it.id}`;
+    if (!sheets.has(key)) sheets.set(key, []);
+    sheets.get(key).push(it);
+  }
+  const out = [];
+  for (const list of sheets.values()) {
+    const withText = list.find((it) => String(it.transcript || "").trim());
+    const first = list.find(isListeningItem) || list.find((it) => it.sectionAudioUrl);
+    if (!withText || !first) continue;
+    const audio = [first, ...list].map((it) =>
+      String(it.sectionAudioUrl || "")).find((u) => u);
+    out.push({
+      questionId: first.id,
+      audioUrl: audio || String((first.question || {}).audioUrl || ""),
+      text: String(withText.transcript).trim(),
+    });
+  }
+  return out;
 }
 
 /**
@@ -392,7 +575,12 @@ module.exports = {
   orderPackageItems,
   stripQuestion,
   shareContext,
+  cleanAnswers,
   checkAnswer,
   scoreAttempt,
+  applyMarks,
+  zeroed,
+  storedReview,
+  transcriptsOf,
   seededShuffle,
 };

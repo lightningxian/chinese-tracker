@@ -15,6 +15,8 @@ export '../../../features/admin/client_errors_screen.dart';
 export '../../../features/admin/admin_price_list_screen.dart';
 export '../../../features/admin/org_settings_screen.dart';
 export '../../../features/question_bank/question_bank_screen.dart';
+export '../../../features/question_bank/explanations_page.dart';
+export '../../../features/teacher/exercise_results_page.dart';
 export '../../../features/teacher/exercise_levels_screen.dart';
 export '../../../features/teacher/exercise_level_editor_screen.dart';
 export '../../../features/teacher/teacher_dashboard_stat_detail_screen.dart';

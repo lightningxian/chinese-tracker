@@ -8,7 +8,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/labels_exercises.dart';
 import '../../models/app_user.dart';
+import '../../models/exercise_skill_category.dart';
 import '../../models/progress_summary.dart';
 import '../../models/test_track.dart';
 import '../../services/firestore_service.dart';
@@ -60,6 +62,7 @@ class StudentProgressReport extends StatefulWidget {
     super.key,
     required this.studentId,
     this.header,
+    this.exercises,
   });
 
   final String studentId;
@@ -67,6 +70,10 @@ class StudentProgressReport extends StatefulWidget {
   /// Shown first, scrolling with the report (the parent's at-a-glance
   /// card, UX review 2026-12-09). Also shown when there is no report yet.
   final Widget? header;
+
+  /// The latest exercise results (the parent opens the answers from here;
+  /// students and staff have their own lists).
+  final Widget? exercises;
 
   @override
   State<StudentProgressReport> createState() => _StudentProgressReportState();
@@ -162,6 +169,10 @@ class _StudentProgressReportState extends State<StudentProgressReport> {
                 child: _PracticeChart(weeks: s.weeks),
               ),
               const SizedBox(height: 12),
+              if (widget.exercises != null) ...[
+                _Section(title: l.parentExercisesTitle, child: widget.exercises!),
+                const SizedBox(height: 12),
+              ],
               if (wide)
                 IntrinsicHeight(
                   child: Row(
@@ -636,6 +647,15 @@ class _PracticeChart extends StatelessWidget {
 
 // ----------------------------------------------------------------- skills
 
+/// The name of a practice skill. A package keeps the exercise skills
+/// (`typing`, `mixed`), a paper the test skills (`writing`).
+String practiceSkillLabel(AppLocalizations l, String skill) {
+  for (final s in TestSkill.values) {
+    if (s.value == skill) return s.localized(l);
+  }
+  return ExerciseSkillCategory.fromValue(skill).localized(l);
+}
+
 class _SkillBars extends StatelessWidget {
   const _SkillBars({required this.skills});
 
@@ -654,7 +674,7 @@ class _SkillBars extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 96,
-                  child: Text(TestSkill.fromValue(s.skill).localized(l)),
+                  child: Text(practiceSkillLabel(l, s.skill)),
                 ),
                 Expanded(
                   child: ClipRRect(

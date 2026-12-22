@@ -5,7 +5,9 @@
 const {
   BANK_SHEETS,
   EXERCISES,
+  EXERCISE_ANSWERS,
   EXERCISE_ATTEMPTS,
+  EXERCISE_MISTAKES,
   EXERCISE_RESULTS,
   FieldValue,
   HttpsError,
@@ -37,13 +39,24 @@ const {
   syncPromotion,
   timeLimitSeconds,
 } = require("../shared");
+const {
+  docIdArg,
+  noticePublished,
+  reviewExtras,
+  storedAttempt,
+  storedFigures,
+  writeMistakes,
+} = require("../exercise_data");
+const mistakes = require("../mistakes");
 
 /**
  * Fan out grading notifications when a student submits an exercise.
  *
  * Students can't write to `notifications` (staff-only), so the client-side
- * write fails — this trigger owns it. Notifies the student's teacher and echoes
- * the score back to the student.
+ * write fails — this trigger owns it. Echoes the score back to the student;
+ * teachers hear of it only when answers wait for marking (all of them), or
+ * when the student still has a teacher of their own (that one). Owner
+ * 2026-12-22: plain scores used to ring every teacher's bell.
  */
 exports.onExerciseResultCreated = onDocumentCreated(
   `${EXERCISE_RESULTS}/{resultId}`,
@@ -86,25 +99,20 @@ exports.onExerciseResultCreated = onDocumentCreated(
     const now = FieldValue.serverTimestamp();
     const batch = db.batch();
 
-    const teacherNotification = {
-      kind: "grading",
-      title: "Practice submitted",
-      body: pending ?
-        `${studentName} finished ${exerciseTitle}; answers wait for your marking.` :
-        `${studentName} scored ${score}% on ${exerciseTitle}.`,
-      forRole: "teacher",
-      userId: "",
-      targetRoute: "/teacher",
-      read: false,
-      createdAt: now,
-    };
-    // Owner 2026-12-15 (no fixed teacher per student): answers to mark go to
-    // every teacher; a plain score goes to the student's old teacher only if
-    // one is still set.
-    if (teacherId && !pending) {
-      teacherNotification.userId = teacherId;
+    if (pending || teacherId) {
+      batch.set(db.collection(NOTIFICATIONS).doc(), {
+        kind: "grading",
+        title: "Practice submitted",
+        body: pending ?
+          `${studentName} finished ${exerciseTitle}; answers wait for your marking.` :
+          `${studentName} scored ${score}% on ${exerciseTitle}.`,
+        forRole: "teacher",
+        userId: pending ? "" : teacherId,
+        targetRoute: pending ? "/teacher/tests/marking" : "/teacher",
+        read: false,
+        createdAt: now,
+      });
     }
-    batch.set(db.collection(NOTIFICATIONS).doc(), teacherNotification);
 
     batch.set(db.collection(NOTIFICATIONS).doc(), {
       kind: "grading",
@@ -114,7 +122,7 @@ exports.onExerciseResultCreated = onDocumentCreated(
         `You scored ${score}% on ${exerciseTitle}.`,
       forRole: "student",
       userId: studentId,
-      targetRoute: "/student",
+      targetRoute: `/student/exercise-result/${event.params.resultId}`,
       read: false,
       createdAt: now,
     });
@@ -243,14 +251,34 @@ exports.checkExerciseAnswer = onCall(async (request) => {
   return play.checkAnswer(item, data.answer || {});
 });
 
+/**
+ * Scores a whole attempt, saves it and returns the review. `submitId` (the
+ * app makes one per attempt, 2026-12-22) names the result, so a repeated
+ * send finds the saved result and returns it again; apps from before then
+ * send none and get a random id.
+ */
 exports.finishExercise = onCall(async (request) => {
   const {uid, profile} = await requireCaller(request);
   const data = request.data || {};
-  const exerciseId = String(data.exerciseId || "").trim();
+  const exerciseId = docIdArg(data.exerciseId, "exerciseId");
+  const submitId = String(data.submitId || "");
+  if (submitId && !/^[A-Za-z0-9_-]{8,64}$/.test(submitId)) {
+    throw new HttpsError("invalid-argument", "submitId is not valid.");
+  }
+  const results = db.collection(EXERCISE_RESULTS);
+  const resultRef = submitId ? results.doc(`${exerciseId}_${uid}_${submitId}`) : results.doc();
+  const savedPayload = async () => {
+    const result = (await resultRef.get()).data() || {};
+    const {review, transcripts, words} =
+      await storedAttempt(resultRef.id, result, profile.level);
+    return {...storedFigures(result), points: result.points || {}, review,
+      resultId: resultRef.id, transcripts, words};
+  };
+  if (submitId && (await resultRef.get()).exists) return savedPayload();
+
   const exercise = await loadAssignedPackage(exerciseId, uid);
   const items = await loadPackageItems(exercise);
-  const answers = data.answers && typeof data.answers === "object" ?
-    data.answers : {};
+  const answers = play.cleanAnswers(items, data.answers);
   // Type of exercise follows the first worksheet of the package.
   const category = play.packageCategory(items);
   if (category === "hsk_simulation") {
@@ -260,22 +288,35 @@ exports.finishExercise = onCall(async (request) => {
   }
   const oneAttempt = play.isOneAttempt(category);
   const limitSeconds = timeLimitSeconds(exercise);
+  // Owner 2026-12-22: a question that still needs its key is not counted.
+  const scored = play.scoreAttempt(items, answers, {skipNoKey: true});
+  // Seconds the student spent, as measured by the app (shown in the
+  // student's exercise history; the time limit is enforced below).
+  const duration = Number(data.durationSeconds);
+  const durationSeconds = Number.isFinite(duration) && duration > 0 ?
+    Math.min(Math.round(duration), 24 * 3600) : null;
 
-  // One attempt: close it (no second submit) and apply the server clock.
-  let late = false;
-  let attemptNo = null;
-  if (oneAttempt) {
-    const attemptRef =
-      db.collection(EXERCISE_ATTEMPTS).doc(`${exerciseId}_${uid}`);
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(attemptRef);
-      if (!snap.exists) {
+  // One transaction: a one-attempt exam is closed, the result, the answers
+  // and the marking queue are saved and the mistakes move, or none of it.
+  const attemptRef = db.collection(EXERCISE_ATTEMPTS).doc(`${exerciseId}_${uid}`);
+  const mistakesRef = db.collection(EXERCISE_MISTAKES).doc(uid);
+  const saved = await db.runTransaction(async (tx) => {
+    const [existing, attemptSnap, mistakesSnap] = await Promise.all([
+      tx.get(resultRef),
+      oneAttempt ? tx.get(attemptRef) : null,
+      oneAttempt ? null : tx.get(mistakesRef),
+    ]);
+    if (existing.exists) return null; // the same attempt, sent twice at once
+    let late = false;
+    let attemptNo = null;
+    if (oneAttempt) {
+      if (!attemptSnap.exists) {
         throw new HttpsError(
             "failed-precondition", "Start the exam first.",
             {reason: "not-started"},
         );
       }
-      const attempt = snap.data() || {};
+      const attempt = attemptSnap.data() || {};
       if (attempt.finishedAt) {
         throw new HttpsError(
             "failed-precondition", "This exam allows one attempt.",
@@ -288,73 +329,71 @@ exports.finishExercise = onCall(async (request) => {
         finishedAt: FieldValue.serverTimestamp(),
         ...(late ? {late: true} : {}),
       });
-    });
-  }
-
-  const scored = play.scoreAttempt(items, answers);
-  // Answers that arrive after the clock (plus grace) are not counted; the
-  // review is still returned so the student sees the keys.
-  const result = late ?
-    {
-      score: 0, correct: 0, total: scored.total, review: scored.review,
-      earned: 0, possible: scored.possible, open: 0,
-      points: Object.fromEntries(Object.entries(scored.points).map(
-          ([id, p]) => [id, {...p, earned: 0, review: false}])),
-      bySkill: Object.fromEntries(Object.entries(scored.bySkill).map(
-          ([skill, b]) => [skill, {correct: 0, total: b.total}])),
-    } :
-    scored;
-  // Seconds the student spent, as measured by the app (shown in the
-  // student's exercise history; the time limit is enforced above).
-  const duration = Number(data.durationSeconds);
-  const durationSeconds = Number.isFinite(duration) && duration > 0 ?
-    Math.min(Math.round(duration), 24 * 3600) : null;
-  // Build 2A: answers a teacher must look at go to the marking queue (the
-  // package's teacher and the student's teacher see them); the result
-  // stays "pending_marking" until they are marked.
-  const status = result.open > 0 ? "pending_marking" : "final";
-  const resultRef = db.collection(EXERCISE_RESULTS).doc();
-  const batch = db.batch();
-  batch.set(resultRef, {
-    studentId: uid,
-    exerciseId,
-    exerciseTitle: exercise.title || "",
-    category,
-    score: result.score,
-    correct: result.correct,
-    total: result.total,
-    earned: result.earned,
-    possible: result.possible,
-    points: result.points,
-    status,
-    openMarking: result.open,
-    bySkill: result.bySkill,
-    ...(durationSeconds === null ? {} : {durationSeconds}),
-    ...(late ? {late: true} : {}),
-    ...(attemptNo === null ? {} : {attemptNo}),
-    scoredBy: "server",
-    submittedAt: FieldValue.serverTimestamp(),
-  });
-  if (!late) {
-    // Owner 2026-12-15 (no fixed teacher per student): the queue is shared; the
-    // package's author is kept for the record.
-    const teacherIds = marking.teacherIdsFor(exercise.teacherId);
-    const queue = marking.queueItems(items, answers, result.points, {
-      source: "package",
-      resultId: resultRef.id,
-      exerciseId,
-      title: exercise.title || "",
+    }
+    // Answers that arrive after the clock (plus grace) are not counted; the
+    // review is still returned so the student sees the keys.
+    const result = late ? play.zeroed(scored) : scored;
+    // Build 2A: answers a teacher must look at go to the marking queue; the
+    // result stays "pending_marking" until they are marked.
+    const status = result.open > 0 ? "pending_marking" : "final";
+    tx.set(resultRef, {
       studentId: uid,
-      studentName: latinName(profile),
-      teacherIds,
+      exerciseId,
+      exerciseTitle: exercise.title || "",
+      category,
+      score: result.score,
+      correct: result.correct,
+      total: result.total,
+      earned: result.earned,
+      possible: result.possible,
+      points: result.points,
+      status,
+      openMarking: result.open,
+      bySkill: result.bySkill,
+      ...(durationSeconds === null ? {} : {durationSeconds}),
+      ...(late ? {late: true} : {}),
+      ...(attemptNo === null ? {} : {attemptNo}),
+      scoredBy: "server",
+      submittedAt: FieldValue.serverTimestamp(),
+    });
+    // The review can be opened again later with the keys of today
+    // (getExerciseReview); no client reads this document.
+    const keyed = scored.review.filter((r) => !r.noKey);
+    tx.set(db.collection(EXERCISE_ANSWERS).doc(resultRef.id), {
+      studentId: uid,
+      exerciseId,
+      questionIds: items.map((it) => it.id),
+      answers,
+      keys: Object.fromEntries(keyed.map((r) => [r.questionId, r.correctAnswer])),
+      // A late attempt has 0 points everywhere; its review does not.
+      ...(late ? {credits: Object.fromEntries(keyed.map((r) => [r.questionId, r.credit]))} : {}),
       createdAt: FieldValue.serverTimestamp(),
     });
-    for (const q of queue) {
-      batch.set(db.collection(MARKING_ITEMS).doc(`${resultRef.id}_${q.questionId}`), q.data);
+    if (!late) {
+      // Owner 2026-12-15 (no fixed teacher per student): the queue is shared;
+      // the package's author is kept for the record.
+      const queue = marking.queueItems(items, answers, result.points, {
+        source: "package",
+        resultId: resultRef.id,
+        exerciseId,
+        title: exercise.title || "",
+        studentId: uid,
+        studentName: latinName(profile),
+        teacherIds: marking.teacherIdsFor(exercise.teacherId),
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      for (const q of queue) {
+        tx.set(db.collection(MARKING_ITEMS).doc(`${resultRef.id}_${q.questionId}`), q.data);
+      }
     }
-  }
-  await batch.commit();
-  return {...result, late, status, resultId: resultRef.id, attemptNo};
+    if (!oneAttempt) {
+      writeMistakes(tx, uid, mistakesSnap,
+          mistakes.outcomesOf(items, scored.review, () => exerciseId), Date.now());
+    }
+    return {...result, late, status, resultId: resultRef.id, attemptNo};
+  });
+  if (!saved) return savedPayload();
+  return {...saved, ...(await reviewExtras(items, saved.review, profile.level))};
 });
 
 exports.onExerciseResultForPath = onDocumentWritten(`${EXERCISE_RESULTS}/{resultId}`,
@@ -416,6 +455,16 @@ exports.onQuestionBankIndexed = onDocumentWritten(`${QUESTION_BANK}/{id}`, async
 
 exports.onExerciseListIndex = onDocumentWritten(`${EXERCISES}/{id}`, async (event) => {
   if (!event.data || !event.data.after.exists) return;
+  // Owner 2026-12-22: an assigned draft that is published now rings the bell.
+  const before = event.data.before.exists ? event.data.before.data() || {} : null;
+  const after = event.data.after.data() || {};
+  if (before && before.isPublished === false && after.isPublished !== false) {
+    try {
+      await noticePublished(event.params.id, after, Date.parse(event.time) || Date.now());
+    } catch (err) {
+      logger.error(`homework notices ${event.params.id}`, err);
+    }
+  }
   try {
     await reindexExercise(event.data.after.ref, event.data.after.data());
   } catch (err) {

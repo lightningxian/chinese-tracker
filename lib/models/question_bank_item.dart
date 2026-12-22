@@ -95,8 +95,8 @@ class QuestionBankItem {
   final AnswerSheetFile? answerSheet;
 
   /// Owner 2026-12-21: saved from a scan with no answer for this choice
-  /// question (it reads as the first choice until someone sets it). Cleared
-  /// by the Answer key dialog, the answer sheet and the question editor.
+  /// question (it reads as the first choice until someone sets it), or a
+  /// word order whose right order nobody set (2026-12-22). Cleared by the Answer key dialog, the answer sheet and the question editor.
   final bool keyMissing;
 
   /// The number printed on the paper (owner 2026-12-21), saved by Scan
@@ -114,7 +114,7 @@ class QuestionBankItem {
       case ExerciseType.essay || ExerciseType.pictureSentence:
         return false;
       case ExerciseType.composeSentences:
-        return q.segments.length < 2;
+        return keyMissing || q.segments.length < 2;
       case ExerciseType.typeHanzi ||
             ExerciseType.typePinyin ||
             ExerciseType.fillBlanks:
@@ -329,15 +329,12 @@ class QuestionBankSheet {
   /// Owner 2026-11-24: an HSK or Standard Course worksheet without its
   /// listening recording (no test code or assignment until it has one).
   /// Owner 2026-12-21: only when it has listening questions; a reading
-  /// paper needs none.
+  /// paper needs none, nor do questions that each have their own recording.
   bool get missingRecording =>
       isSheet &&
       category.needsRecording &&
-      hasListening &&
-      sectionAudioUrl == null;
-
-  /// Any listening question ([QuestionBankItem.isListening]).
-  bool get hasListening => items.any((i) => i.isListening);
+      sectionAudioUrl == null &&
+      items.any((i) => i.isListening && i.question.audioUrl.isEmpty);
 
   /// Owner 2026-12-21: the numbers ([numberAt]) of the questions that
   /// still need their answer; no test code or assignment until none.
@@ -345,6 +342,10 @@ class QuestionBankSheet {
         for (final (i, item) in items.indexed)
           if (item.needsAnswer) numberAt(i),
       ];
+
+  /// Questions that say why their answer is right (owner 2026-12-22).
+  int get explanationCount =>
+      items.where((i) => i.question.explanation.trim().isNotEmpty).length;
 
   /// Whether the questions carry the paper's printed numbers.
   bool get hasPaperNumbers => items.any((i) => i.paperNumber != null);
@@ -494,7 +495,7 @@ class BankSheetRow {
     required this.count,
     required this.usageCount,
     required this.missingRecording,
-    this.missingAnswers = 0,
+    this.missingAnswers,
     required this.creators,
   });
 
@@ -514,8 +515,9 @@ class BankSheetRow {
   final int usageCount;
   final bool missingRecording;
 
-  /// Questions still without their answer (owner 2026-12-21).
-  final int missingAnswers;
+  /// Questions still without their answer (owner 2026-12-21); null = not
+  /// known, the row was written before they were counted.
+  final int? missingAnswers;
 
   /// Who created the questions (`createdBy`), without repeats.
   final List<String> creators;
@@ -545,7 +547,7 @@ class BankSheetRow {
       count: (d['count'] as num?)?.toInt() ?? 0,
       usageCount: (d['usageCount'] as num?)?.toInt() ?? 0,
       missingRecording: d['missingRecording'] == true,
-      missingAnswers: (d['missingAnswers'] as num?)?.toInt() ?? 0,
+      missingAnswers: (d['missingAnswers'] as num?)?.toInt(),
       creators: [for (final x in (d['creators'] as List? ?? const [])) '$x'],
     );
   }

@@ -105,6 +105,31 @@ abstract final class AnswerKeyParser {
     return pool.isEmpty ? out : null;
   }
 
+  /// The key of a word-order question: [value] is the sentence, or several
+  /// right ones with ` / ` between (`明天我去北京 / 我明天去北京`). Null when a
+  /// sentence does not use exactly [segments].
+  static WordOrderKey? wordOrder(List<String> segments, String value) {
+    final sentences = [
+      for (final s in value.split(RegExp(r'\s*[/／]\s*')))
+        if (s.trim().isNotEmpty) s.trim(),
+    ];
+    if (sentences.isEmpty) return null;
+    final order = orderSegments(segments, sentences.first);
+    if (order == null) return null;
+    final also = <String>[];
+    final seen = {bareSentence(order.join())};
+    for (final s in sentences.skip(1)) {
+      if (orderSegments(segments, s) == null) return null;
+      if (seen.add(bareSentence(s))) also.add(s);
+    }
+    return WordOrderKey(order, also);
+  }
+
+  /// A sentence as word orders are compared: no spaces, no punctuation (as
+  /// `sentenceKey` in functions/exercise_play.js).
+  static String bareSentence(String text) =>
+      text.replaceAll(RegExp(r'[\s\p{P}]', unicode: true), '');
+
   static int? _indexOf(String mark) {
     final upper = mark.toUpperCase();
     if (upper.length == 1 &&
@@ -116,4 +141,15 @@ abstract final class AnswerKeyParser {
     if (_falseMarks.contains(mark) || _falseMarks.contains(upper)) return 1;
     return null;
   }
+}
+
+/// A word-order key ([AnswerKeyParser.wordOrder]).
+class WordOrderKey {
+  const WordOrderKey(this.order, this.also);
+
+  /// The question's parts in the right order.
+  final List<String> order;
+
+  /// Other fully right sentences, without repeats of [order].
+  final List<String> also;
 }

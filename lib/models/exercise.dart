@@ -18,7 +18,12 @@ class ExerciseQuestion {
     this.keywords = const [],
     this.sourceText = '',
     this.sourceSeconds = 0,
+    this.altOrders = const [],
   });
+
+  /// Compose sentences: other fully right sentences beside [segments] in
+  /// order, each as one sentence with the same parts (owner 2026-12-22).
+  final List<String> altOrders;
 
   /// Free writing (essay): the words the answer must use.
   final List<String> keywords;
@@ -67,6 +72,7 @@ class ExerciseQuestion {
         return ExerciseQuestion(
           prompt: map['prompt'] as String? ?? '',
           segments: List<String>.from(map['segments'] as List? ?? []),
+          altOrders: List<String>.from(map['altOrders'] as List? ?? []),
           imageUrl: map['imageUrl'] as String? ?? '',
           explanation: map['explanation'] as String? ?? '',
           audioUrl: map['audioUrl'] as String? ?? '',
@@ -149,6 +155,7 @@ class ExerciseQuestion {
         return {
           'prompt': prompt,
           'segments': segments,
+          if (altOrders.isNotEmpty) 'altOrders': altOrders,
           ...sharedFields(),
         };
       case ExerciseType.matching:
@@ -211,6 +218,39 @@ class ExerciseQuestion {
         };
     }
   }
+
+  ExerciseQuestion copyWith({
+    String? prompt,
+    List<String>? options,
+    int? correctIndex,
+    List<String>? segments,
+    List<String>? altOrders,
+    String? keyword,
+    String? imageUrl,
+    String? audioUrl,
+    int? blankNumber,
+    String? explanation,
+    List<String>? optionImageUrls,
+    List<String>? keywords,
+    String? sourceText,
+    int? sourceSeconds,
+  }) =>
+      ExerciseQuestion(
+        prompt: prompt ?? this.prompt,
+        options: options ?? this.options,
+        correctIndex: correctIndex ?? this.correctIndex,
+        segments: segments ?? this.segments,
+        altOrders: altOrders ?? this.altOrders,
+        keyword: keyword ?? this.keyword,
+        imageUrl: imageUrl ?? this.imageUrl,
+        audioUrl: audioUrl ?? this.audioUrl,
+        blankNumber: blankNumber ?? this.blankNumber,
+        explanation: explanation ?? this.explanation,
+        optionImageUrls: optionImageUrls ?? this.optionImageUrls,
+        keywords: keywords ?? this.keywords,
+        sourceText: sourceText ?? this.sourceText,
+        sourceSeconds: sourceSeconds ?? this.sourceSeconds,
+      );
 
   /// Typed answer check: exact match after trimming and removing spaces and
   /// full-width punctuation (type the hanzi); for picture sentences the

@@ -22,6 +22,7 @@ import '../models/question_bank_item.dart';
 import '../models/roster_row.dart';
 import 'firestore_service.dart';
 import '../core/utils/load_errors.dart';
+import '../core/utils/teacher_activity_utils.dart';
 
 /// Build 9 part 2 (supervisor 2026-11-25): the page sources of the heavy
 /// lists — the teacher's Students tab, the dashboard drill-downs, the
@@ -214,6 +215,7 @@ class ListPagesService {
             exerciseId: a.exerciseId,
             exerciseTitle: exercises[a.exerciseId]?.title ?? '—',
             bestScore: a.bestScore,
+            isDone: a.done == true,
             isOverdue: a.done != true && a.isOverdue,
             dueDate: a.dueDate,
           ),
@@ -481,7 +483,9 @@ class ListPagesService {
         final r = ExerciseResult.fromFirestore(d);
         return _RawEvent(TeacherActivityType.exerciseSubmitted,
             r.submittedAt, r.studentId,
-            exerciseId: r.exerciseId, score: r.score, text: r.exerciseTitle);
+            exerciseId: r.exerciseId,
+            score: r.isPending ? null : r.score,
+            text: r.exerciseTitle);
       }),
       FilteredPageSource(
           FirestorePageSource(
@@ -606,9 +610,7 @@ class _RawEvent {
           occurredAt: at,
           studentId: sid,
           studentName: label,
-          title: label != null
-              ? l.activityScored(label, score ?? 0)
-              : l.activitySubmitted(score ?? 0),
+          title: activityPracticeTitle(l, label, score),
           subtitle: exerciseTitle,
         );
       case TeacherActivityType.lessonCompleted:

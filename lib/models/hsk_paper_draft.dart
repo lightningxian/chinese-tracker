@@ -334,6 +334,7 @@ class HskPaperDraft {
           for (final s in slot.segments)
             if (s.trim().isNotEmpty) s.trim(),
         ],
+        orderKnown: slot.orderSet,
         keyword: slot.keyword.trim(),
         accepted: [
           for (final a in slot.accepted)

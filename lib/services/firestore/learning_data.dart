@@ -394,68 +394,53 @@ extension FirestoreServiceLearningData on FirestoreService {
     return doc.exists;
   }
 
-  /// Assigns one exercise to several students in one batch; existing
-  /// assignments are kept (and keep their level tag).
-  Future<void> assignExerciseToStudents({
+  /// Makes the assignments of one exercise match the Assign window: [added]
+  /// students get it, [dateChanged] ones only a new due date (`assignedAt`
+  /// stays), [removed] ones lose it. [dueDate] null = no due date.
+  Future<void> saveExerciseAssignments({
     required String exerciseId,
-    required Iterable<String> studentIds,
     required String teacherId,
+    Iterable<String> added = const [],
+    Iterable<String> dateChanged = const [],
+    Iterable<String> removed = const [],
     DateTime? dueDate,
   }) async {
-    final batch = _db.batch();
-    for (final studentId in studentIds.toSet()) {
-      batch.set(
-        _db
-            .collection(AppConstants.exerciseAssignmentsCollection)
-            .doc(ExerciseAssignment.docId(exerciseId, studentId)),
-        {
-          'exerciseId': exerciseId,
-          'studentId': studentId,
-          'teacherId': teacherId,
-          'assignedAt': FieldValue.serverTimestamp(),
-          'dueDate': dueDate == null
-              ? FieldValue.delete()
-              : Timestamp.fromDate(
-                  DateTime(
-                      dueDate.year, dueDate.month, dueDate.day, 23, 59, 59),
-                ),
-        },
-        SetOptions(merge: true),
-      );
-    }
-    await batch.commit();
+    final col = _db.collection(AppConstants.exerciseAssignmentsCollection);
+    DocumentReference<Map<String, dynamic>> ref(String studentId) =>
+        col.doc(ExerciseAssignment.docId(exerciseId, studentId));
+    final due = dueDate == null
+        ? FieldValue.delete()
+        : Timestamp.fromDate(
+            DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59, 59));
+    final ops = <void Function(WriteBatch)>[
+      for (final id in added.toSet())
+        (b) => b.set(
+              ref(id),
+              {
+                'exerciseId': exerciseId,
+                'studentId': id,
+                'teacherId': teacherId,
+                'assignedAt': FieldValue.serverTimestamp(),
+                'dueDate': due,
+              },
+              SetOptions(merge: true),
+            ),
+      for (final id in dateChanged.toSet())
+        (b) => b.update(ref(id), {'dueDate': due}),
+      for (final id in removed.toSet()) (b) => b.delete(ref(id)),
+    ];
+    await _commitInBatches(ops);
   }
 
-  Future<void> assignExerciseToStudent({
-    required String exerciseId,
-    required String studentId,
-    required String teacherId,
-    DateTime? dueDate,
-  }) async {
-    final exercise = await getExercise(exerciseId);
-    if (exercise == null) throw StateError('Exercise not found.');
-    if (!exercise.isPublished) {
-      throw StateError('Publish the exercise before assigning it.');
+  // Firestore batches cap at 500 writes.
+  Future<void> _commitInBatches(List<void Function(WriteBatch)> ops) async {
+    for (var i = 0; i < ops.length; i += 400) {
+      final batch = _db.batch();
+      for (final op in ops.sublist(i, math.min(i + 400, ops.length))) {
+        op(batch);
+      }
+      await batch.commit();
     }
-
-    final data = <String, dynamic>{
-      'exerciseId': exerciseId,
-      'studentId': studentId,
-      'teacherId': teacherId,
-      'assignedAt': FieldValue.serverTimestamp(),
-    };
-    if (dueDate != null) {
-      data['dueDate'] = Timestamp.fromDate(
-        DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59, 59),
-      );
-    } else {
-      data['dueDate'] = FieldValue.delete();
-    }
-
-    await _db
-        .collection(AppConstants.exerciseAssignmentsCollection)
-        .doc(ExerciseAssignment.docId(exerciseId, studentId))
-        .set(data, SetOptions(merge: true));
   }
 
   // ---------------------------------------------------------------- Levels
@@ -547,24 +532,7 @@ extension FirestoreServiceLearningData on FirestoreService {
       if (desired.containsKey(id)) continue;
       ops.add((b) => b.delete(assignments.doc(id)));
     }
-    // Firestore batches cap at 500 writes.
-    for (var i = 0; i < ops.length; i += 400) {
-      final batch = _db.batch();
-      for (final op in ops.sublist(i, math.min(i + 400, ops.length))) {
-        op(batch);
-      }
-      await batch.commit();
-    }
-  }
-
-  Future<void> unassignExerciseFromStudent({
-    required String exerciseId,
-    required String studentId,
-  }) async {
-    await _db
-        .collection(AppConstants.exerciseAssignmentsCollection)
-        .doc(ExerciseAssignment.docId(exerciseId, studentId))
-        .delete();
+    await _commitInBatches(ops);
   }
 
   /// Quiz attempts for one student (transcript). Sorted client-side so no
@@ -595,6 +563,15 @@ extension FirestoreServiceLearningData on FirestoreService {
           (snap) => snap.docs.map(ExerciseResult.fromFirestore).toList(),
         );
   }
+
+  /// The student's mistakes list, kept by the scoring functions (no
+  /// document yet = empty).
+  Stream<ExerciseMistakes> watchExerciseMistakes(String uid) => _db
+      .collection(AppConstants.exerciseMistakesCollection)
+      .doc(uid)
+      .snapshots()
+      .noticeErrors('mistakes')
+      .map(ExerciseMistakes.fromFirestore);
 
   Stream<List<StudentProgress>> watchStudentProgress(String studentId) {
     return _db
@@ -674,25 +651,40 @@ extension FirestoreServiceLearningData on FirestoreService {
           range);
 
   /// Attempts and average score in the range, and the best score ever
-  /// (server aggregations and one document; index studentId + score desc).
+  /// (server aggregations; index studentId + score desc). An attempt that
+  /// waits for marking counts as an attempt, not in the scores: old results
+  /// have no status, so those few are read and taken out here.
   Future<({int attempts, int? average, int? best})> studentResultStats(
       String studentId, DateRangeSel range) async {
     final agg = await studentResultsQuery(studentId, range)
         .aggregate(count(), average('score'))
         .get();
-    final bestSnap = await _db
+    final mine = _db
         .collection(AppConstants.exerciseResultsCollection)
-        .where('studentId', isEqualTo: studentId)
+        .where('studentId', isEqualTo: studentId);
+    final waiting = [
+      for (final d in (await mine
+              .where('status', isEqualTo: 'pending_marking')
+              .get())
+          .docs)
+        ExerciseResult.fromFirestore(d),
+    ];
+    final top = await mine
         .orderBy('score', descending: true)
-        .limit(1)
+        .limit(waiting.length + 1)
         .get();
-    final avg = agg.getAverage('score');
+    final attempts = agg.count ?? 0;
     return (
-      attempts: agg.count ?? 0,
-      average: avg?.round(),
-      best: bestSnap.docs.isEmpty
-          ? null
-          : ((bestSnap.docs.first.data()['score'] as num?)?.round()),
+      attempts: attempts,
+      average: ExerciseUtils.averageWithoutWaiting(
+        attempts: attempts,
+        average: agg.getAverage('score'),
+        waiting: waiting.where((r) =>
+            range.isAll ||
+            (r.submittedAt != null && range.containsInstant(r.submittedAt!))),
+      ),
+      best: ExerciseUtils.resultStats(top.docs.map(ExerciseResult.fromFirestore))
+          .best,
     );
   }
 

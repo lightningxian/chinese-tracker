@@ -11,12 +11,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/screen_guard.dart';
 import '../../core/utils/exercise_utils.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/confetti_burst.dart';
 import '../../core/widgets/exercise_category_chip.dart';
-import '../../core/widgets/score_summary.dart';
 import '../../l10n/l10n.dart';
 import '../../models/exercise.dart';
-import '../../models/exercise_type.dart';
+import '../../models/exercise_review.dart';
 import '../../models/test_track.dart';
 import '../../services/auth_service.dart';
 import '../../services/exercise_play_service.dart';
@@ -24,9 +22,11 @@ import '../../services/firestore_service.dart';
 import '../tests/test_labels.dart';
 import 'widgets/question_answer_view.dart';
 import 'widgets/play_layout.dart';
+import 'widgets/recording_bar.dart';
 import 'widgets/story_pages.dart';
 import 'widgets/story_view.dart';
 import 'exercise_play_view_model.dart';
+import 'exercise_result_view.dart';
 import '../../core/constants/app_constants.dart';
 import '../../models/app_user.dart';
 
@@ -37,12 +37,29 @@ import '../../models/app_user.dart';
 /// end; the session scores the attempt and returns the review shown on the
 /// result page. The screen never looks at a key before submit.
 ///
-/// A clock runs from the moment the questions appear. With a time limit on
-/// the exercise it counts down and submits by itself at zero.
+/// With a time limit the clock starts at the Start button, counts down and
+/// submits by itself at zero; without one it counts the time the exercise is
+/// open.
+///
+/// [ExerciseScreen.mistakes] plays My mistakes (owner 2026-12-22): the same
+/// player with the questions the student got wrong. It saves no result.
 class ExerciseScreen extends StatefulWidget {
-  const ExerciseScreen({super.key, required this.exerciseId});
+  const ExerciseScreen({super.key, required this.exerciseId, this.source})
+      : mistakes = false,
+        resultId = null;
+
+  const ExerciseScreen.mistakes({super.key, this.resultId, this.source})
+      : mistakes = true,
+        exerciseId = '';
 
   final String exerciseId;
+  final bool mistakes;
+
+  /// My mistakes: only the wrong ones of this result; null = the ones due.
+  final String? resultId;
+
+  /// Tests give their own data; null = the server.
+  final ExercisePlaySource? source;
 
   @override
   State<ExerciseScreen> createState() => _ExerciseScreenState();
@@ -57,14 +74,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   /// Listening: one player for the recording of the whole part (it keeps
   /// playing while the student moves between its questions) and one for a
   /// question's own clip.
-  final _sectionPlayer = AudioPlayer();
-  final _questionPlayer = AudioPlayer();
-  final _audio = PlayAudioTracker();
+  final _sectionRecording = PlayRecording(AudioPlayer());
+  final _questionRecording = PlayRecording(AudioPlayer());
   int _audioIndex = -1;
   bool _audioStopped = false;
-
-  /// Result page: only the questions not fully right (owner 2026-12-18).
-  bool _wrongOnly = false;
+  late final AppLifecycleListener _lifecycle;
 
   ExercisePlaySession? get _session => _vm.session;
   String? get _loadError => _vm.hskSimulationInTests
@@ -93,14 +107,24 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final student = context.read<AuthService>().appUser;
     _vm = ExercisePlayViewModel(
       exerciseId: widget.exerciseId,
-      source: FirebaseExercisePlaySource(
-        firestore: context.read<FirestoreService>(),
-        student: student ??
-            const AppUser(uid: '', email: '', name: '', role: AppConstants.roleStudent),
-      ),
-      // Owner 2026-12-16: answers stay on the device until they are sent.
-      drafts: student == null ? null : PrefsExerciseDraftStore(student.uid),
+      source: widget.source ??
+          (widget.mistakes
+              ? MistakesPlaySource(resultId: widget.resultId)
+              : FirebaseExercisePlaySource(
+                  firestore: context.read<FirestoreService>(),
+                  student: student ??
+                      const AppUser(uid: '', email: '', name: '', role: AppConstants.roleStudent),
+                )),
+      // Owner 2026-12-16: answers stay on the device until they are sent. A
+      // round of My mistakes is short and starts fresh each time.
+      drafts: student == null || widget.mistakes
+          ? null
+          : PrefsExerciseDraftStore(student.uid),
     )..addListener(_onVm);
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _vm.setAway(true),
+      onShow: () => _vm.setAway(false),
+    );
     if (student != null) _vm.load();
   }
 
@@ -109,46 +133,38 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   void _onVm() {
     if (!mounted) return;
     setState(() {});
-    if (_vm.restored && !_restoredShown && !_vm.finished) {
+    final dropped = _vm.droppedAnswers;
+    if ((_vm.restored || dropped > 0) && !_vm.loading && !_restoredShown && !_vm.finished) {
       _restoredShown = true;
+      final l = context.l10n;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(context.l10n.playAnswersRestored),
+        content: Text([
+          if (_vm.restored) l.playAnswersRestored,
+          if (dropped > 0) l.playAnswersDropped(dropped),
+        ].join('\n')),
+        duration: Duration(seconds: dropped > 0 ? 8 : 4),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
       ));
     }
     if (_vm.finished && !_audioStopped) {
       _audioStopped = true;
-      unawaited(_sectionPlayer.stop());
-      unawaited(_questionPlayer.stop());
-    } else if (_vm.questions.isNotEmpty && _vm.currentIndex != _audioIndex) {
+      unawaited(_sectionRecording.show(''));
+      unawaited(_questionRecording.show(''));
+    } else if (!_vm.finished &&
+        _vm.questions.isNotEmpty &&
+        _vm.currentIndex != _audioIndex) {
       _audioIndex = _vm.currentIndex;
-      unawaited(_syncAudio());
-    }
-  }
-
-  /// Points the two players at the current question's recording(s). The
-  /// part recording is left alone while the URL stays the same, so it keeps
-  /// playing across the questions of that part.
-  Future<void> _syncAudio() async {
-    if (_questions.isEmpty) return;
-    final load = _audio.next(_vm.question);
-    if (load.section != null) await _loadInto(_sectionPlayer, load.section!);
-    if (load.question != null) await _loadInto(_questionPlayer, load.question!);
-  }
-
-  Future<void> _loadInto(AudioPlayer player, String url) async {
-    try {
-      await player.stop();
-      if (url.isNotEmpty) await player.setUrl(url);
-    } catch (e) {
-      debugPrint('exercise audio: $e');
+      // The part recording is left alone while its address stays the same,
+      // so it keeps playing across the questions of that part.
+      unawaited(_sectionRecording.show(_vm.question.sectionAudioUrl));
+      unawaited(_questionRecording.show(_vm.question.audioUrl));
     }
   }
 
   Future<void> _startExam() => _vm.startExam();
   void _onAnswer(PlayAnswer? answer) => _vm.answer(answer);
-  void _goTo(int index) => _vm.goTo(index);
+  void _jumpTo(int index) => _vm.jumpTo(index);
   void _back() => _vm.back();
   Future<void> _submit() => _vm.submit();
 
@@ -196,47 +212,47 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
   }
 
+  /// Sending always asks once (owner 2026-12-22).
   Future<void> _confirmSubmit() async {
-    if (_vm.submitNeedsConfirm) {
-      final l = context.l10n;
-      final missing = _vm.unansweredCount;
-      final flagged = _vm.flaggedNumbers;
-      final firstOpen = _questions.indexWhere((q) => !_session!.answers.containsKey(q.id));
-      // null = keep answering, 'go' = to the first open question.
-      final choice = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l.exercisePlaySubmitNowTitle),
-          content: Text([
-            if (missing > 0) l.exercisePlayUnansweredWarning(missing),
-            if (flagged.isNotEmpty) l.playFlaggedWarning(flagged.join(', ')),
-          ].join('\n\n')),
-          actions: [
-            if (firstOpen >= 0)
-              TextButton(
-                onPressed: () => Navigator.of(context).pop('go'),
-                child: Text(l.playFirstUnanswered(firstOpen + 1)),
-              )
-            else
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l.exercisePlayKeepAnswering),
-              ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop('send'),
-              child: Text(l.exercisePlaySubmit),
+    final l = context.l10n;
+    final missing = _vm.unansweredCount;
+    final flagged = _vm.flaggedNumbers;
+    final firstOpen = _questions.indexWhere((q) => !_session!.answers.containsKey(q.id));
+    // null = keep answering, 'go' = to the first open question.
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(missing > 0
+            ? l.exercisePlaySubmitNowTitle
+            : l.playAllAnsweredTitle(_questions.length)),
+        content: missing == 0 && flagged.isEmpty
+            ? null
+            : Text([
+                if (missing > 0) l.exercisePlayUnansweredWarning(missing),
+                if (flagged.isNotEmpty) l.playFlaggedWarning(flagged.join(', ')),
+              ].join('\n\n')),
+        actions: [
+          if (firstOpen >= 0)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop('go'),
+              child: Text(l.playFirstUnanswered(firstOpen + 1)),
+            )
+          else
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.exercisePlayKeepAnswering),
             ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (choice == 'go' && firstOpen >= 0) {
-        _goTo(firstOpen);
-        return;
-      }
-      if (choice != 'send') return;
-    }
-    await _submit();
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop('send'),
+            child: Text(l.exercisePlaySubmit),
+          ),
+        ],
+      ),
+    );
+    // The clock may have sent it while the question was open.
+    if (!mounted || _vm.finished) return;
+    if (choice == 'go' && firstOpen >= 0) _jumpTo(firstOpen);
+    if (choice == 'send') await _submit();
   }
 
   /// Answers live only on this page until they are sent: leaving with some
@@ -248,7 +264,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.playLeaveTitle),
-          content: Text(l.playLeaveBody),
+          content: Text(widget.mistakes
+              ? l.playLeaveBodyMistakes
+              : _limitSeconds == null
+                  ? l.playLeaveBodyPractice
+                  : l.playLeaveBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -264,10 +284,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       );
       if (go != true || !mounted) return;
     }
+    _close();
+  }
+
+  void _close() {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/student');
+      context.go(widget.mistakes ? '/student?tab=exercises' : '/student');
     }
   }
 
@@ -277,8 +301,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     _vm
       ..removeListener(_onVm)
       ..dispose();
-    _sectionPlayer.dispose();
-    _questionPlayer.dispose();
+    _lifecycle.dispose();
+    _sectionRecording.dispose();
+    _questionRecording.dispose();
     super.dispose();
   }
 
@@ -296,9 +321,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       },
       child: Scaffold(
       appBar: AppBar(
-        title: Text(_exercise?.title ??
-            _pendingExercise?.title ??
-            l.commonExerciseFallback),
+        title: Text(widget.mistakes
+            ? l.mistakesTitle
+            : _exercise?.title ??
+                _pendingExercise?.title ??
+                l.commonExerciseFallback),
         leading: IconButton(
           icon: const Icon(Icons.close),
           tooltip: l.playLeave,
@@ -342,10 +369,26 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             subtitle: l.exercisePlayAttemptUsedSubtitle,
           ),
         PlayView.intro => _buildIntro(),
+        PlayView.nothingLeft => EmptyState(
+            icon: Icons.task_alt,
+            title: l.playMistakesNoneTitle,
+            subtitle: l.playMistakesNoneSubtitle,
+            action: FilledButton(
+              onPressed: _close,
+              child: Text(l.exercisePlayDone),
+            ),
+          ),
         PlayView.loadFailed => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: l.exercisePlayLoadFailedTitle,
             subtitle: _loadError ?? '',
+            action: _vm.hskSimulationInTests
+                ? null
+                : FilledButton.icon(
+                    onPressed: _vm.retryLoad,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l.exercisePlayTryAgain),
+                  ),
           ),
         PlayView.notFound => EmptyState(
             icon: Icons.fitness_center_outlined,
@@ -364,12 +407,13 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     );
   }
 
-  /// Start screen of a one-attempt exam: what it is, how long, one go.
+  /// Start screen of a package with a clock: what it is and how long; an
+  /// exam also says how attempts work and shows the earlier ones.
   Widget _buildIntro() {
     final l = context.l10n;
     final peek = _peek!;
     final exercise = _pendingExercise!;
-    final minutes = peek.timeLimitMinutes;
+    final minutes = peek.timeLimitMinutes ?? exercise.timeLimitMinutes;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -399,10 +443,16 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _IntroLine(
-                  icon: Icons.replay_outlined,
-                  text: l.exercisePlayAttemptsInfo,
-                ),
+                if (peek.oneAttempt)
+                  _IntroLine(
+                    icon: Icons.replay_outlined,
+                    text: l.exercisePlayAttemptsInfo,
+                  )
+                else
+                  _IntroLine(
+                    icon: Icons.play_circle_outline,
+                    text: l.playClockStartsInfo,
+                  ),
                 if (minutes != null)
                   _IntroLine(
                     icon: Icons.timer_outlined,
@@ -474,129 +524,27 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       );
     }
 
-    final answers = _session!.answers;
-    bool right(PlayQuestion q) => result.review[q.id]?.correct == true;
-    final wrongCount = _questions.where((q) => !right(q)).length;
-    final shown = [
-      for (final (i, q) in _questions.indexed)
-        if (!_wrongOnly || !right(q)) (i, q),
-    ];
-    final hasSections = _questions.any((q) => q.section.isNotEmpty);
-    final stories = _vm.stories;
-    final summary = ScoreSummary(
-      scorePercent: result.score,
-      correctCount: result.correct,
-      totalCount: result.total,
-      primaryLabel: l.exercisePlayDone,
-      // Build 9D: which attempt of a timed exam this was.
-      subtitle: result.attemptNo != null && !result.late && !result.pendingMarking
-          ? '${l.resultAttemptNo(result.attemptNo!)} · ${_exercise!.title}'
-          : result.late
-          ? l.exercisePlayLateSubtitle
-          : result.pendingMarking
-              ? l.playPendingSubtitle
-              : _timeUp
-              ? l.exercisePlayTimeUpSubtitle
-              : _exercise!.title,
-      timeLabel: ExerciseUtils.formatClock(result.durationSeconds),
-      onPrimaryPressed: () => context.pop(),
-      // Owner 2026-12-18: what to do next, above a long review.
-      actions: [
-        if (_peek == null)
-          OutlinedButton.icon(
-            onPressed: () => context.pushReplacement('/student/exercise/${widget.exerciseId}'),
-            icon: const Icon(Icons.replay, size: 18),
-            label: Text(l.exercisePlayTryAgain),
-          ),
-        FilledButton.icon(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.check, size: 18),
-          label: Text(l.exercisePlayDone),
-        ),
-      ],
-      // No review when the server did not send one (older function build).
-      details: result.review.isEmpty
-          ? _hskMarks(result)
-          : [
-              ..._hskMarks(result),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.exercisePlayReview,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                  if (wrongCount > 0 && wrongCount < _questions.length)
-                    SegmentedButton<bool>(
-                      showSelectedIcon: false,
-                      style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
-                      segments: [
-                        ButtonSegment(value: false, label: Text(l.playReviewAll)),
-                        ButtonSegment(value: true, label: Text(l.playReviewWrongOnly(wrongCount))),
-                      ],
-                      selected: {_wrongOnly},
-                      onSelectionChanged: (v) => setState(() => _wrongOnly = v.first),
-                    ),
-                ],
-              ),
-              for (final (k, (i, question)) in shown.indexed) ...[
-                // The section heading where a new section starts.
-                if (hasSections &&
-                    question.section.isNotEmpty &&
-                    (k == 0 || shown[k - 1].$2.section != question.section))
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        question.section,
-                        style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.teal),
-                      ),
-                    ),
-                  ),
-                // A story once, folded, before the first of its questions
-                // shown (owner 2026-12-21).
-                if (stories[i] != null &&
-                    (k == 0 || stories[shown[k - 1].$1] != stories[i]))
-                  Card(
-                    margin: const EdgeInsets.only(top: 8),
-                    child: ExpansionTile(
-                      leading: Icon(Icons.auto_stories_outlined, color: AppColors.teal),
-                      title: Text(l.playStory),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      children: [
-                        StoryText(
-                          story: stories[i]!.story,
-                          blanks: StoryPages.blanks(stories[i]!, _questions, (q) => answers[q.id]),
-                          style: AppTextStyles.question.copyWith(height: 1.8),
-                        ),
-                      ],
-                    ),
-                  ),
-                _ReviewTile(
-                  number: i + 1,
-                  question: stories[i] == null
-                      ? question
-                      : StoryPages.withoutStory(question, stories[i]!.story, blank: l.playBlank),
-                  check: result.review[question.id],
-                  given: answers[question.id],
-                ),
-              ],
-            ],
-    );
-    if (result.score < 70 || result.pendingMarking) return summary;
-    return Stack(
-      children: [
-        summary,
-        const Positioned.fill(child: ConfettiBurst()),
-      ],
+    final wrong = result.wrongIds(_questions);
+    return ExerciseResultView(
+      data: ExerciseReviewData.fromSession(_session!, result),
+      timeUp: _timeUp,
+      onDone: _close,
+      onTryAgain: !widget.mistakes
+          ? () => context.pushReplacement('/student/exercise/${widget.exerciseId}')
+          : wrong.isEmpty
+              ? null
+              : () => context.pushReplacement(_mistakesPath(widget.resultId)),
+      // Not from an exam, and a round of My mistakes has no saved result.
+      onPractiseWrong: wrong.isEmpty || _vm.isExam || result.resultId.isEmpty
+          ? null
+          : () => context.push(_mistakesPath(result.resultId)),
     );
   }
+
+  static String _mistakesPath(String? resultId) => Uri(
+        path: '/student/mistakes',
+        queryParameters: resultId == null ? null : {'result': resultId},
+      ).toString();
 
   Widget _buildQuestion() {
     final l = context.l10n;
@@ -641,15 +589,17 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     // 2026-12-16, as in Tests).
     final pinned = <Widget>[
       if (question.sectionAudioUrl.isNotEmpty)
-        _AudioBar(
-          player: _sectionPlayer,
+        RecordingBar(
+          recording: _sectionRecording,
+          practice: !_vm.isExam,
           label: l.exercisePlayListeningRecording,
         ),
       if (question.sectionAudioUrl.isNotEmpty && question.audioUrl.isNotEmpty)
         const SizedBox(height: 8),
       if (question.audioUrl.isNotEmpty)
-        _AudioBar(
-          player: _questionPlayer,
+        RecordingBar(
+          recording: _questionRecording,
+          practice: !_vm.isExam,
           label: l.exercisePlayQuestionAudio,
         ),
     ];
@@ -727,6 +677,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               isFlagged: (q) => _flagged.contains(q.id),
               onFlag: (q) => _vm.toggleFlag(q.id),
               enabled: !_finished,
+              current: _currentIndex,
+              jumps: _vm.jumps,
             ),
           ]
         : <Widget>[
@@ -754,7 +706,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         question: question,
         answer: _session!.answers[question.id],
         onChanged: _onAnswer,
-        onSubmitted: _next,
+        // On the last question Done only closes the keyboard.
+        onSubmitted: isLast ? null : _next,
         enabled: !_finished,
       ),
     ];
@@ -799,13 +752,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       onNext: _next,
       onBack: first == 0 ? null : _back,
       child: PlayLayout(
+        pageKey: first,
         map: QuestionMap(
           count: _questions.length,
           current: _currentIndex,
           rail: wide,
           isAnswered: (i) => answers.containsKey(_questions[i].id),
           isFlagged: (i) => _flagged.contains(_questions[i].id),
-          onTap: _goTo,
+          onTap: _jumpTo,
           sections: [for (final q in _questions) q.section],
           // Owner 2026-12-18: Submit lives in the overview and the rail, not
           // in the middle of every question.
@@ -819,84 +773,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       ),
     );
   }
-
-  /// HSK marks per part (listening / reading / writing, each 0–100, pass
-  /// at 60% of the total), for an HSK simulation only.
-  List<Widget> _hskMarks(PlayResult result) {
-    final l = context.l10n;
-    final marks = HskMarks.of(_session?.category, result);
-    if (marks == null) return const [];
-    final parts = [
-      for (final (key, s) in marks.parts)
-        (
-          switch (key) {
-            'listening' => l.exercisePlayHskListening,
-            'reading' => l.exercisePlayHskReading,
-            _ => l.exercisePlayHskWriting,
-          },
-          s,
-        ),
-    ];
-    final total = marks.total;
-    final maxTotal = marks.maxTotal;
-    final pass = marks.pass;
-    final passed = marks.passed;
-    return [
-      AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.exercisePlayHskMarks,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final (name, s) in parts)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(name)),
-                    Text(
-                      '${s.scaled}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      '  (${s.correct}/${s.total})',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            const Divider(),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l.exercisePlayHskTotal(total, maxTotal, pass),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Text(
-                  passed ? l.exercisePlayHskPassed : l.exercisePlayHskNotPassed,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: passed ? AppColors.success : AppColors.error,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 8),
-    ];
-  }
-
 }
 
 /// Elapsed time, or the time left when the exercise has a limit (red in the
@@ -944,272 +820,6 @@ class _ClockChip extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// One question on the result page: what the student answered and, when it
-/// was wrong or skipped, the right answer.
-class _ReviewTile extends StatelessWidget {
-  const _ReviewTile({
-    required this.number,
-    required this.question,
-    required this.check,
-    required this.given,
-  });
-
-  final int number;
-  final PlayQuestion question;
-  final AnswerCheck? check;
-  final PlayAnswer? given;
-
-  String _prompt(AppLocalizations l) {
-    if (question.type == ExerciseType.pictureSentence) {
-      return l.exercisePlayReviewPictureSentence(question.keyword);
-    }
-    if (question.prompt.isNotEmpty) return question.prompt;
-    if (question.isCompose) return l.exercisePlayReviewCompose;
-    return l.exercisePlayReviewQuestionNumber(number);
-  }
-
-  String? get _yourAnswer {
-    final a = given;
-    if (a == null) return null;
-    final index = a.index;
-    if (index != null) return _option(index);
-    final order = a.order;
-    if (order != null) return order.join(' ');
-    // Fill in the blanks: one line per blank.
-    if (question.type == ExerciseType.fillBlanks) {
-      return a.text?.split('\n').join(' / ');
-    }
-    return a.text;
-  }
-
-  String? _correctAnswer(AppLocalizations l) {
-    final c = check;
-    if (c == null) return null;
-    final index = c.correctIndex;
-    if (index != null && !question.isCompose && !question.isTyped) {
-      return _option(index);
-    }
-    if (c.correctOrder.isNotEmpty) return c.correctOrder.join(' ');
-    if (c.accepted.isNotEmpty) return c.accepted.join(' / ');
-    if (c.keyword.isNotEmpty) return l.exercisePlayReviewKeywordKey(c.keyword);
-    return null;
-  }
-
-  /// A choice as the review shows it. Text choices are shuffled on screen,
-  /// so their letter would not match what the student saw (owner 2026-12-18:
-  /// "B hello" came back as "A. hello"): the text alone. Pictures and the
-  /// word bank keep their letters, which are shown in their own order.
-  String _option(int index) {
-    final options = question.options;
-    final letter = String.fromCharCode(65 + index);
-    if (question.hasPictureOptions) return letter;
-    if (index < 0 || index >= options.length) return letter;
-    return question.usesWordBank ? '$letter. ${options[index]}' : options[index];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final c = check;
-    final correct = c?.correct == true;
-    final skipped = given == null;
-    // Build 2A: half credit, or waiting for the teacher (free writing).
-    final waiting = c?.needsMarking == true;
-    final half = c?.isHalf == true;
-    final color = correct
-        ? AppColors.success
-        : skipped
-            ? AppColors.textSecondary
-            : (waiting || half)
-                ? AppColors.chipAmberFg
-                : AppColors.error;
-    final yours = _yourAnswer;
-    final key = correct ? null : _correctAnswer(l);
-    final explanation = c?.explanation.trim() ?? '';
-
-    return AppCard(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              correct
-                  ? Icons.check
-                  : skipped
-                      ? Icons.remove
-                      : waiting
-                          ? Icons.hourglass_top
-                          : half
-                              ? Icons.star_half
-                              : Icons.close,
-              size: 18,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$number. ${_prompt(l)}',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.question.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  yours == null
-                      ? l.exercisePlayNotAnswered
-                      : l.exercisePlayYourAnswer(yours),
-                  style: TextStyle(color: color, fontSize: 14),
-                ),
-                if (waiting)
-                  Text(
-                    half ? l.playHalfWaiting : l.playWaitingForTeacher,
-                    style: TextStyle(color: AppColors.chipAmberFg, fontSize: 13),
-                  )
-                else if (half)
-                  // Fill in the blanks: the share of blanks right, final.
-                  Text(
-                    l.playPartRight(((c!.credit ?? 0) * 100).round()),
-                    style: TextStyle(color: AppColors.chipAmberFg, fontSize: 13),
-                  ),
-                if ((c?.keywords ?? const []).isNotEmpty)
-                  Text(
-                    l.bankTextKeywords(c!.keywords.join(', ')),
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                  ),
-                if (key != null)
-                  Text(
-                    l.exercisePlayCorrectAnswer(key),
-                    style: TextStyle(
-                      color: AppColors.success,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                if (explanation.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      explanation,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Play / pause and the time of one recording.
-class _AudioBar extends StatelessWidget {
-  const _AudioBar({required this.player, required this.label});
-
-  final AudioPlayer player;
-  final String label;
-
-  static String _clock(Duration? d) {
-    if (d == null) return '--:--';
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: StreamBuilder<PlayerState>(
-        stream: player.playerStateStream,
-        builder: (context, snap) {
-          final state = snap.data;
-          final playing = state?.playing == true &&
-              state?.processingState != ProcessingState.completed;
-          final loading = state?.processingState == ProcessingState.loading ||
-              state?.processingState == ProcessingState.buffering;
-          return Row(
-            children: [
-              IconButton.filled(
-                tooltip: playing ? context.l10n.a11yPause : context.l10n.a11yPlay,
-                onPressed: loading
-                    ? null
-                    : () async {
-                        if (playing) {
-                          await player.pause();
-                        } else {
-                          if (state?.processingState ==
-                              ProcessingState.completed) {
-                            await player.seek(Duration.zero);
-                          }
-                          await player.play();
-                        }
-                      },
-                icon: loading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(playing ? Icons.pause : Icons.play_arrow),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.navy,
-                      ),
-                    ),
-                    StreamBuilder<Duration>(
-                      stream: player.positionStream,
-                      builder: (context, pos) => Text(
-                        '${_clock(pos.data)} / ${_clock(player.duration)}',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: '0:00',
-                onPressed: () => player.seek(Duration.zero),
-                icon: const Icon(Icons.replay),
-              ),
-            ],
-          );
-        },
       ),
     );
   }

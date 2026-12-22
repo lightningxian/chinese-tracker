@@ -38,6 +38,7 @@ class HomeworkOverviewRow {
     required this.exerciseId,
     required this.exerciseTitle,
     required this.isOverdue,
+    required this.isDone,
     this.bestScore,
     this.dueDate,
   });
@@ -46,11 +47,14 @@ class HomeworkOverviewRow {
   final String studentName;
   final String exerciseId;
   final String exerciseTitle;
+
+  /// Null while an attempt waits for marking, and before the first one.
   final int? bestScore;
+
+  /// Handed in, marked or not.
+  final bool isDone;
   final bool isOverdue;
   final DateTime? dueDate;
-
-  bool get isDone => bestScore != null;
 }
 
 class HomeworkOverview {

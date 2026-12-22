@@ -19,20 +19,28 @@ Exercise _exercise({bool package = true, int? limit}) => Exercise(
       timeLimitMinutes: limit,
     );
 
+const _abc = ['a', 'b', 'c'];
 const _questions = [
-  PlayQuestion(id: 'q1', type: ExerciseType.multipleChoice, prompt: 'one'),
-  PlayQuestion(id: 'q2', type: ExerciseType.multipleChoice, prompt: 'two'),
-  PlayQuestion(id: 'q3', type: ExerciseType.multipleChoice, prompt: 'three'),
+  PlayQuestion(id: 'q1', type: ExerciseType.multipleChoice, prompt: 'one', options: _abc),
+  PlayQuestion(id: 'q2', type: ExerciseType.multipleChoice, prompt: 'two', options: _abc),
+  PlayQuestion(id: 'q3', type: ExerciseType.multipleChoice, prompt: 'three', options: _abc),
 ];
 
 class _FakeSession implements ExercisePlaySession {
-  _FakeSession(this.exercise, {this.remainingSeconds, this.fail});
+  _FakeSession(this.exercise,
+      {this.remainingSeconds, this.attemptNo, this.fail, this.failTimes});
 
   @override
   final Exercise exercise;
   @override
   final int? remainingSeconds;
+  @override
+  final int? attemptNo;
   final Object? fail;
+
+  /// How often [fail] is thrown; null = every time.
+  final int? failTimes;
+  final sentIds = <String?>[];
   final Map<String, PlayAnswer> _answers = {};
   int finishCalls = 0;
   int? sentDuration;
@@ -56,10 +64,11 @@ class _FakeSession implements ExercisePlaySession {
   }
 
   @override
-  Future<PlayResult> finish({required int durationSeconds}) async {
+  Future<PlayResult> finish({required int durationSeconds, String? submitId}) async {
     finishCalls += 1;
     sentDuration = durationSeconds;
-    if (fail != null) throw fail!;
+    sentIds.add(submitId);
+    if (fail != null && finishCalls <= (failTimes ?? finishCalls)) throw fail!;
     return PlayResult(score: 67, correct: 2, total: 3, durationSeconds: durationSeconds);
   }
 }
@@ -114,7 +123,7 @@ void main() {
         source: source,
         elapsed: () => elapsed,
         startTicker: false,
-      );
+      )..retryPause = Duration.zero;
 
   setUp(() => elapsed = Duration.zero);
   _draftGroup();
@@ -148,7 +157,6 @@ void main() {
     expect(m.currentIndex, 1);
 
     expect(m.unansweredCount, 2);
-    expect(m.submitNeedsConfirm, isTrue);
     m.toggleFlag('q3');
     expect(m.flaggedNumbers, isEmpty);
   });
@@ -174,6 +182,10 @@ void main() {
     final source = _FakeSource(exercise: _exercise(limit: 1));
     final m = vm(source);
     await m.load();
+    expect(m.view, PlayView.intro, reason: 'the clock starts at Start');
+    expect(source.starts, isEmpty);
+    await m.startExam();
+    expect(m.view, PlayView.question);
     expect(m.limitSeconds, 60);
     elapsed = const Duration(seconds: 30);
     m.tick();
@@ -240,18 +252,80 @@ void main() {
     expect(m.legacy, isTrue);
   });
 
-  test('a failed submit keeps the answers and shows the server message', () async {
+  test('a lost connection is tried four times with one id, then Try again', () async {
     final source = _FakeSource();
-    source.session = _FakeSession(_exercise(),
-        fail: FirebaseFunctionsException(code: 'unavailable', message: 'offline'));
+    final session = source.session = _FakeSession(_exercise(),
+        failTimes: 4,
+        fail: FirebaseFunctionsException(code: 'unavailable', message: 'UNAVAILABLE'));
     final m = vm(source);
     await m.load();
     m.answer(const PlayAnswer.index(0));
     await m.submit();
-    expect(m.submitError, 'offline');
+    expect(session.finishCalls, 4);
+    expect(m.submitError, contains('No connection'), reason: 'plain words, not the code');
     expect(m.result, isNull);
     expect(m.submitting, isFalse);
     expect(m.answeredCount, 1);
+
+    await m.submit();
+    expect(m.result?.score, 67);
+    expect(m.submitError, isNull);
+    expect(session.sentIds.toSet(), hasLength(1), reason: 'the server saves it once');
+    expect(session.sentIds.first, matches(RegExp(r'^[A-Za-z0-9_-]{8,64}$')));
+  });
+
+  test('a refusal is not tried again and keeps the server message', () async {
+    final source = _FakeSource();
+    source.session = _FakeSession(_exercise(),
+        fail: FirebaseFunctionsException(code: 'failed-precondition', message: 'Start again.'));
+    final m = vm(source);
+    await m.load();
+    await m.submit();
+    expect(source.session!.finishCalls, 1);
+    expect(m.submitError, 'Start again.');
+  });
+
+  test('a page that did not load is tried again', () async {
+    final source = _FlakySource();
+    final m = ExercisePlayViewModel(
+        exerciseId: 'ex1', source: source, startTicker: false);
+    await m.load();
+    expect(m.view, PlayView.loadFailed);
+    source.down = false;
+    await m.retryLoad();
+    expect(m.view, PlayView.question);
+    expect(m.loadError, isNull);
+  });
+
+  test('a start that failed says so, and Try again starts it', () async {
+    final source = _FlakySource(limit: 10)..down = false;
+    final m = ExercisePlayViewModel(
+        exerciseId: 'ex1', source: source, startTicker: false);
+    await m.load();
+    expect(m.view, PlayView.intro);
+    source.down = true;
+    await m.startExam();
+    expect(m.view, PlayView.loadFailed);
+    source.down = false;
+    await m.retryLoad();
+    expect(m.view, PlayView.question);
+  });
+
+  test('picking a number counts as a jump, also for the same question', () async {
+    final m = vm(_FakeSource());
+    await m.load();
+    m.jumpTo(2);
+    m.jumpTo(2);
+    expect(m.currentIndex, 2);
+    expect(m.jumps, 2);
+    m.back();
+    expect(m.jumps, 2);
+  });
+
+  test('My mistakes: nothing to practise', () async {
+    final m = vm(_FakeSource(startError: const NoMistakesException()));
+    await m.load();
+    expect(m.view, PlayView.nothingLeft);
   });
 
   test('the screen to show follows the play state', () async {
@@ -319,20 +393,6 @@ void main() {
     });
   });
 
-  test('recordings: the part recording keeps playing across its questions', () {
-    final t = PlayAudioTracker();
-    const a1 = PlayQuestion(id: '1', type: ExerciseType.listening, prompt: '',
-        sectionAudioUrl: 'part1.mp3');
-    const a2 = PlayQuestion(id: '2', type: ExerciseType.listening, prompt: '',
-        sectionAudioUrl: 'part1.mp3', audioUrl: 'q2.mp3');
-    const b1 = PlayQuestion(id: '3', type: ExerciseType.multipleChoice,
-        prompt: '');
-    expect(t.next(a1), (section: 'part1.mp3', question: null));
-    expect(t.next(a2), (section: null, question: 'q2.mp3'));
-    expect(t.next(a2), (section: null, question: null));
-    // Leaving the part stops both players ('' = stop).
-    expect(t.next(b1), (section: '', question: ''));
-  });
 }
 
 /// A source whose exercise no longer exists.
@@ -351,6 +411,17 @@ class _NoExercise implements ExercisePlaySource {
 
 }
 
+/// A source without a connection until [down] is false.
+class _FlakySource extends _FakeSource {
+  _FlakySource({int? limit}) : super(exercise: _exercise(limit: limit));
+  bool down = true;
+  @override
+  Future<ExercisePlaySession> start(Exercise exercise, {bool newAttempt = false}) {
+    if (down) throw FirebaseFunctionsException(code: 'unavailable', message: '');
+    return super.start(exercise, newAttempt: newAttempt);
+  }
+}
+
 void _draftGroup() {
   group('answers kept on the device (owner 2026-12-16)', () {
     late DateTime now;
@@ -361,7 +432,7 @@ void _draftGroup() {
           drafts: drafts,
           now: () => now,
           startTicker: false,
-        );
+        )..retryPause = Duration.zero;
 
     setUp(() {
       now = DateTime(2026, 12, 16, 10);
@@ -374,21 +445,133 @@ void _draftGroup() {
       first.answer(const PlayAnswer.index(1));
       first.goTo(2);
       first.toggleFlag('q3');
+      now = now.add(const Duration(minutes: 3));
+      first.toggleFlag('q2');
+      first.toggleFlag('q2');
       first.dispose();
 
-      now = now.add(const Duration(minutes: 3));
+      now = now.add(const Duration(hours: 20));
       final again = kept(_FakeSource());
       await again.load();
       expect(again.restored, isTrue);
       expect(again.session!.answers['q1']?.index, 1);
       expect(again.flagged, {'q3'});
       expect(again.currentIndex, 2);
-      expect(again.elapsedSeconds, 180, reason: 'the clock runs from the first start');
+      expect(again.elapsedSeconds, 180, reason: 'only the time it was open counts');
+    });
+
+    test('practice waits while the app is in the background; a time limit runs on', () async {
+      final m = kept(_FakeSource());
+      await m.load();
+      now = now.add(const Duration(minutes: 1));
+      m.setAway(true);
+      now = now.add(const Duration(hours: 2));
+      m.setAway(false);
+      now = now.add(const Duration(minutes: 1));
+      m.tick();
+      expect(m.elapsedSeconds, 120);
+
+      final timed = kept(_FakeSource(exercise: _exercise(limit: 30)));
+      await timed.load();
+      await timed.startExam();
+      timed.setAway(true);
+      now = now.add(const Duration(minutes: 5));
+      timed.setAway(false);
+      timed.tick();
+      expect(timed.elapsedSeconds, 300);
+    });
+
+    test('a timed practice opened only to look is never sent', () async {
+      final first = kept(_FakeSource(exercise: _exercise(limit: 10)));
+      await first.load();
+      await first.startExam();
+      first.dispose();
+      expect(drafts.kept, isEmpty);
+
+      // A draft without answers of the app before this one.
+      drafts.kept['ex1'] = ExerciseDraft(
+          startedAtMs: now.millisecondsSinceEpoch, questionIds: const ['q1', 'q2', 'q3']);
+      now = now.add(const Duration(hours: 2));
+      final source = _FakeSource(exercise: _exercise(limit: 10));
+      final again = kept(source);
+      await again.load();
+      expect(again.view, PlayView.intro);
+      expect(source.starts, isEmpty);
+      expect(drafts.kept, isEmpty);
+    });
+
+    test('an attempt sent without an answer keeps its id until it is changed', () async {
+      final source = _FakeSource()
+        ..session = _FakeSession(_exercise(), fail: Exception('offline'));
+      final m = kept(source);
+      await m.load();
+      m.answer(const PlayAnswer.index(2));
+      final id = drafts.kept['ex1']!.submitId;
+      await m.submit();
+      expect(source.session!.sentIds.single, id);
+      expect(drafts.kept['ex1']!.sendTried, isTrue);
+      m.dispose();
+
+      final same = _FakeSource();
+      final again = kept(same);
+      await again.load();
+      await again.submit();
+      expect(same.session!.sentIds.single, id, reason: 'the server may have it already');
+
+      drafts.kept['ex1'] = ExerciseDraft(
+        startedAtMs: now.millisecondsSinceEpoch,
+        questionIds: const ['q1', 'q2', 'q3'],
+        answers: const {'q1': PlayAnswer.index(1)},
+        submitId: id,
+        sendTried: true,
+      );
+      final changed = kept(_FakeSource());
+      await changed.load();
+      changed.answer(const PlayAnswer.index(0));
+      expect(drafts.kept['ex1']!.submitId, isNot(id));
+      expect(drafts.kept['ex1']!.sendTried, isFalse);
+    });
+
+    test('an exam: answers of attempt 1 never go into attempt 2', () async {
+      const running = ExercisePeek(
+        category: ExerciseCategory.exam,
+        oneAttempt: true,
+        questionCount: 3,
+        started: true,
+      );
+      _FakeSource exam(int no, {Object? fail}) => _FakeSource(peekResult: running)
+        ..session = _FakeSession(_exercise(),
+            remainingSeconds: 600, attemptNo: no, fail: fail);
+
+      // Sent, but the answer of the server was lost.
+      final first = kept(exam(1, fail: Exception('offline')));
+      await first.load();
+      first.answer(const PlayAnswer.index(1));
+      await first.submit();
+      final id = drafts.kept['ex1']!.submitId;
+      expect(drafts.kept['ex1']!.attemptNo, 1);
+
+      // Opened again while attempt 1 still runs: the answers are back.
+      final same = kept(exam(1));
+      await same.load();
+      expect(same.session!.answers['q1']?.index, 1);
+
+      // Attempt 2 was started on another device.
+      final source = exam(2);
+      final second = kept(source);
+      await second.load();
+      expect(second.view, PlayView.question);
+      expect(second.session!.answers, isEmpty);
+      expect(second.restored, isFalse);
+      expect(drafts.kept, isEmpty);
+      await second.submit();
+      expect(source.session!.sentIds.single, isNot(id));
     });
 
     test('a reload does not give the time back; past the limit it sends', () async {
       final first = kept(_FakeSource(exercise: _exercise(limit: 10)));
       await first.load();
+      await first.startExam();
       first.answer(const PlayAnswer.index(0));
       first.dispose();
 
@@ -414,30 +597,84 @@ void _draftGroup() {
       expect(drafts.kept['ex1']!.answers['q1']?.index, 2);
     });
 
-    test('an old draft or a changed package is dropped', () async {
-      drafts.kept['ex1'] = ExerciseDraft(
-        startedAtMs: now.subtract(const Duration(days: 2)).millisecondsSinceEpoch,
-        questionIds: const ['q1', 'q2', 'q3'],
-        answers: const {'q1': PlayAnswer.index(1)},
+    ExerciseDraft draft({
+      Duration started = Duration.zero,
+      Duration? answered,
+      List<String> ids = const ['q1', 'q2', 'q3'],
+      Map<String, PlayAnswer> answers = const {'q1': PlayAnswer.index(1)},
+      int index = 0,
+    }) =>
+        ExerciseDraft(
+          startedAtMs: now.subtract(started).millisecondsSinceEpoch,
+          answeredAtMs:
+              answered == null ? null : now.subtract(answered).millisecondsSinceEpoch,
+          questionIds: ids,
+          answers: answers,
+          index: index,
+        );
+
+    test('practice keeps answers for 14 days from the last one', () async {
+      drafts.kept['ex1'] =
+          draft(started: const Duration(days: 20), answered: const Duration(days: 13));
+      final m = kept(_FakeSource());
+      await m.load();
+      expect(m.restored, isTrue);
+      expect(m.session!.answers['q1']?.index, 1);
+
+      drafts.kept['ex1'] =
+          draft(started: const Duration(days: 20), answered: const Duration(days: 15));
+      final old = kept(_FakeSource());
+      await old.load();
+      expect(old.restored, isFalse);
+      expect(old.session!.answers, isEmpty);
+      expect(old.droppedAnswers, 0);
+    });
+
+    test('with a time limit a draft older than a day opens the start screen', () async {
+      drafts.kept['ex1'] =
+          draft(started: const Duration(hours: 25), answered: const Duration(hours: 1));
+      final m = kept(_FakeSource(exercise: _exercise(limit: 10)));
+      await m.load();
+      expect(m.view, PlayView.intro);
+      expect(drafts.kept, isEmpty);
+    });
+
+    test('a changed package keeps the answers that still belong', () async {
+      drafts.kept['ex1'] = draft(
+        ids: const ['gone', 'q3', 'q2', 'q1'],
+        answers: const {
+          'gone': PlayAnswer.index(0),
+          'q3': PlayAnswer.index(2),
+          'q2': PlayAnswer.index(7), // that choice is gone
+          'q1': PlayAnswer.text('你好'), // it was a typed question
+        },
+        index: 1,
       );
       final m = kept(_FakeSource());
       await m.load();
-      expect(m.restored, isFalse);
-      expect(m.session!.answers, isEmpty);
+      expect(m.session!.answers.keys, ['q3']);
+      expect(m.droppedAnswers, 3);
+      expect(m.restored, isTrue);
+      expect(m.currentIndex, 2, reason: 'the same question at its new place');
+    });
 
-      drafts.kept['ex1'] = ExerciseDraft(
-        startedAtMs: now.millisecondsSinceEpoch,
-        questionIds: const ['q1', 'qX'],
-        answers: const {'q1': PlayAnswer.index(1)},
-      );
-      final n = kept(_FakeSource());
-      await n.load();
-      expect(n.restored, isFalse);
+    test('nothing of a timed draft fits any more: the start screen, no clock', () async {
+      drafts.kept['ex1'] =
+          draft(ids: const ['x'], answers: const {'x': PlayAnswer.index(0)});
+      final m = kept(_FakeSource(exercise: _exercise(limit: 10)));
+      await m.load();
+      expect(m.view, PlayView.intro);
+      expect(m.droppedAnswers, 1);
     });
 
     test('draft survives a round trip through JSON', () {
       const d = ExerciseDraft(
         startedAtMs: 5,
+        answeredAtMs: 9,
+        spentSeconds: 60,
+        submitId: 'abcdefgh1',
+        attemptNo: 2,
+        sendTried: true,
         questionIds: ['a', 'b'],
         answers: {
           'a': PlayAnswer.order(['x', 'y']),
@@ -451,6 +688,11 @@ void _draftGroup() {
       expect(back.answers['b']?.text, '你好');
       expect(back.flagged, {'b'});
       expect(back.index, 1);
+      expect(back.answeredAtMs, 9);
+      expect(back.spentSeconds, 60);
+      expect(back.submitId, 'abcdefgh1');
+      expect(back.attemptNo, 2);
+      expect(back.sendTried, isTrue);
     });
   });
 }

@@ -40,6 +40,12 @@ const reading = items.map((it) => ({...it, skillCategory: "reading"}));
 assert.equal(x.sheetSummaryOf("H31", reading).missingRecording, false, "no listening question");
 assert.equal(x.sheetSummaryOf("H31", [{...reading[0], section: "一、听力 · 第一部分"}])
     .missingRecording, true, "a 听 part heading is listening");
+const heard = (id, audioUrl) => ({id, sheetCode: "H31", category: "hsk_standard_course",
+  type: "listening", question: {audioUrl}});
+assert.equal(x.sheetSummaryOf("H31", [heard("a", "u1"), heard("b", "u2"), {...reading[0], id: "c"}])
+    .missingRecording, false, "each listening question has its own recording");
+assert.equal(x.sheetSummaryOf("H31", [heard("a", "u1"), heard("b", "")]).missingRecording, true,
+    "one listening question has none");
 
 // Owner 2026-12-21: questions still without their answer.
 const choice = (extra) => ({type: "multiple_choice",
@@ -51,6 +57,9 @@ assert.equal(x.needsAnswer({type: "essay", keyMissing: true}), false, "a teacher
 assert.equal(x.needsAnswer({type: "type_hanzi", question: {options: [" "]}}), true);
 assert.equal(x.needsAnswer({type: "type_hanzi", question: {options: ["长"]}}), false);
 assert.equal(x.needsAnswer({type: "compose_sentences", question: {segments: ["我"]}}), true);
+assert.equal(x.needsAnswer({type: "compose_sentences", question: {segments: ["把", "书"]}}), false);
+assert.equal(x.needsAnswer({type: "compose_sentences", keyMissing: true,
+  question: {segments: ["把", "书"]}}), true, "scanned, the order was never set");
 assert.equal(x.sheetSummaryOf("H31", [{id: "c", sheetCode: "H31", ...choice({keyMissing: true})},
   {id: "d", sheetCode: "H31", ...choice()}]).missingAnswers, 1);
 

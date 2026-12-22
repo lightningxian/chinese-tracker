@@ -22,8 +22,11 @@ import '../../core/utils/load_errors.dart';
 /// One line of a student's history, kept as data; the words are made in
 /// the language on screen when the line is drawn.
 class _Event {
-  const _Event(this.at, this.build);
+  const _Event(this.at, this.build, {this.resultId});
   final DateTime at;
+
+  /// Set on an exercise attempt: the row opens its review.
+  final String? resultId;
   final (IconData, Color, String, String) Function(AppLocalizations l) build;
 }
 
@@ -33,9 +36,14 @@ class _Event {
 /// from the five sources (each reads at most a page), not every document
 /// of the student streamed at once.
 class StudentActivityTimeline extends StatefulWidget {
-  const StudentActivityTimeline({super.key, required this.studentId});
+  const StudentActivityTimeline({
+    super.key,
+    required this.studentId,
+    this.onOpenResult,
+  });
 
   final String studentId;
+  final void Function(String resultId)? onOpenResult;
 
   @override
   State<StudentActivityTimeline> createState() => _StudentActivityTimelineState();
@@ -69,9 +77,11 @@ class _StudentActivityTimelineState extends State<StudentActivityTimeline> {
       return _Event(at, (l) => (
             Icons.menu_book_outlined,
             AppColors.navy,
-            l.activityPractice(r.exerciseTitle ?? '—', r.score),
+            r.isPending
+                ? l.activityPracticeWaiting(r.exerciseTitle ?? '—')
+                : l.activityPractice(r.exerciseTitle ?? '—', r.score),
             DateFormat('d MMM yyyy HH:mm').format(at),
-          ));
+          ), resultId: r.id);
     });
     final tests = MappedPageSource<TestResult, _Event?>(
       TestService().resultSource(range, studentId: id),
@@ -175,7 +185,8 @@ class _StudentActivityTimelineState extends State<StudentActivityTimeline> {
           emptyTitle: l.activityNone,
           itemBuilder: (context, e) {
             final (icon, color, title, detail) = e.build(l);
-            return Padding(
+            final open = widget.onOpenResult;
+            final row = Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,15 +203,20 @@ class _StudentActivityTimelineState extends State<StudentActivityTimeline> {
                       ],
                     ),
                   ),
+                  if (open != null && e.resultId != null)
+                    Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
                 ],
               ),
             );
+            if (open == null || e.resultId == null) return row;
+            return InkWell(onTap: () => open(e.resultId!), child: row);
           },
         ),
       ),
     );
   }
 }
+
 /// Owner 2026-11-24: the classes a student is booked into from today on.
 class StudentUpcomingClasses extends StatefulWidget {
   const StudentUpcomingClasses({super.key, required this.studentId, this.onOpen});

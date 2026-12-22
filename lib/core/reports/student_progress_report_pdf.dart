@@ -127,7 +127,7 @@ abstract final class StudentProgressReportPdf {
       return 'Best ${line.bestScore}% - $attempts attempt${attempts == 1 ? '' : 's'}';
     }
     if (line.status == 'Overdue') return 'Not started - overdue';
-    return 'Not started';
+    return line.status;
   }
 
   static pw.Widget _sectionTitle(String text) {

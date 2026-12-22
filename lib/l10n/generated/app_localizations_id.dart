@@ -1152,7 +1152,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get scoreSummaryKeepPracticing =>
-      'Terus berlatih — Anda semakin baik.';
+      'Beberapa bagian perlu dilatih lagi. Baca pembahasan di bawah.';
 
   @override
   String get statusPillOpen => 'Dibuka';
@@ -4116,7 +4116,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String bankDeleteBulkBody(String questions) {
-    return 'Semua $questions akan keluar dari bank soal. Latihan yang sudah memakainya tetap menyimpan salinannya. Tindakan ini tidak dapat dibatalkan.';
+    return 'Semua $questions akan keluar dari bank soal. Saat ini tidak ada latihan atau kode tes yang memakainya. Nilai yang sudah ada tetap tersimpan, tetapi pembahasan percobaan lama tidak lagi menampilkan soal-soal ini. Tindakan ini tidak dapat dibatalkan.';
   }
 
   @override
@@ -4232,7 +4232,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bankSheetRemoveQuestionBody =>
-      'Soal ini akan keluar dari lembar soal dan bank soal. Latihan yang sudah memakainya tetap menyimpan salinannya.';
+      'Soal ini akan keluar dari bank soal. Saat ini tidak ada latihan atau kode tes yang memakainya. Nilai yang sudah ada tetap tersimpan, tetapi pembahasan percobaan lama tidak lagi menampilkannya. Tindakan ini tidak dapat dibatalkan.';
 
   @override
   String bankSheetDeleteSheetTitle(String code) {
@@ -4241,7 +4241,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String bankSheetDeleteSheetBody(String questions) {
-    return 'Semua $questions akan keluar dari bank soal. Latihan yang sudah memakainya tetap menyimpan salinannya.';
+    return 'Semua $questions akan keluar dari bank soal. Saat ini tidak ada latihan atau kode tes yang memakai lembar ini. Nilai yang sudah ada tetap tersimpan, tetapi pembahasan percobaan lama tidak lagi menampilkan soal-soal ini. Tindakan ini tidak dapat dibatalkan.';
   }
 
   @override
@@ -6201,7 +6201,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get paperAnswerKeyWrittenHint =>
-      'Menulis: “71 kalimatnya” menyusun kata soal itu; “76 长” mengisi hanzi-nya.';
+      'Menulis: “71 kalimatnya” menyusun kata soal itu; pakai / di antara dua urutan yang sama-sama benar. “76 长” mengisi hanzi-nya.';
 
   @override
   String paperAnswerKeyNotMatched(String numbers) {
@@ -9482,7 +9482,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get answerSheetHint =>
-      'A, √ atau ×, kalimat, atau isian dengan | di antaranya';
+      'A, √ atau ×, kalimat (/ di antara dua urutan yang benar), atau isian dengan | di antaranya';
 
   @override
   String answerSheetNumber(int number) {
@@ -10988,4 +10988,674 @@ class AppLocalizationsId extends AppLocalizations {
   String levelMovedDown(String level) {
     return 'Selesai. Murid sekarang $level.';
   }
+
+  @override
+  String get routeTitleExerciseResults => 'Hasil latihan';
+
+  @override
+  String get routeTitleExerciseReview => 'Jawaban dan pembahasan';
+
+  @override
+  String get routeTitleExplanations => 'Penjelasan jawaban';
+
+  @override
+  String get mistakesTitle => 'Soal yang salah';
+
+  @override
+  String mistakesCardTitle(int n) {
+    return 'Soal yang salah ($n)';
+  }
+
+  @override
+  String mistakesDueToday(int n) {
+    return '$n untuk dilatih hari ini';
+  }
+
+  @override
+  String mistakesNextDue(String date) {
+    return 'Hari ini tidak ada yang perlu dilatih. Soal berikutnya muncul lagi $date.';
+  }
+
+  @override
+  String get mistakesPractise => 'Latihan';
+
+  @override
+  String activityPracticeWaiting(String title) {
+    return 'Latihan: $title · menunggu penilaian';
+  }
+
+  @override
+  String activityHandedIn(String name) {
+    return '$name mengumpulkan latihan · menunggu penilaian';
+  }
+
+  @override
+  String get activitySubmittedWaiting => 'Latihan dikirim · menunggu penilaian';
+
+  @override
+  String get notificationKindRegistration => 'Pendaftaran';
+
+  @override
+  String get notificationKindSession => 'Kelas';
+
+  @override
+  String get notificationKindGrading => 'Nilai';
+
+  @override
+  String get notificationKindReminder => 'Pengingat';
+
+  @override
+  String get notificationKindPromotion => 'Level';
+
+  @override
+  String get notificationKindProgress => 'Perkembangan';
+
+  @override
+  String get notificationKindHomework => 'PR';
+
+  @override
+  String get notificationKindAnnouncement => 'Pengumuman';
+
+  @override
+  String get notificationKindSystem => 'Sistem';
+
+  @override
+  String get scoreSummaryGood => 'Bagus! Lihat lagi soal yang belum tepat.';
+
+  @override
+  String get scoreSummaryHard =>
+      'Latihan ini memang sulit. Baca pembahasan di bawah, dan tanyakan ke guru jika ada yang belum jelas.';
+
+  @override
+  String reviewSentWaiting(int n) {
+    return 'Terkirim. Guru akan menilai $n jawaban';
+  }
+
+  @override
+  String reviewWaitingStaff(int n) {
+    return '$n jawaban menunggu dinilai';
+  }
+
+  @override
+  String reviewSoFar(int right, int checked) {
+    return 'Sementara ini: $right dari $checked benar';
+  }
+
+  @override
+  String reviewPractiseWrong(int n) {
+    return 'Latih $n soal yang salah';
+  }
+
+  @override
+  String get reviewNotAllSaved =>
+      'Latihan ini dikirim sebelum aplikasi menyimpan jawaban. Yang terlihat hanya benar atau salah dan kunci jawabannya, bukan jawaban yang diberikan.';
+
+  @override
+  String reviewMissingQuestions(int n) {
+    return '$n soal sudah tidak ada di bank soal dan tidak ditampilkan.';
+  }
+
+  @override
+  String reviewMistakesLeft(int n) {
+    return 'Masih ada $n soal di \"Soal yang salah\". Soal itu muncul lagi sampai Anda menguasainya.';
+  }
+
+  @override
+  String get reviewMistakesNone =>
+      'Daftar \"Soal yang salah\" sekarang kosong. Kerja bagus!';
+
+  @override
+  String get reviewNoKey => 'Belum ada kunci jawaban, tidak dihitung.';
+
+  @override
+  String reviewAlsoRight(String answers) {
+    return 'Juga benar: $answers';
+  }
+
+  @override
+  String reviewAnswerOf(String answer) {
+    return 'Jawaban: $answer';
+  }
+
+  @override
+  String get reviewYourAnswerPicture => 'Jawaban Anda';
+
+  @override
+  String get reviewAnswerPicture => 'Jawaban';
+
+  @override
+  String get reviewRightAnswerPicture => 'Kunci jawaban';
+
+  @override
+  String get reviewWaitingMark => 'Menunggu dinilai';
+
+  @override
+  String get reviewHalfRight => 'Hampir benar: setengah nilai';
+
+  @override
+  String reviewMarks(String points, String max) {
+    return 'Nilai: $points dari $max poin';
+  }
+
+  @override
+  String reviewMarkedBy(String name) {
+    return 'Dinilai oleh $name';
+  }
+
+  @override
+  String get reviewComment => 'Komentar';
+
+  @override
+  String get reviewCorrection => 'Teks yang sudah diperbaiki';
+
+  @override
+  String reviewWords(int n) {
+    return 'Kosakata ($n)';
+  }
+
+  @override
+  String get reviewScript => 'Naskah rekaman';
+
+  @override
+  String get reviewAudioBack => 'Mundur 5 detik';
+
+  @override
+  String get reviewAudioForward => 'Maju 5 detik';
+
+  @override
+  String get reviewAudioSpeed => 'Kecepatan';
+
+  @override
+  String get reviewAudioFailed => 'Rekaman tidak dapat dimuat.';
+
+  @override
+  String get reviewLoadFailed => 'Pembahasan tidak dapat dibuka';
+
+  @override
+  String get reviewAttemptOpen =>
+      'Anda sudah memulai ujian ini lagi. Selesaikan dulu percobaan yang sedang berjalan, lalu pembahasan bisa dibuka.';
+
+  @override
+  String reviewPicture(String letter) {
+    return 'Gambar $letter';
+  }
+
+  @override
+  String get assignDifferentDates => 'Tanggal berbeda-beda';
+
+  @override
+  String get assignDueLabel => 'Jatuh tempo';
+
+  @override
+  String get assignChooseDate => 'Pilih tanggal';
+
+  @override
+  String get assignClearDate => 'Hapus jatuh tempo';
+
+  @override
+  String get assignDifferentDatesHint =>
+      'Jatuh tempo murid berbeda-beda. Pilih tanggal agar semua murid yang dicentang sama; kalau tidak, murid baru tidak mendapat jatuh tempo.';
+
+  @override
+  String assignDateChangeHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count murid yang sudah mendapat latihan ini ikut memakai tanggal ini.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assignOutcomeAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count murid ditambahkan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assignOutcomeDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jatuh tempo diubah',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String assignOutcomeRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count murid dikeluarkan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assignOutcomePublished => 'Sudah diterbitkan';
+
+  @override
+  String get assignOutcomeNothing => 'Tidak ada yang berubah.';
+
+  @override
+  String get assignOutcomeStillDraft =>
+      'Latihan ini masih draf, jadi murid belum bisa melihatnya.';
+
+  @override
+  String get assignDraftNote =>
+      'Latihan ini masih draf. Murid baru melihatnya setelah diterbitkan.';
+
+  @override
+  String get assignPublishAndAssign => 'Terbitkan dan tugaskan';
+
+  @override
+  String get assignKeepDraft => 'Simpan, tetap draf';
+
+  @override
+  String get assignFinished => 'selesai';
+
+  @override
+  String assignRowDue(String date) {
+    return 'jatuh tempo $date';
+  }
+
+  @override
+  String get assignRowNoDue => 'tanpa jatuh tempo';
+
+  @override
+  String get packageProblemTitle => 'Belum siap untuk murid';
+
+  @override
+  String get packageProblemBody =>
+      'Setiap soal perlu jawabannya, dan soal mendengarkan perlu rekamannya, sebelum murid bisa mengerjakan latihan ini.';
+
+  @override
+  String get packageProblemOrDraft =>
+      'Latihan juga bisa disimpan sebagai draf (matikan Terbit) dan dilengkapi nanti.';
+
+  @override
+  String packageProblemAnswers(int count, String numbers) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Belum ada jawaban: soal $numbers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get packageProblemAnswerSingle => 'Belum ada jawaban';
+
+  @override
+  String get packageProblemRecording => 'Perlu rekaman mendengarkan';
+
+  @override
+  String get packageProblemOpenSheet => 'Buka lembar soal';
+
+  @override
+  String packageMissingAnswers(int count) {
+    return 'Belum ada jawaban ($count)';
+  }
+
+  @override
+  String get exResultsTabStudents => 'Murid';
+
+  @override
+  String get exResultsTabQuestions => 'Soal';
+
+  @override
+  String get exResultsNotFound => 'Latihan ini sudah dihapus';
+
+  @override
+  String get exResultsNotAssigned => 'Belum ditugaskan kepada siapa pun';
+
+  @override
+  String get exResultsNotAssignedHint =>
+      'Tugaskan latihan ini di tab Latihan; muridnya lalu muncul di sini.';
+
+  @override
+  String get exResultsAll => 'Semua';
+
+  @override
+  String get exResultsNotFinished => 'Belum selesai';
+
+  @override
+  String get exResultsLate => 'Terlambat';
+
+  @override
+  String get exResultsWaiting => 'Menunggu dinilai';
+
+  @override
+  String get exResultsDone => 'Selesai';
+
+  @override
+  String exResultsCount(String label, int count) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get exResultsNobodyHere => 'Tidak ada murid di kelompok ini';
+
+  @override
+  String get exResultsStudent => 'Murid';
+
+  @override
+  String get exResultsFirstTry => 'Percobaan pertama';
+
+  @override
+  String get exResultsBest => 'Terbaik';
+
+  @override
+  String get exResultsTries => 'Percobaan';
+
+  @override
+  String get exResultsUnassigned => 'tidak ditugaskan lagi';
+
+  @override
+  String exResultsRemind(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ingatkan $count murid',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exResultsRemindHint =>
+      'Membunyikan notifikasi murid yang belum punya hasil, paling banyak sekali sehari.';
+
+  @override
+  String exResultsReminded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pengingat terkirim ke $count murid.',
+      zero: 'Tidak ada pengingat terkirim.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exResultsRemindSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count murid sudah diingatkan hari ini atau baru saja selesai.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exResultsAttempts(String name) {
+    return 'Percobaan $name';
+  }
+
+  @override
+  String get exResultsQuestionsIntro =>
+      'Percobaan pertama setiap murid, soal tersulit dulu. Ulangan dan ujian yang dikirim setelah waktu habis tidak dihitung.';
+
+  @override
+  String get exResultsNoQuestions => 'Belum ada hasil per soal';
+
+  @override
+  String get exResultsNoQuestionsHint =>
+      'Hasil muncul saat murid pertama mengirim latihan ini.';
+
+  @override
+  String exResultsQuestionNo(int number) {
+    return 'Soal $number';
+  }
+
+  @override
+  String exResultsRightOf(int right, int total) {
+    return '$right dari $total murid benar';
+  }
+
+  @override
+  String exResultsMarkedAverage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Rata-rata nilai $count murid',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exResultsWaitingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jawaban menunggu dinilai',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get markingComment => 'Komentar untuk murid (opsional)';
+
+  @override
+  String get markingCorrection => 'Teks yang sudah dibetulkan (opsional)';
+
+  @override
+  String get markingFeedbackHint => 'Murid melihat keduanya bersama nilainya.';
+
+  @override
+  String get markingPhraseWordOrder => 'Periksa urutan katanya.';
+
+  @override
+  String get markingPhraseCharacters => 'Periksa penulisan karakternya.';
+
+  @override
+  String get markingPhraseTones => 'Periksa nadanya.';
+
+  @override
+  String get markingPhraseMeasure => 'Periksa kata bantu bilangannya.';
+
+  @override
+  String get markingPhraseLonger => 'Tulis sedikit lebih panjang.';
+
+  @override
+  String get markingPhraseGood => 'Bagus sekali!';
+
+  @override
+  String get bankInUseTitle => 'Masih dipakai, tidak dihapus';
+
+  @override
+  String get bankInUseBody =>
+      'Latihan dan tes mengambil soalnya dari bank soal, jadi menghapus di sini akan menghilangkan soal dari latihan dan tes itu. Keluarkan dulu lembar atau soal ini dari daftar di bawah, atau ubah saja soalnya.';
+
+  @override
+  String bankInUseExercises(int n) {
+    return '$n latihan';
+  }
+
+  @override
+  String bankInUseTestCodes(int n) {
+    return '$n kode tes';
+  }
+
+  @override
+  String bankDeleteFailed(String error) {
+    return 'Tidak dapat menghapus: $error';
+  }
+
+  @override
+  String bankImportReplaceInUse(String names) {
+    return 'Tidak diganti: lembar ini atau soalnya masih dipakai di: $names. Keluarkan dulu dari sana, atau ubah soalnya langsung di bank soal.';
+  }
+
+  @override
+  String bankTextOrderAlso(String segments, String also) {
+    return 'Urutan: $segments · juga benar: $also';
+  }
+
+  @override
+  String get bankTextNoAnswerYet => 'Belum ada jawabannya';
+
+  @override
+  String bankTextWordsNoOrder(String segments) {
+    return 'Kata: $segments · urutan yang benar belum diisi';
+  }
+
+  @override
+  String get bankEditorNoAnswerYet =>
+      'Soal ini tersimpan tanpa jawaban. Isi jawaban yang benar di sini, lalu simpan.';
+
+  @override
+  String get bankEditorOtherOrders => 'Urutan lain yang juga benar (opsional)';
+
+  @override
+  String get bankEditorOtherOrdersHelper =>
+      'Satu kalimat utuh per baris, dengan bagian yang sama, misalnya 我明天去北京. Semuanya dapat nilai penuh.';
+
+  @override
+  String bankEditorOtherOrderWrong(String sentence) {
+    return '“$sentence” tidak memakai tepat bagian kalimat di atas.';
+  }
+
+  @override
+  String explanationsCount(int done, int total) {
+    return 'Pembahasan $done / $total';
+  }
+
+  @override
+  String get explanationsCardHelp =>
+      'Alasan setiap jawaban benar. Murid melihatnya di halaman hasil.';
+
+  @override
+  String get explanationsWrite => 'Tulis pembahasan';
+
+  @override
+  String get explanationsView => 'Lihat pembahasan';
+
+  @override
+  String get explanationsPageHelp =>
+      'Tulis alasan jawabannya benar, satu atau dua kalimat pendek. Murid melihatnya setelah mengirim jawaban, tidak pernah sebelumnya. Biarkan kosong kalau tidak perlu pembahasan.';
+
+  @override
+  String get explanationsReadOnly =>
+      'Hanya admin, atau guru yang membuat lembar soal ini, yang bisa mengubahnya, lewat web.';
+
+  @override
+  String get explanationsPaste => 'Tempel banyak';
+
+  @override
+  String get explanationsPasteHint =>
+      'Satu baris per soal: nomornya, titik, lalu pembahasannya. Kotaknya akan terisi; periksa, lalu tekan Simpan.';
+
+  @override
+  String get explanationsPasteFill => 'Isikan';
+
+  @override
+  String get explanationsPasteNone =>
+      'Tidak ada baris yang diawali nomor soal, seperti “12. teks”.';
+
+  @override
+  String explanationsPasted(int n) {
+    return '$n pembahasan terisi. Periksa, lalu simpan.';
+  }
+
+  @override
+  String explanationsPasteUnknown(String numbers) {
+    return 'Tidak ada di lembar ini: $numbers.';
+  }
+
+  @override
+  String get explanationsSave => 'Simpan';
+
+  @override
+  String explanationsSaveCount(int n) {
+    return 'Simpan ($n)';
+  }
+
+  @override
+  String explanationsSaved(int n) {
+    return '$n pembahasan tersimpan.';
+  }
+
+  @override
+  String explanationsSaveFailed(String error) {
+    return 'Tidak dapat menyimpan: $error';
+  }
+
+  @override
+  String playAllAnsweredTitle(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Semua $n soal sudah dijawab. Kirim sekarang?',
+      one: 'Jawabanmu sudah siap. Kirim sekarang?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playLeaveBodyPractice =>
+      'Jawabanmu belum dikirim. Jawaban disimpan di perangkat ini selama 14 hari, jadi kamu bisa kembali dan menyelesaikannya.';
+
+  @override
+  String get playLeaveBodyMistakes =>
+      'Latihan ini tidak disimpan kalau kamu keluar sekarang. Kamu bisa memulainya lagi nanti.';
+
+  @override
+  String playAnswersDropped(int n) {
+    return 'Latihan ini sudah diubah: $n jawabanmu sebelumnya dihapus.';
+  }
+
+  @override
+  String get playClockStartsInfo =>
+      'Waktu mulai berjalan saat kamu menekan Mulai. Saat waktu habis, jawabanmu dikirim.';
+
+  @override
+  String get playAudioFailed => 'Rekaman tidak bisa dimuat.';
+
+  @override
+  String get playAudioRestart => 'Putar dari awal';
+
+  @override
+  String get playAudioBack5 => 'Mundur 5 detik';
+
+  @override
+  String get playAudioForward5 => 'Maju 5 detik';
+
+  @override
+  String get playAudioPosition => 'Posisi rekaman';
+
+  @override
+  String get playAudioSpeed => 'Kecepatan';
+
+  @override
+  String get playMistakesNoneTitle => 'Belum ada yang perlu dilatih';
+
+  @override
+  String get playMistakesNoneSubtitle =>
+      'Soal yang kamu jawab salah akan muncul lagi di sini pada harinya.';
+
+  @override
+  String get assignPastDateHint =>
+      'Jatuh tempo ini sudah lewat. Murid baru tidak mendapat jatuh tempo, kecuali Anda memilih tanggal baru.';
+
+  @override
+  String get bankEditorAnswerCheckTitle => 'Apakah ini jawaban yang benar?';
+
+  @override
+  String get bankEditorAnswerCheckBody =>
+      'Soal ini tersimpan tanpa jawaban, dan jawabannya belum Anda ubah:';
+
+  @override
+  String get bankEditorAnswerCheckYes => 'Ya, sudah benar';
+
+  @override
+  String get bankEditorAnswerCheckNo => 'Belum';
+
+  @override
+  String get parentExercisesTitle => 'Latihan terakhir';
 }

@@ -10,7 +10,6 @@ import '../../core/constants/exercise_authoring_platform.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_data_table.dart';
-import '../../core/widgets/exercise_widgets.dart';
 import '../../core/widgets/list_index_banner.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../core/widgets/table_tools.dart';
@@ -25,6 +24,7 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../core/widgets/exercise_category_chip.dart';
 import 'exercise_assign_dialog.dart';
+import 'package_problems.dart';
 import 'teacher_exercises_view_model.dart';
 import '../../core/utils/load_errors.dart';
 
@@ -100,14 +100,31 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     }
   }
 
-  Future<void> _bulkPublish(List<ExerciseListRow> rows, bool published) {
+  Future<void> _bulkPublish(List<ExerciseListRow> rows, bool published) async {
     final l = context.l10n;
-    return _runBulk(
-      () => _vm.bulkPublish(rows, published),
-      published
-          ? l.teacherExBulkPublished(rows.length)
-          : l.teacherExBulkDraft(rows.length),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final problems = await _vm.bulkPublish(rows, published);
+      if (!mounted) return;
+      if (problems.isNotEmpty) {
+        await showPackageProblems(
+          context,
+          problems: problems,
+          ownerId: AppConstants.contentTeacherId(
+              context.read<AuthService>().appUser!),
+        );
+        return;
+      }
+      messenger.showSnackBar(SnackBar(
+        content: Text(published
+            ? l.teacherExBulkPublished(rows.length)
+            : l.teacherExBulkDraft(rows.length)),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
+      );
+    }
   }
 
   Future<void> _bulkDelete(List<ExerciseListRow> rows) async {
@@ -279,25 +296,23 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     }
   }
 
-  void _edit(Exercise exercise) {
-    context.push('$_base/exercise/${exercise.id}/edit', extra: exercise);
+  /// The editor (it can assign too), then the page on screen again.
+  Future<void> _openEditor(String address, {Object? extra}) async {
+    await context.push(address, extra: extra);
+    if (mounted) unawaited(_vm.pages.refresh());
   }
 
-  /// The names and scores are read when the dialog is opened (one
-  /// exercise's results and the assigned students only).
-  Future<void> _showProgress(ExerciseListRow row) async {
-    final ids = [for (final a in row.assignments) a.studentId];
-    final results = await _vm.source.resultsOf(row.exercise.id);
-    final students = await _vm.source.usersById(ids);
-    if (!mounted) return;
-    await showExerciseHomeworkProgressDialog(
-      context: context,
-      exercise: row.exercise,
-      assignments: row.assignments,
-      results: results,
-      students: students.values.toList(),
-    );
+  Future<void> _edit(Exercise exercise) => _openEditor(
+      '$_base/exercise/${exercise.id}/edit',
+      extra: exercise);
+
+  Future<void> _assign(Exercise exercise) async {
+    final saved = await showExerciseAssignDialog(context, exercise: exercise);
+    if (saved && mounted) unawaited(_vm.pages.refresh());
   }
+
+  void _showResults(Exercise exercise) =>
+      context.push('$_base/exercise/${exercise.id}/results');
 
   /// "3 worksheets · 1 question" for a package, "Multiple choice · 7
   /// questions" otherwise.
@@ -424,7 +439,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
     final create = SizedBox(
       height: _fieldHeight,
       child: FilledButton.icon(
-        onPressed: () => context.push('$_base/exercise/new'),
+        onPressed: () => _openEditor('$_base/exercise/new'),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.navy,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -560,14 +575,14 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      // "3/6" = students finished / students assigned; click for names.
+      // "3/6" = students finished / students assigned; click for the results.
       AppTableColumn(
         id: 'done',
         label: l.teacherExDone,
         width: 76,
         sortable: true,
         alignment: Alignment.centerRight,
-        cell: (row) => !row.exercise.isPublished
+        cell: (row) => !row.exercise.isPublished && row.completed == 0
             ? const Text('—')
             : row.assigned.isEmpty
                 ? Text(l.teacherExNone)
@@ -577,7 +592,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                       row.assigned.length,
                     ),
                     child: TextButton(
-                      onPressed: () => _showProgress(row),
+                      onPressed: () => _showResults(row.exercise),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         minimumSize: const Size(0, 32),
@@ -607,8 +622,7 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
         cell: (row) => _RowActions(
           row: row,
           canManage: _canEdit(user, row.exercise),
-          onAssign: () =>
-              showExerciseAssignDialog(context, exercise: row.exercise),
+          onAssign: () => _assign(row.exercise),
           onEdit: () => _edit(row.exercise),
           onDelete: () => _confirmDelete(row.exercise),
         ),
@@ -689,10 +703,10 @@ class _TeacherExercisesTabState extends State<TeacherExercisesTab> {
                     row: row,
                     contents: _contentsLabel(l, row.exercise),
                     canManage: _canEdit(user, row.exercise),
-                    onProgress:
-                        row.assigned.isEmpty ? null : () => _showProgress(row),
-                    onAssign: () =>
-                        showExerciseAssignDialog(context, exercise: row.exercise),
+                    onResults: row.assigned.isEmpty
+                        ? null
+                        : () => _showResults(row.exercise),
+                    onAssign: () => _assign(row.exercise),
                     onEdit: () => _edit(row.exercise),
                     onDelete: () => _confirmDelete(row.exercise),
                   ),
@@ -872,7 +886,7 @@ class _ExerciseMobileCard extends StatelessWidget {
     required this.row,
     required this.contents,
     required this.canManage,
-    required this.onProgress,
+    required this.onResults,
     required this.onAssign,
     required this.onEdit,
     required this.onDelete,
@@ -881,7 +895,7 @@ class _ExerciseMobileCard extends StatelessWidget {
   final ExerciseListRow row;
   final String contents;
   final bool canManage;
-  final VoidCallback? onProgress;
+  final VoidCallback? onResults;
   final VoidCallback onAssign;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -897,7 +911,7 @@ class _ExerciseMobileCard extends StatelessWidget {
             : l.teacherExStudentsDone(row.completed, row.assigned.length);
     return AppCard(
       padding: const EdgeInsets.all(14),
-      onTap: onProgress,
+      onTap: onResults,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

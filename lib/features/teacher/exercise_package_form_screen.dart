@@ -15,12 +15,14 @@ import '../../models/exercise_skill_category.dart';
 import '../../models/question_bank_item.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/package_check.dart';
 import '../question_bank/question_bank_bulk_import.dart';
 import '../question_bank/question_bank_editor.dart';
 import '../question_bank/question_bank_filters.dart';
 import '../question_bank/question_bank_sheet_screen.dart';
 import '../question_bank/question_bank_text.dart';
 import 'exercise_assign_dialog.dart';
+import 'package_problems.dart';
 import '../../core/widgets/discard_guard.dart';
 import '../../core/utils/load_errors.dart';
 
@@ -114,6 +116,22 @@ class _ExercisePackageFormScreenState extends State<ExercisePackageFormScreen> {
     final firestore = context.read<FirestoreService>();
     final messenger = ScaffoldMessenger.of(context);
     try {
+      // Owner 2026-12-22: a published exercise has every answer and
+      // recording; a draft may still miss some.
+      if (_published) {
+        final problems = await packageProblems(
+          bankSheets: _sheets,
+          bankQuestionIds: _questionIds,
+          source: FirestorePackageCheckSource(service: firestore),
+        );
+        if (!mounted) return;
+        if (problems.isNotEmpty) {
+          setState(() => _saving = false);
+          await showPackageProblems(context,
+              problems: problems, ownerId: widget.teacherId, canBeDraft: true);
+          return;
+        }
+      }
       final id = await firestore.saveExercisePackage(
         exerciseId: widget.exercise?.id,
         teacherId: widget.teacherId,
@@ -361,6 +379,7 @@ class _ExercisePackageFormScreenState extends State<ExercisePackageFormScreen> {
                             QuestionBankText.questionCount(
                                 l, byKey[key]!.count),
                           ].join(' · '),
+                    readiness: _readinessOf(byKey[key]),
                     canMoveUp: i > 0,
                     canMoveDown: i < _sheets.length - 1,
                     onMove: (d) => setState(() {
@@ -378,6 +397,10 @@ class _ExercisePackageFormScreenState extends State<ExercisePackageFormScreen> {
                     subtitle: byQuestion[id] == null
                         ? l.packageFormNotInBank
                         : QuestionBankText.answerLine(l, byQuestion[id]!),
+                    readiness: byQuestion[id]?.needsAnswer ?? false
+                        ? const PackageReadinessChips(
+                            missingAnswers: 1, missingRecording: false)
+                        : null,
                     canMoveUp: i > 0,
                     canMoveDown: i < _questionIds.length - 1,
                     onMove: (d) => setState(() {
@@ -425,6 +448,15 @@ class _ExercisePackageFormScreenState extends State<ExercisePackageFormScreen> {
   }
 }
 
+/// The amber labels of a worksheet that is not ready for students, or null.
+Widget? _readinessOf(QuestionBankSheet? sheet) {
+  if (sheet == null) return null;
+  final missing = sheet.missingAnswerNumbers.length;
+  if (missing == 0 && !sheet.missingRecording) return null;
+  return PackageReadinessChips(
+      missingAnswers: missing, missingRecording: sheet.missingRecording);
+}
+
 class _ContentRow extends StatelessWidget {
   const _ContentRow({
     required this.index,
@@ -435,6 +467,7 @@ class _ContentRow extends StatelessWidget {
     required this.canMoveDown,
     required this.onMove,
     required this.onRemove,
+    this.readiness,
   });
 
   final int index;
@@ -445,6 +478,9 @@ class _ContentRow extends StatelessWidget {
   final bool canMoveDown;
   final ValueChanged<int> onMove;
   final VoidCallback onRemove;
+
+  /// What is missing before students may do it; null = nothing.
+  final Widget? readiness;
 
   @override
   Widget build(BuildContext context) {
@@ -488,6 +524,10 @@ class _ContentRow extends StatelessWidget {
                       color: AppColors.textSecondary,
                     ),
                   ),
+                  if (readiness != null) ...[
+                    const SizedBox(height: 4),
+                    readiness!,
+                  ],
                 ],
               ),
             ),
@@ -672,6 +712,7 @@ class _BankPickerState extends State<_BankPicker> {
                           final ticked = row.isSheet
                               ? _sheets.contains(row.key)
                               : _questionIds.contains(row.first.id);
+                          final readiness = _readinessOf(row);
                           return CheckboxListTile(
                             value: ticked,
                             controlAffinity: ListTileControlAffinity.leading,
@@ -691,28 +732,42 @@ class _BankPickerState extends State<_BankPicker> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            subtitle: Text(
-                              [
-                                if (row.isSheet) row.code,
-                                row.category.localized(l),
-                                row.type.localized(l),
-                                if (row.level != null && row.level!.isNotEmpty)
-                                  row.level!,
-                                if (row.isSheet)
-                                  QuestionBankText.questionCount(l, row.count),
-                              ].join(' · '),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  [
+                                    if (row.isSheet) row.code,
+                                    row.category.localized(l),
+                                    row.type.localized(l),
+                                    if (row.level != null &&
+                                        row.level!.isNotEmpty)
+                                      row.level!,
+                                    if (row.isSheet)
+                                      QuestionBankText.questionCount(
+                                          l, row.count),
+                                  ].join(' · '),
+                                ),
+                                if (readiness != null) ...[
+                                  const SizedBox(height: 4),
+                                  readiness,
+                                ],
+                              ],
                             ),
-                            onChanged: (v) => setState(() {
-                              if (row.isSheet) {
-                                v == true
-                                    ? _sheets.add(row.key!)
-                                    : _sheets.remove(row.key);
-                              } else {
-                                v == true
-                                    ? _questionIds.add(row.first.id)
-                                    : _questionIds.remove(row.first.id);
-                              }
-                            }),
+                            // Not ready: it can only be taken out again.
+                            onChanged: readiness != null && !ticked
+                                ? null
+                                : (v) => setState(() {
+                                      if (row.isSheet) {
+                                        v == true
+                                            ? _sheets.add(row.key!)
+                                            : _sheets.remove(row.key);
+                                      } else {
+                                        v == true
+                                            ? _questionIds.add(row.first.id)
+                                            : _questionIds.remove(row.first.id);
+                                      }
+                                    }),
                           );
                         },
                       ),
