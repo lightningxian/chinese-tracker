@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_notification.dart';
 import '../../services/firestore_service.dart';
+import '../session/active_firebase.dart';
 import '../theme/app_theme.dart';
 import '../utils/notification_routes.dart';
 
@@ -129,7 +130,9 @@ Future<void> showNotificationsSheet({
                               ],
                             ),
                       onTap: () async {
-                        if (!n.read) {
+                        // A look does not count as reading: the person
+                        // themselves still has to see it (owner 2026-12-22).
+                        if (!n.read && !ActiveFirebase.isPreview) {
                           await firestore.markNotificationRead(n.id);
                         }
                         if (!ctx.mounted) return;

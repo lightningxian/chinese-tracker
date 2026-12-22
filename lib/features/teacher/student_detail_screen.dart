@@ -23,6 +23,7 @@ import '../../models/invoice.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/student_report_service.dart';
+import '../admin/preview/view_as_button.dart';
 import '../evaluations/student_evaluations_section.dart';
 import 'student_activity.dart';
 import '../../core/utils/app_dates.dart';
@@ -159,6 +160,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             label: Text(l.progressReportTitle),
           ),
           const SizedBox(height: 8),
+          if (isAdmin && ViewAsButton.canView(student)) ...[
+            ViewAsButton(user: student),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
               if (isAdmin) ...[
@@ -270,6 +275,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 icon: const Icon(Icons.insights_outlined, size: 18),
                 label: Text(l.progressReportTitle),
               ),
+              if (isAdmin && ViewAsButton.canView(student)) ViewAsButton(user: student),
               if (isAdmin)
                 OutlinedButton.icon(
                   onPressed: () => context.push('/admin/users/${widget.studentId}/edit'),

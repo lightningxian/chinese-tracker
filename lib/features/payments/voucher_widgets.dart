@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/money_format.dart';
 import '../../core/widgets/app_card.dart';
@@ -319,7 +320,7 @@ class VoucherSection extends StatelessWidget {
           },
         ),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
+          stream: ActiveFirebase.firestore
               .collection('voucher_history')
               .where('studentId', isEqualTo: studentId)
               .snapshots().noticeErrors(),

@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../core/constants/app_constants.dart';
 import '../core/paging/date_range.dart';
 import '../core/paging/paged_controller.dart';
+import '../core/session/active_firebase.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/app_user.dart';
 import '../models/attendance_record.dart';
@@ -33,10 +34,12 @@ import '../core/utils/teacher_activity_utils.dart';
 /// (`progress_summary.roster`, `bank_sheets`, the assignment stamps).
 class ListPagesService {
   ListPagesService(this._fs, {FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+      : _db = db ?? ActiveFirebase.firestore,
+        _functions = ActiveFirebase.functions;
 
   final FirestoreService _fs;
   final FirebaseFirestore _db;
+  final FirebaseFunctions _functions;
 
   static const summaryCollection = 'progress_summary';
 
@@ -435,7 +438,7 @@ class ListPagesService {
 
   /// Admin: builds the worksheet index and the package list fields.
   Future<Map<String, dynamic>> rebuildListIndexes() async {
-    final r = await FirebaseFunctions.instance
+    final r = await _functions
         .httpsCallable('rebuildListIndexes',
             options: HttpsCallableOptions(timeout: const Duration(minutes: 9)))
         .call<dynamic>({});

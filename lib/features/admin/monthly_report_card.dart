@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/paging/date_range.dart';
 import '../../core/reports/report_pdf_fonts.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/csv_export.dart';
 import '../../core/widgets/app_card.dart';
@@ -187,7 +188,7 @@ class _MonthlyReportCardState extends State<MonthlyReportCard> {
   }
 
   Future<Map<String, MonthlyReport?>> _read() async {
-    final col = FirebaseFirestore.instance.collection('reports');
+    final col = ActiveFirebase.firestore.collection('reports');
     final keys = widget.period.monthKeys;
     final docs = await Future.wait(keys.map((k) => col.doc(k).get()));
     return {
@@ -204,7 +205,7 @@ class _MonthlyReportCardState extends State<MonthlyReportCard> {
     final l = context.l10n;
     setState(() => _busy.add(key));
     try {
-      await FirebaseFunctions.instance
+      await ActiveFirebase.functions
           .httpsCallable('rebuildMonthlyReport')
           .call({'month': key});
       messenger.showSnackBar(SnackBar(content: Text(l.monthlyReportRebuilt)));

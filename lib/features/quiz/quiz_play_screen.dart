@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
+import '../../core/session/preview_session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/screen_guard.dart';
@@ -379,6 +382,10 @@ class _ResultView extends StatelessWidget {
     final l = context.l10n;
     final r = vm.result!;
     final level = vm.level!;
+    // Owner 2026-12-22: looked at as a real student, a pass opens nothing.
+    final notSaved = ActiveFirebase.isPreview &&
+        context.read<PreviewSession?>()?.current?.isSample != true;
+    final showNext = vm.hasNext && !notSaved;
     final stars = r.passed ? quizStars(r.score, pass: 0) : 0;
     final lastDone = r.passed && !vm.hasNext && !vm.mistakes;
     final next = r.missedNext;
@@ -389,7 +396,9 @@ class _ResultView extends StatelessWidget {
                 ? l.quizMistakesRest(AppDates.dayWithWeekday(next))
                 : l.quizMistakesDueLeft(r.missedDue))
         : level.exam
-            ? (r.passed ? l.quizExamPassed : l.quizExamNotPassed(r.pass, r.total))
+            ? (r.passed
+                ? (notSaved ? l.quizPassed : l.quizExamPassed)
+                : l.quizExamNotPassed(r.pass, r.total))
             : (r.passed ? l.quizPassed : l.quizNotPassed(r.pass, r.total));
     final body = Center(
       child: ConstrainedBox(
@@ -397,6 +406,12 @@ class _ResultView extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (notSaved)
+              Text(
+                l.previewNotSaved,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.navy),
+              ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -426,14 +441,14 @@ class _ResultView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            if (vm.hasNext)
+            if (showNext)
               FilledButton.icon(
                 onPressed: vm.nextLevel,
                 style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
                 icon: const Icon(Icons.arrow_forward),
                 label: Text(l.quizNextLevel),
               ),
-            if (vm.hasNext) const SizedBox(height: 10),
+            if (showNext) const SizedBox(height: 10),
             if (!vm.mistakes || r.missed > 0)
               OutlinedButton.icon(
                 onPressed: vm.retry,

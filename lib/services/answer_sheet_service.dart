@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../core/session/active_firebase.dart';
 import '../core/utils/pdf_engine.dart';
 
 import '../core/constants/worksheet_import_platform.dart';
@@ -25,13 +26,11 @@ class PickedAnswerSheet {
 /// (`.claude/rules/worksheet-import-web-only.md`).
 class AnswerSheetService {
   AnswerSheetService({FirebaseStorage? storage, HskPaperReader? reader})
-      : _storage = storage,
+      : _store = storage ?? ActiveFirebase.storage,
         _reader = reader;
 
-  final FirebaseStorage? _storage;
+  final FirebaseStorage _store;
   final HskPaperReader? _reader;
-
-  FirebaseStorage get _store => _storage ?? FirebaseStorage.instance;
 
   /// Same limit as `storage.rules`.
   static const maxBytes = 25 * 1024 * 1024;

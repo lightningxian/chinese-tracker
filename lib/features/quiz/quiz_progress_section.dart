@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
@@ -88,7 +89,7 @@ class QuizProgressSection extends StatefulWidget {
 
 class _QuizProgressSectionState extends State<QuizProgressSection> {
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _doc =
-      (widget.firestore ?? FirebaseFirestore.instance)
+      (widget.firestore ?? ActiveFirebase.firestore)
           .collection('quiz_progress')
           .doc(widget.studentId)
           .snapshots()

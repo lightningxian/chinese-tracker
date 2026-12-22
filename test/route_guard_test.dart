@@ -19,6 +19,7 @@ String? _go(
   bool initializing = false,
   bool loading = false,
   String? from,
+  bool preview = false,
 }) =>
     routeGuard(
       location: location,
@@ -29,6 +30,7 @@ String? _go(
       user: user,
       profileLoading: loading,
       mustChangePassword: mustChange,
+      preview: preview,
     );
 
 void main() {
@@ -48,6 +50,18 @@ void main() {
       expect(_go('/splash', from: '/teacher/schedule'), '/teacher/schedule');
       expect(_go('/splash', from: '//evil.example'), '/');
       expect(_go('/splash', from: '/splash'), '/');
+    });
+
+    test('a preview (owner 2026-12-22) stays in the app of the person shown', () {
+      for (final (role, home) in [('student', '/student'), ('teacher', '/teacher')]) {
+        for (final to in ['/', '/login', '/register', '/placement', '/placement/test', '/admin/preview']) {
+          expect(_go(to, user: _user(role), preview: true), home, reason: to);
+        }
+        expect(_go(home, user: _user(role), preview: true), isNull);
+        expect(_go('/privacy', user: _user(role), preview: true), isNull);
+      }
+      // A real student may still sit the public placement test.
+      expect(_go('/placement', user: _user('student')), isNull);
     });
 
     test('no profile yet: complete profile (unless still loading)', () {

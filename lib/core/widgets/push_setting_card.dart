@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../../services/push_service.dart';
+import '../session/active_firebase.dart';
 import '../theme/app_theme.dart';
 import 'app_card.dart';
 
@@ -22,6 +23,9 @@ class _PushSettingCardState extends State<PushSettingCard> {
   @override
   void initState() {
     super.initState();
+    // This device belongs to the admin: in a preview it must not start to
+    // ring for the person looked at (owner 2026-12-22).
+    if (ActiveFirebase.isPreview) return;
     // After the first frame: sync() notifies listeners, which must not happen
     // while the tree is being built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -48,6 +52,7 @@ class _PushSettingCardState extends State<PushSettingCard> {
 
   @override
   Widget build(BuildContext context) {
+    if (ActiveFirebase.isPreview) return const SizedBox.shrink();
     final service = context.watch<PushService>();
     if (!service.supported) return const SizedBox.shrink();
     final l = context.l10n;

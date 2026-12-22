@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../core/session/active_firebase.dart';
+import '../core/utils/load_errors.dart';
 import '../core/utils/photo_shrink.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,9 +35,11 @@ class PaymentException implements Exception {
 /// opens. The webhook (`midtransNotification`) is what marks an invoice paid.
 class PaymentService {
   PaymentService({FirebaseFunctions? functions})
-      : _functions = functions ?? FirebaseFunctions.instance;
+      : _functions = functions ?? ActiveFirebase.functions,
+        _storage = ActiveFirebase.storage;
 
   final FirebaseFunctions _functions;
+  final FirebaseStorage _storage;
 
   /// Staff creates an online invoice for [studentId] from a Price list row.
   /// The server looks up the price; [classTermId] links the invoice to a term
@@ -62,7 +66,7 @@ class PaymentService {
       );
     } on FirebaseFunctionsException catch (e) {
       throw PaymentException(
-        e.message ?? 'Could not create the invoice. Try again.',
+        serverMessage(e, 'Could not create the invoice. Try again.'),
       );
     }
   }
@@ -90,7 +94,7 @@ class PaymentService {
       );
     } on FirebaseFunctionsException catch (e) {
       throw PaymentException(
-        e.message ?? 'Could not start the payment. Try again.',
+        serverMessage(e, 'Could not start the payment. Try again.'),
       );
     }
   }
@@ -119,7 +123,7 @@ class PaymentService {
     final ext = shrunk ? 'jpg' : _imageExt(proofName);
     final path = 'payment_proofs/$invoiceId/'
         '${DateTime.now().millisecondsSinceEpoch}.$ext';
-    final ref = FirebaseStorage.instance.ref(path);
+    final ref = _storage.ref(path);
     try {
       await ref.putData(
         photo,
@@ -149,11 +153,11 @@ class PaymentService {
 
   /// A link to the payment photo of a paid invoice (admins only).
   Future<String> paymentProofUrl(String proofPath) =>
-      FirebaseStorage.instance.ref(proofPath).getDownloadURL();
+      _storage.ref(proofPath).getDownloadURL();
 
   /// The payment photo itself, for the Download button (admins only).
   Future<Uint8List> paymentProofBytes(String proofPath) async {
-    final bytes = await FirebaseStorage.instance
+    final bytes = await _storage
         .ref(proofPath)
         .getData(20 * 1024 * 1024);
     if (bytes == null) throw const PaymentException('Could not open the photo.');

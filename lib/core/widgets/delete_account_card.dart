@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/l10n.dart';
 import '../../services/auth_service.dart';
 import '../../services/saved_accounts_service.dart';
+import '../session/active_firebase.dart';
 import '../theme/app_theme.dart';
 import 'app_card.dart';
 
@@ -18,6 +19,8 @@ class DeleteAccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A preview account is not the person's own (owner 2026-12-22).
+    if (ActiveFirebase.isPreview) return const SizedBox.shrink();
     final l = context.l10n;
     return AppCard(
       child: Row(
@@ -47,7 +50,9 @@ class DeleteAccountCard extends StatelessWidget {
 }
 
 Future<void> showDeleteAccountDialog(BuildContext context) =>
-    showDialog<void>(context: context, builder: (_) => const _DeleteAccountDialog());
+    ActiveFirebase.isPreview
+        ? Future.value()
+        : showDialog<void>(context: context, builder: (_) => const _DeleteAccountDialog());
 
 class _DeleteAccountDialog extends StatefulWidget {
   const _DeleteAccountDialog();
@@ -82,10 +87,13 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final saved = context.read<SavedAccountsService>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final email = auth.appUser?.email ?? FirebaseAuth.instance.currentUser?.email ?? '';
+    // Taken before the password check, so the call can never go out under
+    // another sign-in than the one that was checked.
+    final functions = ActiveFirebase.functions;
+    final email = auth.appUser?.email ?? ActiveFirebase.auth.currentUser?.email ?? '';
     try {
       await auth.reauthenticate(_password.text);
-      await FirebaseFunctions.instance.httpsCallable('deleteMyAccount').call<dynamic>({});
+      await functions.httpsCallable('deleteMyAccount').call<dynamic>({});
       if (email.isNotEmpty) await saved.removeAccount(email);
       navigator.pop();
       await auth.signOut();

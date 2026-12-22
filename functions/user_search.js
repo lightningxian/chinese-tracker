@@ -9,7 +9,8 @@
  *   each word of it, the Chinese name, the e-mail and its part before "@";
  *   the app asks `searchPrefixes array-contains <what was typed>`;
  * - `listed`: false for a student waiting for approval or rejected (they
- *   are shown under Approval, not in the list).
+ *   are shown under Approval, not in the list), and for an admin's preview
+ *   account (owner 2026-12-22: it is nobody, so no list or count has it).
  * The Flutter twin of [normalizeQuery] is `UserSearch.normalize`.
  */
 
@@ -49,7 +50,7 @@ function searchFieldsOf(u) {
   const out = {
     nameLower: latin.toLowerCase(),
     searchPrefixes: [...set].sort(),
-    listed: !waiting,
+    listed: !waiting && !String(user.role || "").startsWith("preview_"),
   };
   // The app reads a missing `active` as true; the list filters on it.
   if (typeof user.active !== "boolean") out.active = true;

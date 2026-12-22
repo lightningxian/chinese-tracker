@@ -258,7 +258,7 @@ class _PricingSection extends StatelessWidget {
     // Live prices from settings/pricing (public read); flyer values until the
     // document loads or if it is missing.
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
+      stream: ActiveFirebase.firestore
           .collection('settings')
           .doc('pricing')
           .snapshots().noticeErrors(),

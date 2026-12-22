@@ -5,12 +5,15 @@ import 'package:web/web.dart' as web;
 
 /// True when the Firebase JS Auth instance has an emulator config. FlutterFire
 /// loads the Firebase JS SDK as `window.firebase_core` / `window.firebase_auth`.
-bool authEmulatorAttached() {
+/// [appName] = another Firebase app than the default one (the preview's).
+bool authEmulatorAttached([String? appName]) {
   try {
     final core = globalContext.getProperty<JSObject?>('firebase_core'.toJS);
     final auth = globalContext.getProperty<JSObject?>('firebase_auth'.toJS);
     if (core == null || auth == null) return true; // cannot tell: do not block
-    final app = core.callMethod<JSObject>('getApp'.toJS);
+    final app = appName == null
+        ? core.callMethod<JSObject>('getApp'.toJS)
+        : core.callMethod<JSObject>('getApp'.toJS, appName.toJS);
     final instance = auth.callMethod<JSObject>('getAuth'.toJS, app);
     final config = instance.getProperty<JSAny?>('emulatorConfig'.toJS);
     return config != null;

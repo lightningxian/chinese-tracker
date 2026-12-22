@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/utils/load_errors.dart';
 import '../../l10n/l10n.dart';
 import '../../models/test_track.dart';
@@ -26,6 +27,7 @@ String clockText(int seconds) {
 
 /// A function error as the student or teacher should read it.
 String testErrorMessage(AppLocalizations l, Object error) {
+  if (refusedInPreview(error)) return l.previewNotAllowed;
   if (error is FirebaseFunctionsException) {
     final details = error.details;
     final reason = details is Map ? details['reason'] : null;

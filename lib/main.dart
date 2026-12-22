@@ -1,11 +1,8 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -18,20 +15,9 @@ import 'core/constants/build_flags.dart';
 import 'core/constants/test_accounts.dart';
 import 'core/utils/launch_params.dart';
 import 'core/utils/emulator_guard.dart';
+import 'core/utils/emulators.dart';
 import 'services/error_reporter.dart';
 import 'firebase_options_staging.dart';
-
-/// `flutter run --dart-define=USE_EMULATORS=true` points the app at the local
-/// Firebase Emulator Suite (ports from firebase.json) instead of the live
-/// project. Seed it with `python3 scripts/seed_emulator.py`.
-Future<void> _connectToEmulators() async {
-  const host = 'localhost';
-  await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-  FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
-  FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
-  await FirebaseStorage.instance.useStorageEmulator(host, 9199);
-  debugPrint('Connected to Firebase emulators on $host');
-}
 
 /// Firebase App Check: proves requests come from this app. Web uses
 /// reCAPTCHA Enterprise (score-based "Website" key from Google Cloud
@@ -126,7 +112,7 @@ Future<void> main() async {
     );
     await _activateAppCheck();
     if (BuildFlags.useEmulators) {
-      await _connectToEmulators();
+      await connectToEmulators(Firebase.app());
       if (!authEmulatorAttached()) {
         // Auth started before the emulator could be attached (a reload with
         // a signed-in user): it would talk to the LIVE project. Drop the

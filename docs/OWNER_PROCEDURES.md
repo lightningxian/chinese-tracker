@@ -252,3 +252,36 @@ from an app on your phone. The app part is built and hidden.
    with the Firebase Admin tools (Claude can do it with your yes).
 
 After the phone is set up, sign out and in once to try it.
+
+## I. Preview: see the app as a student or a teacher (added 2026-12-22)
+
+**Use it**
+
+1. As admin open **People → Preview**. Press **Add Admin Student** or **Add
+   Admin Teacher** (at most 6 accounts for each admin). They are only for you:
+   they are in no list, count or report.
+2. For a student choose the **HSK level**, then press **Open**. The app is now
+   the student's or the teacher's, with a bar on top. **Back to admin** brings
+   you back to the same page. A page reload also goes back to admin.
+3. To see what one real person sees, open their page (**Users** → the name)
+   and press **View as this student** or **View as this teacher**. The audit
+   log keeps who looked at whom.
+
+You may play the Quiz and try an exercise. Only the Quiz of your own Admin
+Student is saved. Nothing of a real person changes, and their notices stay
+unread. Admin Teacher can only look. Booking, buying, tests, marking and
+closing a class answer "This is only a preview". A preview closes by itself
+after 4 hours.
+
+**First check on the live site** (after Claude has your yes for the rules and
+the functions and has deployed the app; about 10 minutes)
+
+1. Add an **Admin Student** and open it. If this step says that the preview
+   could not be opened, stop and tell Claude; nothing else is affected.
+2. Open every tab of the student. No page should show an error.
+3. Go back, then do the same with an **Admin Teacher**.
+4. Open **View as this student** on a student who has homework and a voucher.
+   Compare the homework and the sessions left with the student's page.
+5. Look at the dashboard and Users: the numbers are the same as before.
+6. On an Android phone: open a preview, close the app fully and open it again.
+   You must be back in the admin app.

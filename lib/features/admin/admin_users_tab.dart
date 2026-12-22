@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/utils/csv_export.dart';
 import '../../core/widgets/paging_bars.dart';
 import '../../core/theme/app_theme.dart';
@@ -439,7 +440,7 @@ class _AdminUsersTabState extends State<AdminUsersTab>
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await FirebaseFunctions.instance
+      await ActiveFirebase.functions
           .httpsCallable('deleteUserAccount')
           .call({'uid': user.uid});
       messenger.showSnackBar(

@@ -18,6 +18,7 @@ import '../../models/invoice.dart';
 import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
 import '../teacher/student_detail_screen.dart';
+import 'preview/view_as_button.dart';
 import '../../core/widgets/first_load.dart';
 
 /// Owner 2026-11-24: Users → any person opens a profile page. Students keep
@@ -120,6 +121,10 @@ class _ProfileCard extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           ...extra,
+          if (user.isTeacher && ViewAsButton.canView(user)) ...[
+            ViewAsButton(user: user),
+            const SizedBox(height: 8),
+          ],
           if (!user.isAdmin)
             OutlinedButton.icon(
               onPressed: () => context.push('/admin/users/${user.uid}/edit'),

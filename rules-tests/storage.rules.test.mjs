@@ -9,7 +9,7 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { doc, setDoc } from "firebase/firestore";
-import { getBytes, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
 
 const PROJECT_ID = "demo-chinese-tracker";
 let env;
@@ -158,5 +158,50 @@ describe("own folders and approved readers (2026-12-09)", () => {
     await assertSucceeds(read("student1", "materials/teacher1/m.png"));
     await assertSucceeds(put("pending1", "profile_photos/pending1/avatar.png"));
     await assertSucceeds(read("pending1", "profile_photos/pending1/avatar.png"));
+  });
+});
+
+// Owner 2026-12-22 (Preview): an admin's preview account reads what the app
+// shows while it is open, nothing afterwards, and never stores a file.
+describe("preview accounts (2026-12-22)", () => {
+  const account = (role, previewUntil) => ({ role, previewOwner: "admin1", previewOf: "", name: "Admin",
+    email: "p@test", active: true, previewUntil });
+  const at = (who, path) => ref(env.authenticatedContext(who).storage(), path);
+  const put = (who, path) => uploadBytes(at(who, path), new Uint8Array(1024), { contentType: "image/png" });
+  const FILES = ["profile_photos/student1/avatar.png", "materials/teacher1/m.png", "question_bank_media/teacher1/q.png"];
+  const OPEN = ["pv_student", "pv_teacher"];
+  const CLOSED = ["pv_old", "pv_never"];
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const save = (uid, data) => setDoc(doc(ctx.firestore(), "users", uid), data);
+      await save("pv_student", account("preview_student", new Date(Date.now() + 3600000)));
+      await save("pv_teacher", account("preview_teacher", new Date(Date.now() + 3600000)));
+      await save("pv_old", account("preview_student", new Date(Date.now() - 1000)));
+      await save("pv_never", account("preview_teacher", null));
+      for (const path of [...FILES, ...[...OPEN, ...CLOSED].map((uid) => `profile_photos/${uid}/old.png`)]) {
+        await uploadBytes(ref(ctx.storage(), path), new Uint8Array(1024), { contentType: "image/png" });
+      }
+    });
+  });
+
+  it("an open preview reads the app's files; an expired one does not", async () => {
+    for (const path of FILES) {
+      for (const who of OPEN) await assertSucceeds(getBytes(at(who, path)));
+      for (const who of CLOSED) await assertFails(getBytes(at(who, path)));
+    }
+  });
+
+  it("no preview stores or deletes a file, not even its own photo", async () => {
+    for (const who of [...OPEN, ...CLOSED]) {
+      await assertFails(put(who, `profile_photos/${who}/avatar.png`));
+      await assertFails(deleteObject(at(who, `profile_photos/${who}/old.png`)));
+      await assertFails(put(who, `materials/${who}/a.png`));
+      await assertFails(put(who, `question_bank_media/${who}/a.png`));
+    }
+    // Everyone else keeps their own photo, and an admin may tidy up.
+    await assertSucceeds(put("student1", "profile_photos/student1/avatar.png"));
+    await assertSucceeds(deleteObject(at("student1", "profile_photos/student1/avatar.png")));
+    await assertSucceeds(deleteObject(at("admin1", "profile_photos/pv_student/old.png")));
   });
 });

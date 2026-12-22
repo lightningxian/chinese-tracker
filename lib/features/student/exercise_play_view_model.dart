@@ -655,7 +655,7 @@ class ExercisePlayViewModel extends ChangeNotifier {
     loading = false;
     attemptUsed = reason == 'already-attempted';
     hskSimulationInTests = reason == 'hsk-simulation-in-tests';
-    notAssigned = e.code == 'permission-denied';
+    notAssigned = e.code == 'permission-denied' && reason != 'preview';
     loadError = attemptUsed || hskSimulationInTests ? null : _message(e);
     _changed();
   }

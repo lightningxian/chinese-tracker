@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../core/session/active_firebase.dart';
 import '../models/board_check.dart';
 import '../core/utils/load_errors.dart';
 
@@ -128,8 +129,8 @@ class Mismatch {
 
 class TeachingDayService {
   TeachingDayService({FirebaseFirestore? firestore, FirebaseFunctions? functions})
-      : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+      : _db = firestore ?? ActiveFirebase.firestore,
+        _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -142,7 +143,7 @@ class TeachingDayService {
     } on FirebaseFunctionsException catch (e) {
       final d = e.details;
       throw TeachingDayException(
-          d is Map ? '${d['reason'] ?? ''}' : e.code, e.message ?? e.code);
+          d is Map ? '${d['reason'] ?? ''}' : e.code, serverMessage(e, e.code));
     }
   }
 

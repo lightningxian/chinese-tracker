@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/utils/shell_tabs.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/widgets/app_shell.dart';
 import '../../core/widgets/notification_sheet.dart';
 import '../../l10n/l10n.dart';
@@ -138,7 +139,10 @@ class _StudentShellState extends State<StudentShell> {
           showNotificationBell: true,
           notificationCount: unread,
           onNotificationTap: () => _openNotifications(notifications),
-          onSignOut: () => context.read<AuthService>().signOut(),
+          // A preview is left with Back to admin (owner 2026-12-22).
+          onSignOut: ActiveFirebase.isPreview
+              ? null
+              : () => context.read<AuthService>().signOut(),
           body: LazyTabStack(index: index, builders: tabs),
         );
       },

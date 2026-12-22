@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/session/active_firebase.dart';
 import '../models/teacher_link_code.dart';
 
 abstract final class TeacherLinkCodeService {
@@ -103,7 +104,7 @@ abstract final class TeacherLinkCodeService {
     }
 
     try {
-      final callable = (functions ?? FirebaseFunctions.instance)
+      final callable = (functions ?? ActiveFirebase.functions)
           .httpsCallable('resolveLinkCode');
       final result = await callable.call({'code': code});
       final data = (result.data as Map).cast<String, dynamic>();

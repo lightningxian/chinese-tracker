@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/money_format.dart';
 import '../../core/widgets/app_card.dart';
@@ -64,7 +65,7 @@ class _StudentActivityTimelineState extends State<StudentActivityTimeline> {
 
   PageSource<_Event> _source(DateRangeSel range) {
     final id = widget.studentId;
-    final db = FirebaseFirestore.instance;
+    final db = ActiveFirebase.firestore;
     final visits = MappedPageSource<AttendanceRecord, _Event?>(
       _fs.studentVisitSource(id, range),
       (page) async => [for (final r in page) _visit(r)],
@@ -232,7 +233,7 @@ class _StudentUpcomingClassesState extends State<StudentUpcomingClasses> {
   // Build 9 part 2: only the classes from today on (bounded), not every
   // class the student ever booked.
   static final String _today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-  late final Stream<List<AttendanceRecord>> _attendance = FirebaseFirestore.instance
+  late final Stream<List<AttendanceRecord>> _attendance = ActiveFirebase.firestore
       .collection(AppConstants.attendanceCollection)
       .where('studentId', isEqualTo: widget.studentId)
       .where('sessionDate', isGreaterThanOrEqualTo: _today)

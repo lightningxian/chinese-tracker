@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/paging/date_range.dart';
+import '../core/session/active_firebase.dart';
 
 /// Owner 2026-12-04: a notice on the public front page, e.g. "Closed for the
 /// holidays". Shown from [fromDate] to [toDate] (Jakarta days, both
@@ -185,7 +186,7 @@ class LandingContent {
 /// Reads and writes `settings/landing`.
 class LandingContentStore {
   LandingContentStore([FirebaseFirestore? db])
-      : _db = db ?? FirebaseFirestore.instance;
+      : _db = db ?? ActiveFirebase.firestore;
 
   final FirebaseFirestore _db;
 

@@ -45,7 +45,9 @@ function totals(data) {
 }
 
 async function requireStudent(request) {
-  const caller = await requireCaller(request);
+  // Owner 2026-12-22: the Quiz can be tried in a preview. `uid` is then the
+  // previewed student; every write below goes by actorUid / preview / sample.
+  const caller = await requireCaller(request, {preview: ["student"]});
   if ((caller.profile.role || "student") !== "student") {
     throw new HttpsError("permission-denied", "The Quiz is for students.");
   }
@@ -117,7 +119,7 @@ exports.quizOverview = onCall(async (request) => {
  * `newWords`: the words a learning level brings, to read first (2026-12-22);
  * an attempt has no time limit, so reading costs nothing. */
 exports.startQuizLevel = onCall(async (request) => {
-  const {uid, profile} = await requireStudent(request);
+  const {uid, profile, actorUid} = await requireStudent(request);
   const {hsk, levelNo, mistakes} = readArgs(request.data);
   // The device has a Chinese voice: listening questions may come.
   const listen = !!(request.data && request.data.listen === true);
@@ -150,7 +152,8 @@ exports.startQuizLevel = onCall(async (request) => {
     throw new HttpsError("failed-precondition", "No missed words to practise.",
         {reason: "no-mistakes"});
   }
-  await db.collection(QUIZ_ATTEMPTS).doc(uid).set({
+  // A preview never touches the real student's open level.
+  await db.collection(QUIZ_ATTEMPTS).doc(actorUid).set({
     hsk, levelNo, seed, listen, lang, rules, wordsVersion: data.versions[hsk],
     ...(mistakes ? {missed} : {}),
     startedAt: FieldValue.serverTimestamp(),
@@ -189,11 +192,11 @@ exports.quizLevelWords = onCall(async (request) => {
 
 /** Checks the level once, keeps the best score and opens the next level. */
 exports.finishQuizLevel = onCall(async (request) => {
-  const {uid} = await requireStudent(request);
+  const {uid, actorUid, preview, sample} = await requireStudent(request);
   const {hsk, levelNo} = readArgs(request.data);
   const raw = request.data && request.data.answers;
   const answers = raw && typeof raw === "object" ? raw : {};
-  const attemptRef = db.collection(QUIZ_ATTEMPTS).doc(uid);
+  const attemptRef = db.collection(QUIZ_ATTEMPTS).doc(actorUid);
   const progressRef = db.collection(QUIZ_PROGRESS).doc(uid);
   const peek = await attemptRef.get();
   let data = await quizData();
@@ -235,15 +238,18 @@ exports.finishQuizLevel = onCall(async (request) => {
         missedOf(progress, hsk).filter((w) => known.has(w)), missedInfoOf(progress, hsk),
         level, result, nowMs);
     const key = `hsk${hsk}`;
+    // Owner 2026-12-22: a preview keeps the path of the sample student only.
     // mergeFields, not merge: a word that left missedInfo must be gone.
-    tx.set(progressRef, {
-      ...(levelNo === 0 ? {} : {[key]: entry}),
-      missed: {[key]: missed},
-      missedInfo: {[key]: info},
-      updatedAt: FieldValue.serverTimestamp(),
-      lastPlayedAt: FieldValue.serverTimestamp(),
-    }, {mergeFields: [...(levelNo === 0 ? [] : [key]), `missed.${key}`, `missedInfo.${key}`,
-      "updatedAt", "lastPlayedAt"]});
+    if (!preview || sample) {
+      tx.set(progressRef, {
+        ...(levelNo === 0 ? {} : {[key]: entry}),
+        missed: {[key]: missed},
+        missedInfo: {[key]: info},
+        updatedAt: FieldValue.serverTimestamp(),
+        lastPlayedAt: FieldValue.serverTimestamp(),
+      }, {mergeFields: [...(levelNo === 0 ? [] : [key]), `missed.${key}`, `missedInfo.${key}`,
+        "updatedAt", "lastPlayedAt"]});
+    }
     tx.delete(attemptRef);
     const out = {
       hsk, levelNo, kind: level.kind,
@@ -254,13 +260,13 @@ exports.finishQuizLevel = onCall(async (request) => {
       review: result.review.map((r) => ({id: r.id, given: r.given, answer: r.answer, correct: r.correct})),
     };
     return {
-      firstToday: !playedMs || mistakesLogic.dayKey(playedMs) !== mistakesLogic.dayKey(nowMs),
+      firstToday: !preview && (!playedMs || mistakesLogic.dayKey(playedMs) !== mistakesLogic.dayKey(nowMs)),
       out,
     };
   });
   // "Last practice" of the progress report counts days, and the refresh reads
   // a lot while the student waits: only the first level of a Jakarta day. The
-  // result counts without it.
+  // result counts without it. Never for a preview (firstToday is false).
   if (firstToday) {
     try {
       await refreshProgressSummary(uid);

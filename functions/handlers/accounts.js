@@ -12,10 +12,12 @@ const {
   USERS,
   db,
   deleteAccountCore,
+  deletePreviewAccount,
   latinName,
   logger,
   normalizeCode,
   onCall,
+  isPreviewRole,
   onDocumentCreated,
   onDocumentWritten,
   scheduledJob,
@@ -322,6 +324,11 @@ exports.deleteUserAccount = onCall(async (request) => {
   if (!targetUid) throw new HttpsError("invalid-argument", "uid is required.");
   if (targetUid === callerUid) {
     throw new HttpsError("failed-precondition", "You cannot delete your own account.");
+  }
+  // Owner 2026-12-22: an admin's preview accounts go with the admin.
+  const previews = await db.collection(USERS).where("previewOwner", "==", targetUid).get();
+  for (const d of previews.docs) {
+    if (isPreviewRole((d.data() || {}).role)) await deletePreviewAccount(d.id, callerUid);
   }
   await deleteAccountCore(targetUid, callerUid, "user.delete");
   logger.info("deleteUserAccount", {by: callerUid, target: targetUid});

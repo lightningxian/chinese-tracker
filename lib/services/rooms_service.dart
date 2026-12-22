@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/session/active_firebase.dart';
 import '../core/utils/load_errors.dart';
 
 /// Build 3 (Must 9): the centre's rooms (`settings/rooms {names}`), edited on
 /// the Org settings screen; the class session form picks from them.
 class RoomsService {
   RoomsService({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+      : _db = firestore ?? ActiveFirebase.firestore;
 
   final FirebaseFirestore _db;
 

@@ -1,6 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../core/session/active_firebase.dart';
+
 /// Result of uploading a material file to Storage.
 class MaterialUpload {
   const MaterialUpload({
@@ -18,7 +20,7 @@ class MaterialUpload {
 /// Mirrors [ProfilePhotoService] but accepts documents (PDF/Office/images).
 class MaterialsStorageService {
   MaterialsStorageService({FirebaseStorage? storage})
-      : _storage = storage ?? FirebaseStorage.instance;
+      : _storage = storage ?? ActiveFirebase.storage;
 
   final FirebaseStorage _storage;
 

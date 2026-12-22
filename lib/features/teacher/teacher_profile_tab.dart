@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/language_toggle.dart';
@@ -110,6 +111,9 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
   Widget build(BuildContext context) {
     final user = widget.user;
     final l = context.l10n;
+    // An admin only looks: nothing to change, and the bar above has the way
+    // back (owner 2026-12-22).
+    final preview = ActiveFirebase.isPreview;
 
     return Form(
       key: _formKey,
@@ -120,7 +124,7 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
             user: user,
             subtitle: l.teacherProfileRoleSubtitle,
             avatarColor: AppColors.navy,
-            canEditPhoto: true,
+            canEditPhoto: !preview,
             onPhotoChanged: (_) async {
               await context.read<AuthService>().refreshProfile();
             },
@@ -139,7 +143,7 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
                 nameChineseController: _nameChineseController,
                 whatsappController: _whatsappController,
                 email: user.email,
-                enabled: !_saving,
+                enabled: !_saving && !preview,
               ),
             ],
           ),
@@ -181,8 +185,10 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
           // Build 6: weekly availability and days off.
           TeacherAvailabilityCard(teacher: user),
           const SizedBox(height: 16),
-          TeacherStudentLinkCard(teacherId: user.uid),
-          const SizedBox(height: 16),
+          if (!preview) ...[
+            TeacherStudentLinkCard(teacherId: user.uid),
+            const SizedBox(height: 16),
+          ],
           PushSettingCard(uid: user.uid),
           const AppCard(child: LanguageSettingRow()),
           const SizedBox(height: 16),
@@ -190,20 +196,22 @@ class _TeacherProfileTabState extends State<TeacherProfileTab> {
           const SizedBox(height: 16),
           const AppCard(child: TextSizeSettingRow()),
           const SizedBox(height: 16),
-          const ChangePasswordCard(),
+          if (!preview) const ChangePasswordCard(),
           const SizedBox(height: 8),
           const AppVersionNote(),
           const SizedBox(height: 16),
           ProfileAccountMeta(user: user),
-          const SizedBox(height: 24),
-          ProfileSaveButton(saving: _saving, onPressed: _save),
-          const SizedBox(height: 12),
-          ProfileSignOutButton(
-            onPressed: () async {
-              await context.read<AuthService>().signOut();
-              if (context.mounted) context.go('/login');
-            },
-          ),
+          if (!preview) ...[
+            const SizedBox(height: 24),
+            ProfileSaveButton(saving: _saving, onPressed: _save),
+            const SizedBox(height: 12),
+            ProfileSignOutButton(
+              onPressed: () async {
+                await context.read<AuthService>().signOut();
+                if (context.mounted) context.go('/login');
+              },
+            ),
+          ],
         ],
       ),
     );

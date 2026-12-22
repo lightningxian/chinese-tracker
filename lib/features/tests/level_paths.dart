@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/discard_guard.dart';
@@ -52,7 +53,7 @@ class LevelPathItem {
 /// with a checklist uses it instead of the test-code count; the functions
 /// keep each student's progress in `promotion_progress`.
 class LevelPathService {
-  LevelPathService({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+  LevelPathService({FirebaseFirestore? db}) : _db = db ?? ActiveFirebase.firestore;
   final FirebaseFirestore _db;
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('level_paths');

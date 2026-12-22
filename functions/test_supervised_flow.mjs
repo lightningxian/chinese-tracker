@@ -1718,7 +1718,10 @@ await step("VC-01 + VC-03 close (3 hadir, 1 izin, 1 alpa) while one of them book
   assert.equal(a.attendanceStatus, "alpa");
   assert.equal(a.sessionCredited, true);
   const recap = await readDoc(`teacher_recaps/${budi.uid}_${today7.slice(0, 7).replace("-", "")}`);
-  assert.ok(recap.held >= 1 && recap.hours >= 1.5, JSON.stringify(recap));
+  // Late in the evening the class is cut off at midnight, so less than 1.5 h.
+  const hours = (s.endMinutes - s.startMinutes) / 60;
+  assert.ok(recap.held >= 1 && recap.hours >= Math.floor(hours * 10) / 10,
+      JSON.stringify({recap, hours}));
 });
 
 await step("first class: an attended class starts the 60 days, an absence does not", async () => {

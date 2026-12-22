@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../models/landing_content.dart';

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../session/active_firebase.dart';
 import '../theme/app_theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/teacher_link_code.dart';
@@ -32,7 +32,9 @@ class _TeacherStudentLinkCardState extends State<TeacherStudentLinkCard> {
   @override
   void initState() {
     super.initState();
-    _loadCode();
+    // Reading the code can also make a new one, which a preview may not
+    // (owner 2026-12-22).
+    if (!ActiveFirebase.isPreview) _loadCode();
   }
 
   @override
@@ -49,7 +51,7 @@ class _TeacherStudentLinkCardState extends State<TeacherStudentLinkCard> {
 
     try {
       final linkCode = await TeacherLinkCodeService.ensureLinkCode(
-        firestore: FirebaseFirestore.instance,
+        firestore: ActiveFirebase.firestore,
         teacherId: widget.teacherId,
       );
       if (!mounted) return;
@@ -93,6 +95,7 @@ class _TeacherStudentLinkCardState extends State<TeacherStudentLinkCard> {
 
   @override
   Widget build(BuildContext context) {
+    if (ActiveFirebase.isPreview) return const SizedBox.shrink();
     final l = context.l10n;
     return AppCard(
       child: Column(

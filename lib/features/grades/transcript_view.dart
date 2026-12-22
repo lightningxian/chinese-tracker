@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/grade_utils.dart';
 import '../../core/widgets/app_card.dart';
@@ -38,7 +39,7 @@ class TranscriptView extends StatefulWidget {
 
 class _TranscriptViewState extends State<TranscriptView> {
   late final FirestoreService _fs = context.read<FirestoreService>();
-  late final Stream<List<Grade>> _pending = FirebaseFirestore.instance
+  late final Stream<List<Grade>> _pending = ActiveFirebase.firestore
       .collection(AppConstants.gradesCollection)
       .where('studentId', isEqualTo: widget.studentId)
       .where('status', isEqualTo: GradeStatus.pending.value)
@@ -67,7 +68,7 @@ class _TranscriptViewState extends State<TranscriptView> {
       };
 
   PageSource<Object> _source(DateRangeSel range) {
-    final db = FirebaseFirestore.instance;
+    final db = ActiveFirebase.firestore;
     final id = widget.studentId;
     Query<Map<String, dynamic>> byStudent(String col, String field) =>
         applyDateRange(

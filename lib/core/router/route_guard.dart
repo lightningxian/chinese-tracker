@@ -18,6 +18,7 @@ String? routeGuard({
   required AppUser? user,
   required bool profileLoading,
   required bool mustChangePassword,
+  bool preview = false,
   bool debugMode = false,
 }) {
   // Hold on the splash while the profile loads, remembering where the user
@@ -43,9 +44,11 @@ String? routeGuard({
       (debugMode && location == '/dev-login');
   final onComplete = location == '/complete-profile';
   // Build 3: the public placement test works signed in or not.
-  if (location == '/placement' || location.startsWith('/placement/')) {
-    return null;
-  }
+  // Not in a preview (owner 2026-12-22): its functions answer anyone, so a
+  // test sat there would be a real one.
+  final onPlacement =
+      location == '/placement' || location.startsWith('/placement/');
+  if (onPlacement && !preview) return null;
   // Owner 2026-11-24: the privacy policy is public (App Store).
   if (location == '/privacy') return null;
   final onWaiting = location == '/waiting';
@@ -82,7 +85,13 @@ String? routeGuard({
         !location.startsWith(home);
     if (inOtherSection) return home;
 
-    if (onPublic || onComplete || onWaiting || onChangePassword) return home;
+    if (onPublic ||
+        onPlacement ||
+        onComplete ||
+        onWaiting ||
+        onChangePassword) {
+      return home;
+    }
 
     final authoringRedirect =
         ExerciseAuthoringPlatform.redirectFromAuthoringRoute(location, user);

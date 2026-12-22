@@ -1,6 +1,7 @@
 // The exercise player as the student sees it (owner 2026-12-22): sending asks
 // once, Done on the last question only closes the keyboard, the start screen
 // of a timed practice, and My mistakes.
+import 'package:chinese_tracker/core/session/active_firebase.dart';
 import 'package:chinese_tracker/features/student/exercise_play_view_model.dart';
 import 'package:chinese_tracker/features/student/exercise_result_view.dart';
 import 'package:chinese_tracker/features/student/exercise_screen.dart';
@@ -11,6 +12,7 @@ import 'package:chinese_tracker/models/exercise_category.dart';
 import 'package:chinese_tracker/models/exercise_type.dart';
 import 'package:chinese_tracker/services/auth_service.dart';
 import 'package:chinese_tracker/services/exercise_play_service.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +100,8 @@ class _Source implements ExercisePlaySource {
     return session = _Session(exercise, left);
   }
 }
+
+class _FakeApp extends Fake implements FirebaseApp {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -232,6 +236,61 @@ void main() {
   testWidgets('My mistakes: nothing to practise', (tester) async {
     await open(tester, _Source(none: true), mistakes: true);
     expect(find.text('Nothing to practise now'), findsOneWidget);
+    await close(tester);
+  });
+
+  /// Answers one question and sends; what is on the device just before.
+  Future<Set<String>> answerAndSend(WidgetTester tester) async {
+    await open(tester, _Source());
+    await tester.tap(find.text('a'));
+    await tester.tap(find.text('Next question'));
+    await tester.pumpAndSettle();
+    final kept = (await SharedPreferences.getInstance()).getKeys();
+    await tester.tap(find.text('Submit answers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseResultView), findsOneWidget);
+    return kept;
+  }
+
+  // Owner 2026-12-22: an admin tries an exercise in a preview.
+  testWidgets('a preview says the result is not saved and keeps no answers',
+      (tester) async {
+    ActiveFirebase.use(_FakeApp());
+    addTearDown(() => ActiveFirebase.use(null));
+    expect(await answerAndSend(tester), isEmpty);
+    expect(find.text('Preview: this result is not saved.'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('leaving a preview does not promise that answers are kept',
+      (tester) async {
+    ActiveFirebase.use(_FakeApp());
+    addTearDown(() => ActiveFirebase.use(null));
+    await open(tester, _Source());
+    await tester.tap(find.text('a'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kept on this device'), findsNothing);
+    expect(find.textContaining('not saved if you leave now'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a preview sends no writing to a teacher', (tester) async {
+    ActiveFirebase.use(_FakeApp());
+    addTearDown(() => ActiveFirebase.use(null));
+    await answerAndSend(tester);
+    expect(
+        tester.widget<ExerciseResultView>(find.byType(ExerciseResultView)).saved,
+        isFalse);
+    await close(tester);
+  });
+
+  testWidgets('a student\'s own result has no such note', (tester) async {
+    expect(await answerAndSend(tester), {'exercise_draft_v1_s1_ex1'});
+    expect(find.text('Preview: this result is not saved.'), findsNothing);
     await close(tester);
   });
 }

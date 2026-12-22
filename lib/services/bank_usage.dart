@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/session/active_firebase.dart';
 import 'test_service.dart';
 
 /// An exercise or a test code that reads questions from the bank.
@@ -41,7 +42,7 @@ abstract class BankUsageSource {
 
 class FirestoreBankUsageSource implements BankUsageSource {
   FirestoreBankUsageSource({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+      : _db = firestore ?? ActiveFirebase.firestore;
 
   final FirebaseFirestore _db;
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/preview_session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/exercise_utils.dart';
 import '../../core/utils/progress_utils.dart';
@@ -119,6 +120,16 @@ class StudentLessonsTab extends StatelessWidget {
                                   sortedExercises.length,
                                 ),
                               ),
+                              // Owner 2026-12-22: a sample student has no
+                              // homework of its own; say what this is.
+                              if (context.watch<PreviewSession?>()?.current?.isSample ?? false)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    l.previewSampleHomework,
+                                    style: TextStyle(color: AppColors.textSecondary),
+                                  ),
+                                ),
                               HomeworkSummaryBar(
                                 pending: counts.pending,
                                 overdue: counts.overdue,

@@ -583,4 +583,39 @@ void main() {
       expect(find.text(l.exercisePlayTryAgain), findsNothing);
     });
   });
+
+  // Owner 2026-12-22: a try-out in a preview goes to no teacher.
+  testWidgets('a try-out shows only what the app marked', (tester) async {
+    Future<void> pump(ExerciseReviewData data) => tester.pumpWidget(MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ExerciseResultView(data: data, saved: false, onDone: () {}, voice: _Voice(false), audio: ReviewAudio(newPlayer: _Player.new)),
+          ),
+        ));
+    const waiting = AnswerCheck(correct: false, credit: 0, needsMarking: true, maxPoints: 10);
+    await pump(_data(
+      questions: const [_choice, _essay],
+      review: const {'c': _right, 'e': waiting},
+      score: 9,
+      pending: true,
+      open: 1,
+    ));
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('1 of 1 correct'), findsOneWidget);
+    expect(find.textContaining('Your teacher will mark'), findsNothing);
+    expect(find.textContaining('score can still change'), findsNothing);
+
+    // Only writing: no score at all.
+    await pump(_data(
+      questions: const [_essay],
+      review: const {'e': waiting},
+      pending: true,
+      open: 1,
+    ));
+    expect(find.text('0%'), findsNothing);
+    expect(find.text('Preview: this result is not saved.'), findsOneWidget);
+    expect(find.textContaining('Your teacher will mark'), findsNothing);
+  });
 }

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/paging/date_range.dart';
 import '../core/paging/paged_controller.dart';
+import '../core/session/active_firebase.dart';
 import '../models/exercise_skill_category.dart';
 import '../models/placement.dart';
 import '../models/question_bank_item.dart';
@@ -36,8 +37,8 @@ abstract class TestPlayBackend {
 
 class TestService implements TestPlayBackend {
   TestService({FirebaseFirestore? firestore, FirebaseFunctions? functions})
-      : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+      : _db = firestore ?? ActiveFirebase.firestore,
+        _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;

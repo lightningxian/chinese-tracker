@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../models/hsk_paper_draft.dart';
 import 'hsk_paper_reader.dart';
 import 'paper_image_ops.dart';
@@ -81,11 +82,13 @@ class LoadedPaperDraft {
 /// only (like scanning).
 class PaperDraftService {
   PaperDraftService({FirebaseFirestore? db, FirebaseStorage? storage})
-      : _db = db ?? FirebaseFirestore.instance,
-        _storage = storage ?? FirebaseStorage.instance;
+      : _db = db ?? ActiveFirebase.firestore,
+        _storage = storage ?? ActiveFirebase.storage,
+        _auth = ActiveFirebase.auth;
 
   final FirebaseFirestore _db;
   final FirebaseStorage _storage;
+  final FirebaseAuth _auth;
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('paper_drafts');
 
@@ -163,7 +166,7 @@ class PaperDraftService {
     required String engine,
     required String byName,
   }) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'admin';
+    final uid = _auth.currentUser?.uid ?? 'admin';
     final ref = id == null ? _col.doc() : _col.doc(id);
     final path = 'paper_drafts/$uid/${ref.id}.pdf';
     if (id == null) {

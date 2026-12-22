@@ -197,13 +197,16 @@ class AppUser {
 
   int get lessonsPerTerm => termSize ?? AppConstants.defaultTermSize;
 
-  factory AppUser.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+  /// [role] replaces the stored one: a preview account shows the app of a
+  /// student or a teacher (owner 2026-12-22).
+  factory AppUser.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc,
+      {String? role}) {
     final data = doc.data() ?? {};
     return AppUser(
       uid: doc.id,
       email: data['email'] as String? ?? '',
       name: data['name'] as String? ?? '',
-      role: data['role'] as String? ?? AppConstants.roleStudent,
+      role: role ?? data['role'] as String? ?? AppConstants.roleStudent,
       teacherId: data['teacherId'] as String?,
       level: LevelUtils.normalizeHskLevel(data['level'] as String?),
       termSize: data['termSize'] as int?,

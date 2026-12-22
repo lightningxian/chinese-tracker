@@ -11897,4 +11897,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String quizMistakesRest(String date) {
     return 'Done for today. The next words come back on $date.';
   }
+
+  @override
+  String get previewTitle => 'Preview';
+
+  @override
+  String get previewIntro =>
+      'See the app the way a student or a teacher sees it. You stay signed in as admin, and no one else\'s data is changed.';
+
+  @override
+  String previewBar(String name) {
+    return 'Preview: $name. Nothing is changed.';
+  }
+
+  @override
+  String previewBarViewing(String name) {
+    return 'Viewing as $name. You can look, nothing is changed.';
+  }
+
+  @override
+  String get previewBack => 'Back to admin';
+
+  @override
+  String get previewAddStudent => 'Add Admin Student';
+
+  @override
+  String get previewAddTeacher => 'Add Admin Teacher';
+
+  @override
+  String get previewOpen => 'Open';
+
+  @override
+  String get previewRemove => 'Remove';
+
+  @override
+  String previewRemoveConfirm(String name) {
+    return 'Remove $name? Its Quiz progress is deleted too. Real students and teachers are not affected.';
+  }
+
+  @override
+  String get previewViewAsStudent => 'View as this student';
+
+  @override
+  String get previewViewAsTeacher => 'View as this teacher';
+
+  @override
+  String get previewNotAllowed =>
+      'This is only a preview, so this is not available here.';
+
+  @override
+  String get previewNotSaved => 'Preview: this result is not saved.';
+
+  @override
+  String get previewEnded =>
+      'The preview has ended. You are back in the admin app.';
+
+  @override
+  String get previewOpenedElsewhere =>
+      'This preview was opened in another tab or device, so it closed here.';
+
+  @override
+  String get previewEmpty =>
+      'You have no preview accounts yet. Add one to see the app as a student or a teacher.';
+
+  @override
+  String get previewSampleHomework =>
+      'Sample homework: the newest published exercises.';
+
+  @override
+  String get previewName => 'Name';
+
+  @override
+  String previewLimit(int max) {
+    return 'You have $max preview accounts, which is the most. Remove one to add another.';
+  }
 }

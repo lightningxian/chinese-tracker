@@ -4,6 +4,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import '../core/session/active_firebase.dart';
+
 /// Quiz (owner 2026-12-16): a game-like path per HSK level, made from the
 /// HSK word list on the server (`functions/handlers/quiz.js`). The answers
 /// never come to the device before the level is sent.
@@ -354,7 +356,7 @@ abstract class QuizSource {
 
 class QuizService implements QuizSource {
   QuizService({FirebaseFunctions? functions})
-      : _functions = functions ?? FirebaseFunctions.instance;
+      : _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFunctions _functions;
 

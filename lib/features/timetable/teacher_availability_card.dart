@@ -30,16 +30,19 @@ String windowsText(List<({int startMinutes, int endMinutes})> w) =>
 /// Build 6 (Must 2): a teacher's weekly availability and days off, edited
 /// by the teacher on the profile tab.
 class TeacherAvailabilityCard extends StatefulWidget {
-  const TeacherAvailabilityCard({super.key, required this.teacher});
+  const TeacherAvailabilityCard({super.key, required this.teacher, this.service});
 
   final AppUser teacher;
+
+  /// For tests.
+  final TimetableService? service;
 
   @override
   State<TeacherAvailabilityCard> createState() => _TeacherAvailabilityCardState();
 }
 
 class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
-  final _service = TimetableService();
+  late final _service = widget.service ?? TimetableService();
   late final Map<int, TextEditingController> _days = {
     for (final d in weekdayKeys)
       d: TextEditingController(text: windowsText(widget.teacher.availability[d] ?? const [])),
@@ -83,6 +86,33 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Runs [write] and says so when it is refused; true when it worked.
+  Future<bool> _tryWrite(Future<void> Function() write) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await write();
+      return true;
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(friendlyError(e)), backgroundColor: AppColors.error));
+      return false;
+    }
+  }
+
+  Future<void> _addDayOff() async {
+    final date = _offDate.text.trim();
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) return;
+    final reason = _offReason.text;
+    // Cleared at once: without a connection the answer comes much later.
+    _offDate.clear();
+    _offReason.clear();
+    final added = await _tryWrite(
+        () => _service.addDayOff(widget.teacher.uid, date, reason));
+    if (added || !mounted || _offDate.text.isNotEmpty) return;
+    _offDate.text = date;
+    _offReason.text = reason;
   }
 
   @override
@@ -136,7 +166,7 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
                     trailing: IconButton(
                       tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _service.deleteDayOff(o.id),
+                      onPressed: () => _tryWrite(() => _service.deleteDayOff(o.id)),
                     ),
                   ),
               ],
@@ -161,13 +191,7 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
               IconButton(
                 tooltip: context.l10n.a11yAddDayOff,
                 icon: const Icon(Icons.add),
-                onPressed: () {
-                  final date = _offDate.text.trim();
-                  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) return;
-                  _service.addDayOff(widget.teacher.uid, date, _offReason.text);
-                  _offDate.clear();
-                  _offReason.clear();
-                },
+                onPressed: _addDayOff,
               ),
             ],
           ),

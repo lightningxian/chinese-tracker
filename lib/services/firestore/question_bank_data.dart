@@ -216,7 +216,7 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
   }
 
   Future<String> createQuestionBankItem(QuestionBankItem item) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _auth.currentUser?.uid;
     final data = item.toMap()
       ..['createdBy'] = uid
       ..['createdAt'] = FieldValue.serverTimestamp();
@@ -257,7 +257,7 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
   /// Batch-insert bank questions (max 500 per Firestore batch).
   Future<void> addQuestionBankItems(List<QuestionBankItem> items) async {
     if (items.isEmpty) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _auth.currentUser?.uid;
     const chunkSize = 400;
     for (var i = 0; i < items.length; i += chunkSize) {
       final batch = _db.batch();

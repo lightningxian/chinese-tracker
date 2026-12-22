@@ -5,7 +5,12 @@ paths:
   - lib/services/notification_service.dart
   - lib/features/auth/**
   - functions/index.js
+  - functions/shared.js
+  - functions/handlers/preview.js
   - firestore.rules
+  - lib/core/session/**
+  - lib/services/preview_service.dart
+  - lib/features/admin/preview/**
 ---
 
 # Auth, link codes and notifications: invariants
@@ -44,6 +49,36 @@ Do not regress these when editing the files above. Background in
   are created by an admin (`AuthService.createUserByAdmin`).
 - `active == false` removes every role right in the rules (`isActive()`), and
   `AuthService.signIn` / `init` sign such accounts out. Keep both halves.
+
+## Preview accounts (owner 2026-12-22)
+
+An admin looks at the app as a student or a teacher: with a sample account
+of their own (People → **Preview**) or standing for a real person (**View as**
+on a profile page, audit `preview.view`).
+
+- The account is `users/{uid}` with role `preview_student` or
+  `preview_teacher`, `previewOwner` = the admin, `previewOf` = the real person
+  or `''`. Only `functions/handlers/preview.js` writes it. Never give one the
+  role `student` or `teacher`: every list, count, trigger and write rule skips
+  it because of the role.
+- It runs on a second Firebase app with its own sign-in, never on the admin's.
+  Pages and services take Firebase from `ActiveFirebase`, never from
+  `FirebaseX.instance` (`test/active_firebase_source_test.dart`).
+- The rules give it **reads only**. `isParentOf()` is true for `standsFor()`
+  too, so use it in read rules only. A new write rule must refuse a preview
+  account: `isStudent()`, `isTeacher()` and `isStaff()` do; "own document"
+  rules need `!isPreview()`. A new read rule for staff uses `readsAsStaff()`.
+- `requireCaller` refuses it everywhere except where a function lists its role
+  in `opts.preview`. Such a function writes nothing for it, apart from the
+  sample student's Quiz. `functions/test_preview.js` holds the full list.
+- The one-time password is never logged, stored or shown.
+- Hidden buttons (`ActiveFirebase.isPreview`) are only for comfort; the server
+  does the refusing. `storage.rules` refuses its uploads and deletes too, and
+  its reads once `previewUntil` has passed: deploy it with `firestore.rules`.
+- `startPreview` sets a password only on a sign-in whose email ends in
+  `@preview.easy-study.id`, and the rules let no admin edit such a profile or
+  give anyone a preview role. Keep both: without them an admin could get the
+  password of a real person's account.
 
 ## Link-code resolution is server-side
 

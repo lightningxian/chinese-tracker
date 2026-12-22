@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/refresh/app_refresh.dart';
+import '../../core/session/active_firebase.dart';
 import '../../models/app_user.dart';
 import '../../models/attendance_record.dart';
 import '../../models/student_class_term.dart';
@@ -22,7 +23,7 @@ abstract class TermSheetSource {
 
 class FirestoreTermSheetSource implements TermSheetSource {
   FirestoreTermSheetSource([FirebaseFirestore? db])
-      : _db = db ?? FirebaseFirestore.instance;
+      : _db = db ?? ActiveFirebase.firestore;
 
   final FirebaseFirestore _db;
 

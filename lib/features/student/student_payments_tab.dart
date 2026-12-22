@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
@@ -100,6 +101,12 @@ class StudentPaymentsTab extends StatelessWidget {
 
   Future<void> _pay(BuildContext context, Invoice invoice) async {
     final messenger = ScaffoldMessenger.of(context);
+    // Owner 2026-12-22: this is the student's real payment page.
+    if (ActiveFirebase.isPreview) {
+      messenger.showSnackBar(
+          SnackBar(content: Text(context.l10n.previewNotAllowed)));
+      return;
+    }
     try {
       await context.read<PaymentService>().openPayment(invoice.redirectUrl);
     } on PaymentException catch (e) {

@@ -6,6 +6,45 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-22 — Claude (BUILD chat): Preview, the app as a student or a teacher (v0.1.108)
+
+**Not live yet:** needs the owner's yes. Order: `firestore.rules` and `storage.rules`, then all functions (four
+new, 102 in all), then web and APK. No index change.
+
+**What changed**
+- **People → Preview** (`/admin/preview`): the admin adds and removes their own **Admin Student** (HSK level) and
+  **Admin Teacher**, at most 6, and opens them. The real student or teacher app shows, with a bar on top and
+  **Back to admin**; the admin stays signed in, a reload is admin again, and a preview closes after 4 hours.
+- **View as this student / teacher** on a profile page: the same preview standing for a real person, look only,
+  written in the audit log (`preview.view`).
+- The sample student gets the newest published exercises of the chosen level as homework, plays the Quiz (saved
+  for the preview account only) and tries exercises with the full review; no result is stored. All else answers
+  "This is only a preview".
+- **How it stays safe:** the preview runs on a second Firebase app with its own sign-in (`ActiveFirebase`,
+  `PreviewController`). Its roles `preview_student` / `preview_teacher` are in no list, count, trigger or report.
+  The rules give them reads only; `requireCaller` refuses them outside a short list. Invariants:
+  `.claude/rules/auth-and-link-codes.md`.
+- Pages and services take Firebase from `ActiveFirebase`, never `FirebaseX.instance` (a test guards this).
+
+**Why:** the owner wants to see what a student and a teacher see without signing out as admin.
+
+**For review**
+- Independent review: 15 findings, all fixed. The important one: an admin could have dressed up another person's
+  profile as a preview account and received a password for it. Now closed in the rules and in `startPreview`.
+- On the emulator server a preview of each kind was compared with the real student and teacher (same records), 24
+  real actions and 14 direct writes were refused each time, and of all 33 collections only the audit log and the
+  rate-limit counters changed.
+- Known: a preview whose admin signed out in another tab stays open on the server until its 4 hours end. Files
+  (Storage) stay readable for the same time if the admin lost the admin role meanwhile.
+- 703 Flutter tests, 24 Node test files, 125 rules tests; walked through in the emulator app as sample student, as a
+  real student (phone size) and as a real teacher.
+- `test_supervised_flow.mjs` failed when started just before midnight (its class was cut off at 24:00); it now
+  compares with the real class length.
+- Not tried: a real Android phone, and the live project (`updateUser`). Owner check: `docs/OWNER_PROCEDURES.md`
+  part I.
+
+---
+
 ## 2026-12-22 — Claude (BUILD chat): five parts for the students (v0.1.107)
 
 **Live 2026-12-22:** all 98 functions (one new: `quizLevelWords`; no rules or index change), then web and APK

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/widgets/delete_account_card.dart';
 import '../../core/widgets/contact_centre_button.dart';
 import '../../core/theme/app_theme.dart';
@@ -36,7 +37,7 @@ class _WaitingApprovalScreenState extends State<WaitingApprovalScreen> {
     final auth = context.read<AuthService>();
     final uid = auth.firebaseUser?.uid;
     if (uid == null) return;
-    _sub = FirebaseFirestore.instance
+    _sub = ActiveFirebase.firestore
         .collection('users')
         .doc(uid)
         .snapshots().noticeErrors()

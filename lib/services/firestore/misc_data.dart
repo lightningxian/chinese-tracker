@@ -12,6 +12,12 @@ extension FirestoreServiceMiscData on FirestoreService {
     Iterable<String> exerciseIds = const [],
     String? newTeacherId,
   }) async {
+    // Owner 2026-12-22: said as the rules would say it, before the role of
+    // the preview account gives a wrong reason.
+    if (_preview) {
+      throw FirebaseException(
+          plugin: 'cloud_firestore', code: 'permission-denied');
+    }
     ExerciseAuthoringPlatform.ensureWeb();
     final me = await _currentUserRole();
     if (me == null ||
@@ -80,7 +86,7 @@ extension FirestoreServiceMiscData on FirestoreService {
     await _orgSettingsRef.set({
       ...settings.toMap(),
       'updatedAt': FieldValue.serverTimestamp(),
-      'updatedBy': FirebaseAuth.instance.currentUser?.uid,
+      'updatedBy': _auth.currentUser?.uid,
     }, SetOptions(merge: true));
   }
 

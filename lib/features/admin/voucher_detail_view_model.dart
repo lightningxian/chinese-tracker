@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/utils/load_errors.dart';
 import '../../models/attendance_record.dart';
 import '../../models/class_session.dart';
@@ -229,8 +230,8 @@ class VoucherDetailViewModel extends ChangeNotifier {
 /// The live source: Firestore reads (admin) and the `editVoucherHistory` function.
 class FirestoreVoucherDetailSource implements VoucherDetailSource {
   FirestoreVoucherDetailSource({FirebaseFirestore? db, FirebaseFunctions? functions})
-      : _db = db ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+      : _db = db ?? ActiveFirebase.firestore,
+        _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;

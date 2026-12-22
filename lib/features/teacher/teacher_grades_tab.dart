@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/grade_utils.dart';
 import '../../core/widgets/app_card.dart';
@@ -76,7 +76,7 @@ class _TeacherGradesTabState extends State<TeacherGradesTab> {
         range: _range,
         build: (range) => FirestorePageSource(
           applyDateRange(
-            FirebaseFirestore.instance
+            ActiveFirebase.firestore
                 .collection(AppConstants.gradesCollection)
                 .where('teacherId', isEqualTo: _teacherId)
                 .where('status', isEqualTo: status)

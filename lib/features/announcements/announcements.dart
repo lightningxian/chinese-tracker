@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
@@ -83,7 +84,7 @@ class Announcement {
 }
 
 class AnnouncementService {
-  AnnouncementService({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+  AnnouncementService({FirebaseFirestore? db}) : _db = db ?? ActiveFirebase.firestore;
   final FirebaseFirestore _db;
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('announcements');

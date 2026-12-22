@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
 
+import '../core/session/active_firebase.dart';
+
 /// A file chosen but not uploaded yet (owner 2026-12-21: the paper's
 /// recording is chosen together with the paper and uploaded after saving).
 class PickedMedia {
@@ -17,7 +19,7 @@ class PickedMedia {
 /// `question_bank_media/{ownerId}/…`.
 class QuestionBankMediaService {
   QuestionBankMediaService({FirebaseStorage? storage})
-      : _storage = storage ?? FirebaseStorage.instance;
+      : _storage = storage ?? ActiveFirebase.storage;
 
   final FirebaseStorage _storage;
 

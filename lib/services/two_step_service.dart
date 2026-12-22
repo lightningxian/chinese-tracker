@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../core/session/active_firebase.dart';
+
 /// Asks the person for the 6-digit code of their authenticator app.
 /// [wrong] = the last code was refused. Null = they gave up.
 typedef AskTwoStepCode = Future<String?> Function(bool wrong);
@@ -9,7 +11,7 @@ typedef AskTwoStepCode = Future<String?> Function(bool wrong);
 /// `--dart-define=TWO_STEP=true`, after the Firebase project is prepared
 /// (docs/OWNER_PROCEDURES.md, part H); signing in with a code always works.
 class TwoStepService {
-  TwoStepService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
+  TwoStepService({FirebaseAuth? auth}) : _auth = auth ?? ActiveFirebase.auth;
 
   final FirebaseAuth _auth;
 

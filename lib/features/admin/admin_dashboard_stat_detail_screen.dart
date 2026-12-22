@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/invoice_utils.dart';
 import '../../core/widgets/app_card.dart';
@@ -70,7 +71,7 @@ class _AdminStatDetailBody extends StatefulWidget {
 class _AdminStatDetailBodyState extends State<_AdminStatDetailBody> {
   late final FirestoreService _fs = context.read<FirestoreService>();
   late final ListPagesService _lists = ListPagesService(_fs);
-  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  FirebaseFirestore get _db => ActiveFirebase.firestore;
   PagedController<Object?>? _pages;
   Future<({int students, int teachers, int admins, int inactive})>? _roles;
   Future<List<MonthlyCount>>? _signups;
@@ -487,7 +488,7 @@ class _IncomeByMonthState extends State<_IncomeByMonth> {
 
   Future<List<MonthlyIncome>> _load() {
     final now = DateTime.now();
-    final paid = FirebaseFirestore.instance
+    final paid = ActiveFirebase.firestore
         .collection(AppConstants.invoicesCollection)
         .where('status', isEqualTo: 'paid');
     return Future.wait([

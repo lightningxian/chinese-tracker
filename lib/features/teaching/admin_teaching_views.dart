@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/csv_export.dart';
 import '../../core/widgets/app_card.dart';
@@ -46,7 +47,7 @@ class _AdminFollowUpViewState extends State<AdminFollowUpView> {
       PagedController<ChangeRequest>(
     range: const DateRangeSel.all(),
     build: (_) => FirestorePageSource(
-      FirebaseFirestore.instance
+      ActiveFirebase.firestore
           .collection('schedule_change_requests')
           .where('status', isEqualTo: 'open')
           .orderBy('createdAt', descending: true),
@@ -62,7 +63,7 @@ class _AdminFollowUpViewState extends State<AdminFollowUpView> {
     build: (range) => FilteredPageSource<ClassSession>(
       FirestorePageSource(
         applyDateRange(
-          FirebaseFirestore.instance
+          ActiveFirebase.firestore
               .collection(AppConstants.classSessionsCollection)
               .where(Filter.or(
                 Filter('lateCheckIn', isEqualTo: true),

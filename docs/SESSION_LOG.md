@@ -13,6 +13,13 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-22 — Claude (BUILD chat, PC): Preview as a student or a teacher (v0.1.108)
+- Owner: "be able to see what the student see, without logging off from admin", with an Admin Student and an Admin
+  Teacher to add and remove. Chosen: both kinds (own preview accounts, and View as on real people), look only.
+- Built, reviewed and tried in the emulator app. Details in the change log. Deploy waits for the owner's yes.
+- PC note: a stopped emulator can leave its Pub/Sub program on port 8085, and the next start then fails with
+  "port taken". Check that it is your own (`cloud-pubsub-emulator`) before you stop it.
+
 ### 2026-12-22 — Claude (BUILD chat, PC): five parts for the students (v0.1.107)
 - Owner asked for 10 ideas for the students, then "yes, all of them": Quiz word cards + word list + missed words
   by days, Today card, Chat with us, two fixes. Details in the change log.

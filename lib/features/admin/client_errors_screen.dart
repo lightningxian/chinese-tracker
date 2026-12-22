@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
@@ -19,7 +20,7 @@ class ClientErrorsScreen extends StatelessWidget {
 
   static const _shown = 50;
 
-  Query<Map<String, dynamic>> get _query => FirebaseFirestore.instance
+  Query<Map<String, dynamic>> get _query => ActiveFirebase.firestore
       .collection(ErrorReporter.collection)
       .orderBy('createdAt', descending: true)
       .limit(_shown);
@@ -42,7 +43,7 @@ class ClientErrorsScreen extends StatelessWidget {
       ),
     );
     if (ok != true) return;
-    final batch = FirebaseFirestore.instance.batch();
+    final batch = ActiveFirebase.firestore.batch();
     for (final d in docs) {
       batch.delete(d.reference);
     }

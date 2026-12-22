@@ -7,6 +7,23 @@ import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
 import '../../services/timetable_service.dart';
 
+/// Why a booking was refused, in words.
+String bookingReasonText(AppLocalizations l, String reason) => switch (reason) {
+      'full' => l.bookingFull,
+      'no_sessions' => l.bookingNoSessions,
+      'expired' => l.bookingExpired,
+      'overlap' => l.bookingOverlap,
+      'too_late' => l.bookingTooLate,
+      'too_early' => l.bookingTooEarly,
+      'needs_teacher' => l.bookingNeedsTeacher,
+      'level' => l.bookingLevel,
+      'not-yours' => l.bookingNotYours,
+      'not_full' => l.waitlistNotFull,
+      'already' => l.waitlistAlready,
+      'preview' => l.previewNotAllowed,
+      _ => l.bookingFailed,
+    };
+
 /// Build 6 (Must 7): **Sesi Kelas** — the centre's sessions with seats left
 /// (owner 2026-12-04: today and tomorrow only, Jakarta days; a Monday class
 /// shows from Sunday), **Daftar** / **Batalkan**, and the refusal reason
@@ -36,33 +53,16 @@ class _StudentSessionsSectionState extends State<StudentSessionsSection> {
   late final Stream<Set<String>> _waiting = _service.watchMyWaitlist(widget.studentId);
   String? _busy;
 
-  String _reasonText(String reason) {
-    final l = context.l10n;
-    return switch (reason) {
-      'full' => l.bookingFull,
-      'no_sessions' => l.bookingNoSessions,
-      'expired' => l.bookingExpired,
-      'overlap' => l.bookingOverlap,
-      'too_late' => l.bookingTooLate,
-      'too_early' => l.bookingTooEarly,
-      'needs_teacher' => l.bookingNeedsTeacher,
-      'level' => l.bookingLevel,
-      'not-yours' => l.bookingNotYours,
-      'not_full' => l.waitlistNotFull,
-      'already' => l.waitlistAlready,
-      _ => l.bookingFailed,
-    };
-  }
-
   Future<void> _run(String id, Future<void> Function() action, String done) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
     setState(() => _busy = id);
     try {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } on BookingException catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text(_reasonText(e.reason)),
+        content: Text(bookingReasonText(l, e.reason)),
         backgroundColor: AppColors.error,
       ));
     } finally {

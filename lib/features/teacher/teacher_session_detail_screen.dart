@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/conclude_class_dialog.dart';
@@ -141,6 +142,7 @@ class _TeacherSessionDetailScreenState
 
   String _errorMessage(Object e) {
     final l = context.l10n;
+    if (refusedInPreview(e)) return l.previewNotAllowed;
     if (e is FirebaseException) {
       if (e.code == 'permission-denied') {
         return l.teacherSessionPermissionDenied;

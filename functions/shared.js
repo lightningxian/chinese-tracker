@@ -564,8 +564,50 @@ function isLate(attempt, limitSeconds) {
   return Date.now() > started + (limitSeconds + LATE_GRACE_SECONDS) * 1000;
 }
 
-/** Loads the signed-in caller's profile or throws. */
-async function requireCaller(request) {
+/** The role of an admin's preview account starts with this (owner 2026-12-22). */
+const PREVIEW_ROLE = "preview_";
+const isPreviewRole = (role) => String(role || "").startsWith(PREVIEW_ROLE);
+
+/** A student (approved) or teacher whose app may be previewed: role, or "". */
+function previewableRole(person) {
+  if (!person || person.active === false) return "";
+  const role = person.role || "student";
+  if (role === "teacher") return role;
+  return role === "student" && isApprovedStatus(person.status) ? role : "";
+}
+
+/**
+ * The caller of a function that opted in to a preview. Closed unless the
+ * preview runs now, its admin is still an active admin, and the person it
+ * stands for may still be previewed. `uid` / `profile` are that person's
+ * (the sample's own when it stands for nobody); `actorUid` is the preview
+ * account's, for the little it may write.
+ */
+async function previewCaller(uid, account, allowed) {
+  const role = String(account.role).slice(PREVIEW_ROLE.length);
+  const refuse = () => {
+    throw new HttpsError("permission-denied", "This is only a preview.", {reason: "preview"});
+  };
+  if (!allowed.includes(role) || !(millisOf(account.previewUntil) > Date.now())) refuse();
+  const owner = account.previewOwner ?
+    (await db.collection(USERS).doc(account.previewOwner).get()).data() : null;
+  if (!owner || owner.role !== "admin" || owner.active === false) refuse();
+  const personUid = String(account.previewOf || "");
+  if (!personUid) {
+    return {uid, profile: {...account, role}, preview: true, actorUid: uid, sample: true};
+  }
+  const person = (await db.collection(USERS).doc(personUid).get()).data();
+  if (previewableRole(person) !== role) refuse();
+  return {uid: personUid, profile: {...person, role}, preview: true, actorUid: uid, sample: false};
+}
+
+/**
+ * Loads the signed-in caller's profile or throws. An admin's preview account
+ * is refused unless the function lists its role in `opts.preview`
+ * (`["student"]`, `["student", "teacher"]`); such a function must then write
+ * nothing for `preview` callers but what the contract allows.
+ */
+async function requireCaller(request, opts = {}) {
   const auth = request.auth;
   if (!auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const snap = await db.collection(USERS).doc(auth.uid).get();
@@ -573,12 +615,13 @@ async function requireCaller(request) {
   if (!profile || profile.active === false) {
     throw new HttpsError("permission-denied", "This account is not active.");
   }
+  if (isPreviewRole(profile.role)) return previewCaller(auth.uid, profile, opts.preview || []);
   // Build 3: a self-registered student waits for the admin's approval.
   if ((profile.role || "student") === "student" && !isApprovedStatus(profile.status)) {
     throw new HttpsError("permission-denied", "This account is waiting for approval.",
         {reason: "not-approved"});
   }
-  return {uid: auth.uid, profile};
+  return {uid: auth.uid, profile, preview: false, actorUid: auth.uid, sample: false};
 }
 
 /** Students made before Build 3 have no `status`: they count as approved. */
@@ -586,8 +629,12 @@ function isApprovedStatus(status) {
   return status === undefined || status === null || status === "" || status === "active";
 }
 
-/** The published package exercise the student is assigned to, or throws. */
-async function loadAssignedPackage(exerciseId, studentId) {
+/**
+ * The published package exercise the student is assigned to, or throws. The
+ * sample preview student has no homework of its own (`sample`): published is
+ * enough.
+ */
+async function loadAssignedPackage(exerciseId, studentId, {sample = false} = {}) {
   if (!exerciseId) {
     throw new HttpsError("invalid-argument", "exerciseId is required.");
   }
@@ -597,6 +644,7 @@ async function loadAssignedPackage(exerciseId, studentId) {
   if (exercise.isPublished === false) {
     throw new HttpsError("failed-precondition", "This exercise is not published.");
   }
+  if (sample) return exercise;
   const assignment = await db.collection(EXERCISE_ASSIGNMENTS)
       .doc(`${exerciseId}_${studentId}`).get();
   if (!assignment.exists) {
@@ -724,7 +772,17 @@ const TEST_RESULTS = "test_results";
 // Build 2A: answers waiting for a teacher (functions write, staff read).
 const MARKING_ITEMS = "marking_items";
 
-/** Signed-in, active teacher or admin. */
+/**
+ * Removes one preview account with its Quiz documents, the only records it
+ * can own (owner 2026-12-22). The caller has checked that it is one.
+ */
+async function deletePreviewAccount(id, actorId) {
+  await deleteAccountCore(id, actorId, "preview.remove");
+  await Promise.all(["quiz_progress", "quiz_attempts"]
+      .map((col) => db.collection(col).doc(id).delete()));
+}
+
+/** Signed-in, active teacher or admin (never a preview). */
 async function requireStaff(request) {
   const caller = await requireCaller(request);
   const role = caller.profile.role;
@@ -734,9 +792,9 @@ async function requireStaff(request) {
   return caller;
 }
 
-/** Signed-in, active student. */
-async function requireStudent(request) {
-  const caller = await requireCaller(request);
+/** Signed-in, active student; `opts` as in requireCaller. */
+async function requireStudent(request, opts = {}) {
+  const caller = await requireCaller(request, opts);
   if ((caller.profile.role || "student") !== "student") {
     throw new HttpsError("permission-denied", "Only students sit tests.");
   }
@@ -2792,6 +2850,7 @@ module.exports = {
   db,
   defineSecret,
   deleteAccountCore,
+  deletePreviewAccount,
   docRows,
   expireVouchersNow,
   fillFromWaitlist,
@@ -2808,6 +2867,7 @@ module.exports = {
   initializeApp,
   isApprovedStatus,
   isLate,
+  isPreviewRole,
   latinName,
   linkedTermSnap,
   listIndex,
@@ -2846,6 +2906,7 @@ module.exports = {
   placementResultByCode,
   placementSummary,
   play,
+  previewableRole,
   progress,
   promo,
   promotionMinCodes,

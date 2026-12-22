@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../core/paging/date_range.dart';
 import '../core/paging/paged_controller.dart';
+import '../core/session/active_firebase.dart';
 import '../models/app_user.dart';
 import '../models/marking_item.dart';
 import '../core/utils/load_errors.dart';
@@ -13,8 +14,8 @@ import '../core/utils/load_errors.dart';
 /// the result and tells the student when it is final.
 class MarkingService {
   MarkingService({FirebaseFirestore? firestore, FirebaseFunctions? functions})
-      : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+      : _db = firestore ?? ActiveFirebase.firestore,
+        _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;

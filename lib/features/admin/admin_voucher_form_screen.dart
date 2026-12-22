@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
@@ -253,7 +253,7 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
           sessionsRemaining: _sessionsRemaining,
           notes: _notesController.text,
         );
-        await FirebaseFirestore.instance
+        await ActiveFirebase.firestore
             .collection('student_class_terms')
             .doc(widget.termId!)
             .update({'classDay': _classDay});

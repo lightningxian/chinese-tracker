@@ -14,7 +14,7 @@ extension FirestoreServiceUsersData on FirestoreService {
   /// Uid and role of the signed-in user from their profile; null when
   /// signed out, without a profile or deactivated.
   Future<({String uid, String role})?> _currentUserRole() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _auth.currentUser?.uid;
     if (uid == null) return null;
     final doc =
         await _db.collection(AppConstants.usersCollection).doc(uid).get();
@@ -68,7 +68,7 @@ extension FirestoreServiceUsersData on FirestoreService {
 
   /// Admin: writes the search index on every account (once after Build 9).
   Future<int> rebuildUserSearch() async {
-    final r = await FirebaseFunctions.instance
+    final r = await _functions
         .httpsCallable('rebuildUserSearch',
             options: HttpsCallableOptions(timeout: const Duration(minutes: 9)))
         .call({});

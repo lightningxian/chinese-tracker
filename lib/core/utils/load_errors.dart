@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/error_reporter.dart';
+import '../session/active_firebase.dart';
 
 /// Review 2026-12-09: a live list that fails (no permission, a missing
 /// index, no connection) used to look exactly like an empty list. Now every
@@ -19,18 +20,43 @@ abstract final class LoadErrors {
 
   static DateTime? _lastNotice;
 
+  /// True while the preview session swaps the pages (owner 2026-12-22): the
+  /// lists of the side being left close with an error, which is no problem.
+  static bool quiet = false;
+
+  // Replaced in tests, which have no Firebase app.
+  @visibleForTesting
+  static bool Function() signedIn = _signedIn;
+  @visibleForTesting
+  static void Function(Object error, StackTrace? stack, {required String where})
+      report = ErrorReporter.report;
+
+  static bool _signedIn() =>
+      Firebase.apps.isNotEmpty && ActiveFirebase.auth.currentUser != null;
+
+  @visibleForTesting
+  static void reset() {
+    quiet = false;
+    _lastNotice = null;
+    signedIn = _signedIn;
+    report = ErrorReporter.report;
+  }
+
   static void notice(Object error, StackTrace? stack, {String where = ''}) {
-    if (Firebase.apps.isEmpty) return;
+    if (quiet) return;
     // Lists closing at sign-out fail with permission-denied: not a problem.
-    if (FirebaseAuth.instance.currentUser == null) return;
-    ErrorReporter.report(error, stack, where: 'load $where'.trim());
+    if (!signedIn()) return;
+    // What a preview may not open is refused on purpose: nothing to report.
+    final refused = refusedInPreview(error);
+    if (!refused) report(error, stack, where: 'load $where'.trim());
     final now = DateTime.now();
     final last = _lastNotice;
     if (last != null && now.difference(last).inSeconds < 8) return;
     _lastNotice = now;
     messengerKey?.currentState?.showSnackBar(
       SnackBar(
-        content: Text(_l10n().loadErrorNotice),
+        content: Text(
+            refused ? _l10n().previewNotAllowed : _l10n().loadErrorNotice),
         duration: const Duration(seconds: 6),
       ),
     );
@@ -66,6 +92,7 @@ extension LoadErrorNotice<T> on Stream<T> {
 String friendlyError(Object? error) {
   final l = _l10n();
   if (error == null) return l.errorGeneric;
+  if (refusedInPreview(error)) return l.previewNotAllowed;
   if (error is FirebaseFunctionsException) {
     final msg = (error.message ?? '').trim();
     if (msg.isNotEmpty && error.code != 'internal' && msg.toUpperCase() != 'INTERNAL') {
@@ -91,6 +118,12 @@ String friendlyError(Object? error) {
   ErrorReporter.report(error, StackTrace.current, where: 'friendlyError');
   return l.errorGeneric;
 }
+
+/// The words of a function error that a service turns into its own exception:
+/// the server's, but in the app's language when it is only a preview (owner
+/// 2026-12-22).
+String serverMessage(FirebaseFunctionsException e, String fallback) =>
+    refusedInPreview(e) ? _l10n().previewNotAllowed : e.message ?? fallback;
 
 String _byCode(String code, AppLocalizations l) => switch (code) {
       'permission-denied' || 'unauthenticated' => l.errorPermission,

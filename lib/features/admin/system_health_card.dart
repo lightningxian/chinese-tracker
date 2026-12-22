@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/app_dates.dart';
 import '../../core/utils/load_errors.dart';
@@ -20,7 +20,7 @@ class SystemHealthCard extends StatefulWidget {
 
 class _SystemHealthCardState extends State<SystemHealthCard> {
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
-      FirebaseFirestore.instance
+      ActiveFirebase.firestore
           .collection('system_health')
           .snapshots()
           .noticeErrors('system health');
@@ -29,7 +29,7 @@ class _SystemHealthCardState extends State<SystemHealthCard> {
   Future<void> _checkNow() async {
     setState(() => _checking = true);
     try {
-      await FirebaseFunctions.instance
+      await ActiveFirebase.functions
           .httpsCallable('checkSystemHealth')
           .call<dynamic>({});
     } catch (e) {

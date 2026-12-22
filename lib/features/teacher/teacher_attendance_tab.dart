@@ -9,6 +9,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/errors/class_term_errors.dart';
 import '../../core/errors/conclude_errors.dart';
 import '../../core/errors/session_errors.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/responsive_card_grid.dart';
@@ -710,6 +711,7 @@ class TeacherClassCardState extends State<TeacherClassCard> {
 
   String _errorMessage(Object e, {String? studentName}) {
     final l = context.l10n;
+    if (refusedInPreview(e)) return l.previewNotAllowed;
     if (e is ClassConcludeException) {
       return e.message;
     }

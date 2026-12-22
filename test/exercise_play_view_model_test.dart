@@ -695,4 +695,25 @@ void _draftGroup() {
       expect(back.sendTried, isTrue);
     });
   });
+
+  // Owner 2026-12-22: My mistakes looked at as a real student.
+  test('refused in a preview is not "not assigned to you"', () async {
+    Future<ExercisePlayViewModel> load(Object? details) async {
+      final m = ExercisePlayViewModel(
+        exerciseId: 'ex1',
+        startTicker: false,
+        source: _FakeSource(
+            startError: FirebaseFunctionsException(
+                code: 'permission-denied', message: 'No.', details: details)),
+      );
+      addTearDown(m.dispose);
+      await m.load();
+      return m;
+    }
+
+    final refused = await load({'reason': 'preview'});
+    expect(refused.view, PlayView.loadFailed);
+    expect(refused.loadError, contains('only a preview'));
+    expect((await load(null)).view, PlayView.notAssigned);
+  });
 }

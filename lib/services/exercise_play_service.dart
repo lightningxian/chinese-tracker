@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../core/session/active_firebase.dart';
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
 import '../models/exercise_review.dart';
@@ -539,7 +540,7 @@ class HomeworkReminder {
 
 class ExercisePlayService {
   ExercisePlayService({FirebaseFunctions? functions})
-      : _functions = functions ?? FirebaseFunctions.instance;
+      : _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFunctions _functions;
 

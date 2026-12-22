@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/preview_session.dart';
 import '../../core/utils/shell_tabs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
@@ -54,6 +55,7 @@ class _AdminShellState extends State<AdminShell> {
     ShellRouteUtils.adminPromotionPage: '/admin/tests/promotion',
     ShellRouteUtils.adminLiveClassesPage: '/admin/classes-now',
     ShellRouteUtils.adminQuizPage: '/admin/quiz-words',
+    ShellRouteUtils.adminPreviewPage: '/admin/preview',
   };
 
   /// Review 2026-12-14: the menu in groups, by what the admin is doing.
@@ -66,6 +68,7 @@ class _AdminShellState extends State<AdminShell> {
             1,
             ShellRouteUtils.adminApprovalPage,
             ShellRouteUtils.adminPromotionPage,
+            ShellRouteUtils.adminPreviewPage,
           ],
         ),
         AppMenuEntry.group(
@@ -100,6 +103,23 @@ class _AdminShellState extends State<AdminShell> {
   void initState() {
     super.initState();
     _tabs.openLaunchTab(context);
+    // Here and not on the Preview page: a preview closes to the page it was
+    // opened from, which may be a student's profile (owner 2026-12-22).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sayPreviewEnd());
+  }
+
+  void _sayPreviewEnd() {
+    if (!mounted) return;
+    final l = context.l10n;
+    final text = switch (context.read<PreviewSession?>()?.takeEnd()) {
+      PreviewEnd.ended => l.previewEnded,
+      PreviewEnd.openedElsewhere => l.previewOpenedElsewhere,
+      null => null,
+    };
+    if (text == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 8)),
+    );
   }
 
   /// Sidebar entries; built per locale so the labels follow the UI language.
@@ -202,6 +222,12 @@ class _AdminShellState extends State<AdminShell> {
           label: l.quizEdTitle,
           icon: Icons.extension_outlined,
           selectedIcon: Icons.extension,
+        ),
+        // Owner 2026-12-22: the app as a student or a teacher sees it.
+        AppShellDestination(
+          label: l.previewTitle,
+          icon: Icons.visibility_outlined,
+          selectedIcon: Icons.visibility,
         ),
       ];
 

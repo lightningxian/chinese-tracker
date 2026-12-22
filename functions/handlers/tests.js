@@ -475,7 +475,7 @@ exports.setTestResultValidity = onCall(async (request) => {
  * (others may still be sitting the same paper). There is never a retake.
  */
 exports.getTestReview = onCall(async (request) => {
-  const {uid} = await requireStudent(request);
+  const {uid} = await requireStudent(request, {preview: ["student"]});
   const {id: codeId, code, format} = await loadTestCode((request.data || {}).codeId);
   // Build 9D: the review of one sitting (`resultId`), else the current one.
   const wanted = String((request.data || {}).resultId || "").trim();

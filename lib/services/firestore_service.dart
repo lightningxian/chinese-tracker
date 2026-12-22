@@ -13,6 +13,7 @@ import '../core/paging/paged_controller.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/exercise_authoring_platform.dart';
 import '../core/errors/class_term_errors.dart';
+import '../core/session/active_firebase.dart';
 import '../core/utils/exercise_utils.dart';
 import '../core/utils/grade_utils.dart';
 import '../core/utils/level_utils.dart';
@@ -55,10 +56,31 @@ part 'firestore/question_bank_data.dart';
 part 'firestore/users_data.dart';
 
 class FirestoreService {
-  FirestoreService({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  FirestoreService({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+    FirebaseFunctions? functions,
+    bool? preview,
+  })  : _db = firestore ?? ActiveFirebase.firestore,
+        // A test that brings its own database has no Firebase app to take
+        // these from.
+        _givenAuth = auth ?? (firestore == null ? ActiveFirebase.auth : null),
+        _givenFunctions =
+            functions ?? (firestore == null ? ActiveFirebase.functions : null),
+        _preview = preview ?? ActiveFirebase.isPreview;
 
+  /// Taken once, all three together (owner 2026-12-22): a save that finishes
+  /// after a preview closed still runs as the preview account, never as the
+  /// admin.
   final FirebaseFirestore _db;
+  final FirebaseAuth? _givenAuth;
+  final FirebaseFunctions? _givenFunctions;
+
+  FirebaseAuth get _auth => _givenAuth ?? ActiveFirebase.auth;
+  FirebaseFunctions get _functions => _givenFunctions ?? ActiveFirebase.functions;
+
+  /// This service belongs to an admin's preview.
+  final bool _preview;
 
   static int _compareExercisesByTitle(Exercise a, Exercise b) {
     return a.title.toLowerCase().compareTo(b.title.toLowerCase());

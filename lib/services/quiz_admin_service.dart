@@ -1,6 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/session/active_firebase.dart';
+
 /// Quiz editor (owner 2026-12-21, "make an editor for the quiz"): the admin
 /// edits each HSK level's words and the Quiz rules. Everything goes through
 /// the functions `quizAdmin`, `saveQuizWords` and `saveQuizRules`
@@ -201,7 +203,7 @@ abstract class QuizAdminSource {
 
 class QuizAdminService implements QuizAdminSource {
   QuizAdminService({FirebaseFunctions? functions})
-      : _functions = functions ?? FirebaseFunctions.instance;
+      : _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFunctions _functions;
 

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/build_flags.dart';
+import '../core/session/active_firebase.dart';
 import '../core/utils/level_utils.dart';
 import '../models/app_user.dart';
 import '../models/placement.dart';
@@ -19,16 +20,53 @@ class AuthService extends ChangeNotifier {
   AuthService({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+    AppUser? previewUser,
+    AppUser? knownUser,
+    Future<void> Function()? leavePreview,
+  })  : _auth = auth ?? ActiveFirebase.auth,
+        _firestore = firestore ?? ActiveFirebase.firestore,
+        _leavePreview = leavePreview,
+        _knownUser = knownUser,
+        _previewUser = previewUser;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
+  /// Preview (owner 2026-12-22): whom the preview shows, already read by the
+  /// preview session. The Firebase user is then the preview account, while
+  /// [appUser] is the student or teacher on screen. Null in the real app.
+  final AppUser? _previewUser;
+  final Future<void> Function()? _leavePreview;
+  bool get isPreview => _previewUser != null;
+
+  /// The admin's profile from before a preview (owner 2026-12-22): going back
+  /// starts with it, so a weak connection cannot lose it.
+  final AppUser? _knownUser;
+
+  bool _disposed = false;
+
+  /// A profile that arrives after a preview switched the app: nobody is
+  /// left to tell.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   User? get firebaseUser => _auth.currentUser;
   AppUser? _appUser;
   AppUser? get appUser => _appUser;
-  bool get isLoggedIn => firebaseUser != null && _appUser != null;
+  bool get isLoggedIn => isSignedIn && _appUser != null;
+
+  /// A preview always counts as signed in: when its account is closed on the
+  /// server, the preview session goes back to the admin, not to the sign-in
+  /// page.
+  bool get isSignedIn => isPreview || firebaseUser != null;
 
   /// True until the first [init] profile load finishes.
   /// Prevents cold-start redirects to `/complete-profile` while `appUser` is still null.
@@ -92,24 +130,56 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> init() async {
-    try {
-      final user = firebaseUser;
-      if (user != null) {
-        await _loadProfile(user.uid);
-        await _loadMustChange(user.uid);
-        if (_appUser?.active == false) {
-          // Deactivated while signed in: drop the session on next launch.
-          await _auth.signOut();
-          _appUser = null;
-        }
+    if (isPreview) {
+      // Nothing to read and nothing to check: no password to change, no
+      // account to sign out.
+      _appUser = _previewUser;
+      _isInitializing = false;
+      notifyListeners();
+      return;
+    }
+    final user = firebaseUser;
+    if (user != null && user.uid == _knownUser?.uid) {
+      _appUser = _knownUser;
+      _isInitializing = false;
+      notifyListeners();
+      try {
+        await _loadAccount(user.uid);
+      } catch (e) {
+        debugPrint('Profile not refreshed: ${e.runtimeType}');
       }
+      notifyListeners();
+      return;
+    }
+    try {
+      if (user != null) await _loadAccount(user.uid);
     } finally {
       _isInitializing = false;
       notifyListeners();
     }
   }
 
+  Future<void> _loadAccount(String uid) async {
+    await _loadProfile(uid);
+    await _loadMustChange(uid);
+    if (_appUser?.active == false) {
+      // Deactivated while signed in: drop the session on next launch.
+      await _auth.signOut();
+      _appUser = null;
+    }
+  }
+
   Future<void> refreshProfile() async {
+    if (_previewUser case final shown?) {
+      final doc = await _firestore
+          .collection(AppConstants.usersCollection)
+          .doc(shown.uid)
+          .get();
+      // The level is not written back in its normal form, as below.
+      if (doc.exists) _appUser = AppUser.fromFirestore(doc, role: shown.role);
+      notifyListeners();
+      return;
+    }
     final user = firebaseUser;
     if (user == null) return;
     await _loadProfile(user.uid);
@@ -125,6 +195,8 @@ class AuthService extends ChangeNotifier {
       // treating the profile as missing.
       doc = await ref.get(const GetOptions(source: Source.server));
     }
+    // Signed out while this was loading.
+    if (firebaseUser?.uid != uid) return;
     if (!doc.exists) {
       _appUser = null;
       return;
@@ -479,6 +551,19 @@ class AuthService extends ChangeNotifier {
       );
     }
 
+    // Owner 2026-12-22: this page also shows when the profile could not be
+    // read. Saving must never replace one that exists (an admin would become
+    // a pending student), so the server is asked first.
+    final ref =
+        _firestore.collection(AppConstants.usersCollection).doc(user.uid);
+    final existing = await ref.get(const GetOptions(source: Source.server));
+    if (existing.exists) {
+      _appUser = AppUser.fromFirestore(existing);
+      await _loadMustChange(user.uid);
+      notifyListeners();
+      return _appUser!;
+    }
+
     final teacherId = await _optionalTeacher(linkCode);
     final indonesian = nameIndonesian.trim();
 
@@ -501,10 +586,7 @@ class AuthService extends ChangeNotifier {
       placementResultCode: choice.toFields()['placementResultCode'],
     );
 
-    await _firestore
-        .collection(AppConstants.usersCollection)
-        .doc(user.uid)
-        .set(profile.toMap());
+    await ref.set(profile.toMap());
 
     _appUser = profile;
     notifyListeners();
@@ -527,7 +609,9 @@ class AuthService extends ChangeNotifier {
     return trimmed;
   }
 
+  /// In a preview this is Back to admin.
   Future<void> signOut() async {
+    if (isPreview) return _leavePreview?.call();
     await _auth.signOut();
     _appUser = null;
     _mustChangePassword = false;

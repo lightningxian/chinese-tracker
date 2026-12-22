@@ -293,6 +293,10 @@ extension FirestoreServiceLearningData on FirestoreService {
   Stream<List<ExerciseAssignment>> watchAssignmentsForStudent(
     String studentId,
   ) {
+    if (_isSampleStudent(studentId)) {
+      return watchSampleHomework(studentId)
+          .map((list) => [for (final a in list) a.assignment]);
+    }
     return _db
         .collection(AppConstants.exerciseAssignmentsCollection)
         .where('studentId', isEqualTo: studentId)
@@ -328,6 +332,7 @@ extension FirestoreServiceLearningData on FirestoreService {
   Stream<List<StudentAssignedExercise>> watchAssignedExercisesForStudent(
     String studentId,
   ) {
+    if (_isSampleStudent(studentId)) return watchSampleHomework(studentId);
     return watchAssignmentsForStudent(studentId).asyncMap(
       (assignments) async {
         final assigned = <StudentAssignedExercise>[];
@@ -345,6 +350,39 @@ extension FirestoreServiceLearningData on FirestoreService {
         return assigned;
       },
     );
+  }
+
+  /// In a preview that stands for nobody, the "student" on screen is the
+  /// preview account itself; for a real student it is that student's uid.
+  bool _isSampleStudent(String studentId) =>
+      _preview && studentId.isNotEmpty && studentId == _auth.currentUser?.uid;
+
+  /// Owner 2026-12-22: the homework list of the preview's sample student,
+  /// who has no real homework: the newest published packages of the level the
+  /// admin chose. HSK Simulation is left out because it is never given as
+  /// homework.
+  Stream<List<StudentAssignedExercise>> watchSampleHomework(String studentId) {
+    late final level = _db
+        .collection(AppConstants.usersCollection)
+        .doc(studentId)
+        .get()
+        .then((doc) => doc.data()?['level'] as String?);
+    return _db
+        .collection(AppConstants.exercisesCollection)
+        .where('listPublished', isEqualTo: true)
+        .orderBy('listAt', descending: true)
+        .limit(sampleHomeworkRead)
+        .snapshots().noticeErrors()
+        .asyncMap((snap) async => sampleHomework(
+              [
+                for (final d in snap.docs)
+                  if (d.data()['listCategory'] !=
+                      ExerciseCategory.hskSimulation.value)
+                    Exercise.fromFirestore(d),
+              ],
+              studentId,
+              level: await level,
+            ));
   }
 
   Stream<List<ExerciseAssignment>> watchRecentExerciseAssignments() {
@@ -735,7 +773,7 @@ extension FirestoreServiceLearningData on FirestoreService {
     num? score,
     String? classSessionId,
   }) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? teacherId;
+    final uid = _auth.currentUser?.uid ?? teacherId;
     final graded = score != null;
     final data = <String, dynamic>{
       'studentId': studentId,
@@ -767,7 +805,7 @@ extension FirestoreServiceLearningData on FirestoreService {
       'score': score,
       'letterGrade': GradeUtils.letterGradeFor(score),
       'status': GradeStatus.graded.value,
-      'gradedBy': FirebaseAuth.instance.currentUser?.uid,
+      'gradedBy': _auth.currentUser?.uid,
       'gradedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -882,7 +920,7 @@ extension FirestoreServiceLearningData on FirestoreService {
   Future<String> createMaterial(MaterialItem material) async {
     final doc = await _db.collection(AppConstants.materialsCollection).add({
       ...material.toMap(),
-      'createdBy': FirebaseAuth.instance.currentUser?.uid,
+      'createdBy': _auth.currentUser?.uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
     return doc.id;
@@ -963,4 +1001,35 @@ extension FirestoreServiceLearningData on FirestoreService {
   Future<void> deleteEvaluation(String id) async {
     await _db.collection(AppConstants.evaluationsCollection).doc(id).delete();
   }
+}
+
+/// How many published exercises are read to find [sampleHomeworkShown].
+const sampleHomeworkRead = 100;
+const sampleHomeworkShown = 8;
+
+/// [newest] as homework of [studentId], at most [sampleHomeworkShown].
+/// Old-format exercises are skipped: they cannot be opened any more. Only
+/// those of [level]; when that level has none yet, any level is better than
+/// an empty page.
+List<StudentAssignedExercise> sampleHomework(
+    List<Exercise> newest, String studentId,
+    {String? level}) {
+  final open = newest.where((e) => e.isPublished && e.isPackage).toList();
+  final hsk = LevelUtils.normalizeHskLevel(level);
+  final own = open
+      .where((e) => hsk != null && LevelUtils.normalizeHskLevel(e.level) == hsk)
+      .toList();
+  return [
+    for (final e in (own.isEmpty ? open : own).take(sampleHomeworkShown))
+      StudentAssignedExercise(
+        exercise: e,
+        assignment: ExerciseAssignment(
+          id: ExerciseAssignment.docId(e.id, studentId),
+          exerciseId: e.id,
+          studentId: studentId,
+          teacherId: e.teacherId,
+          assignedAt: e.createdAt,
+        ),
+      ),
+  ];
 }

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/errors/class_term_errors.dart';
 import '../../core/errors/conclude_errors.dart';
 import '../../core/errors/session_errors.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/leave_class_dialog.dart';
@@ -129,6 +130,7 @@ class _StudentJoinSessionSectionState extends State<StudentJoinSessionSection> {
   }
 
   static String _errorMessage(AppLocalizations l, Object e) {
+    if (refusedInPreview(e)) return l.previewNotAllowed;
     if (e is ClassConcludeException) {
       return e.message;
     }

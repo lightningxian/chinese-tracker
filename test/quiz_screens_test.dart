@@ -1,6 +1,8 @@
 // Quiz screens (owner 2026-12-22): words before the questions, the word
 // list, and missed words that come back by days.
 import 'package:chinese_tracker/core/router/app_router.dart';
+import 'package:chinese_tracker/core/session/active_firebase.dart';
+import 'package:chinese_tracker/core/session/preview_session.dart';
 import 'package:chinese_tracker/core/utils/app_dates.dart';
 import 'package:chinese_tracker/features/quiz/quiz_home_screen.dart';
 import 'package:chinese_tracker/features/quiz/quiz_play_screen.dart';
@@ -11,6 +13,7 @@ import 'package:chinese_tracker/l10n/l10n.dart';
 import 'package:chinese_tracker/models/app_user.dart';
 import 'package:chinese_tracker/services/auth_service.dart';
 import 'package:chinese_tracker/services/quiz_service.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -241,7 +244,7 @@ void main() {
     await tester.pumpWidget(ChangeNotifierProvider<AuthService>(
       create: (_) => _Auth(),
       child: Builder(builder: (context) {
-        router = AppRouter.create(context);
+        router = AppRouter.create(context.read<AuthService>());
         return const SizedBox();
       }),
     ));
@@ -271,4 +274,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('爱'), findsOneWidget);
   });
+
+  // Owner 2026-12-22: an admin tries the Quiz in a preview.
+  group('a passed level in a preview', () {
+    const note = 'Preview: this result is not saved.';
+    tearDown(() => ActiveFirebase.use(null));
+
+    Future<void> play(WidgetTester tester, {required bool preview, String viewUid = ''}) async {
+      if (preview) ActiveFirebase.use(_FakeApp());
+      await pump(
+        tester,
+        ChangeNotifierProvider<PreviewSession>(
+          create: (_) => _Preview(viewUid),
+          child: QuizPlayScreen(
+              hsk: 1, levelNo: 1, source: _Source()..passedBefore = true, voice: _Voice(false)),
+        ),
+      );
+      await tester.tap(find.text('Skip the words'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('to love'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('Level passed!'), findsOneWidget);
+    }
+
+    testWidgets('of a real student is not saved and opens nothing', (tester) async {
+      await play(tester, preview: true, viewUid: 's1');
+      expect(find.text(note), findsOneWidget);
+      expect(find.text('Next level'), findsNothing);
+    });
+
+    testWidgets('of the sample student is saved', (tester) async {
+      await play(tester, preview: true);
+      expect(find.text(note), findsNothing);
+      expect(find.text('Next level'), findsOneWidget);
+    });
+
+    testWidgets('is as before in the real app', (tester) async {
+      await play(tester, preview: false);
+      expect(find.text(note), findsNothing);
+      expect(find.text('Next level'), findsOneWidget);
+    });
+  });
+}
+
+class _FakeApp extends Fake implements FirebaseApp {}
+
+class _Preview extends PreviewSession {
+  _Preview(this.viewUid);
+  final String viewUid;
+  @override
+  PreviewInfo get current => PreviewInfo(
+      kind: PreviewKind.student, name: 'x', viewUid: viewUid, expiresAt: DateTime(2027));
+  @override
+  bool get busy => false;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

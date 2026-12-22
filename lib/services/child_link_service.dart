@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../core/session/active_firebase.dart';
+
 class ChildLinkException implements Exception {
   const ChildLinkException(this.message);
   final String message;
@@ -38,7 +40,7 @@ abstract final class ChildLinkService {
       );
     }
     try {
-      final callable = (functions ?? FirebaseFunctions.instance)
+      final callable = (functions ?? ActiveFirebase.functions)
           .httpsCallable('resolveChildCode');
       final result = await callable.call({'code': code});
       final data = (result.data as Map).cast<String, dynamic>();
@@ -83,7 +85,7 @@ abstract final class ChildLinkService {
     }
     try {
       final callable =
-          (functions ?? FirebaseFunctions.instance).httpsCallable('linkChild');
+          (functions ?? ActiveFirebase.functions).httpsCallable('linkChild');
       final result = await callable.call({'code': code});
       final data = (result.data as Map).cast<String, dynamic>();
       final studentId = data['studentId'] as String?;

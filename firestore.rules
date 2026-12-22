@@ -67,6 +67,62 @@ service cloud.firestore {
         userDoc().data.get('role', '') == 'parent';
     }
 
+    // Owner 2026-12-22 (Preview): an admin's preview account has a role of its
+    // own, so isStudent / isTeacher / isStaff are false for it and every write
+    // rule stays closed. The helpers below open reads only.
+    function isPreview() {
+      return isSignedIn() &&
+        hasUserProfile() &&
+        isPreviewProfile(userDoc().data);
+    }
+
+    function isPreviewProfile(data) {
+      return data.get('role', '') in ['preview_student', 'preview_teacher'];
+    }
+
+    // Whose records a preview reads: the real person it stands for; the
+    // sample account itself when it stands for nobody (it owns no records, but
+    // the app still asks for "mine").
+    function previewSelf() {
+      return userDoc().data.get('previewOf', '') != ''
+        ? userDoc().data.previewOf : request.auth.uid;
+    }
+
+    // Running now (a missing `previewUntil` = closed), and the admin who owns
+    // it is still an active admin.
+    function previewOn() {
+      return isPreview() && previewIsOpen(userDoc().data);
+    }
+
+    function previewIsOpen(me) {
+      return me.get('active', true) == true &&
+        me.get('previewUntil', request.time) > request.time &&
+        isActiveAdminData(
+          get(/databases/$(database)/documents/users/$(me.get('previewOwner', ''))).data);
+    }
+
+    function isActiveAdminData(owner) {
+      return owner.get('role', '') == 'admin' && owner.get('active', true) == true;
+    }
+
+    function isPreviewStudent() {
+      return isPreview() && userDoc().data.role == 'preview_student' && previewOn();
+    }
+
+    function isPreviewTeacher() {
+      return isPreview() && userDoc().data.role == 'preview_teacher' && previewOn();
+    }
+
+    // The running preview shows the app of this person.
+    function standsFor(id) {
+      return previewOn() && previewSelf() == id;
+    }
+
+    // Read rules only: what a teacher sees, for the previewed teacher too.
+    function readsAsStaff() {
+      return isStaff() || isPreviewTeacher();
+    }
+
     // The teacher a student registers under must be a real, active teacher
     // (the link code itself is checked by resolveLinkCode before sign-up;
     // this stops a profile written with a made-up or foreign teacherId).
@@ -92,10 +148,13 @@ service cloud.firestore {
         get(/databases/$(database)/documents/student_class_terms/$(termId)).data.get('studentId', '') == studentId;
     }
 
-    // True when the caller is a parent linked to the given studentId.
+    // True when the caller is a parent linked to the given studentId, or a
+    // preview standing for that student (owner 2026-12-22). READ RULES ONLY:
+    // a write rule that used this would let a preview change a real record.
     function isParentOf(studentId) {
-      return isParent() &&
-        (studentId in userDoc().data.get('studentIds', []));
+      return (isParent() &&
+        (studentId in userDoc().data.get('studentIds', []))) ||
+        standsFor(studentId);
     }
 
     function sessionData(sessionId) {
@@ -118,6 +177,32 @@ service cloud.firestore {
       );
     }
 
+    // The lists with the most rules have a branch of their own for a
+    // preview: one request may evaluate 1000 expressions, and going through
+    // every other role first ran out of them. (No `? :` in these: only forms
+    // that list queries already use on the live project.)
+    function previewReadsSession(sessionId) {
+      return previewOn() && (
+        (userDoc().data.role == 'preview_student' &&
+          (resource.data.get('generated', false) == true || previewJoined(sessionId))) ||
+        (userDoc().data.role == 'preview_teacher' &&
+          (resource.data.get('teacherId', '') == previewSelf() ||
+            previewSelf() in resource.data.get('coTeacherIds', []))));
+    }
+
+    function previewReadsAttendance() {
+      let sessionId = resource.data.get('sessionId', '');
+      return previewOn() && (userDoc().data.role == 'preview_teacher' ||
+        resource.data.get('studentId', '') == previewSelf() ||
+        previewJoined(sessionId) ||
+        sessionIsOpen(sessionId));
+    }
+
+    function previewJoined(sessionId) {
+      return exists(
+        /databases/$(database)/documents/attendance/$(sessionId + '_' + previewSelf()));
+    }
+
     function isStaffRole(role) {
       return role == 'teacher' || role == 'admin';
     }
@@ -127,6 +212,15 @@ service cloud.firestore {
       return isAdmin() ||
         (isTeacher() && resource.data.get('role', '') == 'student') ||
         (isStudent() && isStaffRole(resource.data.get('role', '')));
+    }
+
+    // Owner 2026-12-22: the same for a preview, and the profile of the person
+    // it stands for (student or teacher).
+    function previewReadsProfile(userId) {
+      return previewOn() && (
+        (userDoc().data.role == 'preview_teacher' && resource.data.get('role', '') == 'student') ||
+        (userDoc().data.role == 'preview_student' && isStaffRole(resource.data.get('role', ''))) ||
+        userId == previewSelf());
     }
 
     function selfUserCreateValid() {
@@ -216,6 +310,17 @@ service cloud.firestore {
       );
     }
 
+    // Owner 2026-12-22: the bell of the person a preview stands for (all of
+    // it), or the broadcasts of the previewed role. Reading only.
+    function previewReadsNotification() {
+      let targetUser = resource.data.get('userId', '');
+      let audience = resource.data.get('forRole', 'all');
+      return previewOn() && (targetUser == previewSelf() || (targetUser == '' && (
+        (userDoc().data.role == 'preview_student' && audience in ['student', 'all']) ||
+        (userDoc().data.role == 'preview_teacher' && audience in ['teacher', 'all'])
+      )));
+    }
+
     function notificationMarkReadValid() {
       return request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['read']) &&
@@ -225,7 +330,7 @@ service cloud.firestore {
     // Build 2B: the student's level history (written by decidePromotion).
     match /users/{userId}/level_history/{entryId} {
       allow read: if isApprovedUser() &&
-        (request.auth.uid == userId || isStaff() || isParentOf(userId));
+        (request.auth.uid == userId || readsAsStaff() || isParentOf(userId));
       allow write: if false;
     }
 
@@ -237,7 +342,8 @@ service cloud.firestore {
       // cannot prove that for collection queries (the caller's own doc could
       // match), which silently denies the role-filtered user list queries
       // used by the admin Users tab and teacher student lists.
-      allow read: if isSignedIn() && userCanReadOther();
+      allow read: if isSignedIn() &&
+        ((isPreview() && previewReadsProfile(userId)) || (!isPreview() && userCanReadOther()));
       // Parents may read the profiles of their linked children.
       allow read: if isParentOf(userId);
       allow create: if isSignedIn() && (
@@ -246,14 +352,21 @@ service cloud.firestore {
       );
       allow update: if isSignedIn() && (
         (request.auth.uid == userId &&
+          !isPreview() &&
           resource.data.get('active', true) == true &&
           selfUserUpdateValid()) ||
-        isAdmin()
+        // Owner 2026-12-22 (Preview): startPreview hands out the sign-in of
+        // an account with a preview role, so nobody gives a person that role
+        // or edits such an account; only the functions do.
+        (isAdmin() &&
+          !isPreviewProfile(resource.data) &&
+          !isPreviewProfile(request.resource.data))
       );
     }
 
     match /notifications/{notificationId} {
-      allow read: if isSignedIn() && notificationVisible();
+      allow read: if isSignedIn() &&
+        ((isPreview() && previewReadsNotification()) || (!isPreview() && notificationVisible()));
       // 2026-12-09 (review): teachers only post a broadcast to staff (the
       // "class concluded" note); everything else comes from admins or the
       // functions.
@@ -263,7 +376,7 @@ service cloud.firestore {
         request.resource.data.get('forRole', '') in ['teacher', 'admin'] &&
         request.resource.data.get('kind', '') == 'session'
       );
-      allow update: if isSignedIn() &&
+      allow update: if isSignedIn() && !isPreview() &&
         notificationVisible() &&
         notificationMarkReadValid();
       allow delete: if isAdmin();
@@ -272,7 +385,8 @@ service cloud.firestore {
     match /class_sessions/{sessionId} {
       // Admin: all sessions. Teachers: own sessions. Students: their centre's.
       // Parents: sessions for any teacher linked to one of their children.
-      allow read: if isAdmin() ||
+      allow read: if (isPreview() && previewReadsSession(sessionId)) || (!isPreview() && (
+        isAdmin() ||
         (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid) ||
         // Owner 2026-11-23: a helper teacher reads the classes they help in.
         (isTeacher() && request.auth.uid in resource.data.get('coTeacherIds', [])) ||
@@ -289,7 +403,8 @@ service cloud.firestore {
         (isParent() &&
           resource.data.get('teacherId', '') != '' &&
           resource.data.get('teacherId', '') in
-            userDoc().data.get('teacherIds', []));
+            userDoc().data.get('teacherIds', []))
+      ));
       // Build 6: a generated session (scheduleId) is written by functions.
       allow create: if isStaff() && request.resource.data.get('scheduleId', '') == '' &&
         request.resource.data.get('generated', false) != true &&
@@ -315,7 +430,8 @@ service cloud.firestore {
     // function writes it; staff read; the admin resolves through a function).
     match /schedule_change_requests/{id} {
       allow read: if isAdmin() ||
-        (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid);
+        (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid) ||
+        (isPreviewTeacher() && standsFor(resource.data.get('teacherId', '')));
       allow write: if false;
     }
     // Build 8: the monthly centre report (functions write; admins read).
@@ -326,7 +442,8 @@ service cloud.firestore {
     // Build 7: the teacher's month counters (functions only).
     match /teacher_recaps/{id} {
       allow read: if isAdmin() ||
-        (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid);
+        (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid) ||
+        (isPreviewTeacher() && standsFor(resource.data.get('teacherId', '')));
       allow write: if false;
     }
 
@@ -348,7 +465,7 @@ service cloud.firestore {
     // Owner 2026-11-24: one checklist per level (admin writes; the
     // functions copy each student's progress into promotion_progress).
     match /level_paths/{levelKey} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow write: if isAdmin();
     }
     // Owner 2026-11-24: unfinished paper scans (admin only, like scanning).
@@ -359,7 +476,7 @@ service cloud.firestore {
     match /waitlist/{id} {
       allow read: if isApprovedUser() && (
         resource.data.get('studentId', '') == request.auth.uid ||
-        isStaff() ||
+        readsAsStaff() ||
         isParentOf(resource.data.get('studentId', ''))
       );
       allow write: if false;
@@ -378,7 +495,7 @@ service cloud.firestore {
     }
     // Build 6: a teacher's days off (the teacher or an admin).
     match /teacher_days_off/{id} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow create: if isAdmin() ||
         (isTeacher() && request.resource.data.get('teacherId', '') == request.auth.uid);
       allow delete: if isAdmin() ||
@@ -424,15 +541,16 @@ service cloud.firestore {
 
     match /exercise_assignments/{assignmentId} {
       allow read: if isSignedIn() && (
-        isStaff() ||
-        resource.data.get('studentId', '') == request.auth.uid
+        readsAsStaff() ||
+        resource.data.get('studentId', '') == request.auth.uid ||
+        standsFor(resource.data.get('studentId', ''))
       );
       allow create, update, delete: if isStaff();
     }
 
     match /invoices/{invoiceId} {
       allow read: if isSignedIn() && (
-        isStaff() ||
+        readsAsStaff() ||
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
@@ -470,7 +588,7 @@ service cloud.firestore {
       // Staff manage the gradebook; students see their own grades; parents see
       // their linked children's grades (read-only).
       allow read: if isSignedIn() && (
-        isStaff() ||
+        readsAsStaff() ||
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
@@ -481,13 +599,13 @@ service cloud.firestore {
     // question), kept by the onQuestionBankIndexed function; the bank list
     // reads it a page at a time. Staff only, like the bank itself.
     match /bank_sheets/{sheetId} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow write: if false;
     }
 
     match /question_bank/{questionId} {
       // Scoped to staff: students never read raw answers.
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       // Build 2B: admins manage the whole bank; a teacher types, pastes and
       // edits only the questions they created (createdBy = their uid, which
       // never changes), and may bump the usage counter of any question.
@@ -507,7 +625,8 @@ service cloud.firestore {
     // Exercise bundles ("Levels"): staff manage; students never read them,
     // they only see the assignments the app materialises from a level.
     match /exercise_levels/{levelId} {
-      allow read, write: if isStaff();
+      allow read: if readsAsStaff();
+      allow write: if isStaff();
     }
 
     // Prices are public: the landing page shows them before sign-in.
@@ -535,7 +654,7 @@ service cloud.firestore {
     // (lib/services/error_reporter.dart). Anyone signed in may add one record
     // about themselves, of bounded size; only admins read and clear them.
     match /client_errors/{errorId} {
-      allow create: if isSignedIn() &&
+      allow create: if isSignedIn() && !isPreview() &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.keys().hasOnly(['uid', 'email', 'message', 'type',
           'stack', 'where', 'page', 'platform', 'createdAt']) &&
@@ -577,7 +696,7 @@ service cloud.firestore {
     match /materials/{materialId} {
       // Staff manage materials; signed-in users may read published ones.
       allow read: if isApprovedUser() && (
-        isStaff() ||
+        readsAsStaff() ||
         resource.data.get('status', 'draft') == 'published'
       );
       allow create, update, delete: if isStaff();
@@ -587,7 +706,7 @@ service cloud.firestore {
       // Staff write. Students read their own published evaluations; parents
       // read their linked child's published evaluations.
       allow read: if isSignedIn() && (
-        isStaff() ||
+        readsAsStaff() ||
         (resource.data.get('status', 'draft') == 'published' && (
           resource.data.get('studentId', '') == request.auth.uid ||
           isParentOf(resource.data.get('studentId', ''))
@@ -603,7 +722,7 @@ service cloud.firestore {
       allow read: if isApprovedUser() && (
         resource == null ||
         resource.data.studentId == request.auth.uid ||
-        isStaff() ||
+        readsAsStaff() ||
         isParentOf(resource.data.get('studentId', ''))
       );
     }
@@ -612,14 +731,14 @@ service cloud.firestore {
       allow read: if isApprovedUser() && (
         resource == null ||
         resource.data.studentId == request.auth.uid ||
-        isStaff() ||
+        readsAsStaff() ||
         isParentOf(resource.data.get('studentId', ''))
       );
-      allow create: if isApprovedUser() &&
+      allow create: if isApprovedUser() && !isPreview() &&
         request.resource.data.studentId == request.auth.uid;
       // On update the existing doc must already belong to the caller, so a
       // student cannot overwrite another student's progress by guessing its id.
-      allow update: if isApprovedUser() &&
+      allow update: if isApprovedUser() && !isPreview() &&
         resource.data.studentId == request.auth.uid &&
         request.resource.data.studentId == request.auth.uid;
     }
@@ -629,7 +748,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         resource == null ||
         resource.data.studentId == request.auth.uid ||
-        isStaff() ||
+        readsAsStaff() ||
         isParentOf(resource.data.get('studentId', ''))
       );
     }
@@ -643,7 +762,7 @@ service cloud.firestore {
     // "My mistakes": the student and staff read the list (no answers in it);
     // only finishExercise / startMistakes / finishMistakes write.
     match /exercise_mistakes/{uid} {
-      allow read: if isApprovedUser() && (request.auth.uid == uid || isStaff());
+      allow read: if isApprovedUser() && (request.auth.uid == uid || readsAsStaff() || standsFor(uid));
       allow write: if false;
     }
     match /mistake_sessions/{uid} {
@@ -654,7 +773,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         resource == null ||
         resource.data.studentId == request.auth.uid ||
-        isStaff() ||
+        readsAsStaff() ||
         isParentOf(resource.data.get('studentId', ''))
       );
       // Quizzes are no longer used (owner decision 2026-11-10); a client
@@ -664,7 +783,7 @@ service cloud.firestore {
 
     match /student_class_terms/{termId} {
       allow read: if isSignedIn() && (
-        isStaff() ||
+        readsAsStaff() ||
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
@@ -709,11 +828,14 @@ service cloud.firestore {
     match /attendance/{recordId} {
       allow read: if isApprovedUser() && (
         resource == null ||
-        isStaff() ||
-        resource.data.get('studentId', '') == request.auth.uid ||
-        isParentOf(resource.data.get('studentId', '')) ||
-        hasJoinedSession(resource.data.get('sessionId', '')) ||
-        (isStudent() && sessionIsOpen(resource.data.get('sessionId', '')))
+        (isPreview() && previewReadsAttendance()) ||
+        (!isPreview() && (
+          isStaff() ||
+          resource.data.get('studentId', '') == request.auth.uid ||
+          isParentOf(resource.data.get('studentId', '')) ||
+          hasJoinedSession(resource.data.get('sessionId', '')) ||
+          (isStudent() && sessionIsOpen(resource.data.get('sessionId', '')))
+        ))
       );
       // A student joins an open class under the id `sessionId_uid`, with
       // only the fields joinSession writes: no attendance status (the
@@ -754,13 +876,13 @@ service cloud.firestore {
         resource == null ||
         resource.data.get('uid', '') == request.auth.uid
       );
-      allow delete: if isSignedIn() &&
+      allow delete: if isSignedIn() && !isPreview() &&
         resource.data.get('uid', '') == request.auth.uid;
-      allow create: if isSignedIn() &&
+      allow create: if isSignedIn() && !isPreview() &&
         request.resource.data.keys().hasOnly(['uid', 'platform', 'updatedAt']) &&
         request.resource.data.get('uid', '') == request.auth.uid &&
         request.resource.data.get('platform', '') in ['web', 'android'];
-      allow update: if isSignedIn() &&
+      allow update: if isSignedIn() && !isPreview() &&
         resource.data.get('uid', '') == request.auth.uid &&
         request.resource.data.keys().hasOnly(['uid', 'platform', 'updatedAt']) &&
         request.resource.data.get('uid', '') == request.auth.uid &&
@@ -784,7 +906,7 @@ service cloud.firestore {
       allow update: if isTeacher() &&
         resource.data.teacherId == request.auth.uid &&
         request.resource.data.teacherId == request.auth.uid;
-      allow delete: if isSignedIn() &&
+      allow delete: if isSignedIn() && !isPreview() &&
         resource.data.teacherId == request.auth.uid;
     }
 
@@ -796,7 +918,7 @@ service cloud.firestore {
     // Formats and codes: admins write, staff read. Students never read them;
     // the startTest function sends what the start screen needs.
     match /test_formats/{formatId} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow create, update: if isAdmin() &&
         request.resource.data.get('parts', []) is list &&
         request.resource.data.get('passMark', 0) is number;
@@ -809,7 +931,7 @@ service cloud.firestore {
     // admins may remove a code; the app deletes only an unused one (no
     // session or result) and hides a used one (`removed: true`, inactive).
     match /test_codes/{codeId} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow create: if isAdmin() &&
         request.resource.data.get('code', '') == codeId &&
         request.resource.data.get('sheetKey', '') is string &&
@@ -825,7 +947,7 @@ service cloud.firestore {
     // (openTestSession, startTest, submitTestPart, reportTestEvent,
     // closeTestSession, setTestResultValidity).
     match /test_sessions/{sessionId} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow write: if false;
     }
 
@@ -835,7 +957,8 @@ service cloud.firestore {
       allow read: if isApprovedUser() && (
         resource == null ||
         (resource.data.studentId != '' && resource.data.studentId == request.auth.uid) ||
-        isStaff()
+        standsFor(resource.data.studentId) ||
+        readsAsStaff()
       );
       allow write: if false;
     }
@@ -844,7 +967,7 @@ service cloud.firestore {
     // only by functions. The student, staff and a linked parent read it.
     match /voucher_history/{entryId} {
       allow read: if isApprovedUser() && (
-        isStaff() ||
+        readsAsStaff() ||
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
@@ -856,7 +979,7 @@ service cloud.firestore {
     // parents never read it. The class's teacher, a helper teacher or an
     // admin writes it; nobody deletes (an empty note clears it).
     match /session_notes/{sessionId} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow create, update: if isStaff() &&
         request.resource.data.keys().hasOnly(['sessionId', 'note', 'updatedBy', 'updatedByName', 'updatedAt']) &&
         request.resource.data.sessionId == sessionId &&
@@ -876,7 +999,7 @@ service cloud.firestore {
     // student, staff and a linked parent read it.
     match /progress_summary/{uid} {
       allow read: if isApprovedUser() &&
-        (request.auth.uid == uid || isStaff() || isParentOf(uid));
+        (request.auth.uid == uid || readsAsStaff() || isParentOf(uid));
       allow write: if false;
     }
 
@@ -893,7 +1016,7 @@ service cloud.firestore {
 
     match /progress_notes/{noteId} {
       allow read: if isApprovedUser() && (
-        isStaff() ||
+        readsAsStaff() ||
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
@@ -914,7 +1037,7 @@ service cloud.firestore {
     // Build 3: a visitor's placement result (name, WhatsApp, marks, result
     // code), written only by the placement functions. Staff read.
     match /placement_results/{resultId} {
-      allow read: if isStaff();
+      allow read: if readsAsStaff();
       allow write: if false;
     }
 
@@ -923,13 +1046,20 @@ service cloud.firestore {
     // board only when their own result for that code exists (the result id
     // is `<codeId>_<uid>`). Entries carry the peer label, never the Latin
     // full name.
+    function previewHasResult(codeId) {
+      return isPreviewStudent() &&
+        exists(/databases/$(database)/documents/test_results/$(codeId + '_' + previewSelf()));
+    }
+
     match /leaderboards/{codeId} {
-      allow read: if isStaff() || (isStudent() &&
-        exists(/databases/$(database)/documents/test_results/$(codeId + '_' + request.auth.uid)));
+      allow read: if readsAsStaff() || (isStudent() &&
+        exists(/databases/$(database)/documents/test_results/$(codeId + '_' + request.auth.uid))) ||
+        previewHasResult(codeId);
       allow write: if false;
       match /entries/{uid} {
-        allow read: if isStaff() || (isStudent() &&
-          exists(/databases/$(database)/documents/test_results/$(codeId + '_' + request.auth.uid)));
+        allow read: if readsAsStaff() || (isStudent() &&
+          exists(/databases/$(database)/documents/test_results/$(codeId + '_' + request.auth.uid))) ||
+          previewHasResult(codeId);
         allow write: if false;
       }
     }
@@ -937,15 +1067,16 @@ service cloud.firestore {
     // Build 2B: promotion recommendations (functions write; admins decide
     // through decidePromotion). Staff read; the student reads their own.
     match /level_promotions/{promotionId} {
-      allow read: if isStaff() ||
-        (isSignedIn() && resource.data.get('studentId', '') == request.auth.uid);
+      allow read: if readsAsStaff() ||
+        (isSignedIn() && resource.data.get('studentId', '') == request.auth.uid) ||
+        standsFor(resource.data.get('studentId', ''));
       allow write: if false;
     }
 
     // Build 2B: "2 of 3 codes passed" (written by the trigger).
     match /promotion_progress/{uid} {
       allow read: if isApprovedUser() &&
-        (request.auth.uid == uid || isStaff() || isParentOf(uid));
+        (request.auth.uid == uid || readsAsStaff() || isParentOf(uid));
       allow write: if false;
     }
 
@@ -954,7 +1085,7 @@ service cloud.firestore {
     // answers cannot be rebuilt on the device.
     match /quiz_progress/{uid} {
       allow read: if isApprovedUser() &&
-        (request.auth.uid == uid || isStaff() || isParentOf(uid));
+        (request.auth.uid == uid || readsAsStaff() || isParentOf(uid));
       allow write: if false;
     }
     match /quiz_attempts/{uid} {
@@ -970,7 +1101,7 @@ service cloud.firestore {
       allow read: if isApprovedUser() && (
         resource == null ||
         resource.data.studentId == request.auth.uid ||
-        isStaff() ||
+        readsAsStaff() ||
         isParentOf(resource.data.get('studentId', ''))
       );
       allow write: if false;
@@ -981,7 +1112,7 @@ service cloud.firestore {
     // 2026-12-15 (no fixed teacher per student): every teacher reads the
     // whole queue. Only Cloud Functions write (markAnswer stores marks).
     match /marking_items/{itemId} {
-      allow read: if isSignedIn() && isStaff();
+      allow read: if isSignedIn() && readsAsStaff();
       allow write: if false;
     }
   }

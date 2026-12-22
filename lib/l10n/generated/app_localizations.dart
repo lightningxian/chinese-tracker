@@ -19217,6 +19217,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done for today. The next words come back on {date}.'**
   String quizMistakesRest(String date);
+
+  /// No description provided for @previewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get previewTitle;
+
+  /// No description provided for @previewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'See the app the way a student or a teacher sees it. You stay signed in as admin, and no one else\'s data is changed.'**
+  String get previewIntro;
+
+  /// No description provided for @previewBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview: {name}. Nothing is changed.'**
+  String previewBar(String name);
+
+  /// No description provided for @previewBarViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewing as {name}. You can look, nothing is changed.'**
+  String previewBarViewing(String name);
+
+  /// No description provided for @previewBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to admin'**
+  String get previewBack;
+
+  /// No description provided for @previewAddStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Admin Student'**
+  String get previewAddStudent;
+
+  /// No description provided for @previewAddTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Admin Teacher'**
+  String get previewAddTeacher;
+
+  /// No description provided for @previewOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get previewOpen;
+
+  /// No description provided for @previewRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get previewRemove;
+
+  /// No description provided for @previewRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}? Its Quiz progress is deleted too. Real students and teachers are not affected.'**
+  String previewRemoveConfirm(String name);
+
+  /// No description provided for @previewViewAsStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'View as this student'**
+  String get previewViewAsStudent;
+
+  /// No description provided for @previewViewAsTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'View as this teacher'**
+  String get previewViewAsTeacher;
+
+  /// No description provided for @previewNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only a preview, so this is not available here.'**
+  String get previewNotAllowed;
+
+  /// No description provided for @previewNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview: this result is not saved.'**
+  String get previewNotSaved;
+
+  /// No description provided for @previewEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The preview has ended. You are back in the admin app.'**
+  String get previewEnded;
+
+  /// No description provided for @previewOpenedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This preview was opened in another tab or device, so it closed here.'**
+  String get previewOpenedElsewhere;
+
+  /// No description provided for @previewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no preview accounts yet. Add one to see the app as a student or a teacher.'**
+  String get previewEmpty;
+
+  /// No description provided for @previewSampleHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample homework: the newest published exercises.'**
+  String get previewSampleHomework;
+
+  /// No description provided for @previewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get previewName;
+
+  /// No description provided for @previewLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {max} preview accounts, which is the most. Remove one to add another.'**
+  String previewLimit(int max);
 }
 
 class _AppLocalizationsDelegate

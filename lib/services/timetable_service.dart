@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import '../core/session/active_firebase.dart';
 import '../core/utils/load_errors.dart';
 
 /// Build 6 (docs/PLAN.md §4): the weekly timetable and booking. Schedules
@@ -300,8 +301,8 @@ class BookingException implements Exception {
 
 class TimetableService {
   TimetableService({FirebaseFirestore? firestore, FirebaseFunctions? functions})
-      : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+      : _db = firestore ?? ActiveFirebase.firestore,
+        _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -433,7 +434,7 @@ class TimetableService {
       await _functions.httpsCallable(name).call(data);
     } on FirebaseFunctionsException catch (e) {
       final d = e.details;
-      throw BookingException(d is Map ? '${d['reason'] ?? ''}' : '', e.message ?? '');
+      throw BookingException(d is Map ? '${d['reason'] ?? ''}' : '', serverMessage(e, ''));
     }
   }
 

@@ -31,6 +31,7 @@ class ExerciseResultView extends StatefulWidget {
     this.timeUp = false,
     this.reopened = false,
     this.staff = false,
+    this.saved = true,
     this.voice,
     this.audio,
   });
@@ -52,6 +53,10 @@ class ExerciseResultView extends StatefulWidget {
   /// Read by someone else than the student who answered (staff, a parent):
   /// "Answer", not "Your answer", and no advice to the student.
   final bool staff;
+
+  /// False for a try-out in a preview (owner 2026-12-22): nothing went to a
+  /// teacher, so only the part marked by the app is shown.
+  final bool saved;
 
   /// For tests; the device's voice and player when null.
   final QuizVoice? voice;
@@ -109,6 +114,7 @@ class _ExerciseResultViewState extends State<ExerciseResultView> {
   String? _waitingTitle(AppLocalizations l) {
     final result = widget.data.result;
     if (!result.isPending) return null;
+    if (!widget.saved) return _checked.isEmpty ? l.previewNotSaved : null;
     final open = result.open > 0
         ? result.open
         : result.review.values.where((c) => c.needsMarking).length;
@@ -117,13 +123,39 @@ class _ExerciseResultViewState extends State<ExerciseResultView> {
     return widget.staff ? l.reviewWaitingStaff(n) : l.reviewSentWaiting(n);
   }
 
+  /// What the app itself marked.
+  Iterable<AnswerCheck> get _checked => widget.saved
+      ? widget.data.result.review.values.where((c) => !c.needsMarking && !c.noKey)
+      : [
+          for (final q in _questions)
+            if (!q.type.isTeacherMarked)
+              if (widget.data.result.review[q.id] case final c? when !c.noKey) c,
+        ];
+
+  /// The score, without the writing that nobody will mark in a preview.
+  int get _score {
+    final result = widget.data.result;
+    if (widget.saved || !result.isPending) return result.score;
+    var earned = 0.0;
+    var possible = 0.0;
+    for (final c in _checked) {
+      final max = c.maxPoints ?? 1;
+      earned += (c.credit ?? (c.correct ? 1 : 0)) * max;
+      possible += max;
+    }
+    return possible == 0 ? 0 : (earned / possible * 100).round();
+  }
+
   /// While answers wait: how the checked ones went, never "0 of 1 correct".
   String? _countsWhileWaiting(AppLocalizations l) {
     final result = widget.data.result;
     if (!result.isPending) return null;
-    final checked = result.review.values.where((c) => !c.needsMarking && !c.noKey);
+    final checked = _checked;
     if (checked.isEmpty) return '';
-    return l.reviewSoFar(checked.where((c) => c.correct).length, checked.length);
+    final right = checked.where((c) => c.correct).length;
+    return widget.saved
+        ? l.reviewSoFar(right, checked.length)
+        : l.scoreSummaryCorrectOf(right, checked.length);
   }
 
   /// Honest words for the student (owner 2026-12-22: never "you're
@@ -156,7 +188,7 @@ class _ExerciseResultViewState extends State<ExerciseResultView> {
       ].join(' · '),
       if (result.late)
         l.exercisePlayLateSubtitle
-      else if (result.isPending && !widget.staff)
+      else if (result.isPending && !widget.staff && widget.saved)
         l.playPendingSubtitle
       else if (widget.timeUp)
         l.exercisePlayTimeUpSubtitle,
@@ -181,7 +213,7 @@ class _ExerciseResultViewState extends State<ExerciseResultView> {
     final hasSections = _questions.any((q) => q.section.isNotEmpty);
     final stories = StoryPages.of(_questions);
     final summary = ScoreSummary(
-      scorePercent: result.score,
+      scorePercent: _score,
       correctCount: result.correct,
       totalCount: result.total,
       primaryLabel: l.exercisePlayDone,

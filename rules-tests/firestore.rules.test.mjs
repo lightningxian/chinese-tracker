@@ -1165,3 +1165,282 @@ describe("error alerts (2026-12-10)", () => {
     await assertFails(deleteDoc(doc(as("admin1"), "system_health", "expireVouchers")));
   });
 });
+
+// Owner 2026-12-22: an admin's preview account reads what the previewed
+// person reads and writes nothing at all.
+describe("preview accounts (2026-12-22)", () => {
+  const inAnHour = () => Timestamp.fromMillis(Date.now() + 3600000);
+  const account = (kind, previewOf, extra = {}) => ({
+    role: `preview_${kind}`, previewOwner: "admin1", previewOf, name: "Admin", email: "p@test", active: true,
+    level: "HSK 1", previewUntil: inAnHour(), previewSession: "s", listed: false, ...extra,
+  });
+  const PREVIEWS = {
+    pv_student1: account("student", "student1"),
+    pv_sample_s: account("student", ""),
+    pv_teacher1: account("teacher", "teacher1"),
+    pv_sample_t: account("teacher", ""),
+    pv_old_s: account("student", "student1", { previewUntil: Timestamp.fromMillis(Date.now() - 1000) }),
+    pv_old_t: account("teacher", "teacher1", { previewUntil: Timestamp.fromMillis(Date.now() - 1000) }),
+    pv_never: account("teacher", "teacher1", { previewUntil: null }),
+    pv_off: account("teacher", "teacher1", { active: false }),
+    pv_orphan: account("teacher", "teacher1", { previewOwner: "teacher3" }),
+  };
+  const CLOSED = ["pv_old_s", "pv_old_t", "pv_never", "pv_off", "pv_orphan"];
+
+  // Personal records: one of student1 / teacher1, one of student2 / teacher3.
+  const BY_STUDENT = ["exercise_assignments", "exercise_results", "exercise_attempts", "student_progress",
+    "invoices", "grades", "student_class_terms", "voucher_history", "waitlist", "progress_notes",
+    "quiz_results", "test_attempts", "test_results", "level_promotions"];
+  const BY_UID = ["exercise_mistakes", "progress_summary", "promotion_progress", "quiz_progress"];
+  const STAFF_ONLY = ["question_bank", "bank_sheets", "exercise_levels", "level_paths", "teacher_days_off",
+    "test_formats", "test_codes", "test_sessions", "session_notes", "placement_results", "marking_items"];
+  const NOBODY = ["exercise_answers", "mistake_sessions", "quiz_attempts", "quiz_words", "schedule_locks", "rate_limits"];
+  const ADMIN_ONLY = ["reports", "audit_logs", "client_errors", "system_health", "paper_drafts"];
+  const CONTENT = ["lessons", "quizzes", "exercises", "schedules", "holidays", "announcements"];
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      const put = (path, data) => setDoc(doc(db, path), data);
+      for (const [uid, data] of Object.entries(PREVIEWS)) await put(`users/${uid}`, data);
+      for (const n of ["1", "2"]) {
+        const own = { studentId: `student${n}`, status: "waiting" };
+        for (const col of BY_STUDENT) await put(`${col}/x${n}`, own);
+        for (const col of BY_UID) await put(`${col}/student${n}`, own);
+        await put(`users/student${n}/level_history/h`, { to: "HSK 1" });
+        await put(`evaluations/x${n}`, { studentId: `student${n}`, status: "published" });
+        await put(`leaderboards/L${n}`, { code: `L${n}` });
+        await put(`leaderboards/L${n}/entries/e`, { score: 1 });
+        await put(`test_results/L${n}_student${n}`, { studentId: `student${n}` });
+      }
+      await put("evaluations/draft", { studentId: "student1", status: "draft" });
+      for (const col of [...STAFF_ONLY, ...NOBODY, ...ADMIN_ONLY, ...CONTENT]) await put(`${col}/x`, { teacherId: "teacher3" });
+      for (const t of ["teacher1", "teacher3"]) {
+        for (const col of ["schedule_change_requests", "teacher_recaps"]) await put(`${col}/${t}`, { teacherId: t });
+        await put(`class_sessions/own_${t}`, { teacherId: t, isOpen: false, isConcluded: true });
+      }
+      await put("class_sessions/helped", { teacherId: "teacher3", coTeacherIds: ["teacher1"], isConcluded: true });
+      await put("class_sessions/gen", { teacherId: "teacher3", generated: true, isOpen: true });
+      await put("attendance/own_teacher3_student1", { studentId: "student1", sessionId: "own_teacher3" });
+      await put("attendance/own_teacher3_student2", { studentId: "student2", sessionId: "own_teacher3" });
+      await put("attendance/own_teacher1_student2", { studentId: "student2", sessionId: "own_teacher1" });
+      await put("attendance/gen_student2", { studentId: "student2", sessionId: "gen" });
+      for (const uid of ["student1", ...Object.keys(PREVIEWS)]) await put(`push_tokens/tok_${uid}`, { uid, platform: "web" });
+      await put("materials/pub", { status: "published" });
+      await put("materials/draft", { status: "draft" });
+      await put("settings/scheduling", { minGapMinutes: 0 });
+    });
+  });
+
+  const reads = async (uid, paths) => {
+    for (const path of paths) {
+      await getDoc(doc(as(uid), path)).catch((e) => { throw new Error(`${uid} must read ${path}: ${e.message}`); });
+    }
+  };
+  const refused = async (uid, paths) => {
+    for (const path of paths) {
+      await assertFails(getDoc(doc(as(uid), path))).catch(() => { throw new Error(`${uid} must not read ${path}`); });
+    }
+  };
+  const size = async (uid, col, want, ...filters) => {
+    const snap = await assertSucceeds(getDocs(query(collection(as(uid), col), ...filters)));
+    if (snap.size !== want) throw new Error(`${uid} ${col}: expected ${want}, got ${snap.size}`);
+  };
+  const studentPaths = (n) => [...BY_STUDENT.map((c) => `${c}/x${n}`), ...BY_UID.map((c) => `${c}/student${n}`),
+    `users/student${n}`, `users/student${n}/level_history/h`, `evaluations/x${n}`, `leaderboards/L${n}`,
+    `leaderboards/L${n}/entries/e`, `test_results/L${n}_student${n}`];
+  const everywhere = [...CONTENT.map((c) => `${c}/x`), "materials/pub", "settings/scheduling", "settings/pricing"];
+
+  it("viewing a student: that student's records, no one else's", async () => {
+    await reads("pv_student1", [...studentPaths("1"), ...everywhere, "users/teacher1", "users/pv_student1",
+      "class_sessions/gen", "class_sessions/own_teacher3", "attendance/own_teacher3_student1",
+      "attendance/own_teacher3_student2", "attendance/gen_student2", "notifications/n_student_direct"]);
+    await refused("pv_student1", [...studentPaths("2"), "users/parent1", "users/pv_sample_s", "evaluations/draft",
+      "materials/draft", "class_sessions/own_teacher1", "class_sessions/helped", "attendance/own_teacher1_student2",
+      "schedule_change_requests/teacher1", "teacher_recaps/teacher1", "notifications/n_teacher_direct",
+      "notifications/n_admin_bcast"]);
+    // As the app asks for them.
+    await size("pv_student1", "exercise_assignments", 1, where("studentId", "==", "student1"));
+    await size("pv_student1", "attendance", 1, where("studentId", "==", "student1"));
+    await size("pv_student1", "class_sessions", 1, where("generated", "==", true));
+    await size("pv_student1", "notifications", 1, where("userId", "==", "student1"));
+    await size("pv_student1", "notifications", 2, where("userId", "==", ""), where("forRole", "in", ["student", "all"]));
+    await assertFails(getDocs(query(collection(as("pv_student1"), "exercise_assignments"), where("studentId", "==", "student2"))));
+    await assertFails(getDocs(query(collection(as("pv_student1"), "users"), where("role", "==", "student"))));
+  });
+
+  it("the sample student: the centre's content, no person's records", async () => {
+    await reads("pv_sample_s", [...everywhere, "class_sessions/gen", "quiz_progress/pv_sample_s", "progress_summary/pv_sample_s"]);
+    await refused("pv_sample_s", [...studentPaths("1"), ...studentPaths("2"), "class_sessions/own_teacher3",
+      "attendance/own_teacher3_student1", "notifications/n_student_direct"]);
+    // The app asks for "mine", with the account's own id: empty, not refused.
+    for (const col of [...BY_STUDENT.filter((c) => !["exercise_attempts", "quiz_results"].includes(c)), "attendance"]) {
+      await size("pv_sample_s", col, 0, where("studentId", "==", "pv_sample_s"));
+    }
+    await reads("pv_sample_s", BY_UID.map((c) => `${c}/pv_sample_s`));
+    await size("pv_sample_s", "class_sessions", 1, where("generated", "==", true));
+    await size("pv_sample_s", "notifications", 0, where("userId", "==", "pv_sample_s"));
+    await size("pv_sample_s", "notifications", 2, where("userId", "==", ""), where("forRole", "in", ["student", "all"]));
+  });
+
+  it("viewing a teacher: what that teacher reads", async () => {
+    const same = [...studentPaths("1"), ...studentPaths("2"), ...STAFF_ONLY.map((c) => `${c}/x`), ...everywhere,
+      "users/teacher1", "evaluations/draft", "materials/draft", "class_sessions/own_teacher1", "class_sessions/helped",
+      "schedule_change_requests/teacher1", "teacher_recaps/teacher1", "attendance/own_teacher1_student2",
+      "notifications/n_teacher_direct"];
+    await reads("teacher1", same); // the control
+    await reads("pv_teacher1", same);
+    await refused("pv_teacher1", ["users/teacher3", "users/admin1", "users/parent1", "class_sessions/own_teacher3",
+      "schedule_change_requests/teacher3", "teacher_recaps/teacher3", "notifications/n_student_direct",
+      "notifications/n_admin_bcast"]);
+    await size("pv_teacher1", "users", 2, where("role", "==", "student"));
+    await size("pv_teacher1", "class_sessions", 1, where("teacherId", "==", "teacher1"));
+    await size("pv_teacher1", "class_sessions", 1, where("coTeacherIds", "array-contains", "teacher1"));
+    for (const col of ["exercise_levels", "marking_items"]) await size("pv_teacher1", col, 1);
+    await size("pv_teacher1", "attendance", 4);
+    await size("pv_teacher1", "notifications", 1, where("userId", "==", "teacher1"));
+  });
+
+  it("the sample teacher: the lists every teacher has, no teacher's own", async () => {
+    await reads("pv_sample_t", [...studentPaths("1"), ...STAFF_ONLY.map((c) => `${c}/x`)]);
+    await refused("pv_sample_t", ["class_sessions/own_teacher1", "class_sessions/helped", "teacher_recaps/teacher1",
+      "schedule_change_requests/teacher1", "notifications/n_teacher_direct", "users/teacher1"]);
+    for (const col of ["class_sessions", "schedule_change_requests", "teacher_recaps"]) {
+      await size("pv_sample_t", col, 0, where("teacherId", "==", "pv_sample_t"));
+    }
+    await size("pv_sample_t", "class_sessions", 0, where("coTeacherIds", "array-contains", "pv_sample_t"));
+    await size("pv_sample_t", "notifications", 0, where("userId", "==", "pv_sample_t"));
+  });
+
+  it("closed (time up, never opened, off, owner no admin): no personal data", async () => {
+    for (const uid of CLOSED) {
+      await refused(uid, [...studentPaths("1"), ...STAFF_ONLY.map((c) => `${c}/x`), "users/teacher1",
+        "class_sessions/own_teacher1", "class_sessions/own_teacher3", "class_sessions/gen", "teacher_recaps/teacher1",
+        "attendance/own_teacher3_student1", "notifications/n_student_direct", "notifications/n_teacher_direct",
+        "notifications/n_student_bcast", "materials/draft"]);
+      await reads(uid, [`users/${uid}`]); // how the app learns that it is over
+    }
+  });
+
+  it("no preview reads what only admins or nobody reads", async () => {
+    for (const uid of Object.keys(PREVIEWS)) {
+      await refused(uid, [...NOBODY, ...ADMIN_ONLY].map((c) => `${c}/x`));
+    }
+  });
+
+  it("every write in the rules file is refused", async () => {
+    // The collections come from the file itself, so a new one is tested too.
+    const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
+    const cols = [...rules.matchAll(/^ {4}match \/([^ ]+) \{/gm)].map((m) => m[1].split("/"))
+      .map((p) => (p.length > 2 ? [p[0], "student1", p[2]].join("/") : p[0]));
+    cols.push("leaderboards/L1/entries");
+    if (cols.length < 50) throw new Error(`only ${cols.length} collections found`);
+    const ids = Object.keys(PREVIEWS);
+    // A document that belongs to the caller in every way a rule looks at.
+    const owned = (id) => ({ uid: id, studentId: id, teacherId: id, createdBy: id, userId: id, forRole: "all",
+      read: false, booked: false, sourceInvoiceId: "", isConcluded: false, status: "pending" });
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      for (const col of new Set(cols)) {
+        for (const id of ids) {
+          if (col !== "users") await setDoc(doc(ctx.firestore(), col, `of_${id}`), owned(id));
+        }
+      }
+    });
+    for (const col of new Set(cols)) {
+      for (const id of ids) {
+        const target = col === "users" ? id : `of_${id}`;
+        const tries = {
+          create: () => setDoc(doc(as(id), col, `new_${id}`), owned(id)),
+          update: () => updateDoc(doc(as(id), col, target), col === "users" ? { phone: "1" } : { read: true }),
+          delete: () => deleteDoc(doc(as(id), col, target)),
+        };
+        for (const [name, run] of Object.entries(tries)) {
+          await assertFails(run()).catch(() => { throw new Error(`${id} may ${name} in ${col}`); });
+        }
+      }
+    }
+  });
+
+  it("the writes real people may do are refused for a preview, in its own or the person's name", async () => {
+    const now = () => Timestamp.now();
+    const pkg = (id) => ({ title: "P", teacherId: id, questions: [], bankSheets: ["S1"], bankQuestionIds: [] });
+    // [who may do it, the write in the name of `me`]
+    const WRITES = {
+      "own profile": ["student1", (db, me) => updateDoc(doc(db, "users", me), { phone: "0812" })],
+      "teacher profile": ["teacher1", (db, me) => updateDoc(doc(db, "users", me), { availability: {} })],
+      "read notice": ["student1", (db) => updateDoc(doc(db, "notifications", "n_student_direct"), { read: true })],
+      "read broadcast": ["student1", (db) => updateDoc(doc(db, "notifications", "n_all_bcast"), { read: true })],
+      "read teacher notice": ["teacher1", (db) => updateDoc(doc(db, "notifications", "n_teacher_direct"), { read: true })],
+      "staff notice": ["teacher1", (db) => setDoc(doc(db, "notifications", "w"), { userId: "", forRole: "teacher", kind: "session" })],
+      "lesson progress": ["student1", (db, me) => setDoc(doc(db, "student_progress", "w"), { studentId: me, lessonId: "l" })],
+      "lesson progress again": ["student1", (db, me) => updateDoc(doc(db, "student_progress", "x1"), { studentId: me, done: true })],
+      "push token": ["student1", (db, me) => setDoc(doc(db, "push_tokens", "w"), { uid: me, platform: "web", updatedAt: now() })],
+      "push token again": ["student1", (db, me) => updateDoc(doc(db, "push_tokens", `tok_${me}`), { platform: "android", updatedAt: now() })],
+      "app error": ["student1", (db, me) => setDoc(doc(db, "client_errors", "w"), { uid: me, message: "m", createdAt: serverTimestamp() })],
+      "class": ["teacher1", (db, me) => setDoc(doc(db, "class_sessions", "w"), { teacherId: me, sessionDate: "2026-12-22" })],
+      "class again": ["teacher1", (db) => updateDoc(doc(db, "class_sessions", "gen"), { sessionTitle: "T" })],
+      "day off": ["teacher1", (db, me) => setDoc(doc(db, "teacher_days_off", "w"), { teacherId: me, date: "2026-12-22" })],
+      "lesson": ["teacher1", (db) => setDoc(doc(db, "lessons", "w"), { title: "L" })],
+      "package": ["teacher1", (db, me) => setDoc(doc(db, "exercises", "w"), pkg(me))],
+      "assignment": ["teacher1", (db) => setDoc(doc(db, "exercise_assignments", "w"), { studentId: "student1", exerciseId: "ex" })],
+      "assignment removed": ["teacher1", (db) => deleteDoc(doc(db, "exercise_assignments", "x1"))],
+      "invoice": ["teacher1", (db, me) => setDoc(doc(db, "invoices", "w"), { studentId: "student1", item: "book", kind: "book",
+        packageSize: 0, sessions: 0, amount: 1000, status: "pending", paymentMethod: "manual", createdBy: me })],
+      "voucher": ["teacher1", (db, me) => setDoc(doc(db, "student_class_terms", "w"), { studentId: "student1", packageSize: 8,
+        sessionsRemaining: 8, sessionsUsed: 0, startDate: "", deadlineDate: "", createdBy: me, status: "active" })],
+      "grade": ["teacher1", (db) => setDoc(doc(db, "grades", "w"), { studentId: "student1", score: 1 })],
+      "evaluation": ["teacher1", (db) => updateDoc(doc(db, "evaluations", "draft"), { status: "published" })],
+      "material": ["teacher1", (db) => setDoc(doc(db, "materials", "w"), { status: "draft" })],
+      "question": ["teacher1", (db, me) => setDoc(doc(db, "question_bank", "w"), { type: "essay", createdBy: me })],
+      "question used": ["teacher1", (db) => updateDoc(doc(db, "question_bank", "x"), { usageCount: 1 })],
+      "level bundle": ["teacher1", (db) => setDoc(doc(db, "exercise_levels", "w"), { name: "L" })],
+      "stay time": ["teacher1", (db) => updateDoc(doc(db, "attendance", "own_teacher1_student2"), { minutesAttended: 60 })],
+      "walk-in removed": ["teacher1", (db) => deleteDoc(doc(db, "attendance", "own_teacher1_student2"))],
+      "progress note": ["teacher1", (db, me) => setDoc(doc(db, "progress_notes", "w"), { studentId: "student1", teacherId: me, text: "t" })],
+      "class note": ["teacher1", (db, me) => setDoc(doc(db, "session_notes", "own_teacher1"), { sessionId: "own_teacher1", note: "n",
+        updatedBy: me, updatedAt: serverTimestamp() })],
+      "link code": ["teacher1", (db, me) => setDoc(doc(db, "teacher_link_codes", "w"), { teacherId: me })],
+      "link state": ["teacher1", (db, me) => setDoc(doc(db, "teacher_link_state", me), { code: "w" })],
+      "prices": ["admin1", (db) => setDoc(doc(db, "settings", "pricing"), { package8: 1 })],
+    };
+    for (const [name, [, write]] of Object.entries(WRITES)) {
+      for (const [uid, p] of Object.entries(PREVIEWS)) {
+        for (const me of new Set([uid, p.previewOf || uid])) {
+          await assertFails(write(as(uid), me)).catch(() => { throw new Error(`${uid}: ${name} as ${me}`); });
+        }
+      }
+    }
+    // The control: each of these is a write that works for the real role.
+    for (const [name, [uid, write]] of Object.entries(WRITES)) {
+      await write(as(uid), uid).catch((e) => { throw new Error(`control ${name}: ${e.message}`); });
+    }
+  });
+
+  it("the helpers that open reads for a preview are in no write rule", () => {
+    const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
+    for (const [rule] of rules.matchAll(/allow (?!read:)[a-z, ]+:[^;]*;/g)) {
+      if (/readsAsStaff|isParentOf|standsFor|previewReads|previewOn|previewSelf|(?<!!)isPreview/.test(rule)) {
+        throw new Error(`read-only helper in a write rule: ${rule}`);
+      }
+    }
+  });
+
+  it("nobody makes or becomes a preview account from the app", async () => {
+    await assertFails(setDoc(doc(as("newbie"), "users", "newbie"), account("teacher", "teacher1")));
+    await assertFails(updateDoc(doc(as("student1"), "users", "student1"), { role: "preview_teacher" }));
+    await assertFails(setDoc(doc(as("admin1"), "users", "pv_new"), account("teacher", "")));
+    // Not an admin either: startPreview hands out the sign-in of an account
+    // with a preview role, so nobody may be given one, nor one be edited.
+    for (const uid of ["admin1", "teacher1", "student1"]) {
+      await assertFails(updateDoc(doc(as("admin1"), "users", uid), { role: "preview_teacher", previewOwner: "admin1" }));
+    }
+    for (const change of [{ previewUntil: inAnHour() }, { previewOwner: "admin2" }, { previewOf: "student2" }, { role: "teacher" }]) {
+      await assertFails(updateDoc(doc(as("admin1"), "users", "pv_student1"), change));
+    }
+    await assertSucceeds(updateDoc(doc(as("admin1"), "users", "student1"), { level: "HSK 2" }));
+    // The fields alone give a real account nothing.
+    await assertSucceeds(updateDoc(doc(as("student1"), "users", "student1"),
+      { previewOf: "student2", previewOwner: "admin1", previewUntil: inAnHour() }));
+    await refused("student1", ["grades/x2", "progress_summary/student2"]);
+  });
+});

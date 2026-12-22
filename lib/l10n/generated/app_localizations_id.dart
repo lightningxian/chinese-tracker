@@ -11736,4 +11736,78 @@ class AppLocalizationsId extends AppLocalizations {
   String quizMistakesRest(String date) {
     return 'Selesai untuk hari ini. Kata berikutnya muncul lagi $date.';
   }
+
+  @override
+  String get previewTitle => 'Pratinjau';
+
+  @override
+  String get previewIntro =>
+      'Lihat aplikasi seperti yang dilihat murid atau guru. Anda tetap masuk sebagai admin, dan data orang lain tidak berubah.';
+
+  @override
+  String previewBar(String name) {
+    return 'Pratinjau: $name. Tidak ada yang berubah.';
+  }
+
+  @override
+  String previewBarViewing(String name) {
+    return 'Melihat sebagai $name. Anda bisa melihat saja, tidak ada yang berubah.';
+  }
+
+  @override
+  String get previewBack => 'Kembali ke admin';
+
+  @override
+  String get previewAddStudent => 'Tambah Admin Student';
+
+  @override
+  String get previewAddTeacher => 'Tambah Admin Teacher';
+
+  @override
+  String get previewOpen => 'Buka';
+
+  @override
+  String get previewRemove => 'Hapus';
+
+  @override
+  String previewRemoveConfirm(String name) {
+    return 'Hapus $name? Progres Kuisnya juga dihapus. Murid dan guru yang sebenarnya tidak terpengaruh.';
+  }
+
+  @override
+  String get previewViewAsStudent => 'Lihat sebagai murid ini';
+
+  @override
+  String get previewViewAsTeacher => 'Lihat sebagai guru ini';
+
+  @override
+  String get previewNotAllowed =>
+      'Ini hanya pratinjau, jadi bagian ini tidak tersedia di sini.';
+
+  @override
+  String get previewNotSaved => 'Pratinjau: hasil ini tidak disimpan.';
+
+  @override
+  String get previewEnded =>
+      'Pratinjau sudah selesai. Anda kembali ke aplikasi admin.';
+
+  @override
+  String get previewOpenedElsewhere =>
+      'Pratinjau ini dibuka di tab atau perangkat lain, jadi ditutup di sini.';
+
+  @override
+  String get previewEmpty =>
+      'Anda belum punya akun pratinjau. Tambahkan satu untuk melihat aplikasi sebagai murid atau guru.';
+
+  @override
+  String get previewSampleHomework =>
+      'Contoh PR: latihan terbaru yang sudah diterbitkan.';
+
+  @override
+  String get previewName => 'Nama';
+
+  @override
+  String previewLimit(int max) {
+    return 'Anda sudah punya $max akun pratinjau, itu jumlah paling banyak. Hapus satu untuk menambah yang lain.';
+  }
 }

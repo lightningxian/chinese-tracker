@@ -97,7 +97,7 @@ void main() {
     await tester.pumpWidget(ChangeNotifierProvider<AuthService>(
       create: (_) => _Auth(),
       child: Builder(builder: (context) {
-        router = AppRouter.create(context);
+        router = AppRouter.create(context.read<AuthService>());
         return const SizedBox();
       }),
     ));

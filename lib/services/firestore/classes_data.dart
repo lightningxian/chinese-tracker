@@ -551,7 +551,7 @@ extension FirestoreServiceClassesData on FirestoreService {
     bool booked = false,
   }) async {
     if (booked) {
-      await FirebaseFunctions.instance
+      await _functions
           .httpsCallable('cancelBooking')
           .call({'sessionId': sessionId, 'studentId': studentId});
       return;

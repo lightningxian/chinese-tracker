@@ -69,6 +69,9 @@ class StudentClassDetailScreen extends StatelessWidget {
   }
 
   static String _errorMessage(AppLocalizations l, Object e) {
+    if (e is BookingException && e.reason == 'preview') {
+      return l.previewNotAllowed;
+    }
     if (e is SessionFullException) {
       return friendlyError(e);
     }

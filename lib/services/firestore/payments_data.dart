@@ -233,7 +233,7 @@ extension FirestoreServicePaymentsData on FirestoreService {
   /// whole collection as before) and the next one is used.
   Future<String> _generateVoucherCode() async {
     try {
-      final r = await FirebaseFunctions.instance
+      final r = await _functions
           .httpsCallable('reserveVoucherCode')
           .call<dynamic>();
       final code = (r.data as Map?)?['code'] as String?;
@@ -319,12 +319,12 @@ extension FirestoreServicePaymentsData on FirestoreService {
   /// Refused once a session of it was used or booked.
   Future<void> deleteClassTerm(String termId, {required String reason}) async {
     try {
-      await FirebaseFunctions.instance.httpsCallable('deleteVoucher').call<dynamic>({
+      await _functions.httpsCallable('deleteVoucher').call<dynamic>({
         'termId': termId,
         'reason': reason.trim(),
       });
     } on FirebaseFunctionsException catch (e) {
-      throw Exception(e.message ?? 'Could not delete the voucher.');
+      throw Exception(serverMessage(e, 'Could not delete the voucher.'));
     }
   }
 
@@ -459,7 +459,7 @@ extension FirestoreServicePaymentsData on FirestoreService {
   /// Owner 2026-12-01: the invoice's voucher (if unused) is deleted with it.
   Future<void> discardInvoice(String invoiceId, {String reason = '', bool restore = false}) async {
     try {
-      await FirebaseFunctions.instance.httpsCallable('discardInvoice').call<dynamic>({
+      await _functions.httpsCallable('discardInvoice').call<dynamic>({
         'invoiceId': invoiceId,
         if (reason.trim().isNotEmpty) 'reason': reason.trim(),
         if (restore) 'restore': true,
@@ -489,7 +489,7 @@ extension FirestoreServicePaymentsData on FirestoreService {
     await _pricingRef.set({
       ...pricing.toMap(),
       'updatedAt': FieldValue.serverTimestamp(),
-      'updatedBy': FirebaseAuth.instance.currentUser?.uid,
+      'updatedBy': _auth.currentUser?.uid,
     }, SetOptions(merge: true));
   }
 }

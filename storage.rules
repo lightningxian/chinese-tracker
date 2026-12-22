@@ -21,10 +21,17 @@ service firebase.storage {
       return isSignedIn() && isActive() && userDoc().data.role == 'teacher';
     }
 
+    // An admin's preview account (owner 2026-12-22): it only reads, and only
+    // until `previewUntil`, as in firestore.rules.
+    function isPreview() {
+      return userDoc().data.get('role', '') in ['preview_student', 'preview_teacher'];
+    }
+
     // Not a pending or rejected self-registered account (Build 3). No
     // profile or no `status` counts as approved, as in firestore.rules.
     function isApproved() {
       return isSignedIn() && isActive() &&
+        (!isPreview() || userDoc().data.get('previewUntil', request.time) > request.time) &&
         userDoc().data.get('status', 'active') in ['active', ''];
     }
 
@@ -55,12 +62,12 @@ service firebase.storage {
         (request.auth.uid == userId || isApproved());
 
       allow write: if isSignedIn() &&
-        (request.auth.uid == userId || isAdmin()) &&
+        ((request.auth.uid == userId && !isPreview()) || isAdmin()) &&
         isImage() &&
         request.resource.size < 5 * 1024 * 1024;
 
       allow delete: if isSignedIn() &&
-        (request.auth.uid == userId || isAdmin());
+        ((request.auth.uid == userId && !isPreview()) || isAdmin());
     }
 
     function isStaff() {

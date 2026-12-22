@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/screen_guard.dart';
 import '../../core/utils/exercise_utils.dart';
@@ -116,8 +117,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                       const AppUser(uid: '', email: '', name: '', role: AppConstants.roleStudent),
                 )),
       // Owner 2026-12-16: answers stay on the device until they are sent. A
-      // round of My mistakes is short and starts fresh each time.
-      drafts: student == null || widget.mistakes
+      // round of My mistakes is short and starts fresh each time. A preview
+      // keeps nothing: the drafts are named after the student (2026-12-22).
+      drafts: student == null || widget.mistakes || ActiveFirebase.isPreview
           ? null
           : PrefsExerciseDraftStore(student.uid),
     )..addListener(_onVm);
@@ -264,7 +266,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.playLeaveTitle),
-          content: Text(widget.mistakes
+          // A preview keeps no answers on the device either.
+          content: Text(widget.mistakes || ActiveFirebase.isPreview
               ? l.playLeaveBodyMistakes
               : _limitSeconds == null
                   ? l.playLeaveBodyPractice
@@ -525,9 +528,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
 
     final wrong = result.wrongIds(_questions);
-    return ExerciseResultView(
+    final view = ExerciseResultView(
       data: ExerciseReviewData.fromSession(_session!, result),
       timeUp: _timeUp,
+      saved: !ActiveFirebase.isPreview,
       onDone: _close,
       onTryAgain: !widget.mistakes
           ? () => context.pushReplacement('/student/exercise/${widget.exerciseId}')
@@ -538,6 +542,22 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       onPractiseWrong: wrong.isEmpty || _vm.isExam || result.resultId.isEmpty
           ? null
           : () => context.push(_mistakesPath(result.resultId)),
+    );
+    if (!ActiveFirebase.isPreview) return view;
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          color: AppColors.teal.withValues(alpha: 0.12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text(
+            l.previewNotSaved,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.navy),
+          ),
+        ),
+        Expanded(child: view),
+      ],
     );
   }
 

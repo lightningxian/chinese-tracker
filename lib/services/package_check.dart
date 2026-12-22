@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/session/active_firebase.dart';
 import '../models/question_bank_item.dart';
 import 'firestore_service.dart';
 import 'list_pages_service.dart';
@@ -53,7 +54,7 @@ class FirestorePackageCheckSource implements PackageCheckSource {
   FirestorePackageCheckSource({
     FirebaseFirestore? firestore,
     FirestoreService? service,
-  })  : _db = firestore ?? FirebaseFirestore.instance,
+  })  : _db = firestore ?? ActiveFirebase.firestore,
         _pages = ListPagesService(service ?? FirestoreService());
 
   final FirebaseFirestore _db;

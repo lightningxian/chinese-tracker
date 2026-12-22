@@ -33,6 +33,9 @@ abstract final class ShellRouteUtils {
 
   /// Owner 2026-12-21: Learning → Quiz words (the Quiz editor).
   static const adminQuizPage = 18;
+
+  /// Owner 2026-12-22: People → Preview.
+  static const adminPreviewPage = 19;
   static const teacherTestsTab = 5;
 
   static int? adminTabIndexForLocation(String location) {
@@ -46,6 +49,7 @@ abstract final class ShellRouteUtils {
     if (location.endsWith('/timetable')) return adminTimetablePage;
     if (location.endsWith('/classes-now')) return adminLiveClassesPage;
     if (location.endsWith('/quiz-words')) return adminQuizPage;
+    if (location == '/admin/preview') return adminPreviewPage;
     if (location.endsWith('/settings') ||
         location.endsWith('/audit-logs') ||
         location.endsWith('/app-errors') ||
@@ -108,6 +112,7 @@ abstract final class ShellRouteUtils {
     if (location.endsWith('/progress')) return l.progressReportTitle;
     if (location.endsWith('/timetable')) return l.timetableTitle;
     if (location.endsWith('/classes-now')) return l.liveClassesTitle;
+    if (location == '/admin/preview') return l.previewTitle;
     if (location.endsWith('/attention')) return l.dutyAttention;
     if (location.endsWith('/users/approval')) return l.approvalTitle;
     if (location.endsWith('/users/new')) return l.routeTitleNewUser;

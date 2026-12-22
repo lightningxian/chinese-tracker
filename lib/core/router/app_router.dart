@@ -35,10 +35,14 @@ import 'pages/student.dart' deferred as student;
 import 'pages/tests.dart' deferred as tests;
 
 class AppRouter {
-  static VoidCallback? _preload;
-
-  static GoRouter create(BuildContext context) {
-    final auth = context.read<AuthService>();
+  /// [startAt] = the first page (after a preview opened or closed); null =
+  /// the address bar decides. [preview]: an admin looks at the app as
+  /// someone else (owner 2026-12-22).
+  static GoRouter create(
+    AuthService auth, {
+    String? startAt,
+    bool preview = false,
+  }) {
     // Start downloading the signed-in person's own pages at once, so they
     // are usually in before the first page asks for them.
     void preload() {
@@ -53,8 +57,6 @@ class AppRouter {
       DeferredLibraries.load(_libsFor(home)).catchError((Object _) {});
     }
 
-    if (_preload != null) auth.removeListener(_preload!);
-    _preload = preload;
     auth.addListener(preload);
     preload();
 
@@ -64,8 +66,12 @@ class AppRouter {
     GoRouter.optionURLReflectsImperativeAPIs = true;
 
     return GoRouter(
-      initialLocation: '/',
+      initialLocation: startAt ?? '/',
+      overridePlatformDefaultLocation: startAt != null,
       refreshListenable: auth,
+      // A preview leaves no entries of its own in the browser history: Back
+      // met them later in the admin's app and bounced off (2026-12-22).
+      routerNeglect: preview,
       // Review 2026-12-09: the rules live in route_guard.dart (tested).
       // Owner 2026-12-16: a running test part stays on screen (Back).
       redirect: (context, state) => LeaveGuard.redirect(state.uri) ?? routeGuard(
@@ -73,10 +79,11 @@ class AppRouter {
         fullUri: state.uri.toString(),
         fromParam: state.uri.queryParameters['from'],
         initializing: auth.isInitializing,
-        signedIn: auth.firebaseUser != null,
+        signedIn: auth.isSignedIn,
         user: auth.appUser,
         profileLoading: auth.isProfileLoading,
         mustChangePassword: auth.mustChangePassword,
+        preview: preview,
         debugMode: kDebugMode,
       ),
       routes: deferAll([
@@ -189,6 +196,10 @@ class AppRouter {
                 GoRoute(
                   path: 'quiz-words',
                   builder: (_, __) => staff.QuizEditorPage(embedded: true),
+                ),
+                GoRoute(
+                  path: 'preview',
+                  builder: (_, __) => staff.PreviewPage(embedded: true),
                 ),
                 GoRoute(
                   path: 'timetable',

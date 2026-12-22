@@ -1,9 +1,11 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../core/session/active_firebase.dart';
+
 class ProfilePhotoService {
   ProfilePhotoService({FirebaseStorage? storage})
-      : _storage = storage ?? FirebaseStorage.instance;
+      : _storage = storage ?? ActiveFirebase.storage;
 
   final FirebaseStorage _storage;
 

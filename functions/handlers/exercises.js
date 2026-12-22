@@ -132,10 +132,10 @@ exports.onExerciseResultCreated = onDocumentCreated(
 );
 
 exports.startExercise = onCall(async (request) => {
-  const {uid} = await requireCaller(request);
+  const {uid, preview, sample} = await requireCaller(request, {preview: ["student"]});
   const data = request.data || {};
   const exerciseId = String(data.exerciseId || "").trim();
-  const exercise = await loadAssignedPackage(exerciseId, uid);
+  const exercise = await loadAssignedPackage(exerciseId, uid, {sample});
   const items = await loadPackageItems(exercise);
   const category = play.packageCategory(items);
   // Owner decision 2026-11-16: HSK simulations run only through test codes
@@ -188,7 +188,11 @@ exports.startExercise = onCall(async (request) => {
 
   let remainingSeconds = null;
   let attemptNo = null;
-  if (oneAttempt) {
+  if (oneAttempt && preview) {
+    // Owner 2026-12-22: a preview starts no attempt; the clock is only shown.
+    remainingSeconds = limitSeconds;
+    attemptNo = 1;
+  } else if (oneAttempt) {
     // Timed exam: the first start writes the attempt with the server time;
     // a reload resumes the same clock. Build 9D: a finished attempt is not
     // reopened, but the student may start a new, numbered one
@@ -258,7 +262,7 @@ exports.checkExerciseAnswer = onCall(async (request) => {
  * send none and get a random id.
  */
 exports.finishExercise = onCall(async (request) => {
-  const {uid, profile} = await requireCaller(request);
+  const {uid, profile, preview, sample} = await requireCaller(request, {preview: ["student"]});
   const data = request.data || {};
   const exerciseId = docIdArg(data.exerciseId, "exerciseId");
   const submitId = String(data.submitId || "");
@@ -274,9 +278,9 @@ exports.finishExercise = onCall(async (request) => {
     return {...storedFigures(result), points: result.points || {}, review,
       resultId: resultRef.id, transcripts, words};
   };
-  if (submitId && (await resultRef.get()).exists) return savedPayload();
+  if (!preview && submitId && (await resultRef.get()).exists) return savedPayload();
 
-  const exercise = await loadAssignedPackage(exerciseId, uid);
+  const exercise = await loadAssignedPackage(exerciseId, uid, {sample});
   const items = await loadPackageItems(exercise);
   const answers = play.cleanAnswers(items, data.answers);
   // Type of exercise follows the first worksheet of the package.
@@ -290,6 +294,14 @@ exports.finishExercise = onCall(async (request) => {
   const limitSeconds = timeLimitSeconds(exercise);
   // Owner 2026-12-22: a question that still needs its key is not counted.
   const scored = play.scoreAttempt(items, answers, {skipNoKey: true});
+  if (preview) {
+    // Owner 2026-12-22: marked with the full review, and nothing is kept: no
+    // result, answers, marking queue, mistakes or attempt. Stay above every
+    // write of this function.
+    return {...scored, late: false, status: scored.open > 0 ? "pending_marking" : "final",
+      resultId: "", attemptNo: oneAttempt ? 1 : null,
+      ...(await reviewExtras(items, scored.review, profile.level))};
+  }
   // Seconds the student spent, as measured by the app (shown in the
   // student's exercise history; the time limit is enforced below).
   const duration = Number(data.durationSeconds);

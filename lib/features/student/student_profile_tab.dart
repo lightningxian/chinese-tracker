@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 
@@ -134,6 +135,9 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
   Widget build(BuildContext context) {
     final user = widget.user;
     final l = context.l10n;
+    // An admin only looks: nothing to change, no code to make, and the bar
+    // above has the way back (owner 2026-12-22).
+    final preview = ActiveFirebase.isPreview;
 
     return Form(
       key: _formKey,
@@ -144,7 +148,7 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
             user: user,
             subtitle: ProgressUtils.formatStudentLevelLocalized(context.l10n, user),
             avatarColor: AppColors.teal,
-            canEditPhoto: true,
+            canEditPhoto: !preview,
             onPhotoChanged: (_) async {
               await context.read<AuthService>().refreshProfile();
             },
@@ -165,7 +169,7 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
                 nameChineseController: _nameChineseController,
                 whatsappController: _whatsappController,
                 email: user.email,
-                enabled: !_saving,
+                enabled: !_saving && !preview,
                 showParentFields: true,
                 parentNameController: _parentNameController,
                 parentPhoneController: _parentPhoneController,
@@ -182,7 +186,7 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
               ProfileStudentLearningFields(
                 level: user.level ?? AppConstants.hskLevels.first,
                 termSize: _termSize,
-                enabled: !_saving,
+                enabled: !_saving && !preview,
                 onLevelChanged: null, // the admin sets the level
                 onTermSizeChanged: (value) => setState(() => _termSize = value),
               ),
@@ -191,11 +195,13 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
           const SizedBox(height: 16),
           StudentClassTermSection(studentId: user.uid),
           const SizedBox(height: 16),
-          _ParentAccessCard(
-            studentId: user.uid,
-            initialCode: user.parentCode,
-          ),
-          const SizedBox(height: 16),
+          if (!preview || (user.parentCode ?? '').isNotEmpty) ...[
+            _ParentAccessCard(
+              studentId: user.uid,
+              initialCode: user.parentCode,
+            ),
+            const SizedBox(height: 16),
+          ],
           PushSettingCard(uid: user.uid),
           const AppCard(child: LanguageSettingRow()),
           const SizedBox(height: 16),
@@ -203,22 +209,26 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
           const SizedBox(height: 16),
           const AppCard(child: TextSizeSettingRow()),
           const SizedBox(height: 16),
-          const ChangePasswordCard(),
+          if (!preview) const ChangePasswordCard(),
           const SizedBox(height: 8),
           const AppVersionNote(),
           const SizedBox(height: 16),
-          const DeleteAccountCard(),
-          const SizedBox(height: 16),
+          if (!preview) ...[
+            const DeleteAccountCard(),
+            const SizedBox(height: 16),
+          ],
           ProfileAccountMeta(user: user),
-          const SizedBox(height: 24),
-          ProfileSaveButton(saving: _saving, onPressed: _save),
-          const SizedBox(height: 12),
-          ProfileSignOutButton(
-            onPressed: () async {
-              await context.read<AuthService>().signOut();
-              if (context.mounted) context.go('/login');
-            },
-          ),
+          if (!preview) ...[
+            const SizedBox(height: 24),
+            ProfileSaveButton(saving: _saving, onPressed: _save),
+            const SizedBox(height: 12),
+            ProfileSignOutButton(
+              onPressed: () async {
+                await context.read<AuthService>().signOut();
+                if (context.mounted) context.go('/login');
+              },
+            ),
+          ],
         ],
       ),
     );

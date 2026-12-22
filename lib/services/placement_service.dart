@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import '../core/session/active_firebase.dart';
 import '../core/utils/session_store.dart';
 import '../models/app_user.dart';
 import '../models/placement.dart';
@@ -18,8 +19,8 @@ import '../core/utils/load_errors.dart';
 /// without a sign-in.
 class PlacementService {
   PlacementService({FirebaseFirestore? firestore, FirebaseFunctions? functions})
-      : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+      : _db = firestore ?? ActiveFirebase.firestore,
+        _functions = functions ?? ActiveFirebase.functions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -96,7 +97,7 @@ class VisitorTestBackend implements TestPlayBackend {
     this.name = '',
     this.whatsapp = '',
     FirebaseFunctions? functions,
-  }) : _functions = functions ?? FirebaseFunctions.instance;
+  }) : _functions = functions ?? ActiveFirebase.functions;
 
   final String name;
   final String whatsapp;

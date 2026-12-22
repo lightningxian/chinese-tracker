@@ -4,121 +4,17 @@
 // in-memory Firestore: one send is one result, the review opens again for
 // the right people, mistakes come back, homework rings the bell once.
 const assert = require("node:assert/strict");
-const Module = require("node:module");
 
 process.env.GCLOUD_PROJECT = "demo-handlers";
 process.env.FIREBASE_CONFIG = JSON.stringify({projectId: "demo-handlers"});
 
-// ---------------------------------------------------------------------------
-// The in-memory Firestore: only what these functions use.
-// ---------------------------------------------------------------------------
-const store = new Map(); // "collection/id" -> data
-class Timestamp {
-  constructor(ms) {
-    this.ms = ms;
-  }
-  toMillis() {
-    return this.ms;
-  }
-  static now() {
-    return new Timestamp(Date.now());
-  }
-  static fromMillis(ms) {
-    return new Timestamp(ms);
-  }
-}
-const NOW = {sentinel: "now"};
-const clone = (v) => {
-  if (v === undefined) throw new Error("Firestore refuses undefined");
-  if (v === NOW) return Timestamp.now();
-  if (v instanceof Timestamp || v === null || typeof v !== "object") return v;
-  if (Array.isArray(v)) return v.map(clone);
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
-};
-const snapOf = (ref) => {
-  const data = store.get(ref.path);
-  return {id: ref.id, ref, exists: data !== undefined,
-    data: () => (data === undefined ? undefined : clone(data)), get: (k) => (data || {})[k]};
-};
-const write = {
-  set: (ref, data) => store.set(ref.path, clone(data)),
-  update: (ref, data) => {
-    if (!store.has(ref.path)) throw new Error(`no document ${ref.path}`);
-    store.set(ref.path, {...store.get(ref.path), ...clone(data)});
-  },
-  delete: (ref) => store.delete(ref.path),
-};
-let autoId = 0;
-function docRef(col, id) {
-  const ref = {id, path: `${col}/${id}`, col};
-  ref.collection = (sub) => db.collection(`${ref.path}/${sub}`);
-  ref.get = async () => snapOf(ref);
-  ref.set = async (d) => write.set(ref, d);
-  ref.update = async (d) => write.update(ref, d);
-  ref.create = async (d) => {
-    if (store.has(ref.path)) throw Object.assign(new Error("exists"), {code: 6});
-    write.set(ref, d);
-  };
-  return ref;
-}
-function query(col, filters = [], max = Infinity) {
-  const matches = (d) => filters.every(([f, op, v]) => op === "==" ? d[f] === v :
-    op === "in" ? v.includes(d[f]) :
-    op === "array-contains" ? (d[f] || []).includes(v) :
-    (d[f] || []).some((x) => v.includes(x)));
-  return {
-    where: (f, op, v) => query(col, [...filters, [f, op, v]], max),
-    limit: (n) => query(col, filters, n),
-    orderBy: () => query(col, filters, max),
-    get: async () => {
-      const docs = [...store.keys()].filter((k) => k.startsWith(`${col}/`) && matches(store.get(k)))
-          .slice(0, max).map((k) => snapOf(docRef(col, k.slice(col.length + 1))));
-      return {docs, empty: !docs.length, size: docs.length};
-    },
-  };
-}
-const db = {
-  collection: (col) => ({...query(col), doc: (id = `auto${++autoId}`) => docRef(col, id)}),
-  doc: (path) => docRef(...path.split("/")),
-  bulkWriter: () => ({onWriteError: () => {}, close: async () => {},
-    update: async (ref, data) => write.update(ref, data)}),
-  getAll: async (...refs) => refs.map(snapOf),
-  batch: () => {
-    const jobs = [];
-    const add = (name) => (...args) => jobs.push(() => write[name](...args));
-    return {set: add("set"), update: add("update"), delete: add("delete"),
-      commit: async () => jobs.forEach((j) => j())};
-  },
-  runTransaction: async (fn) => {
-    const jobs = [];
-    const add = (name) => (...args) => jobs.push(() => write[name](...args));
-    const out = await fn({
-      get: async (x) => {
-        assert.equal(jobs.length, 0, "a transaction reads before it writes");
-        return x.get();
-      },
-      set: add("set"), update: add("update"), delete: add("delete"),
-    });
-    jobs.forEach((j) => j());
-    return out;
-  },
-};
-const load = Module._load;
-Module._load = function(name, ...rest) {
-  if (name === "firebase-admin/firestore") {
-    return {getFirestore: () => db, Timestamp,
-      FieldValue: {serverTimestamp: () => NOW}};
-  }
-  if (name === "firebase-admin/app") return {initializeApp: () => {}};
-  return load.call(this, name, ...rest);
-};
+const {store, db, Timestamp, write, put, read, listOf, installFirestore} =
+  require("./fixtures/memory_firestore");
+const uninstall = installFirestore();
 const fns = require("./index");
-Module._load = load;
+uninstall();
 
 // ---------------------------------------------------------------------------
-const put = (path, data) => store.set(path, data);
-const read = (path) => store.get(path);
-const listOf = (col) => [...store.entries()].filter(([k]) => k.startsWith(`${col}/`)).map(([, v]) => v);
 const call = (name, uid, data) => fns[name].run({auth: {uid}, data, rawRequest: {}});
 const reason = (want) => (e) => {
   assert.equal(e.details && e.details.reason, want, e.message);
