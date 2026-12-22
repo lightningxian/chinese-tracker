@@ -18,6 +18,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   `第53题`. Now the passage marks its blanks, fills them with the chosen words, and each blank's
   choices are headed "Blank 53". Checked on the emulator with the new seed package `pkg_cloze`
   (play and result page); 426 Flutter tests.
+- Live the same day: web + APK build 364, release v0.1.105.
 
 ### 2026-12-21 — Claude (BUILD chat, PC): Quiz words table (v0.1.104)
 - Owner asked for an easier edit button, a way to see which words have no English, and a table

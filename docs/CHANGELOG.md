@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-22 — Claude (BUILD chat): a cloze passage reads as one story with its blanks (v0.1.105)
 
+**Live 2026-12-22:** web and APK 0.1.105 (build 364, release signer, SHA-256 `05247ec8…`) on both
+addresses; release v0.1.105.
+
 **What changed**
 - HSK 5-6 reading part 1 (one passage with blanks 53-56, four choices for each) already formed one
   story, but each blank showed the reader's placeholder `第53题` as if it were a question. Now a story
