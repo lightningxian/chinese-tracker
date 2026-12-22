@@ -32,8 +32,8 @@ None of the 40 is in the web app or the Android app.
 - `glob` and `minimatch` come through `google-gax` 5 → `rimraf` 5, and the newest `google-gax` 5 still asks
   for it. `npm audit fix` says it can fix them but changes nothing. The only ways are a forced major
   version or waiting for Google's update. `google-gax` lists `rimraf` but its code never loads it.
-- The root `package.json` (one line, `@google-cloud/firestore`, from the first commit) could be deleted
-  with its lock file, which closes three alerts. That is the owner's decision.
+- The root `package.json` (one line, `@google-cloud/firestore`, from the first commit) and its lock file
+  were deleted with the owner's yes (2026-12-22): nothing used them. That closes three more alerts.
 
 **For review**
 - Checks: 22 Node test files and PN-01, 113 rules tests (1 skipped), emulator flow (116 of 116 steps); the design
