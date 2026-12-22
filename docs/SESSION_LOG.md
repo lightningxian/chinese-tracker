@@ -17,7 +17,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - With one clock for the whole paper, a recording that had ended can be played again in a browser.
 - Back during a running test keeps the same screen (question and recording go on) on Android and the web:
   `deferAll` in `app_router.dart` now keeps `onExit`. Signing out still leaves the test (`LeaveGuard`).
-- 568 Flutter tests; checked on the emulator. Not deployed: needs the owner's yes, together with v0.1.106.
+- 568 Flutter tests; checked on the emulator. Not in v0.1.106 (live the same day): it goes with 0.1.107, after the owner's yes.
 
 ### 2026-12-22 — Claude (BUILD chat, PC): ten improvements to the exercises (v0.1.106, not live yet)
 - Owner asked for a check of the exercises and ten recommendations, then "build all, and recheck it".
