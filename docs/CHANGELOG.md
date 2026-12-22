@@ -36,7 +36,7 @@ None of the 40 is in the web app or the Android app.
   with its lock file, which closes three alerts. That is the owner's decision.
 
 **For review**
-- Checks: 22 Node test files and PN-01, 113 rules tests (1 skipped), emulator flow @@FLOW@@; the design
+- Checks: 22 Node test files and PN-01, 113 rules tests (1 skipped), emulator flow (116 of 116 steps); the design
   export builds with the new versions in a scratch copy.
 - `npm audit`: `rules-tests` 0; `functions` and root 6 moderate each (npm also counts the packages that
   pull `glob` in).
