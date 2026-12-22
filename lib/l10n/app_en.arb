@@ -3828,6 +3828,8 @@
   "playReviewWrongOnly": "Wrong ({n})",
   "@playReviewWrongOnly": {"placeholders": {"n": {"type": "int"}}},
   "playStory": "Story",
+  "playBlank": "Blank {n}",
+  "@playBlank": {"placeholders": {"n": {"type": "int"}}},
   "playQuestionsOf": "Questions {from}–{to} of {total}",
   "@playQuestionsOf": {"placeholders": {"from": {"type": "int"}, "to": {"type": "int"}, "total": {"type": "int"}}},
   "paperFilesTitle": "Scan a paper",

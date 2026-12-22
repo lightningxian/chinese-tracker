@@ -2939,6 +2939,7 @@
   "playReviewAll": "Semua",
   "playReviewWrongOnly": "Salah ({n})",
   "playStory": "Bacaan",
+  "playBlank": "Isian {n}",
   "playQuestionsOf": "Soal {from}–{to} dari {total}",
   "paperFilesTitle": "Pindai kertas soal",
   "paperFileQuestions": "Kertas soal (PDF)",

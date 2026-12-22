@@ -17550,6 +17550,12 @@ abstract class AppLocalizations {
   /// **'Story'**
   String get playStory;
 
+  /// No description provided for @playBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank {n}'**
+  String playBlank(int n);
+
   /// No description provided for @playQuestionsOf.
   ///
   /// In en, this message translates to:

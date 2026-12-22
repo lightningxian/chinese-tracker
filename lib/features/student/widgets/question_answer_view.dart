@@ -241,15 +241,19 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
           const SizedBox(height: 16),
         ],
         // Owner 2026-12-04: the question in the reading face, larger.
-        Text(
-          question.prompt,
-          style: AppTextStyles.question.copyWith(
-            fontSize: 24,
-            height: 1.6,
-            color: AppColors.navy,
+        // A cloze blank has no text of its own (its story shows the blank).
+        if (question.prompt.isNotEmpty) ...[
+          Text(
+            question.prompt,
+            style: AppTextStyles.question.copyWith(
+              fontSize: 24,
+              height: 1.6,
+              color: AppColors.navy,
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
+          const SizedBox(height: 20),
+        ] else
+          const SizedBox(height: 4),
         if (question.hasPictureOptions)
           _buildPictureOptions(question)
         else

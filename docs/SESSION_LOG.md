@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-22 — Claude (BUILD chat, PC): cloze passages (v0.1.105)
+- Owner showed an HSK 5 passage with blanks 53-56. The blanks already made one story, but each showed
+  `第53题`. Now the passage marks its blanks, fills them with the chosen words, and each blank's
+  choices are headed "Blank 53". Checked on the emulator with the new seed package `pkg_cloze`
+  (play and result page); 426 Flutter tests.
+
 ### 2026-12-21 — Claude (BUILD chat, PC): Quiz words table (v0.1.104)
 - Owner asked for an easier edit button, a way to see which words have no English, and a table
   like the others. Quiz words is now an `AppDataTable` (No., Level, word, Indonesian, English,

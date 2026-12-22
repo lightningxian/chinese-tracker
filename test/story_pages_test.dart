@@ -60,4 +60,51 @@ void main() {
     ]);
     expect(pages, [null, null]);
   });
+
+  // Owner 2026-12-22: HSK 5-6 reading part 1, one passage with numbered
+  // blanks and four choices for each (text made up for the test).
+  group('cloze', () {
+    const passage = '小王每天早上 __21__ 去公园跑步。他说跑步让他一整天都21 22很有精神，'
+        '所以1921年以后他从来没有＿23＿过一天。';
+    PlayQuestion blank(int n, List<String> options) => PlayQuestion(
+          id: '$n',
+          type: ExerciseType.multipleChoice,
+          prompt: '$passage\n\n第$n题',
+          options: options,
+        );
+    final qs = [
+      blank(21, const ['都', '才', '再', '还']),
+      blank(22, const ['感到', '觉得', '显得', '看来']),
+      blank(23, const ['停', '休', '断', '误']),
+    ];
+
+    test('the blanks are one story; each blank has no text of its own', () {
+      final pages = StoryPages.of(qs);
+      expect((pages[0]!.start, pages[0]!.end), (0, 2));
+      expect(StoryPages.blankAt(pages[0]!, qs, 1), 22);
+      expect(StoryPages.withoutStory(qs[0], passage).prompt, '');
+      expect(StoryPages.withoutStory(qs[0], passage, blank: (n) => 'Blank $n').prompt, 'Blank 21');
+    });
+
+    test('the chosen words fill their blanks', () {
+      final page = StoryPages.of(qs)[0]!;
+      final answers = {'21': const PlayAnswer.index(0), '23': const PlayAnswer.index(9)};
+      expect(StoryPages.blanks(page, qs, (q) => answers[q.id]), {21: '都', 22: null, 23: null});
+    });
+
+    test('the passage is cut at each blank once; 1921 is not blank 21', () {
+      final parts = StoryPages.clozeParts(passage, const [21, 22, 23]);
+      expect(parts.whereType<int>(), [21, 22, 23]);
+      expect(parts.first, '小王每天早上');
+      expect(parts[2], '去公园跑步。他说跑步让他一整天都21 ');
+      expect((parts[4] as String).contains('1921年'), isTrue);
+      expect(parts.last, '过一天。');
+    });
+
+    test('an ordinary story has no blanks', () {
+      final page = StoryPages.of(questions)[2]!;
+      expect(StoryPages.blanks(page, questions, (_) => null), isEmpty);
+      expect(StoryPages.clozeParts(story, const []), [story]);
+    });
+  });
 }

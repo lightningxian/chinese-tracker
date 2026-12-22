@@ -570,8 +570,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                       title: Text(l.playStory),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       children: [
-                        SelectableText(
-                          stories[i]!.story,
+                        StoryText(
+                          story: stories[i]!.story,
+                          blanks: StoryPages.blanks(stories[i]!, _questions, (q) => answers[q.id]),
                           style: AppTextStyles.question.copyWith(height: 1.8),
                         ),
                       ],
@@ -581,7 +582,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   number: i + 1,
                   question: stories[i] == null
                       ? question
-                      : StoryPages.withoutStory(question, stories[i]!.story),
+                      : StoryPages.withoutStory(question, stories[i]!.story, blank: l.playBlank),
                   check: result.review[question.id],
                   given: answers[question.id],
                 ),
@@ -658,7 +659,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final side = <Widget>[
       // Owner 2026-12-21: a story beside its questions on a wide screen.
       if (story != null && wide) ...[
-        StoryCard(story: story.story),
+        StoryCard(
+                story: story.story,
+                blanks: StoryPages.blanks(story, _questions, (q) => _session!.answers[q.id]),
+              ),
         const SizedBox(height: 16),
       ],
       if (passage.isNotEmpty) ...[
@@ -709,7 +713,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     final main = story != null
         ? <Widget>[
             if (!wide) ...[
-              StoryCard(story: story.story),
+              StoryCard(
+                story: story.story,
+                blanks: StoryPages.blanks(story, _questions, (q) => _session!.answers[q.id]),
+              ),
               const SizedBox(height: 16),
             ],
             StoryQuestions(

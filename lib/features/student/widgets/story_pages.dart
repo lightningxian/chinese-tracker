@@ -55,9 +55,76 @@ abstract final class StoryPages {
   }
 
   /// [question] with only its own question text, for showing under the
-  /// story.
-  static PlayQuestion withoutStory(PlayQuestion question, String story) =>
-      question.withPrompt(questionText(question.prompt, story));
+  /// story. A cloze blank has no words of its own: its `第53题` becomes
+  /// [blank] (the result page's "Blank 53"), or nothing in the player,
+  /// where the blank's label stands above its choices.
+  static PlayQuestion withoutStory(PlayQuestion question, String story,
+      {String Function(int number)? blank}) {
+    final text = questionText(question.prompt, story);
+    final n = blankOf(text);
+    if (n == null) return question.withPrompt(text);
+    return question.withPrompt(blank == null ? '' : blank(n));
+  }
+
+  // The paper reader's text for a question of a group that has no words of
+  // its own (`question_import_hsk_paper.dart`): a blank of the passage.
+  static final _blankLabel = RegExp(r'^第\s*(\d{1,3})\s*题$');
+
+  /// The blank's number when [questionText] is only `第53题` (HSK 5-6
+  /// reading part 1: a passage with numbered blanks, four choices each).
+  static int? blankOf(String questionText) {
+    final m = _blankLabel.firstMatch(questionText.trim());
+    return m == null ? null : int.parse(m.group(1)!);
+  }
+
+  /// The blank number of the question at [index] of a cloze story, or null.
+  static int? blankAt(StoryPage page, List<PlayQuestion> questions, int index) =>
+      blankOf(questionText(questions[index].prompt, page.story));
+
+  /// A cloze story (owner 2026-12-22: `53-56.`, one passage with four
+  /// blanks): blank number -> the word the student chose for it (null
+  /// before a choice). Empty when not every question of [page] is a blank.
+  static Map<int, String?> blanks(
+    StoryPage page,
+    List<PlayQuestion> questions,
+    PlayAnswer? Function(PlayQuestion question) answerOf,
+  ) {
+    final out = <int, String?>{};
+    for (var i = page.start; i <= page.end; i++) {
+      final q = questions[i];
+      final n = blankAt(page, questions, i);
+      if (n == null) return const {};
+      final chosen = answerOf(q)?.index;
+      out[n] = chosen != null && chosen >= 0 && chosen < q.options.length
+          ? q.options[chosen]
+          : null;
+    }
+    return out;
+  }
+
+  /// [story] cut at its blanks: text pieces ([String]) and blank numbers
+  /// ([int]) in reading order. A blank is the printed number with any
+  /// underline the reader kept (`__53__`, `＿53＿`, `53`); only the first
+  /// place of each number counts, and a number inside a longer one
+  /// (`1953`) is not a blank.
+  static List<Object> clozeParts(String story, Iterable<int> numbers) {
+    final wanted = numbers.toSet();
+    if (wanted.isEmpty) return [story];
+    final pattern = RegExp(
+        '[ \t]*[_＿﹍]*[ \t]*(?<![0-9])(${wanted.join('|')})(?![0-9])[ \t]*[_＿﹍]*[ \t]*');
+    final parts = <Object>[];
+    final seen = <int>{};
+    var at = 0;
+    for (final m in pattern.allMatches(story)) {
+      final n = int.parse(m.group(1)!);
+      if (!seen.add(n)) continue;
+      if (m.start > at) parts.add(story.substring(at, m.start));
+      parts.add(n);
+      at = m.end;
+    }
+    if (at < story.length) parts.add(story.substring(at));
+    return parts;
+  }
 
   /// The first question after [page] (or after [index] when it is on its
   /// own).

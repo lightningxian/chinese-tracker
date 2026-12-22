@@ -275,6 +275,7 @@ def main():
 
     seed_tests(admin_uid, student_uids)
     seed_marking(admin_uid, teacher_uids[0], student_uids)
+    seed_cloze(admin_uid, student_uids)
     seed_build3(admin_uid, teacher_uids)
     seed_build4(admin_uid, teacher_uids, student_uids, student_names)
     seed_build5(admin_uid, student_uids, student_names)
@@ -480,6 +481,34 @@ def seed_tests(admin_uid, student_uids):
                 "assignedAt": ts(-1), "dueDate": ts(5)})
     print(f"Build 1: worksheet {SHEET}, formats HSK 1-6, test code {TEST_CODE}, "
           f"packages pkg_practice / pkg_exam, media in {os.path.abspath(MEDIA_DIR)}")
+
+
+CLOZE_SHEET = "310907-RDG"
+
+
+def seed_cloze(admin_uid, student_uids):
+    """Owner 2026-12-22: an HSK 5-style cloze (one passage, numbered blanks,
+    four choices each) as one story. The text is made up for the seed."""
+    passage = ("小王每天早上 __21__ 去公园跑步。他说跑步让他一整天都 __22__ 很有精神，"
+               "所以这几年他从来没有 __23__ 过一天。")
+    sheet = dict(sheet=CLOZE_SHEET, title="Isian bacaan (seed)", category="exercise")
+    for n, options, right in [(21, ["都", "才", "再", "还"], 0),
+                              (22, ["感到", "觉得", "显得", "看来"], 0),
+                              (23, ["停", "休", "断", "误"], 0)]:
+        bank_item(f"cl_{n}", n - 20, "reading", "multiple_choice",
+                  {"prompt": f"{passage}\n\n第{n}题", "options": options,
+                   "correctIndex": right}, "二、阅读", admin_uid, **sheet)
+    put("exercises", "pkg_cloze", {
+        "title": "Isian bacaan (paket)", "instructions": "Pilih kata untuk setiap isian.",
+        "teacherId": admin_uid, "order": 5, "type": "multiple_choice",
+        "skillCategory": "reading", "level": "HSK 3", "termNumber": 1,
+        "isPublished": True, "createdAt": ts(-2), "bankSheets": [CLOZE_SHEET],
+        "bankQuestionIds": []})
+    for u in student_uids[:3]:
+        put("exercise_assignments", f"pkg_cloze_{u}", {
+            "exerciseId": "pkg_cloze", "studentId": u, "teacherId": admin_uid,
+            "assignedAt": ts(-1), "dueDate": ts(5)})
+    print(f"Cloze: package pkg_cloze ({CLOZE_SHEET})")
 
 
 TYPING_SHEET = "310904-WRT"

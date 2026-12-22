@@ -10715,6 +10715,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playStory => 'Story';
 
   @override
+  String playBlank(int n) {
+    return 'Blank $n';
+  }
+
+  @override
   String playQuestionsOf(int from, int to, int total) {
     return 'Questions $from–$to of $total';
   }

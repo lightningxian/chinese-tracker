@@ -6,6 +6,27 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-22 — Claude (BUILD chat): a cloze passage reads as one story with its blanks (v0.1.105)
+
+**What changed**
+- HSK 5-6 reading part 1 (one passage with blanks 53-56, four choices for each) already formed one
+  story, but each blank showed the reader's placeholder `第53题` as if it were a question. Now a story
+  whose questions are all such blanks is a **cloze**: the passage marks each blank with its number,
+  and once the student picks a word it stands in the blank, so the passage reads as filled in.
+- Each blank's choices are headed **Blank 53** (Indonesian: Isian 53) and have no question line.
+- The result page fills the folded story with the student's words and lists "Blank 53".
+- Works in exercises and in supervised tests (same story widgets). Nothing new is stored: papers
+  already scanned get it at once.
+- Emulator seed: `pkg_cloze` (made-up three-blank passage) for checking.
+
+**Why**
+- Owner 2026-12-22: "this is one story that can be used for 4 question, maybe make it suitable".
+
+**For review**
+- App only. `StoryPages.blankOf` / `blanks` / `clozeParts` (a blank is the printed number with any
+  underline kept; only its first place counts; `1953` is not blank 53). Tests in
+  `test/story_pages_test.dart` (426 Flutter tests).
+
 ## 2026-12-21 — Claude (BUILD chat): Quiz words table, like the other admin tables (v0.1.104)
 
 **Live 2026-12-21:** web and APK 0.1.104 (build 362, release signer, SHA-256 `443c6917…`) on both

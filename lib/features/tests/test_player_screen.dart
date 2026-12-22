@@ -1057,7 +1057,7 @@ class _PartView extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         if (!wide) ...[
-          StoryCard(story: story.story),
+          StoryCard(story: story.story, blanks: StoryPages.blanks(story, qs, (x) => vm.answers[x.id])),
           const SizedBox(height: 16),
         ],
         StoryQuestions(
@@ -1229,7 +1229,7 @@ class _PartView extends StatelessWidget {
           sections: [for (final q in qs) q.section],
         ),
         top: top,
-        side: [if (story != null && wide) StoryCard(story: story.story)],
+        side: [if (story != null && wide) StoryCard(story: story.story, blanks: StoryPages.blanks(story, qs, (x) => vm.answers[x.id]))],
         // The recording stays in view while the student scrolls through
         // picture choices.
         pinned: [if (vm.hasRecording) _RecordingBar(vm: vm)],

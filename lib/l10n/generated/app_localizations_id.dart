@@ -10653,6 +10653,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get playStory => 'Bacaan';
 
   @override
+  String playBlank(int n) {
+    return 'Isian $n';
+  }
+
+  @override
   String playQuestionsOf(int from, int to, int total) {
     return 'Soal $from–$to dari $total';
   }
