@@ -8,8 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-22 — Claude (BUILD chat): Preview, the app as a student or a teacher (v0.1.108)
 
-**Not live yet:** needs the owner's yes. Order: `firestore.rules` and `storage.rules`, then all functions (four
-new, 102 in all), then web and APK. No index change.
+**Live 2026-12-23** (owner: "Yes, deploy all"): `firestore.rules` and `storage.rules`, then all functions (four new,
+102 in all, all active), then web and APK 0.1.108 (build 375, release signer, SHA-256 `6b70c721…`) on both
+addresses; release v0.1.108. No index change. The owner's check of a preview on the live site is still open.
 
 **What changed**
 - **People → Preview** (`/admin/preview`): the admin adds and removes their own **Admin Student** (HSK level) and

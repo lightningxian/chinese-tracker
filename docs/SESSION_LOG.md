@@ -16,7 +16,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 ### 2026-12-22 — Claude (BUILD chat, PC): Preview as a student or a teacher (v0.1.108)
 - Owner: "be able to see what the student see, without logging off from admin", with an Admin Student and an Admin
   Teacher to add and remove. Chosen: both kinds (own preview accounts, and View as on real people), look only.
-- Built, reviewed and tried in the emulator app. Details in the change log. Deploy waits for the owner's yes.
+- Built, reviewed and tried in the emulator app. Details in the change log. Live 2026-12-23: 102 functions,
+  web + APK build 375. `checkTeacherCheckIn` failed once ("URL cannot be empty") and was repeated alone.
+- Start `test_supervised_flow.mjs` well away from midnight, and seed only after the emulator prints "All emulators
+  ready" (look for "Build 4: summaries rebuilt"): both stopped the check halfway this time.
 - PC note: a stopped emulator can leave its Pub/Sub program on port 8085, and the next start then fails with
   "port taken". Check that it is your own (`cloud-pubsub-emulator`) before you stop it.
 
