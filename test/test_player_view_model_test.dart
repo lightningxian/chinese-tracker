@@ -6,6 +6,7 @@ import 'package:chinese_tracker/services/exercise_play_service.dart';
 import 'package:chinese_tracker/services/test_service.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner 2026-12-16 ("make the test available, test on Monday"): a lost
@@ -98,6 +99,77 @@ class _FakeBackend implements TestPlayBackend {
   Stream<TestAttempt?> watchAttempt(String id) => const Stream.empty();
 }
 
+/// The recording as in a browser: after the end `playing` stays true, and
+/// play() does nothing until pause() or stop() was called.
+class _FakePlayer implements AudioPlayer {
+  final _states = StreamController<PlayerState>.broadcast();
+
+  /// Times the sound started, and from where.
+  final starts = <Duration>[];
+
+  @override
+  bool playing = false;
+  @override
+  ProcessingState processingState = ProcessingState.idle;
+  @override
+  Duration position = Duration.zero;
+  @override
+  Duration? duration = const Duration(seconds: 60);
+
+  void _say() => _states.add(PlayerState(playing, processingState));
+
+  void end() {
+    position = duration!;
+    processingState = ProcessingState.completed;
+    _say();
+  }
+
+  @override
+  Future<Duration?> setUrl(String url,
+      {Map<String, String>? headers,
+      Duration? initialPosition,
+      bool preload = true,
+      dynamic tag}) async {
+    processingState = ProcessingState.ready;
+    return duration;
+  }
+
+  @override
+  Future<void> play() async {
+    if (playing) return;
+    playing = true;
+    starts.add(position);
+    _say();
+  }
+
+  @override
+  Future<void> pause() async {
+    playing = false;
+    _say();
+  }
+
+  @override
+  Future<void> stop() async {
+    playing = false;
+    processingState = ProcessingState.idle;
+  }
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async {
+    this.position = position!;
+    processingState = ProcessingState.ready;
+    _say();
+  }
+
+  @override
+  Stream<PlayerState> get playerStateStream => _states.stream;
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<TestPlayerViewModel> _open(_FakeBackend b) async {
   final vm = TestPlayerViewModel(b, codeId: 'C1')..retryPause = Duration.zero;
   for (var i = 0; i < 50 && vm.phase != TestPlayerPhase.playing; i++) {
@@ -116,6 +188,53 @@ Future<void> _settle() async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('one clock: a recording played to its end sounds again', () async {
+    const facts = TestFacts(
+      codeId: 'C1',
+      code: 'C1',
+      family: TestFamily.hsk,
+      level: 'HSK 3',
+      levelKey: '3',
+      parts: [],
+      passMark: 180,
+      partClocks: false,
+    );
+    final player = _FakePlayer();
+    final b = _FakeBackend(TestStep(
+      facts: facts,
+      finished: false,
+      attemptId: 'C1_u1',
+      partIndex: 0,
+      partCount: 1,
+      questions: [_q('q0a')],
+      secondsLeft: 600,
+      partSeconds: 600,
+      recordingUrl: 'https://example.test/paper.mp3',
+    ));
+    final vm = TestPlayerViewModel(b, codeId: 'C1', player: player);
+    addTearDown(vm.dispose);
+    await _settle();
+    expect(player.starts, isEmpty, reason: 'the student presses Play');
+
+    await vm.toggleRecording();
+    await _settle();
+    expect(vm.recordingPlaying, isTrue);
+    player.end();
+    await _settle();
+    expect(vm.recordingFinished, isTrue);
+
+    await vm.toggleRecording();
+    await _settle();
+    expect(player.starts, [Duration.zero, Duration.zero]);
+    expect(vm.recordingPlaying, isTrue);
+
+    // Pause and Play in the middle go on from there.
+    player.position = const Duration(seconds: 20);
+    await vm.toggleRecording();
+    await vm.toggleRecording();
+    expect(player.starts.last, const Duration(seconds: 20));
+  });
 
   test('a lost connection is tried again and the next part opens', () async {
     final b = _FakeBackend(_part(0))

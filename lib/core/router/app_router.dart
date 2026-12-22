@@ -79,7 +79,7 @@ class AppRouter {
         mustChangePassword: auth.mustChangePassword,
         debugMode: kDebugMode,
       ),
-      routes: _deferAll([
+      routes: deferAll([
         GoRoute(
           path: '/',
           builder: (_, __) => landing.LandingScreen(),
@@ -934,8 +934,11 @@ class AppRouter {
     return const {};
   }
 
-  /// Wraps every page builder so its groups are loaded before it runs.
-  static List<RouteBase> _deferAll(List<RouteBase> routes, String parent) => [
+  /// Wraps every page builder so its groups are loaded before it runs. A
+  /// field a route uses must be copied here, or it is lost (`onExit` was
+  /// until 2026-12-22, so a pop could leave a running test).
+  @visibleForTesting
+  static List<RouteBase> deferAll(List<RouteBase> routes, String parent) => [
         for (final r in routes)
           if (r is GoRoute && r.builder == null)
             r // only sends people on (/id)
@@ -950,13 +953,14 @@ class AppRouter {
               final builder = r.builder!;
               return GoRoute(
                 path: r.path,
+                onExit: r.onExit,
                 builder: libs.isEmpty
                     ? builder
                     : (context, state) => DeferredPage(
                           libs: libs,
                           builder: (context) => builder(context, state),
                         ),
-                routes: _deferAll(r.routes, full),
+                routes: deferAll(r.routes, full),
               );
             }()
           else if (r is ShellRoute)
@@ -969,7 +973,7 @@ class AppRouter {
                   libs: libs,
                   builder: (context) => builder(context, state, child),
                 ),
-                routes: _deferAll(r.routes, parent),
+                routes: deferAll(r.routes, parent),
               );
             }()
           else

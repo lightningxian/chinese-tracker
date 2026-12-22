@@ -6,6 +6,38 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-22 — Claude (side session): test player, the recording plays again and Back is really refused
+
+**Not live yet.** Web and app code only (no functions, no rules); it goes with the next web and APK deploy.
+
+**What changed**
+- **Recording.** In a session with one clock for the whole paper, Play after the recording had reached its
+  end gave no sound in a browser. The test player now moves it with `seekPlayer()`, as the exercise player
+  does (`TestPlayerViewModel.toggleRecording`). How often a recording may be played is the same: with a
+  clock per part it still plays once and has no Play button, and a question's own clip still plays twice.
+- **Back.** `AppRouter.deferAll` (was `_deferAll`) copied every route without its `onExit`, so
+  `LeaveGuard.onExit` never ran on `/student/test` and `/placement/test`. Android's Back could leave a
+  running test, and the browser's Back opened the test screen again from the start (question 1, the
+  recording stopped). Now the same screen stays: same question, the recording goes on.
+- **Signing out always works.** The router also asks `onExit` when a student is sent elsewhere (signed out,
+  waiting page, new password). `LeaveGuard` remembers where the move goes and lets those through, and the
+  message "The test is still running" shows only when the test really stays.
+
+**Why**
+- Both were found while the exercises were improved (v0.1.106); tests were left alone then. The owner's
+  rule of 2026-12-16: a running part is never left by Back, but never on sign-out.
+
+**For review**
+- New `test/leave_guard_test.dart` (6 tests, one on the real router) and one test in
+  `test_player_view_model_test.dart`; each fix was taken out once and its tests failed. 568 Flutter tests,
+  analyzer at 16 infos.
+- Emulator, desktop browser: recording played to its end and played again from 0:00; Back five times in a
+  running test; a student signed out during a test goes to the front page; clip limit; the result page
+  opens at the end. Android's Back and the visitor's placement test were checked by the automatic tests
+  only, not on a device.
+- Seen, not changed: the app does not notice by itself that the same person signed out in another browser
+  tab (`AuthService` does not listen for it); the page moves on at the next step.
+
 ## 2026-12-22 — Claude (BUILD chat): ten improvements to the exercises (v0.1.106)
 
 **Not live yet.** Needs the owner's yes: functions + Firestore rules first, then web and APK, then

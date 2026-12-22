@@ -17,6 +17,7 @@ import '../../services/exercise_play_service.dart';
 import '../../services/test_service.dart';
 import '../student/widgets/question_answer_view.dart';
 import '../student/widgets/play_layout.dart';
+import '../student/widgets/recording_bar.dart' show seekPlayer;
 import '../student/widgets/story_pages.dart';
 import '../student/widgets/story_view.dart';
 import 'test_labels.dart';
@@ -47,7 +48,9 @@ class PartSentNotice {
 /// left in the open part and how far its recording is. Answers of the open
 /// part are kept on the device so a reload does not lose them.
 class TestPlayerViewModel extends ChangeNotifier {
-  TestPlayerViewModel(this._service, {this.token, this.codeId}) {
+  TestPlayerViewModel(this._service,
+      {this.token, this.codeId, AudioPlayer? player})
+      : player = player ?? AudioPlayer() {
     unawaited(_init());
   }
 
@@ -75,7 +78,7 @@ class TestPlayerViewModel extends ChangeNotifier {
   Timer? _ticker;
   StreamSubscription<TestAttempt?>? _attemptSub;
 
-  final AudioPlayer player = AudioPlayer();
+  final AudioPlayer player;
   bool recordingPlaying = false;
   bool recordingFinished = false;
 
@@ -399,12 +402,21 @@ class TestPlayerViewModel extends ChangeNotifier {
       return;
     }
     // play() first, in the same tap: iPhone Safari only lets sound start
-    // close to the tap, so nothing is awaited before it. The seek follows.
+    // close to the tap, so nothing is awaited before it. The seek follows
+    // (a plain one: seekPlayer would pause what was just started).
     _playChecked(at);
     notifyListeners();
     try {
       await player.seek(at);
     } catch (_) {}
+  }
+
+  /// One clock for the whole paper: Play and Pause; after the end, Play
+  /// starts the recording again.
+  Future<void> toggleRecording() async {
+    if (recordingPlaying) return player.pause();
+    if (recordingFinished) await seekPlayer(player, Duration.zero);
+    await player.play();
   }
 
   /// "Try again" after the recording did not load.
@@ -1352,16 +1364,7 @@ class _RecordingBar extends StatelessWidget {
           if (free)
             IconButton.filled(
               tooltip: vm.recordingPlaying ? context.l10n.a11yPause : context.l10n.a11yPlay,
-              onPressed: () async {
-                if (vm.recordingPlaying) {
-                  await vm.player.pause();
-                } else {
-                  if (vm.recordingFinished) {
-                    await vm.player.seek(Duration.zero);
-                  }
-                  await vm.player.play();
-                }
-              },
+              onPressed: vm.toggleRecording,
               icon: Icon(vm.recordingPlaying ? Icons.pause : Icons.play_arrow),
             ),
         ],
