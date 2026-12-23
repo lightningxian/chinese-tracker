@@ -13,6 +13,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-23 — Claude (BUILD chat, PC): speaking practice, first a phone test
+- Owner: "we actually have speaking exercise problem, how do we tackle this ?", then "Yes, make it" for a small page
+  that tests recording on phones. Built in `tool/speaking_test/`, not online: the owner must say yes first.
+- Next, if phones can record: the "Say it" button (see the change log). A separate session works on deleting the
+  photo and the written answers together with an account.
+
 ### 2026-12-22 — Claude (BUILD chat, PC): Preview as a student or a teacher (v0.1.108)
 - Owner: "be able to see what the student see, without logging off from admin", with an Admin Student and an Admin
   Teacher to add and remove. Chosen: both kinds (own preview accounts, and View as on real people), look only.

@@ -6,6 +6,29 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-23 — Claude (BUILD chat): a test page for recording a voice on phones
+
+**Not online, not part of the app.** Throwaway: delete `tool/speaking_test/` when the answers are in.
+
+**What changed**
+- `tool/speaking_test/`: one page (Indonesian and English) where a tester hears 你好, records it in two ways (raw
+  samples as WAV, and the browser's own recorder), plays both and hears the word again. It makes a short text that
+  the tester sends by hand. The voice stays in the page's memory; the page's headers block every connection.
+- `node tool/speaking_test/test.mjs` checks it in Chrome with a fake microphone (10 checks, ~25 s).
+- `tool/speaking_test/deploy.sh` puts it on a temporary preview link. Never use `firebase deploy` with that folder's
+  `firebase.json`: it would replace the live site.
+
+**Why:** the owner wants speaking practice. Recording on iPhones is the biggest unknown, so it is tested first.
+Advice given: pair speaking in class now; a "Say it" button on the Quiz words after the thesis trial (voice stays on
+the phone, no score); teacher-marked recordings later, only if teachers have the time. No automatic tone scores.
+
+**For review**
+- Three reviewers found 16 points (for example a stopped level bar reported as a dead microphone); all fixed, the
+  main ones with a check.
+- Not tried on a real phone. It tests the browser, not the Android app.
+
+---
+
 ## 2026-12-22 — Claude (BUILD chat): Preview, the app as a student or a teacher (v0.1.108)
 
 **Live 2026-12-23** (owner: "Yes, deploy all"): `firestore.rules` and `storage.rules`, then all functions (four new,
