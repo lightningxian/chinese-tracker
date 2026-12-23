@@ -46,7 +46,7 @@ const isStaffRole = (role) => role === "teacher" || role === "admin";
 /** The review of one stored attempt: `{resultId}`. */
 exports.getExerciseReview = onCall(async (request) => {
   // Read only, so a preview sees what the previewed person sees.
-  const {uid, profile} = await requireCaller(request, {preview: ["student", "teacher"]});
+  const {uid, profile} = await requireCaller(request, {preview: ["student", "teacher", "parent"]});
   const resultId = docIdArg((request.data || {}).resultId, "resultId");
   const snap = await db.collection(EXERCISE_RESULTS).doc(resultId).get();
   const result = snap.exists ? snap.data() || {} : null;

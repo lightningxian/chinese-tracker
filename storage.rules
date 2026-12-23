@@ -24,7 +24,7 @@ service firebase.storage {
     // An admin's preview account (owner 2026-12-22): it only reads, and only
     // until `previewUntil`, as in firestore.rules.
     function isPreview() {
-      return userDoc().data.get('role', '') in ['preview_student', 'preview_teacher'];
+      return userDoc().data.get('role', '') in ['preview_student', 'preview_teacher', 'preview_parent'];
     }
 
     // Not a pending or rejected self-registered account (Build 3). No

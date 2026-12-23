@@ -568,11 +568,11 @@ function isLate(attempt, limitSeconds) {
 const PREVIEW_ROLE = "preview_";
 const isPreviewRole = (role) => String(role || "").startsWith(PREVIEW_ROLE);
 
-/** A student (approved) or teacher whose app may be previewed: role, or "". */
+/** A student (approved), teacher or parent whose app may be previewed: role, or "". */
 function previewableRole(person) {
   if (!person || person.active === false) return "";
   const role = person.role || "student";
-  if (role === "teacher") return role;
+  if (role === "teacher" || role === "parent") return role;
   return role === "student" && isApprovedStatus(person.status) ? role : "";
 }
 
@@ -604,7 +604,7 @@ async function previewCaller(uid, account, allowed) {
 /**
  * Loads the signed-in caller's profile or throws. An admin's preview account
  * is refused unless the function lists its role in `opts.preview`
- * (`["student"]`, `["student", "teacher"]`); such a function must then write
+ * (`["student"]`, `["student", "teacher", "parent"]`); such a function must then write
  * nothing for `preview` callers but what the contract allows.
  */
 async function requireCaller(request, opts = {}) {

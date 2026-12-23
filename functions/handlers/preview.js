@@ -1,10 +1,11 @@
 "use strict";
 
-// Preview (owner 2026-12-22): an admin looks at the app as a student or a
-// teacher does. The admin owns a few preview accounts (role preview_student /
-// preview_teacher); the app signs in to one of them on a second Firebase app,
-// with a one-time password made here, for at most four hours. The account can
-// stand for a real person (`previewOf`): it then reads what that person reads.
+// Preview (owner 2026-12-22): an admin looks at the app as a student, a
+// teacher or a parent (2026-12-23) does. The admin owns a few preview accounts
+// (role preview_student / preview_teacher / preview_parent); the app signs in
+// to one of them on a second Firebase app, with a one-time password made here,
+// for at most four hours. The account can stand for a real person
+// (`previewOf`): it then reads what that person reads.
 // What keeps it harmless is elsewhere: firestore.rules gives the role reads
 // only, and requireCaller refuses it everywhere but on a short list
 // (functions/test_preview.js proves both lists).
@@ -32,14 +33,14 @@ const {docIdArg} = require("../exercise_data");
 const MAX_ACCOUNTS = 6;
 const OPEN_MS = 4 * 60 * 60 * 1000;
 const EMAIL_DOMAIN = "@preview.easy-study.id";
-const NAMES = {student: "Admin Student", teacher: "Admin Teacher"};
+const NAMES = {student: "Admin Student", teacher: "Admin Teacher", parent: "Admin Parent"};
 
 /** 32 characters; given to the admin's app once, never logged or stored. */
 const randomPassword = () => crypto.randomBytes(24).toString("base64url");
 
 function kindArg(value) {
-  if (value !== "student" && value !== "teacher") {
-    throw new HttpsError("invalid-argument", "kind is student or teacher.");
+  if (typeof value !== "string" || !Object.hasOwn(NAMES, value)) {
+    throw new HttpsError("invalid-argument", "kind is student, teacher or parent.");
   }
   return value;
 }
@@ -128,7 +129,7 @@ async function createAccount(caller, {kind, name, nameChinese, level}) {
   return {id: uid, ...profile};
 }
 
-/** Adds a sample student or teacher of the calling admin. */
+/** Adds a sample student, teacher or parent of the calling admin. */
 exports.createPreviewAccount = onCall(async (request) => {
   const caller = await requireAdmin(request);
   const data = request.data || {};
@@ -147,7 +148,7 @@ async function viewedKind(viewUid) {
   const kind = previewableRole(snap.exists ? snap.data() : null);
   if (!kind) {
     throw new HttpsError("failed-precondition",
-        "Only an active, approved student or an active teacher can be viewed.",
+        "Only an active, approved student, an active teacher or an active parent can be viewed.",
         {reason: "cannot-view"});
   }
   return kind;
@@ -156,7 +157,9 @@ async function viewedKind(viewUid) {
 /**
  * Opens a preview: `{id}` one of the admin's accounts, or `{viewUid}` a real
  * person (then the admin's first account of that kind stands for them, made
- * when there is none). Returns the sign-in of that account.
+ * when there is none). For a sample parent, `childLevels` ({account id: level})
+ * are the levels picked on the cards of the admin's own sample students.
+ * Returns the sign-in of that account.
  */
 exports.startPreview = onCall(async (request) => {
   const caller = await requireAdmin(request);
@@ -177,13 +180,22 @@ exports.startPreview = onCall(async (request) => {
       await createAccount(caller, {kind: wanted, level: level || "HSK 1"});
   }
   await assertPreviewSignIn(account.id);
-  const kind = account.role === "preview_teacher" ? "teacher" : "student";
+  const kind = kindArg(account.role.slice("preview_".length));
+  // A sample parent's children are the admin's own sample students, as they
+  // are now (owner 2026-12-23): never a real child.
+  const studentIds = kind === "parent" && !viewUid ?
+    (await accountsOf(caller.uid)).filter((a) => a.role === "preview_student").map((a) => a.id) : null;
 
   if (viewUid) {
     // Before the sign-in is handed out: who looked at whom, no more.
     await writeAudit({action: "preview.view", actorId: caller.uid,
       actorName: latinName(caller.profile), targetType: "users", targetId: viewUid, detail: kind});
   }
+  // Any id that is not one of these children is ignored.
+  const childLevels = Object.entries(data.childLevels || {})
+      .filter(([id]) => studentIds && studentIds.includes(id));
+  await Promise.all(childLevels.map(([id, value]) =>
+    db.collection(USERS).doc(id).update({level: levelArg(value)})));
   const ref = db.collection(USERS).doc(account.id);
   const session = crypto.randomBytes(12).toString("hex");
   const expiresAtMs = Date.now() + OPEN_MS;
@@ -193,6 +205,7 @@ exports.startPreview = onCall(async (request) => {
     previewUntil: Timestamp.fromMillis(expiresAtMs),
     previewSession: session,
     ...(level && kind === "student" && !viewUid ? {level} : {}),
+    ...(studentIds ? {studentIds} : {}),
   });
   try {
     await getAuth().updateUser(account.id, {password});

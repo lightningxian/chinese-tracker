@@ -15,6 +15,7 @@ Future<void> openPreview(
   String? accountId,
   String? viewUid,
   String? level,
+  Map<String, String> childLevels = const {},
 }) async {
   final session = context.read<PreviewSession>();
   if (session.busy) return;
@@ -24,6 +25,7 @@ Future<void> openPreview(
       accountId: accountId,
       viewUid: viewUid,
       level: level,
+      childLevels: childLevels,
       returnTo: GoRouterState.of(context).uri.toString(),
     );
   } catch (e) {
@@ -33,8 +35,8 @@ Future<void> openPreview(
   }
 }
 
-/// "View as this student / teacher" on a real person's profile page (owner
-/// 2026-12-22), for admins only. [canView] is the same rule as
+/// "View as this student / teacher / parent" on a real person's profile page
+/// (owner 2026-12-22), for admins only. [canView] is the same rule as
 /// `previewableRole` in functions/shared.js.
 class ViewAsButton extends StatefulWidget {
   const ViewAsButton({super.key, required this.user});
@@ -44,6 +46,7 @@ class ViewAsButton extends StatefulWidget {
   static bool canView(AppUser u) =>
       u.active &&
       (u.isTeacher ||
+          u.isParent ||
           // No status = an account from before approvals: approved.
           (u.isStudent && const {'', AppUser.statusActive}.contains(u.status ?? '')));
 
@@ -69,7 +72,11 @@ class _ViewAsButtonState extends State<ViewAsButton> {
           ? const SizedBox(
               width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.visibility_outlined, size: 18),
-      label: Text(widget.user.isTeacher ? l.previewViewAsTeacher : l.previewViewAsStudent),
+      label: Text(widget.user.isTeacher
+          ? l.previewViewAsTeacher
+          : widget.user.isParent
+              ? l.previewViewAsParent
+              : l.previewViewAsStudent),
     );
   }
 }

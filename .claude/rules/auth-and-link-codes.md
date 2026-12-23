@@ -52,14 +52,14 @@ Do not regress these when editing the files above. Background in
 
 ## Preview accounts (owner 2026-12-22)
 
-An admin looks at the app as a student or a teacher: with a sample account
+An admin looks at the app as a student, a teacher or a parent (2026-12-23): with a sample account
 of their own (People → **Preview**) or standing for a real person (**View as**
 on a profile page, audit `preview.view`).
 
-- The account is `users/{uid}` with role `preview_student` or
-  `preview_teacher`, `previewOwner` = the admin, `previewOf` = the real person
+- The account is `users/{uid}` with role `preview_student`,
+  `preview_teacher` or `preview_parent`, `previewOwner` = the admin, `previewOf` = the real person
   or `''`. Only `functions/handlers/preview.js` writes it. Never give one the
-  role `student` or `teacher`: every list, count, trigger and write rule skips
+  role `student`, `teacher` or `parent`: every list, count, trigger and write rule skips
   it because of the role.
 - It runs on a second Firebase app with its own sign-in, never on the admin's.
   Pages and services take Firebase from `ActiveFirebase`, never from
@@ -68,6 +68,12 @@ on a profile page, audit `preview.view`).
   too, so use it in read rules only. A new write rule must refuse a preview
   account: `isStudent()`, `isTeacher()` and `isStaff()` do; "own document"
   rules need `!isPreview()`. A new read rule for staff uses `readsAsStaff()`.
+- A parent's preview reads the children in the **real** parent's `studentIds`,
+  looked up at each read (`isPreviewParentOf`, part of `isParentOf()`), so an
+  unlinked child is gone at once. Never copy real child ids into the preview
+  account. Its own `studentIds` are used only while `previewOf` is `''`, and
+  `startPreview` fills them with the admin's own `preview_student` accounts.
+  `getExerciseReview` is the only function open to it.
 - `requireCaller` refuses it everywhere except where a function lists its role
   in `opts.preview`. Such a function writes nothing for it, apart from the
   sample student's Quiz. `functions/test_preview.js` holds the full list.

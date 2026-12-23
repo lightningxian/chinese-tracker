@@ -38,7 +38,7 @@ class PreviewAccount {
   final String name;
   final String nameChinese;
 
-  /// 'HSK 3'; empty for a teacher.
+  /// 'HSK 3'; empty for a teacher or a parent.
   final String level;
   final DateTime? createdAt;
 }
@@ -101,7 +101,7 @@ class PreviewService {
             }));
 
   /// Adds an account and returns its id. An empty [name] becomes "Admin
-  /// Student" or "Admin Teacher" on the server.
+  /// Student", "Admin Teacher" or "Admin Parent" on the server.
   Future<String> createAccount({
     required PreviewKind kind,
     String name = '',
@@ -120,13 +120,18 @@ class PreviewService {
   Future<void> removeAccount(String id) =>
       _call('removePreviewAccount', {'id': id});
 
-  /// Only [PreviewSession.open] calls this and [stop].
+  /// Only [PreviewSession.open] calls this and [stop]. [childLevels]: for a
+  /// sample parent, the levels picked on the sample students' cards.
   Future<PreviewStart> start(
-      {String? accountId, String? viewUid, String? level}) async {
+      {String? accountId,
+      String? viewUid,
+      String? level,
+      Map<String, String> childLevels = const {}}) async {
     final data = await _call('startPreview', {
       if (accountId != null) 'id': accountId,
       if (viewUid != null) 'viewUid': viewUid,
       if (level != null && level.isNotEmpty) 'level': level,
+      if (childLevels.isNotEmpty) 'childLevels': childLevels,
     });
     return PreviewStart(
       id: data['id'] as String,

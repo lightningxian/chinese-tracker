@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/session/active_firebase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/contact_centre_button.dart';
@@ -25,6 +26,9 @@ class ParentProfileTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final firestore = context.read<FirestoreService>();
     final l = context.l10n;
+    // An admin only looks: nothing to change, and the bar above has the way
+    // back (owner 2026-12-23).
+    final preview = ActiveFirebase.isPreview;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -95,18 +99,20 @@ class ParentProfileTab extends StatelessWidget {
           },
         ),
         const SizedBox(height: 24),
-        const ChangePasswordCard(),
+        if (!preview) const ChangePasswordCard(),
         const SizedBox(height: 8),
         const AppVersionNote(),
         const SizedBox(height: 16),
-        const DeleteAccountCard(),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () => context.read<AuthService>().signOut(),
-          icon: Icon(Icons.logout, color: AppColors.error),
-          label:
-              Text(l.commonSignOut, style: TextStyle(color: AppColors.error)),
-        ),
+        if (!preview) ...[
+          const DeleteAccountCard(),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => context.read<AuthService>().signOut(),
+            icon: Icon(Icons.logout, color: AppColors.error),
+            label:
+                Text(l.commonSignOut, style: TextStyle(color: AppColors.error)),
+          ),
+        ],
       ],
     );
   }

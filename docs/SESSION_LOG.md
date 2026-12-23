@@ -13,6 +13,11 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-23 — Claude (BUILD chat, PC): Preview for parents (v0.1.109)
+- Owner: "For the preview add the parents too": Admin Parent, and View as this parent. Built, reviewed and tried in
+  the emulator app; details in the change log. Not live: rules, functions, web and APK need the owner's yes.
+- Still open: the owner's answer on putting the voice test page on a temporary link.
+
 ### 2026-12-23 — Claude (BUILD chat, PC): speaking practice, first a phone test
 - Owner: "we actually have speaking exercise problem, how do we tackle this ?", then "Yes, make it" for a small page
   that tests recording on phones. Built in `tool/speaking_test/`, not online: the owner must say yes first.

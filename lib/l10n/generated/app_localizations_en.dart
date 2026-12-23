@@ -11903,7 +11903,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewIntro =>
-      'See the app the way a student or a teacher sees it. You stay signed in as admin, and no one else\'s data is changed.';
+      'See the app the way a student, a teacher or a parent sees it. You stay signed in as admin, and no one else\'s data is changed.';
 
   @override
   String previewBar(String name) {
@@ -11925,6 +11925,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewAddTeacher => 'Add Admin Teacher';
 
   @override
+  String get previewAddParent => 'Add Admin Parent';
+
+  @override
+  String get previewParentChildren =>
+      'Your Admin Student is shown as the child.';
+
+  @override
+  String get previewParentNoChild =>
+      'No child yet. Add an Admin Student to see one.';
+
+  @override
   String get previewOpen => 'Open';
 
   @override
@@ -11932,7 +11943,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String previewRemoveConfirm(String name) {
-    return 'Remove $name? Its Quiz progress is deleted too. Real students and teachers are not affected.';
+    return 'Remove $name? Its Quiz progress is deleted too. Real people are not affected.';
   }
 
   @override
@@ -11940,6 +11951,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewViewAsTeacher => 'View as this teacher';
+
+  @override
+  String get previewViewAsParent => 'View as this parent';
 
   @override
   String get previewNotAllowed =>
@@ -11958,7 +11972,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewEmpty =>
-      'You have no preview accounts yet. Add one to see the app as a student or a teacher.';
+      'You have no preview accounts yet. Add one to see the app as a student, a teacher or a parent.';
 
   @override
   String get previewSampleHomework =>

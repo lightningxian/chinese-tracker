@@ -11742,7 +11742,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get previewIntro =>
-      'Lihat aplikasi seperti yang dilihat murid atau guru. Anda tetap masuk sebagai admin, dan data orang lain tidak berubah.';
+      'Lihat aplikasi seperti yang dilihat murid, guru, atau orang tua. Anda tetap masuk sebagai admin, dan data orang lain tidak berubah.';
 
   @override
   String previewBar(String name) {
@@ -11764,6 +11764,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get previewAddTeacher => 'Tambah Admin Teacher';
 
   @override
+  String get previewAddParent => 'Tambah Admin Parent';
+
+  @override
+  String get previewParentChildren =>
+      'Admin Student Anda ditampilkan sebagai anaknya.';
+
+  @override
+  String get previewParentNoChild =>
+      'Belum ada anak. Tambahkan Admin Student agar ada.';
+
+  @override
   String get previewOpen => 'Buka';
 
   @override
@@ -11771,7 +11782,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String previewRemoveConfirm(String name) {
-    return 'Hapus $name? Progres Kuisnya juga dihapus. Murid dan guru yang sebenarnya tidak terpengaruh.';
+    return 'Hapus $name? Progres Kuisnya juga dihapus. Orang yang sebenarnya tidak terpengaruh.';
   }
 
   @override
@@ -11779,6 +11790,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get previewViewAsTeacher => 'Lihat sebagai guru ini';
+
+  @override
+  String get previewViewAsParent => 'Lihat sebagai orang tua ini';
 
   @override
   String get previewNotAllowed =>
@@ -11797,7 +11811,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get previewEmpty =>
-      'Anda belum punya akun pratinjau. Tambahkan satu untuk melihat aplikasi sebagai murid atau guru.';
+      'Anda belum punya akun pratinjau. Tambahkan satu untuk melihat aplikasi sebagai murid, guru, atau orang tua.';
 
   @override
   String get previewSampleHomework =>

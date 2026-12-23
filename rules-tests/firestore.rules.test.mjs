@@ -1179,13 +1179,18 @@ describe("preview accounts (2026-12-22)", () => {
     pv_sample_s: account("student", ""),
     pv_teacher1: account("teacher", "teacher1"),
     pv_sample_t: account("teacher", ""),
+    pv_parent1: account("parent", "parent1"),
+    pv_sample_p: account("parent", "", { studentIds: ["pv_sample_s"] }),
+    pv_old_p: account("parent", "parent1", { previewUntil: Timestamp.fromMillis(Date.now() - 1000) }),
+    pv_off_p: account("parent", "parent1", { active: false }),
+    pv_orphan_p: account("parent", "parent1", { previewOwner: "teacher3" }),
     pv_old_s: account("student", "student1", { previewUntil: Timestamp.fromMillis(Date.now() - 1000) }),
     pv_old_t: account("teacher", "teacher1", { previewUntil: Timestamp.fromMillis(Date.now() - 1000) }),
     pv_never: account("teacher", "teacher1", { previewUntil: null }),
     pv_off: account("teacher", "teacher1", { active: false }),
     pv_orphan: account("teacher", "teacher1", { previewOwner: "teacher3" }),
   };
-  const CLOSED = ["pv_old_s", "pv_old_t", "pv_never", "pv_off", "pv_orphan"];
+  const CLOSED = ["pv_old_s", "pv_old_t", "pv_never", "pv_off", "pv_orphan", "pv_old_p", "pv_off_p", "pv_orphan_p"];
 
   // Personal records: one of student1 / teacher1, one of student2 / teacher3.
   const BY_STUDENT = ["exercise_assignments", "exercise_results", "exercise_attempts", "student_progress",
@@ -1310,6 +1315,54 @@ describe("preview accounts (2026-12-22)", () => {
     }
     await size("pv_sample_t", "class_sessions", 0, where("coTeacherIds", "array-contains", "pv_sample_t"));
     await size("pv_sample_t", "notifications", 0, where("userId", "==", "pv_sample_t"));
+  });
+
+  // Owner 2026-12-23: a previewed parent, held against the real one.
+  const PARENT_LISTS = ["exercise_results", "invoices", "grades", "student_class_terms", "voucher_history", "waitlist",
+    "progress_notes", "test_results", "attendance"];
+  it("viewing a parent: what that parent reads about the children, no more", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "notifications", "n_parent_direct"), { userId: "parent1", forRole: "parent", read: false });
+    });
+    const paths = [...new Set([...studentPaths("1"), ...studentPaths("2"), ...everywhere, ...STAFF_ONLY.map((c) => `${c}/x`),
+      ...NOBODY.map((c) => `${c}/x`), ...ADMIN_ONLY.map((c) => `${c}/x`), "users/parent1", "users/teacher1", "users/admin1",
+      "users/pv_sample_s", "evaluations/draft", "materials/draft", "class_sessions/gen", "class_sessions/helped",
+      "class_sessions/own_teacher1", "class_sessions/own_teacher3", "attendance/own_teacher3_student1",
+      "attendance/own_teacher3_student2", "attendance/own_teacher1_student2", "attendance/gen_student2",
+      "schedule_change_requests/teacher1", "teacher_recaps/teacher1", "notifications/n_parent_direct",
+      "notifications/n_student_direct", "notifications/n_teacher_direct", "notifications/n_admin_bcast",
+      "notifications/n_student_bcast", "notifications/n_all_bcast"])];
+    const may = async (uid, path) => getDoc(doc(as(uid), path)).then(() => true, () => false);
+    let open = 0;
+    for (const path of paths) {
+      const [real, shown] = [await may("parent1", path), await may("pv_parent1", path)];
+      if (real !== shown) throw new Error(`${path}: the parent ${real}, the preview ${shown}`);
+      if (real) open++;
+    }
+    if (open < 30) throw new Error(`the control read only ${open} documents`);
+    await reads("pv_parent1", ["users/student1", "progress_summary/student1", "exercise_results/x1", "notifications/n_parent_direct"]);
+    await refused("pv_parent1", ["users/student2", "progress_summary/student2", "exercise_results/x2", "grades/x2"]);
+    // As the app asks for them.
+    for (const uid of ["parent1", "pv_parent1"]) {
+      for (const col of PARENT_LISTS) {
+        const want = col === "test_results" ? 2 : 1;
+        await size(uid, col, want, where("studentId", "==", "student1"));
+        await assertFails(getDocs(query(collection(as(uid), col), where("studentId", "==", "student2"))));
+      }
+      await size(uid, "class_sessions", 1, where("generated", "==", true));
+      await size(uid, "notifications", 1, where("userId", "==", "parent1"));
+      await assertFails(getDocs(query(collection(as(uid), "users"), where("role", "==", "student"))));
+    }
+  });
+
+  it("the sample parent: the admin's sample student, no real child", async () => {
+    await reads("pv_sample_p", [...everywhere, "users/pv_sample_s", "class_sessions/gen", "progress_summary/pv_sample_s",
+      "quiz_progress/pv_sample_s"]);
+    await refused("pv_sample_p", [...studentPaths("1").filter((p) => !p.startsWith("leaderboards")), "users/parent1",
+      "class_sessions/own_teacher1", "attendance/own_teacher3_student1", "notifications/n_student_direct"]);
+    for (const col of PARENT_LISTS) await size("pv_sample_p", col, 0, where("studentId", "==", "pv_sample_s"));
+    await size("pv_sample_p", "class_sessions", 1, where("generated", "==", true));
+    await size("pv_sample_p", "notifications", 0, where("userId", "==", "pv_sample_p"));
   });
 
   it("closed (time up, never opened, off, owner no admin): no personal data", async () => {

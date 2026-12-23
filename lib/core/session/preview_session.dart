@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// Preview (owner 2026-12-22): an admin looks at the app as a student or a
-/// teacher. This is what the pages and the bar read; it sits above the
+/// Preview (owner 2026-12-22): an admin looks at the app as a student, a
+/// teacher or a parent (2026-12-23). This is what the pages and the bar read; it sits above the
 /// session tree, so it outlives the switch.
 abstract class PreviewSession extends ChangeNotifier {
   /// The preview on screen; null in the admin's own app.
@@ -18,6 +18,7 @@ abstract class PreviewSession extends ChangeNotifier {
     String? accountId,
     String? viewUid,
     String? level,
+    Map<String, String> childLevels = const {},
     required String returnTo,
   });
 
@@ -31,16 +32,18 @@ abstract class PreviewSession extends ChangeNotifier {
 
 enum PreviewKind {
   student,
-  teacher;
+  teacher,
+  parent;
 
   /// The kind of a preview account's stored role; null for every other role.
   static PreviewKind? fromRole(Object? role) => switch (role) {
         'preview_student' => student,
         'preview_teacher' => teacher,
+        'preview_parent' => parent,
         _ => null,
       };
 
-  /// The app's own role that the preview shows ('student', 'teacher').
+  /// The app's own role that the preview shows ('student', 'teacher', 'parent').
   String get role => name;
 }
 
@@ -67,7 +70,7 @@ class PreviewInfo {
   /// Who is on screen, for the bar.
   final String name;
 
-  /// 'HSK 3'; empty for a teacher.
+  /// 'HSK 3'; empty for a teacher or a parent.
   final String level;
 
   /// The real person looked at; empty for the admin's own sample account.

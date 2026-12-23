@@ -198,7 +198,7 @@ class AppUser {
   int get lessonsPerTerm => termSize ?? AppConstants.defaultTermSize;
 
   /// [role] replaces the stored one: a preview account shows the app of a
-  /// student or a teacher (owner 2026-12-22).
+  /// student, a teacher or a parent (owner 2026-12-22).
   factory AppUser.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc,
       {String? role}) {
     final data = doc.data() ?? {};

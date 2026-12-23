@@ -77,7 +77,7 @@ service cloud.firestore {
     }
 
     function isPreviewProfile(data) {
-      return data.get('role', '') in ['preview_student', 'preview_teacher'];
+      return data.get('role', '') in ['preview_student', 'preview_teacher', 'preview_parent'];
     }
 
     // Whose records a preview reads: the real person it stands for; the
@@ -111,6 +111,22 @@ service cloud.firestore {
 
     function isPreviewTeacher() {
       return isPreview() && userDoc().data.role == 'preview_teacher' && previewOn();
+    }
+
+    // Owner 2026-12-23: a previewed parent reads what is about the children of
+    // the parent it stands for; a sample parent's children are the admin's own
+    // sample students (startPreview sets them).
+    function isPreviewParent() {
+      return isPreview() && userDoc().data.role == 'preview_parent' && previewOn();
+    }
+
+    function previewSelfDoc() {
+      return get(/databases/$(database)/documents/users/$(previewSelf()));
+    }
+
+    function isPreviewParentOf(studentId) {
+      return isPreviewParent() &&
+        studentId in previewSelfDoc().data.get('studentIds', []);
     }
 
     // The running preview shows the app of this person.
@@ -149,12 +165,12 @@ service cloud.firestore {
     }
 
     // True when the caller is a parent linked to the given studentId, or a
-    // preview standing for that student (owner 2026-12-22). READ RULES ONLY:
+    // preview standing for that student or parent (owner 2026-12-22). READ RULES ONLY:
     // a write rule that used this would let a preview change a real record.
     function isParentOf(studentId) {
       return (isParent() &&
         (studentId in userDoc().data.get('studentIds', []))) ||
-        standsFor(studentId);
+        standsFor(studentId) || isPreviewParentOf(studentId);
     }
 
     function sessionData(sessionId) {
@@ -187,15 +203,21 @@ service cloud.firestore {
           (resource.data.get('generated', false) == true || previewJoined(sessionId))) ||
         (userDoc().data.role == 'preview_teacher' &&
           (resource.data.get('teacherId', '') == previewSelf() ||
-            previewSelf() in resource.data.get('coTeacherIds', []))));
+            previewSelf() in resource.data.get('coTeacherIds', []))) ||
+        (userDoc().data.role == 'preview_parent' &&
+          (resource.data.get('generated', false) == true ||
+            (resource.data.get('teacherId', '') != '' &&
+              resource.data.get('teacherId', '') in previewSelfDoc().data.get('teacherIds', [])))));
     }
 
     function previewReadsAttendance() {
       let sessionId = resource.data.get('sessionId', '');
       return previewOn() && (userDoc().data.role == 'preview_teacher' ||
-        resource.data.get('studentId', '') == previewSelf() ||
-        previewJoined(sessionId) ||
-        sessionIsOpen(sessionId));
+        isPreviewParentOf(resource.data.get('studentId', '')) ||
+        (userDoc().data.role == 'preview_student' && (
+          resource.data.get('studentId', '') == previewSelf() ||
+          previewJoined(sessionId) ||
+          sessionIsOpen(sessionId))));
     }
 
     function previewJoined(sessionId) {
@@ -215,7 +237,7 @@ service cloud.firestore {
     }
 
     // Owner 2026-12-22: the same for a preview, and the profile of the person
-    // it stands for (student or teacher).
+    // it stands for. (A parent's children: isParentOf.)
     function previewReadsProfile(userId) {
       return previewOn() && (
         (userDoc().data.role == 'preview_teacher' && resource.data.get('role', '') == 'student') ||
@@ -317,7 +339,8 @@ service cloud.firestore {
       let audience = resource.data.get('forRole', 'all');
       return previewOn() && (targetUser == previewSelf() || (targetUser == '' && (
         (userDoc().data.role == 'preview_student' && audience in ['student', 'all']) ||
-        (userDoc().data.role == 'preview_teacher' && audience in ['teacher', 'all'])
+        (userDoc().data.role == 'preview_teacher' && audience in ['teacher', 'all']) ||
+        (userDoc().data.role == 'preview_parent' && audience == 'all')
       )));
     }
 

@@ -19227,7 +19227,7 @@ abstract class AppLocalizations {
   /// No description provided for @previewIntro.
   ///
   /// In en, this message translates to:
-  /// **'See the app the way a student or a teacher sees it. You stay signed in as admin, and no one else\'s data is changed.'**
+  /// **'See the app the way a student, a teacher or a parent sees it. You stay signed in as admin, and no one else\'s data is changed.'**
   String get previewIntro;
 
   /// No description provided for @previewBar.
@@ -19260,6 +19260,24 @@ abstract class AppLocalizations {
   /// **'Add Admin Teacher'**
   String get previewAddTeacher;
 
+  /// No description provided for @previewAddParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Admin Parent'**
+  String get previewAddParent;
+
+  /// No description provided for @previewParentChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Admin Student is shown as the child.'**
+  String get previewParentChildren;
+
+  /// No description provided for @previewParentNoChild.
+  ///
+  /// In en, this message translates to:
+  /// **'No child yet. Add an Admin Student to see one.'**
+  String get previewParentNoChild;
+
   /// No description provided for @previewOpen.
   ///
   /// In en, this message translates to:
@@ -19275,7 +19293,7 @@ abstract class AppLocalizations {
   /// No description provided for @previewRemoveConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove {name}? Its Quiz progress is deleted too. Real students and teachers are not affected.'**
+  /// **'Remove {name}? Its Quiz progress is deleted too. Real people are not affected.'**
   String previewRemoveConfirm(String name);
 
   /// No description provided for @previewViewAsStudent.
@@ -19289,6 +19307,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View as this teacher'**
   String get previewViewAsTeacher;
+
+  /// No description provided for @previewViewAsParent.
+  ///
+  /// In en, this message translates to:
+  /// **'View as this parent'**
+  String get previewViewAsParent;
 
   /// No description provided for @previewNotAllowed.
   ///
@@ -19317,7 +19341,7 @@ abstract class AppLocalizations {
   /// No description provided for @previewEmpty.
   ///
   /// In en, this message translates to:
-  /// **'You have no preview accounts yet. Add one to see the app as a student or a teacher.'**
+  /// **'You have no preview accounts yet. Add one to see the app as a student, a teacher or a parent.'**
   String get previewEmpty;
 
   /// No description provided for @previewSampleHomework.

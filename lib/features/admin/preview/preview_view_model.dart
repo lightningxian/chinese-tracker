@@ -35,6 +35,9 @@ class PreviewViewModel extends ChangeNotifier {
 
   String levelOf(PreviewAccount a) => _levels[a.id] ?? a.level;
 
+  /// The levels picked on this page, by account: a sample parent shows them.
+  Map<String, String> get pickedLevels => Map.unmodifiable(_levels);
+
   void setLevel(PreviewAccount a, String level) {
     _levels[a.id] = level;
     _notify();

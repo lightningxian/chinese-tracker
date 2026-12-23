@@ -169,14 +169,16 @@ describe("preview accounts (2026-12-22)", () => {
   const at = (who, path) => ref(env.authenticatedContext(who).storage(), path);
   const put = (who, path) => uploadBytes(at(who, path), new Uint8Array(1024), { contentType: "image/png" });
   const FILES = ["profile_photos/student1/avatar.png", "materials/teacher1/m.png", "question_bank_media/teacher1/q.png"];
-  const OPEN = ["pv_student", "pv_teacher"];
-  const CLOSED = ["pv_old", "pv_never"];
+  const OPEN = ["pv_student", "pv_teacher", "pv_parent"];
+  const CLOSED = ["pv_old", "pv_never", "pv_old_parent"];
 
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const save = (uid, data) => setDoc(doc(ctx.firestore(), "users", uid), data);
       await save("pv_student", account("preview_student", new Date(Date.now() + 3600000)));
       await save("pv_teacher", account("preview_teacher", new Date(Date.now() + 3600000)));
+      await save("pv_parent", account("preview_parent", new Date(Date.now() + 3600000)));
+      await save("pv_old_parent", account("preview_parent", new Date(Date.now() - 1000)));
       await save("pv_old", account("preview_student", new Date(Date.now() - 1000)));
       await save("pv_never", account("preview_teacher", null));
       for (const path of [...FILES, ...[...OPEN, ...CLOSED].map((uid) => `profile_photos/${uid}/old.png`)]) {

@@ -253,23 +253,25 @@ from an app on your phone. The app part is built and hidden.
 
 After the phone is set up, sign out and in once to try it.
 
-## I. Preview: see the app as a student or a teacher (added 2026-12-22)
+## I. Preview: see the app as a student, a teacher or a parent (added 2026-12-22, parents 2026-12-23)
 
 **Use it**
 
-1. As admin open **People → Preview**. Press **Add Admin Student** or **Add
-   Admin Teacher** (at most 6 accounts for each admin). They are only for you:
+1. As admin open **People → Preview**. Press **Add Admin Student**, **Add
+   Admin Teacher** or **Add Admin Parent** (at most 6 accounts for each admin). They are only for you:
    they are in no list, count or report.
 2. For a student choose the **HSK level**, then press **Open**. The app is now
-   the student's or the teacher's, with a bar on top. **Back to admin** brings
+   the student's, the teacher's or the parent's, with a bar on top. **Back to admin** brings
    you back to the same page. A page reload also goes back to admin.
 3. To see what one real person sees, open their page (**Users** → the name)
-   and press **View as this student** or **View as this teacher**. The audit
-   log keeps who looked at whom.
+   and press **View as this student**, **View as this teacher** or **View as
+   this parent**. The audit log keeps who looked at whom.
+4. The child of an **Admin Parent** is your own **Admin Student**, so add one
+   first. Without one, the parent's app says that no child is linked.
 
 You may play the Quiz and try an exercise. Only the Quiz of your own Admin
 Student is saved. Nothing of a real person changes, and their notices stay
-unread. Admin Teacher can only look. Booking, buying, tests, marking and
+unread. Admin Teacher and Admin Parent can only look. Booking, buying, tests, marking and
 closing a class answer "This is only a preview". A preview closes by itself
 after 4 hours.
 
@@ -283,5 +285,8 @@ the functions and has deployed the app; about 10 minutes)
 4. Open **View as this student** on a student who has homework and a voucher.
    Compare the homework and the sessions left with the student's page.
 5. Look at the dashboard and Users: the numbers are the same as before.
-6. On an Android phone: open a preview, close the app fully and open it again.
+6. Add an **Admin Parent** and open every tab. Then open **View as this
+   parent** on a real parent and compare the child, the sessions left and the
+   bills with the child's page.
+7. On an Android phone: open a preview, close the app fully and open it again.
    You must be back in the admin app.

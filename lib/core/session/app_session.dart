@@ -26,7 +26,7 @@ import 'preview_controller.dart';
 import 'preview_session.dart';
 
 /// Shows one session tree at a time (owner 2026-12-22): the admin's own app,
-/// or the preview of a student or a teacher. While the two change places
+/// or the preview of a student, a teacher or a parent. While the two change places
 /// there is only a loading page, so the old tree is gone before the new one
 /// asks for its Firebase.
 class SessionHost extends StatelessWidget {

@@ -146,6 +146,17 @@ void main() {
       await run(tester, session.close);
     });
 
+    testWidgets('a parent starts on the parent\'s app', (tester) async {
+      service.kind = PreviewKind.parent;
+      await pumpHost(tester);
+      await open(tester, view: 'par1');
+      expect(session.startAt, '/parent');
+      expect(session.current!.isSample, isFalse);
+      expect(session.current!.level, '');
+      expect(PreviewKind.fromRole('preview_parent'), PreviewKind.parent);
+      await run(tester, session.close);
+    });
+
     testWidgets('opening again waits until the last one has closed',
         (tester) async {
       await pumpHost(tester);
@@ -708,6 +719,7 @@ class _Open extends PreviewSession {
       {String? accountId,
       String? viewUid,
       String? level,
+      Map<String, String> childLevels = const {},
       required String returnTo}) async {}
   @override
   Future<void> close() async {}
@@ -767,7 +779,10 @@ class _Service extends Fake implements PreviewService {
 
   @override
   Future<PreviewStart> start(
-      {String? accountId, String? viewUid, String? level}) async {
+      {String? accountId,
+      String? viewUid,
+      String? level,
+      Map<String, String> childLevels = const {}}) async {
     log.add('start $accountId $viewUid');
     if (startError case final error?) throw error;
     return _start(++_count, kind, viewUid ?? '', lasts);

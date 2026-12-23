@@ -72,6 +72,7 @@ class PreviewController extends PreviewSession {
     String? accountId,
     String? viewUid,
     String? level,
+    Map<String, String> childLevels = const {},
     required String returnTo,
   }) async {
     if (_busy || _current != null) return;
@@ -83,7 +84,11 @@ class PreviewController extends PreviewSession {
       await _closing;
       final admin = _firebase.adminUid;
       Future<PreviewStart> start() =>
-          _service.start(accountId: accountId, viewUid: viewUid, level: level);
+          _service.start(
+              accountId: accountId,
+              viewUid: viewUid,
+              level: level,
+              childLevels: childLevels);
       var started = await start();
       ({FirebaseApp app, AppUser user}) signedIn;
       try {

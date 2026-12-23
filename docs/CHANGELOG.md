@@ -6,6 +6,30 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-23 — Claude (BUILD chat): Preview, parents too (v0.1.109)
+
+**Not live yet.** Deploy order: `firestore.rules`, `storage.rules` and functions first, then web and APK.
+
+**What changed**
+- People → **Preview** has **Add Admin Parent**. Its children are the admin's own Admin Students, set each time it
+  opens, at the HSK level picked on their cards. No Admin Student = "No child yet" on the card.
+- A parent's profile page has **View as this parent**: the parent's app with their real children, look only, written
+  in the audit log (`preview.view`).
+- In a parent's preview, sign out, change password and delete account are hidden; Pay now, buying and booking answer
+  "This is only a preview".
+- Server: role `preview_parent`; `isPreviewParentOf` in the rules looks up the real parent's children at each read;
+  `getExerciseReview` is the only function open to it. An app older than this one ignores the new role.
+
+**Why:** owner: "For the preview add the parents too".
+
+**For review**
+- Rules tests compare the preview with the real parent path by path (127 pass, 1 skipped). 709 Flutter tests, all
+  Node tests. Tried in the emulator app: buying was refused, and only the preview account and one audit line changed.
+- Two reviewers: no security finding; one wrong level on the sample child, fixed.
+- Not tried on the live site or on a phone.
+
+---
+
 ## 2026-12-23 — Claude (BUILD chat): a test page for recording a voice on phones
 
 **Not online, not part of the app.** Throwaway: delete `tool/speaking_test/` when the answers are in.

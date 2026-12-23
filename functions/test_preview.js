@@ -73,6 +73,8 @@ function seed() {
   put("users/ss", preview("student", ""));
   put("users/vt", preview("teacher", "t1"));
   put("users/st", preview("teacher", ""));
+  put("users/vp", preview("parent", "p1"));
+  put("users/sp", preview("parent", "", {studentIds: ["ss"]}));
   for (const [i, id] of ["q1", "q2"].entries()) {
     put(`question_bank/${id}`, {type: "multiple_choice", sheetCode: "S1", sheetIndex: i,
       question: {prompt: id, options: ["A", "B", "C"], correctIndex: 1, explanation: "why"}});
@@ -94,7 +96,7 @@ const PUBLIC = ["placementMenu", "reportPlacementEvent", "resolveChildCode", "re
 const OPEN = {
   finishExercise: ["student"],
   finishQuizLevel: ["student"],
-  getExerciseReview: ["student", "teacher"],
+  getExerciseReview: ["student", "teacher", "parent"],
   getTestReview: ["student"],
   quizLevelWords: ["student"],
   quizOverview: ["student"],
@@ -117,7 +119,8 @@ async function gate() {
     if (PUBLIC.includes(name)) continue;
     seed();
     await assert.rejects(call(name, null, ARGS[name]), code("unauthenticated"), name);
-    for (const [uid, kind] of [["vs", "student"], ["ss", "student"], ["vt", "teacher"], ["st", "teacher"]]) {
+    for (const [uid, kind] of [["vs", "student"], ["ss", "student"], ["vt", "teacher"], ["st", "teacher"],
+      ["vp", "parent"], ["sp", "parent"]]) {
       seed();
       const before = dump(["rate_limits"]);
       let error = null;
@@ -211,6 +214,17 @@ async function exercises() {
     await assert.rejects(call("getExerciseReview", uid, {resultId: "r2"}), code("permission-denied"));
   }
   for (const uid of ["vt", "st"]) assert.equal((await call("getExerciseReview", uid, {resultId: "r2"})).score, 50);
+  // A parent's preview: the children of that parent, no one else's.
+  assert.equal((await call("getExerciseReview", "vp", {resultId: "r1"})).studentId, "s1");
+  await assert.rejects(call("getExerciseReview", "vp", {resultId: "r2"}), code("permission-denied"));
+  for (const resultId of ["r1", "r2"]) {
+    await assert.rejects(call("getExerciseReview", "sp", {resultId}), code("permission-denied"));
+  }
+  put("users/p1", {role: "parent", studentIds: ["s2"]});
+  await assert.rejects(call("getExerciseReview", "vp", {resultId: "r1"}), code("permission-denied"), "unlinked");
+  put("users/p1", {role: "parent", studentIds: ["s1"], active: false});
+  await assert.rejects(call("getExerciseReview", "vp", {resultId: "r1"}), reason("preview"));
+  put("users/p1", {role: "parent", studentIds: ["s1"]});
   put("test_codes/H1", {code: "H1", sheetKey: "S1", isActive: true, format: {parts: []}});
   put("test_attempts/H1_s1", {studentId: "s1"});
   before = dump();
@@ -252,7 +266,7 @@ async function quizzes() {
 
 async function accounts() {
   seed();
-  for (const id of ["vs", "ss", "vt", "st"]) store.delete(`users/${id}`);
+  for (const id of ["vs", "ss", "vt", "st", "vp", "sp"]) store.delete(`users/${id}`);
   for (const uid of ["s1", "t1", "p1"]) {
     for (const name of ["createPreviewAccount", "startPreview", "stopPreview", "removePreviewAccount"]) {
       await assert.rejects(call(name, uid, {kind: "student", id: "s1"}), code("permission-denied"));
@@ -273,7 +287,7 @@ async function accounts() {
   assert.ok(sameFields(made, searchFieldsOf(made)), "the search trigger has nothing to write");
   await fns.onUserCreated.run({params: {uid: id}, data: {data: () => made}});
   assert.equal(listOf("notifications").length, 0, "no bell");
-  for (const bad of [{kind: "admin"}, {}, {kind: "student", level: "HSK 7"}, {kind: "teacher", name: "x".repeat(61)}]) {
+  for (const bad of [{kind: "admin"}, {}, {kind: "toString"}, {kind: ["parent"]}, {kind: "student", level: "HSK 7"}, {kind: "teacher", name: "x".repeat(61)}]) {
     await assert.rejects(call("createPreviewAccount", "a1", bad), code("invalid-argument"));
   }
   const teacher = await call("createPreviewAccount", "a1", {kind: "teacher", name: " Laoshi Uji ", nameChinese: "老师"});
@@ -309,6 +323,31 @@ async function accounts() {
   assert.deepEqual(seen.map((l) => [l.actorId, l.targetId, l.detail]), [["a1", "s1", "student"]]);
   assert.equal((await call("startPreview", "a1", {viewUid: "t1"})).id, teacher.id);
   for (const p of [open.password, view.password]) assert.ok(!dump().includes(p), "the password is not stored");
+  // A parent (owner 2026-12-23): made by the first view, no level. Viewing one
+  // copies no real child into the account; the sample's children are the
+  // admin's own sample students, as they are at that moment.
+  const parent = await call("startPreview", "a1", {viewUid: "p1", level: "HSK 2"});
+  const pOf = (field) => read(`users/${parent.id}`)[field];
+  assert.deepEqual([parent.kind, parent.viewUid, pOf("role"), pOf("name"), pOf("previewOf"), pOf("level"), pOf("studentIds"), pOf("listed")],
+      ["parent", "p1", "preview_parent", "Admin Parent", "p1", undefined, undefined, false]);
+  assert.deepEqual(listOf("audit_logs").filter((l) => l.action === "preview.view").map((l) => l.detail),
+      ["student", "teacher", "parent"]);
+  const sample = await call("startPreview", "a1", {id: parent.id});
+  assert.deepEqual([sample.kind, sample.viewUid, pOf("previewOf"), pOf("studentIds")], ["parent", "", "", [id]]);
+  put("users/other", preview("student", "", {previewOwner: "a2"}));
+  const second = await call("createPreviewAccount", "a1", {kind: "student"});
+  // The level picked on a sample student's card counts here too; an id that is
+  // not one of the admin's sample students changes nothing.
+  await call("startPreview", "a1", {id: parent.id, childLevels: {[second.id]: "HSK 4", s1: "HSK 6", other: "HSK 6"}});
+  assert.deepEqual([...pOf("studentIds")].sort(), [id, second.id].sort());
+  assert.deepEqual([second.id, "s1", "other"].map((x) => read(`users/${x}`).level),
+      ["HSK 4", "HSK 4", "HSK 1"], "only the sample student's level changes");
+  await call("startPreview", "a1", {viewUid: "p1", childLevels: {[second.id]: "HSK 5"}});
+  assert.equal(read(`users/${second.id}`).level, "HSK 4", "a real parent's view changes no level");
+  await assert.rejects(call("startPreview", "a1", {id: parent.id, childLevels: {[second.id]: "HSK 9"}}), code("invalid-argument"));
+  for (const x of [second.id, parent.id]) await call("removePreviewAccount", "a1", {id: x});
+  store.delete("users/other");
+  put("users/p1", {role: "parent", studentIds: ["s1"], active: false});
   for (const viewUid of ["wait", "off", "p1", "a2", "a1", "gone", id]) {
     await assert.rejects(call("startPreview", "a1", {viewUid}), reason("cannot-view"), viewUid);
   }
@@ -371,7 +410,7 @@ async function accounts() {
   put(`quiz_attempts/${id}`, {hsk: 1});
   assert.deepEqual(await call("removePreviewAccount", "a1", {id}), {removed: true});
   assert.ok(![...store.keys()].some((k) => k.endsWith(`/${id}`)) && !signIns.has(id));
-  assert.equal(listOf("audit_logs").filter((l) => l.action === "preview.remove").length, 1);
+  assert.equal(listOf("audit_logs").filter((l) => l.action === "preview.remove").length, 3);
 
   // An admin who is deleted takes the preview accounts along, nobody else's.
   signIns.set("a1", {});
@@ -400,6 +439,7 @@ async function accounts() {
   await exercises();
   await quizzes();
   await accounts();
+  assert.equal(searchFieldsOf({role: "preview_parent", name: "Admin Parent"}).listed, false);
   assert.equal(searchFieldsOf({role: "preview_teacher", name: "Admin Teacher"}).listed, false);
   assert.equal(searchFieldsOf({role: "preview_student", name: "Admin Student"}).listed, false);
   console.log("preview: all checks passed");

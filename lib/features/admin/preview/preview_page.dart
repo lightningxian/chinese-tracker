@@ -14,8 +14,8 @@ import '../../../services/preview_service.dart';
 import 'preview_view_model.dart';
 import 'view_as_button.dart';
 
-/// People → Preview (owner 2026-12-22): the admin's own sample students and
-/// teachers, to see the app the way they see it. A real person is opened from
+/// People → Preview (owner 2026-12-22): the admin's own sample students,
+/// teachers and parents, to see the app the way they see it. A real person is opened from
 /// their profile page ([ViewAsButton]).
 class PreviewPage extends StatefulWidget {
   const PreviewPage({super.key, this.embedded = false, this.service});
@@ -57,6 +57,8 @@ class _PreviewPageState extends State<PreviewPage> {
       context,
       accountId: a.id,
       level: a.kind == PreviewKind.student ? _vm.levelOf(a) : null,
+      childLevels:
+          a.kind == PreviewKind.parent ? _vm.pickedLevels : const {},
     );
     if (mounted) setState(() => _opening = null);
   }
@@ -160,6 +162,12 @@ class _PreviewPageState extends State<PreviewPage> {
             key: ValueKey(a.id),
             account: a,
             level: _vm.levelOf(a),
+            // What the sample parent has for children.
+            note: a.kind != PreviewKind.parent
+                ? ''
+                : accounts.any((x) => x.kind == PreviewKind.student)
+                    ? l.previewParentChildren
+                    : l.previewParentNoChild,
             onLevel: (v) => _vm.setLevel(a, v),
             opening: _opening == a.id,
             removing: _vm.isRemoving(a.id),
@@ -177,10 +185,7 @@ class _PreviewPageState extends State<PreviewPage> {
         runSpacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final (kind, icon, label) in [
-            (PreviewKind.student, Icons.school_outlined, l.previewAddStudent),
-            (PreviewKind.teacher, Icons.co_present_outlined, l.previewAddTeacher),
-          ])
+          for (final kind in PreviewKind.values)
             // The first thing to do on an empty page: two large buttons.
             if (empty)
               FilledButton.icon(
@@ -189,14 +194,14 @@ class _PreviewPageState extends State<PreviewPage> {
                   minimumSize: const Size(240, 60),
                 ),
                 onPressed: _vm.canAdd ? () => _add(kind) : null,
-                icon: Icon(icon),
-                label: Text(label),
+                icon: Icon(_iconOf(kind)),
+                label: Text(_addLabel(l, kind)),
               )
             else
               OutlinedButton.icon(
                 onPressed: _vm.canAdd ? () => _add(kind) : null,
                 icon: const Icon(Icons.add, size: 18),
-                label: Text(label),
+                label: Text(_addLabel(l, kind)),
               ),
           if (_vm.adding)
             const SizedBox(
@@ -217,11 +222,24 @@ class _PreviewPageState extends State<PreviewPage> {
   }
 }
 
+IconData _iconOf(PreviewKind kind) => switch (kind) {
+      PreviewKind.student => Icons.school_outlined,
+      PreviewKind.teacher => Icons.co_present_outlined,
+      PreviewKind.parent => Icons.family_restroom_outlined,
+    };
+
+String _addLabel(AppLocalizations l, PreviewKind kind) => switch (kind) {
+      PreviewKind.student => l.previewAddStudent,
+      PreviewKind.teacher => l.previewAddTeacher,
+      PreviewKind.parent => l.previewAddParent,
+    };
+
 class _AccountCard extends StatelessWidget {
   const _AccountCard({
     super.key,
     required this.account,
     required this.level,
+    required this.note,
     required this.onLevel,
     required this.opening,
     required this.removing,
@@ -231,6 +249,9 @@ class _AccountCard extends StatelessWidget {
 
   final PreviewAccount account;
   final String level;
+
+  /// A line under the role; empty = none.
+  final String note;
   final ValueChanged<String> onLevel;
   final bool opening;
   final bool removing;
@@ -253,10 +274,7 @@ class _AccountCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                student ? Icons.school_outlined : Icons.co_present_outlined,
-                color: AppColors.teal,
-              ),
+              Icon(_iconOf(account.kind), color: AppColors.teal),
               const SizedBox(width: 12),
               Flexible(
                 child: Column(
@@ -274,9 +292,18 @@ class _AccountCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      student ? l.adminUsersRoleStudent : l.adminUsersRoleTeacher,
+                      switch (account.kind) {
+                        PreviewKind.student => l.adminUsersRoleStudent,
+                        PreviewKind.teacher => l.adminUsersRoleTeacher,
+                        PreviewKind.parent => l.adminUsersRoleParent,
+                      },
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
                     ),
+                    if (note.isNotEmpty)
+                      Text(
+                        note,
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                      ),
                   ],
                 ),
               ),
@@ -353,8 +380,8 @@ class _LevelField extends StatelessWidget {
 
 typedef _NewAccount = ({String name, String nameChinese, String level});
 
-/// Name (the default when left empty), Chinese name and, for a student, the
-/// level.
+/// Name (the default when left empty), Chinese name (a parent has none) and,
+/// for a student, the level.
 class _AddDialog extends StatefulWidget {
   const _AddDialog({required this.kind});
 
@@ -366,7 +393,11 @@ class _AddDialog extends StatefulWidget {
 
 class _AddDialogState extends State<_AddDialog> {
   late final _name = TextEditingController(
-      text: widget.kind == PreviewKind.student ? 'Admin Student' : 'Admin Teacher');
+      text: switch (widget.kind) {
+    PreviewKind.student => 'Admin Student',
+    PreviewKind.teacher => 'Admin Teacher',
+    PreviewKind.parent => 'Admin Parent',
+  });
   final _chinese = TextEditingController();
   String _level = AppConstants.hskLevels.first;
 
@@ -388,7 +419,7 @@ class _AddDialogState extends State<_AddDialog> {
     final l = context.l10n;
     final student = widget.kind == PreviewKind.student;
     return AlertDialog(
-      title: Text(student ? l.previewAddStudent : l.previewAddTeacher),
+      title: Text(_addLabel(l, widget.kind)),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -402,14 +433,16 @@ class _AddDialogState extends State<_AddDialog> {
                 maxLength: 60,
                 decoration: InputDecoration(labelText: l.previewName, counterText: ''),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _chinese,
-                maxLength: 60,
-                decoration: InputDecoration(
-                    labelText: l.identityNameChineseOptional, counterText: ''),
-                onSubmitted: (_) => _done(),
-              ),
+              if (widget.kind != PreviewKind.parent) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _chinese,
+                  maxLength: 60,
+                  decoration: InputDecoration(
+                      labelText: l.identityNameChineseOptional, counterText: ''),
+                  onSubmitted: (_) => _done(),
+                ),
+              ],
               if (student) ...[
                 const SizedBox(height: 12),
                 _LevelField(

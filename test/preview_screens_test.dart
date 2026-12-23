@@ -1,11 +1,12 @@
 // Preview (owner 2026-12-22): the Preview page, "View as" on the profile
-// pages, and what the student and teacher pages leave out in a preview.
+// pages, and what the student, teacher and parent pages leave out in a preview.
 import 'dart:async';
 
 import 'package:chinese_tracker/core/session/active_firebase.dart';
 import 'package:chinese_tracker/core/session/preview_session.dart';
 import 'package:chinese_tracker/core/utils/load_errors.dart';
 import 'package:chinese_tracker/core/utils/shell_route_utils.dart';
+import 'package:chinese_tracker/core/widgets/app_shell.dart';
 import 'package:chinese_tracker/core/widgets/change_password_card.dart';
 import 'package:chinese_tracker/core/widgets/contact_centre_button.dart';
 import 'package:chinese_tracker/core/widgets/delete_account_card.dart';
@@ -16,6 +17,9 @@ import 'package:chinese_tracker/features/admin/admin_shell.dart';
 import 'package:chinese_tracker/features/admin/preview/preview_page.dart';
 import 'package:chinese_tracker/features/admin/preview/view_as_button.dart';
 import 'package:chinese_tracker/features/admin/user_profile_pages.dart';
+import 'package:chinese_tracker/features/parent/parent_payments_tab.dart';
+import 'package:chinese_tracker/features/parent/parent_profile_tab.dart';
+import 'package:chinese_tracker/features/parent/parent_shell.dart';
 import 'package:chinese_tracker/features/student/student_lessons_tab.dart';
 import 'package:chinese_tracker/features/student/student_payments_tab.dart';
 import 'package:chinese_tracker/features/student/student_profile_tab.dart';
@@ -53,15 +57,18 @@ class _Session extends PreviewSession {
   Object? fail;
   Completer<void>? hold;
   final opened = <String>[];
+  Map<String, String> childLevels = const {};
 
   @override
   Future<void> open({
     String? accountId,
     String? viewUid,
     String? level,
+    Map<String, String> childLevels = const {},
     required String returnTo,
   }) async {
     opened.add('account=$accountId view=$viewUid level=$level from=$returnTo');
+    this.childLevels = childLevels;
     await hold?.future;
     if (fail case final e?) throw e;
   }
@@ -81,6 +88,8 @@ class _Auth extends ChangeNotifier implements AuthService {
   _Auth(this.appUser);
   @override
   final AppUser? appUser;
+  @override
+  Future<void> refreshProfile() async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -255,6 +264,8 @@ class _Snap extends Fake implements DocumentSnapshot<Map<String, dynamic>> {
 
 const _admin = AppUser(uid: 'admin1', email: '', name: 'Admin', role: 'admin');
 const _teacher = AppUser(uid: 't1', email: 't@x', name: 'Guru Wang', role: 'teacher');
+const _parent = AppUser(
+    uid: 'par1', email: 'p@x', name: 'Ibu Ani', role: 'parent', studentIds: ['s1']);
 const _student = AppUser(
     uid: 's1', email: 's@x', name: 'Budi', role: 'student', level: 'HSK 3', parentCode: 'ABC234');
 
@@ -362,13 +373,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.calls, ['create student|Admin Student||HSK 4']);
 
+      // A parent has a name and nothing else.
+      await tester.tap(find.text('Add Admin Parent'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('HSK level'), findsNothing);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(service.calls.last, 'create parent|Admin Parent||');
+
       // A teacher has no level.
       await tester.tap(find.text('Add Admin Teacher'));
       await tester.pumpAndSettle();
       expect(find.text('HSK level'), findsNothing);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(service.calls, hasLength(1));
+      expect(service.calls, hasLength(2));
+    });
+
+    testWidgets('says who the child of the sample parent is', (tester) async {
+      const parent = PreviewAccount(id: 'p3', kind: PreviewKind.parent, name: 'Admin Parent');
+      await open(tester, Stream.value(const [parent]));
+      expect(find.textContaining('No child yet'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, Stream.value(const [...accounts, parent]), width: 320);
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('No child yet'), findsNothing);
+      expect(find.text('Your Admin Student is shown as the child.'), findsOneWidget);
+      // The level picked on the student's card goes along.
+      await tester.tap(find.text('HSK 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('HSK 5').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open').last);
+      await tester.pumpAndSettle();
+      expect(session.opened, ['account=p3 view=null level=null from=/admin/preview']);
+      expect(session.childLevels, {'p1': 'HSK 5'});
     });
 
     testWidgets('opens an account at the chosen level and comes back here', (tester) async {
@@ -473,7 +513,8 @@ void main() {
         (person('student', active: false), false),
         (person('teacher'), true),
         (person('teacher', active: false), false),
-        (person('parent'), false),
+        (person('parent'), true),
+        (person('parent', active: false), false),
         (person('admin'), false),
       ]) {
         expect(ViewAsButton.canView(user), can,
@@ -525,6 +566,14 @@ void main() {
       expect(session.opened, ['account=null view=t1 level=null from=/admin/users/t1']);
       expect(find.text('Not now'), findsOneWidget);
       expect(find.text('View as this teacher'), findsOneWidget);
+    });
+
+    testWidgets('on a parent page', (tester) async {
+      await pump(tester, ParentProfilePage(user: _parent, onPhoto: () {}, embedded: true),
+          path: '/admin/users/par1');
+      await tester.tap(find.text('View as this parent'));
+      await tester.pump();
+      expect(session.opened, ['account=null view=par1 level=null from=/admin/users/par1']);
     });
 
     testWidgets('not on the page of another admin', (tester) async {
@@ -594,6 +643,36 @@ void main() {
     });
   });
 
+  group('the parent\'s app', () {
+    testWidgets('profile only shows in a preview, and is whole in the real app', (tester) async {
+      for (final preview in [true, false]) {
+        ActiveFirebase.use(preview ? _FakeApp() : null);
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester, const Scaffold(body: ParentProfileTab(parent: _parent)),
+            viewer: _parent, path: '/parent');
+        expect(find.text('Ibu Ani'), findsOneWidget);
+        for (final own in [
+          find.byType(ChangePasswordCard),
+          find.byType(DeleteAccountCard),
+          find.byIcon(Icons.logout),
+        ]) {
+          expect(own, preview ? findsNothing : findsOneWidget);
+        }
+        expect(push.synced, preview ? isEmpty : ['par1']);
+      }
+    });
+
+    testWidgets('has no sign-out in a preview', (tester) async {
+      for (final preview in [true, false]) {
+        ActiveFirebase.use(preview ? _FakeApp() : null);
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester, const ParentShell(), viewer: _parent, path: '/parent');
+        expect(tester.widget<AppShellScaffold>(find.byType(AppShellScaffold)).onSignOut,
+            preview ? isNull : isNotNull);
+      }
+    });
+  });
+
   group('the homework list', () {
     Future<void> open(WidgetTester tester, {required String viewUid}) async {
       final item = {
@@ -639,7 +718,7 @@ void main() {
   });
 
   group('Pay now', () {
-    Future<_Payments> pay(WidgetTester tester) async {
+    Future<_Payments> pay(WidgetTester tester, {bool parent = false}) async {
       final payments = _Payments();
       db.rows['invoices'] = {
         'i1': {
@@ -653,7 +732,10 @@ void main() {
         tester,
         Provider<PaymentService>.value(
           value: payments,
-          child: const Scaffold(body: StudentPaymentsTab(student: _student)),
+          child: Scaffold(
+              body: parent
+                  ? const ParentPaymentsTab(child: _student)
+                  : const StudentPaymentsTab(student: _student)),
         ),
         viewer: _student,
         path: '/student',
@@ -667,6 +749,14 @@ void main() {
     testWidgets('opens no payment page in a preview', (tester) async {
       ActiveFirebase.use(_FakeApp());
       expect((await pay(tester)).opened, isEmpty);
+      expect(find.textContaining('only a preview'), findsOneWidget);
+    });
+
+    testWidgets('of a parent: the same', (tester) async {
+      expect((await pay(tester, parent: true)).opened, ['https://pay.test/i1']);
+      await tester.pumpWidget(const SizedBox());
+      ActiveFirebase.use(_FakeApp());
+      expect((await pay(tester, parent: true)).opened, isEmpty);
       expect(find.textContaining('only a preview'), findsOneWidget);
     });
 

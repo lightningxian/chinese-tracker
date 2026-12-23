@@ -121,7 +121,7 @@ class _ProfileCard extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           ...extra,
-          if (user.isTeacher && ViewAsButton.canView(user)) ...[
+          if (ViewAsButton.canView(user)) ...[
             ViewAsButton(user: user),
             const SizedBox(height: 8),
           ],

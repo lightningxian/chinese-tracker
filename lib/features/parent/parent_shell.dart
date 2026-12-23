@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/session/active_firebase.dart';
 import '../../core/utils/shell_tabs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -127,7 +128,10 @@ class _ParentShellState extends State<ParentShell> {
               showNotificationBell: true,
               notificationCount: unread,
               onNotificationTap: () => _openNotifications(notifications),
-              onSignOut: () => context.read<AuthService>().signOut(),
+              // A preview is left with Back to admin (owner 2026-12-22).
+              onSignOut: ActiveFirebase.isPreview
+                  ? null
+                  : () => context.read<AuthService>().signOut(),
               body: body,
             );
           },
