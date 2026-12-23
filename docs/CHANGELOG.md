@@ -6,6 +6,41 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-23 — Claude (side session): deleting an account also deletes the photo and the written answers
+
+**Not live yet.** Functions only: `deleteMyAccount`, `deleteUserAccount` and `removePreviewAccount` share the code.
+No new function, rule or index. The owner says yes before the deploy.
+
+**What changed** (`deleteAccountCore` in `functions/shared.js`)
+- **Profile photo:** every file under Storage `profile_photos/{uid}/` is deleted.
+- **Written answers to exercises** in the teachers' marking queue (`marking_items` with `source: 'package'`) are
+  deleted, open and marked ones, at most 300 at a time.
+- **Written answers of a supervised test stay** (`source: 'test'`): they belong to the test result the centre keeps.
+  A teacher can still mark an open one, and the result then becomes final.
+- **Storage does not answer or fails:** the account is deleted all the same. The function waits 20 seconds at most,
+  writes an error line in the functions log, and the audit log line of the deletion names the folder that may be left.
+- Running it again for the same account does no harm and removes files left the first time.
+
+**Why:** both stayed behind after an account was deleted. Many students are children, and the delete dialog and the
+privacy policy name only invoices, test results and attendance as kept.
+
+**For review**
+- New `functions/test_delete_account.js`: failed before the change, passes now. All 25 `functions/test_*.js` files pass.
+  Also run against the Auth, Firestore and Storage emulators: only that person's photo files and exercise items went.
+- A deleted student's exercise result that waited for marking keeps the status "waiting for marking" for good; it was
+  never counted in an average.
+- Accounts deleted before this change: their photo and answers, if any, are still on the live project.
+- **Still left after a deletion, and not named in the dialog or the privacy policy** (not changed, owner to decide):
+  - With a name or free text: `progress_summary` (still marked as listed, so dashboard lists can show the person),
+    `progress_notes` (teacher notes), `leaderboards` rows, `level_promotions`, `waitlist`, `grades`, `evaluations`,
+    a claimed placement result (its own clean-up skips claimed ones; it can hold a WhatsApp number), `client_errors`
+    and the audit log (both with the email address).
+  - Under the account id only: `exercise_results` (the admin's delete dialog does say these stay), `exercise_attempts`,
+    `quiz_progress`, `quiz_attempts`, `quiz_results`, `promotion_progress`, `level_history`, `notifications`,
+    `push_tokens`, vouchers and their history.
+
+---
+
 ## 2026-12-22 — Claude (BUILD chat): Preview, the app as a student or a teacher (v0.1.108)
 
 **Live 2026-12-23** (owner: "Yes, deploy all"): `firestore.rules` and `storage.rules`, then all functions (four new,

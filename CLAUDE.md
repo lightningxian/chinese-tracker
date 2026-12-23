@@ -125,6 +125,7 @@ node functions/test_health.js                   # error alerts: failing / late j
 node functions/test_voucher_history.js          # admin removes / adds a class on a voucher
 node functions/test_exercise_handlers.js && node functions/test_mistakes.js && node functions/test_homework.js && node functions/test_word_help.js   # v0.1.106
 node functions/test_preview.js                   # Preview: every callable refuses a preview account but a short list
+node functions/test_delete_account.js            # account deletion: photo + marking items go, the kept test stays
 node functions/test_quiz_handlers.js            # Quiz callables: word cards, word list, missed words by days
 node functions/test_quiz.js                     # Quiz levels, questions, pass rule; builds every level of the real lists
 node tool/test_sus_score.mjs && node tool/test_import_questions.mjs   # Build 8 SUS scoring, question import
