@@ -16,7 +16,7 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 ### 2026-12-24 — Claude (BUILD chat, PC): Exercise Book reader (v0.1.110)
 - Owner: 11 Exercise Book PDFs came out broken in the question bank; "Build it". Scan paper now reads these books from
   their own text, one worksheet per package, with the answers of the KUNCI pages and a check page before saving.
-  Details in the change log and `docs/WORKSHEET_IMPORT.md`. Not live yet: web + APK only, waiting for the owner's yes.
+  Details in the change log and `docs/WORKSHEET_IMPORT.md`. Live the same day (web + APK build 380).
 - Owner to do: a teacher checks the two draft keys (books 2-1 and 2-2); delete the broken worksheets on live.
 
 ### 2026-12-23 — Claude (BUILD chat, PC): Preview for parents (v0.1.109)

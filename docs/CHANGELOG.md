@@ -8,6 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-24 — Claude (BUILD chat): Exercise Book reader (v0.1.110)
 
+**Live 2026-12-24** (owner: "Yes, deploy both"): web and APK 0.1.110 (build 380, release signer, SHA-256 `38235b7b…`)
+on both addresses. No rules or functions changed.
+
 **What changed**
 - **Scan paper** and **Scan without AI** recognise the centre's own **Exercise Book** PDFs and read the text stored in
   the file, not a picture of it (`lib/services/exercise_book/`). Other papers go the same way as before.
