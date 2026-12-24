@@ -275,6 +275,32 @@ extension FirestoreServiceQuestionBankData on FirestoreService {
     }
   }
 
+  /// Writes one worksheet and deletes the questions it takes the place of
+  /// ([replaceIds]) in one batch, so the bank never holds both or neither
+  /// (Exercise Book reader, owner 2026-12-24).
+  Future<void> saveQuestionBankSheet(
+    List<QuestionBankItem> items, {
+    List<String> replaceIds = const [],
+  }) async {
+    assert(items.length + replaceIds.length <= 450);
+    if (items.isEmpty) return;
+    final uid = _auth.currentUser?.uid;
+    final bank = _db.collection(AppConstants.questionBankCollection);
+    final batch = _db.batch();
+    for (final item in items) {
+      batch.set(bank.doc(), {
+        ...item.toMap(),
+        'createdBy': uid,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+    for (final id in replaceIds) {
+      batch.delete(bank.doc(id));
+    }
+    await batch.commit();
+  }
+
   /// Bump usage stats when questions are pulled into an exercise or quiz.
   Future<void> incrementQuestionBankUsage(Iterable<String> questionIds) async {
     final ids = questionIds.where((id) => id.isNotEmpty).toSet().toList();

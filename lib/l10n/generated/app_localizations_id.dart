@@ -10680,7 +10680,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get paperFilesNote =>
-      'Kertas soal dibaca dulu lalu Anda periksa. Setelah disimpan, rekaman dipasang di soal mendengar dan lembar jawaban dibuka untuk diperiksa.';
+      'Kertas soal dibaca dulu lalu Anda periksa. Setelah disimpan, rekaman dipasang di soal mendengar dan lembar jawaban dibuka untuk diperiksa. Exercise Book dikenali sendiri, lengkap dengan kunci di halaman belakangnya.';
 
   @override
   String get paperFilesStart => 'Baca kertas soal';
@@ -11824,4 +11824,214 @@ class AppLocalizationsId extends AppLocalizations {
   String previewLimit(int max) {
     return 'Anda sudah punya $max akun pratinjau, itu jumlah paling banyak. Hapus satu untuk menambah yang lain.';
   }
+
+  @override
+  String get bookCheckTitle => 'Periksa Exercise Book';
+
+  @override
+  String bookCheckSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lembar soal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookCheckAnswersFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jawaban ditemukan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookCheckAllAnswered => 'Semua soal sudah ada jawabannya.';
+
+  @override
+  String bookCheckMissingAnswers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count soal belum ada jawabannya.',
+    );
+    return '$_temp0 Anda bisa mengisinya di sini, atau simpan dulu dan isi nanti: murid tidak bisa mendapat lembar soal sebelum jawabannya lengkap.';
+  }
+
+  @override
+  String get bookCheckTeacherMarks =>
+      'Jawaban soal ini dinilai oleh guru, jadi tidak perlu kunci jawaban.';
+
+  @override
+  String get bookCheckKeyOtherBook =>
+      'PDF jawaban yang Anda pilih milik buku lain, jadi jawabannya tidak dipakai.';
+
+  @override
+  String bookCheckUnreadPages(String pages) {
+    return 'Ada teks yang tidak terbaca di halaman PDF ini: $pages. Bandingkan dengan bukunya.';
+  }
+
+  @override
+  String get bookCheckTickAll => 'Centang semua';
+
+  @override
+  String get bookCheckUntickAll => 'Hapus semua centang';
+
+  @override
+  String get bookCheckLoading => 'Memeriksa apa yang sudah ada di bank soal…';
+
+  @override
+  String get bookCheckLoadFailed =>
+      'Bank soal tidak dapat diperiksa, jadi belum bisa menyimpan.';
+
+  @override
+  String get bookCheckInBank => 'Sudah ada di bank soal: akan diganti';
+
+  @override
+  String bookCheckInBankHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count soal yang sekarang ada di bank soal',
+    );
+    return '$_temp0 akan dihapus saat Anda menyimpan, termasuk semua perubahan di sana. Hapus centang lembar soal ini untuk mempertahankannya.';
+  }
+
+  @override
+  String get bookCheckInUse => 'Sedang dipakai';
+
+  @override
+  String bookCheckInUseHelp(String names) {
+    return 'Sudah ada di bank soal dan dipakai oleh: $names. Lembar soal ini tidak bisa diganti, jadi yang ini tidak disimpan.';
+  }
+
+  @override
+  String get bookCheckSaved => 'Tersimpan';
+
+  @override
+  String bookCheckWithoutAnswer(int count) {
+    return '$count belum ada jawabannya';
+  }
+
+  @override
+  String get bookCheckShow => 'Tampilkan soal';
+
+  @override
+  String get bookCheckHide => 'Sembunyikan soal';
+
+  @override
+  String bookCheckIssueMissingAnswer(String numbers) {
+    return 'Soal yang jawabannya tidak tercetak: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueNotMatched(String numbers) {
+    return 'Jawaban yang tercetak tidak cocok dengan soalnya, jadi tidak dipakai: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueMissingQuestion(String numbers) {
+    return 'Nomor di buku yang tidak ditemukan di halamannya: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueMissingChoices(String numbers) {
+    return 'Soal yang pilihannya lebih sedikit dari soal lain: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueMissingPicture(String numbers) {
+    return 'Soal yang gambarnya tidak ditemukan: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueLeftOut(String numbers) {
+    return 'Ada di buku tetapi tidak ditambahkan, karena aplikasi tidak punya jenis soal ini: $numbers.';
+  }
+
+  @override
+  String get bookCheckIssueExtraTask =>
+      'Halaman ini juga punya tugas kecil tambahan (misalnya menulis pinyin atau membuat kalimat). Tugas itu tidak ditambahkan.';
+
+  @override
+  String bookCheckIssueExtraAnswers(String numbers) {
+    return 'Ada di halaman jawaban tetapi tidak ada di lembar soal ini: $numbers.';
+  }
+
+  @override
+  String bookCheckPage(int page) {
+    return 'halaman $page';
+  }
+
+  @override
+  String get bookCheckNoPicture => 'Tidak ada gambar';
+
+  @override
+  String get bookCheckAnswerField => 'Jawaban yang benar';
+
+  @override
+  String get bookCheckAnswerFieldHelp =>
+      'Jika ada lebih dari satu jawaban yang benar, pisahkan dengan /';
+
+  @override
+  String get bookCheckOrderField => 'Kalimat dengan urutan yang benar';
+
+  @override
+  String get bookCheckOrderWrong =>
+      'Pakai persis kata-kata ini, masing-masing satu kali.';
+
+  @override
+  String bookCheckWords(String words) {
+    return 'Kata: $words';
+  }
+
+  @override
+  String get bookCheckTapToSet => 'Ketuk jawaban yang benar.';
+
+  @override
+  String bookCheckAdd(String sheets, String questions) {
+    return 'Tambah $sheets ($questions)';
+  }
+
+  @override
+  String get bookCheckAddNone => 'Belum ada yang dicentang';
+
+  @override
+  String bookCheckSaving(int done, int total) {
+    return 'Menyimpan: $done dari $total lembar soal selesai. Jangan tutup halaman ini.';
+  }
+
+  @override
+  String bookCheckSaveFailed(String title, String error) {
+    return '“$title” tidak dapat disimpan: $error';
+  }
+
+  @override
+  String bookCheckSaveInUse(String title, String names) {
+    return '“$title” sekarang dipakai oleh $names, jadi tidak diganti.';
+  }
+
+  @override
+  String get bookCheckSaveFailedNext =>
+      'Isi halaman ini tidak hilang. Tekan tombolnya lagi untuk menyimpan sisanya.';
+
+  @override
+  String get bookCheckClose => 'Tutup';
+
+  @override
+  String bookScanPicture(int done, int count) {
+    return 'Memotong gambar $done dari $count';
+  }
+
+  @override
+  String bookScanSaved(int count) {
+    return '$count lembar soal ditambahkan ke bank soal.';
+  }
+
+  @override
+  String get bookScanRecordingUnused =>
+      'Rekaman tidak dipakai: lembar soal ini tidak punya soal mendengar.';
 }

@@ -21,7 +21,7 @@ void main() {
   const typed = PlayQuestion(id: 'k-2', type: ExerciseType.typeHanzi, prompt: '__');
 
   test('a key picks the choice in that place on screen', () {
-    final order = QuestionAnswerViewOrders.order('k-1', 4);
+    final order = QuestionAnswerViewOrders.order('k-1', choice.options);
     for (var p = 0; p < 4; p++) {
       expect(QuestionAnswerViewOrders.indexAt(choice, p), order[p]);
     }
@@ -184,7 +184,7 @@ void main() {
     ));
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
-    expect(chosen, QuestionAnswerViewOrders.order('k-1', 4)[1]);
+    expect(chosen, QuestionAnswerViewOrders.order('k-1', choice.options)[1]);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(next, 1);
 

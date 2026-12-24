@@ -86,6 +86,15 @@ class _WorksheetImportReviewScreenState
   /// Whether the admin has to supply answers for this type of question.
   bool get _needsAnswers => _selectedType != ExerciseType.pictureSentence;
 
+  /// Choice questions of the selected type whose answer was not read.
+  int get _unknownAnswers => switch (_selectedType) {
+        ExerciseType.matching || ExerciseType.readingCloze =>
+          _parsed.matchingQuestions.where((q) => !q.answerKnown).length,
+        ExerciseType.multipleChoice || ExerciseType.listening =>
+          _parsed.mcQuestions.where((q) => !q.answerKnown).length,
+        _ => 0,
+      };
+
   String? _answerKeyNote(AppLocalizations l) {
     if (_previewCount == 0 || !_needsAnswers) return null;
     if (_keyedAnswers > 0) {
@@ -97,6 +106,11 @@ class _WorksheetImportReviewScreenState
     return switch (_selectedType) {
       ExerciseType.composeSentences => l.worksheetNoKeyCompose,
       ExerciseType.typeHanzi => l.worksheetNoKeyTypeHanzi,
+      ExerciseType.multipleChoice ||
+      ExerciseType.listening ||
+      ExerciseType.matching ||
+      ExerciseType.readingCloze =>
+        _unknownAnswers == 0 ? null : l.bankMissingAnswersTitle(_unknownAnswers),
       _ => l.worksheetNoKeyDefault,
     };
   }
@@ -474,11 +488,13 @@ class _WorksheetImportReviewScreenState
     if (_selectedType == ExerciseType.matching ||
         _selectedType == ExerciseType.readingCloze) {
       final question = _parsed.matchingQuestions[index];
-      final letter = String.fromCharCode(65 + question.correctIndex);
+      final answer = question.answerKnown
+          ? String.fromCharCode(65 + question.correctIndex)
+          : context.l10n.bankTextNoAnswerYet;
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(
-          '${index + 1}. ${question.prompt} → $letter',
+          '${index + 1}. ${question.prompt} → $answer',
           style: AppTextStyles.question,
         ),
       );
@@ -496,7 +512,13 @@ class _WorksheetImportReviewScreenState
         l.worksheetPreviewKeyword(question.keyword),
       _ => question.options.isEmpty
           ? l.worksheetPreviewAddOptions
-          : question.options.take(3).join(' · '),
+          : [
+              question.options.take(3).join(' · '),
+              if (!question.answerKnown &&
+                  (_selectedType == ExerciseType.multipleChoice ||
+                      _selectedType == ExerciseType.listening))
+                l.bankTextNoAnswerYet,
+            ].join('   '),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

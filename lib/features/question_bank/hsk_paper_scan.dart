@@ -21,6 +21,7 @@ import 'hsk_paper_proofread_screen.dart';
 import 'question_bank_bulk_import.dart';
 import 'sheet_answer_key.dart';
 import 'answer_sheet_screen.dart';
+import 'exercise_book_scan.dart';
 import 'sheet_recording.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/answer_sheet_service.dart';
@@ -53,6 +54,25 @@ Future<String?> runHskPaperScan(
   if (files == null || !context.mounted) return null;
   final file = files.paper;
   final bytes = file.bytes!;
+
+  // Owner 2026-12-24: the centre's own Exercise Books carry their text, so
+  // they are read from it, not from a picture of the page.
+  final book = await scanExerciseBook(
+    context,
+    ownerId: ownerId,
+    bytes: bytes,
+    fileName: file.name,
+    answers: files.answers?.bytes,
+  );
+  if (!context.mounted) return book.codes?.firstOrNull;
+  if (book.isBook) {
+    if (files.recording != null && book.codes != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.bookScanRecordingUnused)),
+      );
+    }
+    return book.codes?.firstOrNull;
+  }
 
   final progress = ValueNotifier(
     WorksheetImportStage.reading(0, detail: l.paperOpening),

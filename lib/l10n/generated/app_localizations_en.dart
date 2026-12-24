@@ -10742,7 +10742,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paperFilesNote =>
-      'The paper is read first and you check it. After saving, the recording is put on the listening questions and the answer sheet opens to be checked.';
+      'The paper is read first and you check it. After saving, the recording is put on the listening questions and the answer sheet opens to be checked. An Exercise Book is recognised by itself, with the answers on its own key pages.';
 
   @override
   String get paperFilesStart => 'Read the paper';
@@ -11985,4 +11985,224 @@ class AppLocalizationsEn extends AppLocalizations {
   String previewLimit(int max) {
     return 'You have $max preview accounts, which is the most. Remove one to add another.';
   }
+
+  @override
+  String get bookCheckTitle => 'Check the exercise book';
+
+  @override
+  String bookCheckSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count worksheets',
+      one: '1 worksheet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookCheckAnswersFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count answers found',
+      one: '1 answer found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookCheckAllAnswered => 'Every question has its answer.';
+
+  @override
+  String bookCheckMissingAnswers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions still have no answer.',
+      one: '1 question still has no answer.',
+    );
+    return '$_temp0 You can fill them in here, or save now and fill them in later: students cannot get a worksheet until its answers are complete.';
+  }
+
+  @override
+  String get bookCheckTeacherMarks =>
+      'A teacher marks these answers, so no key is needed.';
+
+  @override
+  String get bookCheckKeyOtherBook =>
+      'The answer PDF you chose belongs to another book, so its answers were not used.';
+
+  @override
+  String bookCheckUnreadPages(String pages) {
+    return 'Some text could not be read on these pages of the PDF: $pages. Compare them with the book.';
+  }
+
+  @override
+  String get bookCheckTickAll => 'Tick all';
+
+  @override
+  String get bookCheckUntickAll => 'Untick all';
+
+  @override
+  String get bookCheckLoading =>
+      'Checking what is already in the question bank…';
+
+  @override
+  String get bookCheckLoadFailed =>
+      'Could not check the question bank, so nothing can be saved yet.';
+
+  @override
+  String get bookCheckInBank => 'Already in the bank: will be replaced';
+
+  @override
+  String bookCheckInBankHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count questions in the bank now are',
+      one: 'The 1 question in the bank now is',
+    );
+    return '$_temp0 deleted when you save, with every change made there. Untick this worksheet to keep them.';
+  }
+
+  @override
+  String get bookCheckInUse => 'In use';
+
+  @override
+  String bookCheckInUseHelp(String names) {
+    return 'Already in the bank and used by: $names. It cannot be replaced, so this one is not saved.';
+  }
+
+  @override
+  String get bookCheckSaved => 'Saved';
+
+  @override
+  String bookCheckWithoutAnswer(int count) {
+    return '$count without an answer';
+  }
+
+  @override
+  String get bookCheckShow => 'Show the questions';
+
+  @override
+  String get bookCheckHide => 'Hide the questions';
+
+  @override
+  String bookCheckIssueMissingAnswer(String numbers) {
+    return 'Questions without a printed answer: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueNotMatched(String numbers) {
+    return 'The printed answer does not fit the question, so it was not used: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueMissingQuestion(String numbers) {
+    return 'Printed numbers that were not found on the page: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueMissingChoices(String numbers) {
+    return 'Questions with fewer choices than the others: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueMissingPicture(String numbers) {
+    return 'Questions without a picture: $numbers.';
+  }
+
+  @override
+  String bookCheckIssueLeftOut(String numbers) {
+    return 'In the book but not added, because the app has no question of this kind: $numbers.';
+  }
+
+  @override
+  String get bookCheckIssueExtraTask =>
+      'The page also has a small extra task (for example writing the pinyin or making sentences). It was not added.';
+
+  @override
+  String bookCheckIssueExtraAnswers(String numbers) {
+    return 'On the answer page but not on this worksheet: $numbers.';
+  }
+
+  @override
+  String bookCheckPage(int page) {
+    return 'page $page';
+  }
+
+  @override
+  String get bookCheckNoPicture => 'No picture';
+
+  @override
+  String get bookCheckAnswerField => 'Right answer';
+
+  @override
+  String get bookCheckAnswerFieldHelp =>
+      'More than one right answer: put / between them.';
+
+  @override
+  String get bookCheckOrderField => 'The sentence in the right order';
+
+  @override
+  String get bookCheckOrderWrong => 'Use exactly these words, each one once.';
+
+  @override
+  String bookCheckWords(String words) {
+    return 'Words: $words';
+  }
+
+  @override
+  String get bookCheckTapToSet => 'Tap the right answer.';
+
+  @override
+  String bookCheckAdd(String sheets, String questions) {
+    return 'Add $sheets ($questions)';
+  }
+
+  @override
+  String get bookCheckAddNone => 'No worksheet ticked';
+
+  @override
+  String bookCheckSaving(int done, int total) {
+    return 'Saving: $done of $total worksheets done. Keep this page open.';
+  }
+
+  @override
+  String bookCheckSaveFailed(String title, String error) {
+    return '“$title” could not be saved: $error';
+  }
+
+  @override
+  String bookCheckSaveInUse(String title, String names) {
+    return '“$title” is now used by $names, so it was not replaced.';
+  }
+
+  @override
+  String get bookCheckSaveFailedNext =>
+      'Nothing on this page is lost. Press the button again to save the rest.';
+
+  @override
+  String get bookCheckClose => 'Close';
+
+  @override
+  String bookScanPicture(int done, int count) {
+    return 'Cutting out picture $done of $count';
+  }
+
+  @override
+  String bookScanSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count worksheets',
+      one: '1 worksheet',
+    );
+    return '$_temp0 added to the question bank.';
+  }
+
+  @override
+  String get bookScanRecordingUnused =>
+      'The recording was not used: these worksheets have no listening questions.';
 }

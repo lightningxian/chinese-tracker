@@ -7,7 +7,7 @@ import 'question_import_utils.dart';
 
 /// Answer keys for the centre's own worksheets.
 ///
-/// The sheets carry no key, so a fresh scan would store "A" for every choice
+/// The sheets carry no key, so a fresh scan has no answer for any choice
 /// question and the scrambled order for every compose item. The bundled
 /// sample set (`assets/question_sets/contoh_latihan_soal.json`) holds the
 /// keyed version of each sheet; when a scanned sheet's code (`310001-RDG`)
@@ -106,7 +106,8 @@ class WorksheetAnswerKeys {
       final keyIndex = k['correctIndex'] as int? ?? 0;
 
       if (q.options.isEmpty) {
-        // Type the hanzi: the key holds the accepted answers.
+        // Type the hanzi: the key holds the accepted answers. A choice
+        // question whose options were not read takes them from the key too.
         if (keyOptions.isEmpty) {
           out.add(q);
           continue;
@@ -114,7 +115,9 @@ class WorksheetAnswerKeys {
         out.add(ParsedMcQuestion(
           prompt: q.prompt,
           options: keyOptions,
-          correctIndex: 0,
+          correctIndex:
+              keyIndex >= 0 && keyIndex < keyOptions.length ? keyIndex : 0,
+          answerKnown: true,
           keyword: q.keyword.isNotEmpty
               ? q.keyword
               : (k['keyword'] as String? ?? ''),
@@ -141,6 +144,7 @@ class WorksheetAnswerKeys {
         prompt: q.prompt,
         options: q.options,
         correctIndex: index,
+        answerKnown: true,
         keyword: q.keyword,
       ));
       applied++;
@@ -205,7 +209,11 @@ class WorksheetAnswerKeys {
         out.add(q);
         continue;
       }
-      out.add(ParsedMatchingQuestion(prompt: q.prompt, correctIndex: index));
+      out.add(ParsedMatchingQuestion(
+        prompt: q.prompt,
+        correctIndex: index,
+        answerKnown: true,
+      ));
       applied++;
     }
     return (out, applied);

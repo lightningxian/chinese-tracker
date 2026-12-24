@@ -13,6 +13,7 @@ import '../../services/bank_usage.dart';
 import '../../services/firestore_service.dart';
 import '../teacher/worksheet_import_review_screen.dart';
 import '../teacher/worksheet_scan_flow.dart';
+import 'exercise_book_scan.dart';
 import 'question_bank_import_review.dart';
 import 'question_bank_import_utils.dart';
 import '../../core/utils/load_errors.dart';
@@ -155,7 +156,18 @@ Future<List<String>?> runQuestionBankWorksheetImport(
   BuildContext context, {
   required String ownerId,
 }) async {
-  final result = await scanWorksheet(context);
+  final file = await pickWorksheetFile(context);
+  if (file == null || !context.mounted) return null;
+  final book = await scanExerciseBook(
+    context,
+    ownerId: ownerId,
+    bytes: file.bytes,
+    fileName: file.name,
+  );
+  if (book.isBook) return book.codes;
+  if (!context.mounted) return null;
+  final result =
+      await reviewWorksheetFile(context, bytes: file.bytes, fileName: file.name);
   if (result == null || !context.mounted) return null;
   return addReviewedWorksheetToBank(context, ownerId: ownerId, result: result);
 }

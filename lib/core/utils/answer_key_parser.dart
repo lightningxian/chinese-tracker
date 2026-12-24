@@ -86,23 +86,31 @@ abstract final class AnswerKeyParser {
       for (final s in segments)
         if (s.replaceAll(strip, '').isNotEmpty) s,
     ];
+    // Longest first, and one step back when a choice leads nowhere: 会 and
+    // 会跳舞 may both fit where only one of them ends in the sentence.
+    pool.sort((a, b) =>
+        b.replaceAll(strip, '').length.compareTo(a.replaceAll(strip, '').length));
+    final bare = [for (final s in pool) s.replaceAll(strip, '')];
+    if (bare.fold<int>(0, (n, s) => n + s.length) != target.length) return null;
+    final used = List.filled(pool.length, false);
     final out = <String>[];
-    var pos = 0;
-    while (pos < target.length) {
-      String? pick;
-      for (final s in pool) {
-        final bare = s.replaceAll(strip, '');
-        if (target.startsWith(bare, pos) &&
-            (pick == null || bare.length > pick.replaceAll(strip, '').length)) {
-          pick = s;
+    bool place(int pos) {
+      if (pos == target.length) return true;
+      final tried = <String>{};
+      for (var i = 0; i < pool.length; i++) {
+        if (used[i] || !target.startsWith(bare[i], pos) || !tried.add(bare[i])) {
+          continue;
         }
+        used[i] = true;
+        out.add(pool[i]);
+        if (place(pos + bare[i].length)) return true;
+        out.removeLast();
+        used[i] = false;
       }
-      if (pick == null) return null;
-      out.add(pick);
-      pool.remove(pick);
-      pos += pick.replaceAll(strip, '').length;
+      return false;
     }
-    return pool.isEmpty ? out : null;
+
+    return place(0) ? out : null;
   }
 
   /// The key of a word-order question: [value] is the sentence, or several

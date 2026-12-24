@@ -17601,7 +17601,7 @@ abstract class AppLocalizations {
   /// No description provided for @paperFilesNote.
   ///
   /// In en, this message translates to:
-  /// **'The paper is read first and you check it. After saving, the recording is put on the listening questions and the answer sheet opens to be checked.'**
+  /// **'The paper is read first and you check it. After saving, the recording is put on the listening questions and the answer sheet opens to be checked. An Exercise Book is recognised by itself, with the answers on its own key pages.'**
   String get paperFilesNote;
 
   /// No description provided for @paperFilesStart.
@@ -19361,6 +19361,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You have {max} preview accounts, which is the most. Remove one to add another.'**
   String previewLimit(int max);
+
+  /// No description provided for @bookCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the exercise book'**
+  String get bookCheckTitle;
+
+  /// No description provided for @bookCheckSheets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 worksheet} other{{count} worksheets}}'**
+  String bookCheckSheets(int count);
+
+  /// No description provided for @bookCheckAnswersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 answer found} other{{count} answers found}}'**
+  String bookCheckAnswersFound(int count);
+
+  /// No description provided for @bookCheckAllAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Every question has its answer.'**
+  String get bookCheckAllAnswered;
+
+  /// No description provided for @bookCheckMissingAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question still has no answer.} other{{count} questions still have no answer.}} You can fill them in here, or save now and fill them in later: students cannot get a worksheet until its answers are complete.'**
+  String bookCheckMissingAnswers(int count);
+
+  /// No description provided for @bookCheckTeacherMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'A teacher marks these answers, so no key is needed.'**
+  String get bookCheckTeacherMarks;
+
+  /// No description provided for @bookCheckKeyOtherBook.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer PDF you chose belongs to another book, so its answers were not used.'**
+  String get bookCheckKeyOtherBook;
+
+  /// No description provided for @bookCheckUnreadPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Some text could not be read on these pages of the PDF: {pages}. Compare them with the book.'**
+  String bookCheckUnreadPages(String pages);
+
+  /// No description provided for @bookCheckTickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick all'**
+  String get bookCheckTickAll;
+
+  /// No description provided for @bookCheckUntickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Untick all'**
+  String get bookCheckUntickAll;
+
+  /// No description provided for @bookCheckLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking what is already in the question bank…'**
+  String get bookCheckLoading;
+
+  /// No description provided for @bookCheckLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check the question bank, so nothing can be saved yet.'**
+  String get bookCheckLoadFailed;
+
+  /// No description provided for @bookCheckInBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the bank: will be replaced'**
+  String get bookCheckInBank;
+
+  /// No description provided for @bookCheckInBankHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The 1 question in the bank now is} other{The {count} questions in the bank now are}} deleted when you save, with every change made there. Untick this worksheet to keep them.'**
+  String bookCheckInBankHelp(int count);
+
+  /// No description provided for @bookCheckInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get bookCheckInUse;
+
+  /// No description provided for @bookCheckInUseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the bank and used by: {names}. It cannot be replaced, so this one is not saved.'**
+  String bookCheckInUseHelp(String names);
+
+  /// No description provided for @bookCheckSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get bookCheckSaved;
+
+  /// No description provided for @bookCheckWithoutAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} without an answer'**
+  String bookCheckWithoutAnswer(int count);
+
+  /// No description provided for @bookCheckShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the questions'**
+  String get bookCheckShow;
+
+  /// No description provided for @bookCheckHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the questions'**
+  String get bookCheckHide;
+
+  /// No description provided for @bookCheckIssueMissingAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions without a printed answer: {numbers}.'**
+  String bookCheckIssueMissingAnswer(String numbers);
+
+  /// No description provided for @bookCheckIssueNotMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'The printed answer does not fit the question, so it was not used: {numbers}.'**
+  String bookCheckIssueNotMatched(String numbers);
+
+  /// No description provided for @bookCheckIssueMissingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed numbers that were not found on the page: {numbers}.'**
+  String bookCheckIssueMissingQuestion(String numbers);
+
+  /// No description provided for @bookCheckIssueMissingChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions with fewer choices than the others: {numbers}.'**
+  String bookCheckIssueMissingChoices(String numbers);
+
+  /// No description provided for @bookCheckIssueMissingPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions without a picture: {numbers}.'**
+  String bookCheckIssueMissingPicture(String numbers);
+
+  /// No description provided for @bookCheckIssueLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'In the book but not added, because the app has no question of this kind: {numbers}.'**
+  String bookCheckIssueLeftOut(String numbers);
+
+  /// No description provided for @bookCheckIssueExtraTask.
+  ///
+  /// In en, this message translates to:
+  /// **'The page also has a small extra task (for example writing the pinyin or making sentences). It was not added.'**
+  String get bookCheckIssueExtraTask;
+
+  /// No description provided for @bookCheckIssueExtraAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'On the answer page but not on this worksheet: {numbers}.'**
+  String bookCheckIssueExtraAnswers(String numbers);
+
+  /// No description provided for @bookCheckPage.
+  ///
+  /// In en, this message translates to:
+  /// **'page {page}'**
+  String bookCheckPage(int page);
+
+  /// No description provided for @bookCheckNoPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture'**
+  String get bookCheckNoPicture;
+
+  /// No description provided for @bookCheckAnswerField.
+  ///
+  /// In en, this message translates to:
+  /// **'Right answer'**
+  String get bookCheckAnswerField;
+
+  /// No description provided for @bookCheckAnswerFieldHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one right answer: put / between them.'**
+  String get bookCheckAnswerFieldHelp;
+
+  /// No description provided for @bookCheckOrderField.
+  ///
+  /// In en, this message translates to:
+  /// **'The sentence in the right order'**
+  String get bookCheckOrderField;
+
+  /// No description provided for @bookCheckOrderWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use exactly these words, each one once.'**
+  String get bookCheckOrderWrong;
+
+  /// No description provided for @bookCheckWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words: {words}'**
+  String bookCheckWords(String words);
+
+  /// No description provided for @bookCheckTapToSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the right answer.'**
+  String get bookCheckTapToSet;
+
+  /// No description provided for @bookCheckAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {sheets} ({questions})'**
+  String bookCheckAdd(String sheets, String questions);
+
+  /// No description provided for @bookCheckAddNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No worksheet ticked'**
+  String get bookCheckAddNone;
+
+  /// No description provided for @bookCheckSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving: {done} of {total} worksheets done. Keep this page open.'**
+  String bookCheckSaving(int done, int total);
+
+  /// No description provided for @bookCheckSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” could not be saved: {error}'**
+  String bookCheckSaveFailed(String title, String error);
+
+  /// No description provided for @bookCheckSaveInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is now used by {names}, so it was not replaced.'**
+  String bookCheckSaveInUse(String title, String names);
+
+  /// No description provided for @bookCheckSaveFailedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this page is lost. Press the button again to save the rest.'**
+  String get bookCheckSaveFailedNext;
+
+  /// No description provided for @bookCheckClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get bookCheckClose;
+
+  /// No description provided for @bookScanPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Cutting out picture {done} of {count}'**
+  String bookScanPicture(int done, int count);
+
+  /// No description provided for @bookScanSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 worksheet} other{{count} worksheets}} added to the question bank.'**
+  String bookScanSaved(int count);
+
+  /// No description provided for @bookScanRecordingUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording was not used: these worksheets have no listening questions.'**
+  String get bookScanRecordingUnused;
 }
 
 class _AppLocalizationsDelegate

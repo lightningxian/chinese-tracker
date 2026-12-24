@@ -10,7 +10,9 @@ abstract final class QuestionBankImportUtils {
   /// [scanned]: the text came from a scanned worksheet, so a word order
   /// without a key is in its printed (mixed) order and is flagged; pasted
   /// text is typed in the right order, except lettered sentences copied
-  /// from a sheet ([ParsedComposeQuestion.printedOrder]).
+  /// from a sheet ([ParsedComposeQuestion.printedOrder]). A choice question
+  /// whose answer was not read is flagged in both cases (2026-12-24): the
+  /// stored first option is not its answer.
   static List<QuestionBankItem> fromParseResult({
     required WorksheetParseResult result,
     required String ownerId,
@@ -47,6 +49,10 @@ abstract final class QuestionBankImportUtils {
           keyMissing: keyMissing,
         );
 
+    // The other forms are typed (no accepted answer = needs one) or written.
+    final isChoice =
+        type == ExerciseType.multipleChoice || type == ExerciseType.listening;
+
     return switch (type) {
       ExerciseType.composeSentences => [
           for (final (i, q) in result.composeQuestions.indexed)
@@ -64,6 +70,7 @@ abstract final class QuestionBankImportUtils {
                 options: result.matchingOptions,
                 correctIndex: q.correctIndex,
               ),
+              keyMissing: !q.answerKnown,
             ),
         ],
       // Multiple choice, listening, type-the-hanzi (options = accepted
@@ -78,6 +85,7 @@ abstract final class QuestionBankImportUtils {
                 correctIndex: q.correctIndex,
                 keyword: q.keyword,
               ),
+              keyMissing: isChoice && !q.answerKnown,
             ),
         ],
     };

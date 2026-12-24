@@ -13,6 +13,7 @@ class ParsedMcQuestion {
     required this.prompt,
     this.options = const [],
     this.correctIndex = 0,
+    this.answerKnown = false,
     this.keyword = '',
   });
 
@@ -22,6 +23,10 @@ class ParsedMcQuestion {
   /// admin fills them in).
   final List<String> options;
   final int correctIndex;
+
+  /// [correctIndex] was read (a mark, an answer line) or comes from a stored
+  /// key; false = nobody knows it and 0 is only a placeholder (2026-12-24).
+  final bool answerKnown;
 
   /// Pinyin hint (type the hanzi) or the required word (picture sentence).
   final String keyword;
@@ -50,10 +55,14 @@ class ParsedMatchingQuestion {
   const ParsedMatchingQuestion({
     required this.prompt,
     this.correctIndex = 0,
+    this.answerKnown = false,
   });
 
   final String prompt;
   final int correctIndex;
+
+  /// See [ParsedMcQuestion.answerKnown].
+  final bool answerKnown;
 }
 
 class WorksheetParseResult {
@@ -189,8 +198,9 @@ abstract final class QuestionImportUtils {
   static final _inlineOptionMarker = RegExp(r'(?:^|\s)([A-D])\s+(?=\S)');
   static final _rangeHeader = RegExp(r'^\s*(\d+)\s*[-–]\s*(\d+)\s*[\.．]?\s*$');
   static final _starLine = RegExp(r'^[★☆]\s*(.+?)\s*(?:[（(]\s*[)）])?\s*$');
+  // One capital in brackets, （A）, is an answer letter.
   static final _pinyinHint = RegExp(
-    r'[（(]\s*([a-zA-Züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ\u0300-\u036f][a-zA-Züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ\u0300-\u036f\s]{0,20})\s*[)）]',
+    r'[（(]\s*(?![A-H]\s*[)）])([a-zA-Züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ\u0300-\u036f][a-zA-Züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ\u0300-\u036f\s]{0,20})\s*[)）]',
   );
   static final _pictureLine = RegExp(
     r'^\s*\d{1,2}[\.．、]\s*([\u4e00-\u9fff]{1,6})\s*[：:]\s*[—_\-–－]*\s*$',
@@ -204,6 +214,12 @@ abstract final class QuestionImportUtils {
   static final _underscoresOnly = RegExp(r'^[_＿\s]+$');
   static final _correctMarker =
       RegExp(r'[\*✓√]\s*$|\(correct\)', caseSensitive: false);
+  // `答案：B` under the options of a choice question.
+  static final _choiceKeyLine = RegExp(
+    r'^(?:正确答案|答案|kunci\s+jawaban|jawaban|correct\s+answer|answer|key)'
+    r'\s*[:：]?\s*[（(]?\s*([A-D])\s*[)）]?\s*[\.。]?$',
+    caseSensitive: false,
+  );
   static final _instructionHeader = RegExp(
     r'^(?:instructions?|directions?)\s*[:：]\s*(.*)$',
     caseSensitive: false,
@@ -455,6 +471,10 @@ abstract final class QuestionImportUtils {
     }
     final finalPassage = keepsPassage ? passage : '';
 
+    final clozeChoices =
+        clozeAsChoices
+            ? _clozeAsChoices(cloze, mcQuestions)
+            : const <ParsedMcQuestion>[];
     final finalMc = isTyping
         ? typing
         : isPicture
@@ -462,7 +482,7 @@ abstract final class QuestionImportUtils {
             : isStarTrueFalse
                 ? starTrueFalse.map((q) => q.question).toList()
                 : clozeAsChoices
-                    ? _clozeAsChoices(cloze)
+                    ? clozeChoices
                     : isTrueFalse
                         ? trueFalse.map((q) => q.question).toList()
                         : mcQuestions;
@@ -501,7 +521,9 @@ abstract final class QuestionImportUtils {
                 ? trueFalse.where((q) => !q.marked).length
                 : 0,
         unmarkedBlanks: isCloze
-            ? (clozeAsChoices ? cloze.prompts.length : cloze.unmarked)
+            ? (clozeAsChoices
+                ? clozeChoices.where((q) => !q.answerKnown).length
+                : cloze.unmarked)
             : 0,
         unorderedGroups: isOrdering
             ? ordering.where((q) => q.prompt.contains('(order not')).length
@@ -684,6 +706,7 @@ abstract final class QuestionImportUtils {
             prompt: prompt,
             options: trueFalseOptions,
             correctIndex: mark == null || _tfTrue.contains(mark) ? 0 : 1,
+            answerKnown: mark != null,
           ),
           marked: mark != null,
         ));
@@ -737,27 +760,61 @@ abstract final class QuestionImportUtils {
 
   /// Blanks with several word lists: question i takes the words of its
   /// group (lists in order, blanks split evenly); one long list goes whole.
+  /// An answer written in the blank is looked up in that same list.
   static List<ParsedMcQuestion> _clozeAsChoices(
     ({
       List<String> options,
       List<ParsedMatchingQuestion> prompts,
+      List<String> answers,
       int unmarked,
       String? bankLine,
       List<List<String>> banks,
     }) cloze,
+    List<ParsedMcQuestion> choices,
   ) {
     final banks = cloze.banks.isEmpty ? [cloze.options] : cloze.banks;
     final n = cloze.prompts.length;
-    final perBank =
-        banks.length > 1 && n % banks.length == 0 ? n ~/ banks.length : n;
-    return [
-      for (var i = 0; i < n; i++)
-        ParsedMcQuestion(
-          prompt: cloze.prompts[i].prompt,
-          options: banks[(i ~/ perBank).clamp(0, banks.length - 1)],
-          correctIndex: 0,
-        ),
-    ];
+    // One list under every question: the choice reader has the same
+    // questions with their marks and answer lines.
+    if (banks.length == n &&
+        choices.length == n &&
+        choices.every((q) => q.options.length >= 2)) {
+      return [
+        for (var i = 0; i < n; i++)
+          ParsedMcQuestion(
+            prompt: cloze.prompts[i].prompt,
+            options: choices[i].options,
+            correctIndex: choices[i].correctIndex,
+            answerKnown: choices[i].answerKnown,
+          ),
+      ];
+    }
+    final even = n % banks.length == 0;
+    final perBank = banks.length > 1 && even ? n ~/ banks.length : n;
+    ParsedMcQuestion choice(int i) {
+      final words = banks[(i ~/ perBank).clamp(0, banks.length - 1)];
+      final index = _bankIndex(cloze.answers[i], words);
+      // Lists that do not divide evenly: which list belongs to a blank is a
+      // guess, so its letter says nothing.
+      final known = even && index >= 0 && index < words.length;
+      return ParsedMcQuestion(
+        prompt: cloze.prompts[i].prompt,
+        options: words,
+        correctIndex: known ? index : 0,
+        answerKnown: known,
+      );
+    }
+
+    return [for (var i = 0; i < n; i++) choice(i)];
+  }
+
+  /// Where an answer written in a blank (a letter, or the word itself)
+  /// stands in [words]; -1 when there is none.
+  static int _bankIndex(String answer, List<String> words) {
+    if (answer.isEmpty) return -1;
+    return RegExp(r'^[A-F]$').hasMatch(answer)
+        ? answer.codeUnitAt(0) - 65
+        : words.indexOf(answer);
   }
 
   /// R3: the long text before the first question is the passage, not an
@@ -791,10 +848,12 @@ abstract final class QuestionImportUtils {
     return (kept.join('\n').trim(), body.trim());
   }
 
-  /// R1: numbered sentences with a blank, plus a word bank.
+  /// R1: numbered sentences with a blank, plus a word bank. `answers` is
+  /// what was written in each blank: a letter, a word, or nothing.
   static ({
     List<String> options,
     List<ParsedMatchingQuestion> prompts,
+    List<String> answers,
     int unmarked,
     String? bankLine,
     List<List<String>> banks,
@@ -809,6 +868,7 @@ abstract final class QuestionImportUtils {
         : (words: banks.first.words, line: banks.first.line);
     final options = bank.words;
     final prompts = <ParsedMatchingQuestion>[];
+    final answers = <String>[];
     var unmarked = 0;
     for (final line in lines) {
       if (!_looksLikeQuestionStart(line)) continue;
@@ -829,37 +889,39 @@ abstract final class QuestionImportUtils {
         final inner = blank.group(0)!;
         if (!RegExp(r'[\u4e00-\u9fff]').hasMatch(inner)) continue;
       }
-      var correctIndex = -1;
+      var answer = '';
       final inner = blank.group(0)!;
       final letter = RegExp(r'[A-Fa-f]').firstMatch(inner);
       final word = RegExp(r'[\u4e00-\u9fff]{1,4}').firstMatch(inner);
       if (letter != null) {
-        correctIndex = letter.group(0)!.toUpperCase().codeUnitAt(0) - 65;
+        answer = letter.group(0)!.toUpperCase();
       } else if (word != null) {
-        correctIndex = options.indexOf(word.group(0)!);
+        answer = word.group(0)!;
       } else {
         final trailing =
             RegExp(r'[（(]\s*([A-Fa-f])\s*[)）]\s*$').firstMatch(stripped);
-        if (trailing != null) {
-          correctIndex = trailing.group(1)!.toUpperCase().codeUnitAt(0) - 65;
-        }
+        if (trailing != null) answer = trailing.group(1)!.toUpperCase();
       }
+      final correctIndex = _bankIndex(answer, options);
       if (correctIndex < 0) unmarked++;
       var prompt = stripped.replaceRange(blank.start, blank.end, '（ ）');
       prompt = prompt
           .replaceAll(RegExp(r'[（(]\s*[A-Fa-f]\s*[)）]\s*$'), '')
           .replaceAll(RegExp(r'\s*（ ）\s*'), '（ ）')
           .trim();
+      answers.add(answer);
       prompts.add(
         ParsedMatchingQuestion(
           prompt: prompt,
           correctIndex: correctIndex < 0 ? 0 : correctIndex.clamp(0, 7),
+          answerKnown: correctIndex >= 0,
         ),
       );
     }
     return (
       options: options,
       prompts: prompts,
+      answers: answers,
       unmarked: unmarked,
       bankLine: bank.line,
       banks: [for (final b in banks) b.words],
@@ -1012,7 +1074,8 @@ abstract final class QuestionImportUtils {
   }
 
   /// True/false statements: numbered lines ending with √/×, 对/错, (T)/(F),
-  /// (B)/(S). Unmarked lines default to 对 and are reported in the summary.
+  /// (B)/(S). Unmarked lines have no known answer and are reported in the
+  /// summary.
   static List<({ParsedMcQuestion question, bool marked})> _parseTrueFalse(
     List<String> lines,
   ) {
@@ -1035,6 +1098,7 @@ abstract final class QuestionImportUtils {
           prompt: prompt,
           options: trueFalseOptions,
           correctIndex: mark == null || _tfTrue.contains(mark) ? 0 : 1,
+          answerKnown: mark != null,
         ),
         marked: mark != null,
       ));
@@ -1209,6 +1273,8 @@ abstract final class QuestionImportUtils {
     final questions = <ParsedMcQuestion>[];
     String? currentPrompt;
     final currentOptions = <String>[];
+    // The options were printed A, B, C…: only then a letter is a position.
+    var inOrder = true;
     int? correctIndex;
 
     void flush() {
@@ -1221,11 +1287,13 @@ abstract final class QuestionImportUtils {
             options: List<String>.from(currentOptions),
             correctIndex:
                 (correctIndex ?? 0).clamp(0, currentOptions.length - 1),
+            answerKnown: correctIndex != null,
           ),
         );
       }
       currentPrompt = null;
       currentOptions.clear();
+      inOrder = true;
       correctIndex = null;
     }
 
@@ -1250,6 +1318,10 @@ abstract final class QuestionImportUtils {
       if (option != null) {
         if (currentPrompt == null) continue;
         currentOptions.add(option.text);
+        final letter = RegExp('[A-Ha-h]').firstMatch(line)?.group(0);
+        inOrder = inOrder &&
+            letter?.toUpperCase() ==
+                String.fromCharCode(64 + currentOptions.length);
         if (option.isCorrect) {
           correctIndex = currentOptions.length - 1;
         }
@@ -1257,6 +1329,12 @@ abstract final class QuestionImportUtils {
       }
 
       if (currentOptions.isNotEmpty) {
+        final key = _choiceKeyLine.firstMatch(line);
+        if (key != null) {
+          final index = key.group(1)!.toUpperCase().codeUnitAt(0) - 65;
+          if (inOrder && index < currentOptions.length) correctIndex = index;
+          continue;
+        }
         flush();
       }
 
@@ -1390,12 +1468,17 @@ abstract final class QuestionImportUtils {
         if (answerMatch != null) {
           correctIndex = answerMatch.group(1)!.toUpperCase().codeUnitAt(0) -
               'A'.codeUnitAt(0);
+          // Students must not see it.
+          promptText = promptText
+              .replaceFirst(RegExp(r'[\(（]\s*[A-Fa-f]\s*[\)）]\s*$'), '')
+              .trim();
         }
 
         prompts.add(
           ParsedMatchingQuestion(
             prompt: promptText,
             correctIndex: correctIndex.clamp(0, 7),
+            answerKnown: answerMatch != null,
           ),
         );
       }

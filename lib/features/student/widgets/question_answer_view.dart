@@ -58,13 +58,27 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
   /// The answer sent is still the original index.
   static final Map<String, List<int>> _orders = {};
 
-  static List<int> choiceOrder(String questionId, int count, {int? seed}) {
+  static List<int> choiceOrder(String questionId, List<String> options,
+      {int? seed}) {
+    final count = options.length;
+    if (namesLetters(options)) return List<int>.generate(count, (i) => i);
     final cached = _orders[questionId];
     if (cached != null && cached.length == count) return cached;
     final order = List<int>.generate(count, (i) => i)
       ..shuffle(Random(seed ?? questionId.hashCode ^ DateTime.now().millisecondsSinceEpoch));
     return _orders[questionId] = order;
   }
+
+  static final _letters = RegExp(
+      r'(?<![A-Za-z])[A-Da-d]\s*(&|和|、|,|，|/|dan|and|atau|or)\s*[A-Da-d](?![A-Za-z])'
+      r'|(以上|上面)(都|皆|全|的?答案)|(all|none|both|semua) .*(above|di atas)|di atas (benar|salah)',
+      caseSensitive: false);
+
+  /// A choice that speaks about the others by letter or place ("A & B 都对",
+  /// "以上都是") is only right in the printed order (owner 2026-12-24).
+  static bool namesLetters(List<String> options) =>
+      options.any(_letters.hasMatch);
+
   List<String> get _composeOrder => widget.answer?.order ?? const [];
 
   /// The segments not used yet, in their shuffled order.
@@ -281,7 +295,7 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
         else
           ...List.generate(options.length, (k) {
             // k = the place on screen, i = the original choice.
-            final i = choiceOrder(question.id, options.length)[k];
+            final i = choiceOrder(question.id, options)[k];
             final selected = _selectedIndex == i;
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -781,8 +795,13 @@ class OptionLetter extends StatelessWidget {
 
 /// The shuffled order of a question's choices (tests read it).
 abstract final class QuestionAnswerViewOrders {
-  static List<int> order(String questionId, int count) =>
-      _QuestionAnswerViewState.choiceOrder(questionId, count);
+  static List<int> order(String questionId, List<String> options) =>
+      _QuestionAnswerViewState.choiceOrder(questionId, options);
+
+  /// The choices speak about each other by letter: shown as printed, with
+  /// their letters in the review too.
+  static bool keeps(List<String> options) =>
+      _QuestionAnswerViewState.namesLetters(options);
 
   /// The choice shown in [position] (0 = A / 1) of [q], or null when the
   /// question has no choice there (typed and word-order questions).
@@ -792,7 +811,7 @@ abstract final class QuestionAnswerViewOrders {
     if (position < 0 || position >= count) return null;
     // Picture choices and the word bank are shown in their own order.
     if (q.usesWordBank || q.hasPictureOptions) return position;
-    return order(q.id, count)[position];
+    return order(q.id, q.options)[position];
   }
 }
 

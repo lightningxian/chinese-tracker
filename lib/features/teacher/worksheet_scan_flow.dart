@@ -14,11 +14,10 @@ import 'widgets/worksheet_import_progress_dialog.dart';
 import 'worksheet_import_review_screen.dart';
 import '../../core/utils/load_errors.dart';
 
-/// Pick a worksheet (PDF, Word, image), read it on the device, let the admin
-/// review what the scanner detected, and return the confirmed result.
-/// Returns null when the admin cancels or nothing could be read. Shared by
-/// the question bank, the quiz editor and the exercise form.
-Future<WorksheetImportReviewResult?> scanWorksheet(BuildContext context) async {
+/// Pick a worksheet (PDF, Word, image). Null when the admin cancels or the
+/// file cannot be opened.
+Future<({String name, Uint8List bytes})?> pickWorksheetFile(
+    BuildContext context) async {
   final user = context.read<AuthService>().appUser;
   final l = context.l10n;
   if (!WorksheetImportPlatform.isSupportedFor(user)) {
@@ -43,11 +42,12 @@ Future<WorksheetImportReviewResult?> scanWorksheet(BuildContext context) async {
     );
     return null;
   }
-  return reviewWorksheetFile(context, bytes: bytes, fileName: file.name);
+  return (name: file.name, bytes: bytes);
 }
 
-/// Read a worksheet file already in memory (text layer first, OCR for a
-/// scan) and open the review. Also used by **Scan paper** when the file is
+/// Read a worksheet file on the device (text layer first, OCR for a scan),
+/// let the admin review what the scanner detected, and return the confirmed
+/// result, or null. Also used by **Scan paper** when the file is
 /// a centre worksheet rather than an HSK paper.
 Future<WorksheetImportReviewResult?> reviewWorksheetFile(
   BuildContext context, {

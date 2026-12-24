@@ -95,9 +95,24 @@ void main() {
     });
 
     test('shuffled choices: every choice once, the same order each time', () {
-      final a = QuestionAnswerViewOrders.order('q-1', 4);
+      final a = QuestionAnswerViewOrders.order('q-1', const ['w', 'x', 'y', 'z']);
       expect([...a]..sort(), [0, 1, 2, 3]);
-      expect(QuestionAnswerViewOrders.order('q-1', 4), a);
+      expect(QuestionAnswerViewOrders.order('q-1', const ['w', 'x', 'y', 'z']), a);
+    });
+
+    // Owner 2026-12-24: "A & B are right" must stand under its letters.
+    test('choices that name each other by letter keep their order', () {
+      for (final options in const [
+        ['长高', '变绿', 'A&B对'],
+        ['山坡', '花园', 'a & b都错'],
+        ['早上', '中午', 'A和B都是'],
+        ['早上', '中午', '以上都对'],
+      ]) {
+        for (var i = 0; i < 8; i++) {
+          expect(QuestionAnswerViewOrders.order('n-$i-${options.last}', options), [0, 1, 2]);
+        }
+      }
+      expect(QuestionAnswerViewOrders.keeps(const ['桌子上面', 'Anna', 'B 超']), isFalse);
     });
   });
 

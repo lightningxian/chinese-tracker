@@ -103,10 +103,18 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   }
 
   /// The index is written by a function a moment after a change.
-  void _refreshSoon() {
-    Future.delayed(const Duration(milliseconds: 1500), () {
+  void _refreshSoon({int milliseconds = 1500}) {
+    Future.delayed(Duration(milliseconds: milliseconds), () {
       if (mounted) _pages.refresh();
     });
+  }
+
+  /// After new worksheets: the function that lists them can need some seconds
+  /// for a whole book, so the list is read again.
+  void _refreshAfterImport() {
+    for (final wait in const [1500, 6000, 15000]) {
+      _refreshSoon(milliseconds: wait);
+    }
   }
 
   static String _rowKey(BankSheetRow sheet) =>
@@ -453,6 +461,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                     existingBank: all,
                   );
               }
+              _refreshAfterImport();
             },
             itemBuilder: (_) => [
               if (canManageBank) ...[
@@ -487,10 +496,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       floatingActionButton: !canManageBank
           ? null
           : FloatingActionButton.extended(
-              onPressed: () => runHskPaperScan(
-                context,
-                ownerId: ownerId,
-              ),
+              onPressed: () async {
+                await runHskPaperScan(context, ownerId: ownerId);
+                _refreshAfterImport();
+              },
               backgroundColor: AppColors.navy,
               icon: const Icon(Icons.document_scanner_outlined),
               label: Text(l.paperScan),

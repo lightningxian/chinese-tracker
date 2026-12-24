@@ -91,7 +91,9 @@ class ReviewTile extends StatelessWidget {
     final letter = String.fromCharCode(65 + index);
     if (question.hasPictureOptions) return letter;
     if (index < 0 || index >= options.length) return letter;
-    return question.usesWordBank ? '$letter. ${options[index]}' : options[index];
+    return question.usesWordBank || QuestionAnswerViewOrders.keeps(options)
+        ? '$letter. ${options[index]}'
+        : options[index];
   }
 
   /// The picture of a choice, or null when the choices are text.

@@ -31,6 +31,35 @@ Until step 3 is live, **Scan paper with AI** says "AI reading is not set up for 
 
 ---
 
+## Exercise Books (since 2026-12-24, v0.1.110)
+
+The centre's own **Exercise Book** PDFs are recognised by their header. Use **Scan paper** as usual; no other setting.
+
+1. **Slot 1:** the book. Answers on its own KUNCI pages are read with it.
+2. **Slot 2 (optional):** an answer PDF, for a book with no KUNCI pages. A chosen PDF wins over the book's own key.
+   Layout: a heading per package or story, then `1. B  2. A …`.
+3. The **Check the exercise book** page shows how many questions and answers were found. Open a package to read it,
+   change an answer, untick what you do not want, then **Add**. An answer that is not clear is marked; the worksheet
+   cannot be assigned until it is filled in.
+
+| Book form | Saved as |
+|---|---|
+| Stories with questions | Multiple choice, the story kept with its questions |
+| Fill from a word box | Fill in the blank, the box of its own part as choices |
+| Match the sentences | Matching, the printed letters |
+| Reading, A B C | Multiple choice |
+| Write the characters / the pinyin | Typing, every accepted answer |
+| Words in order | Compose sentences (`/` in the key = a second right order) |
+| Picture and word | Picture sentence, marked by a teacher |
+
+Code: `lib/services/exercise_book/` (`BookPage` = the glyphs with their places, `ExerciseBookReader`, `BookKey`,
+`book_pictures.dart`) and `lib/features/question_bank/exercise_book_*.dart`. The books and their text are never
+committed; tests build made-up pages with `test/support/book_page_builder.dart`.
+
+Not read: the pinyin above the characters and the small extra tasks under a story.
+
+---
+
 ## On-device scanner (the original path)
 
 Admins upload **PDF, Word, or image** worksheets on the exercise form or from the bank's ⋮ menu (**web only**). The app reads the file **on your device**, detects the worksheet type, and builds draft questions for review.

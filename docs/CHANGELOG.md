@@ -6,6 +6,33 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-24 — Claude (BUILD chat): Exercise Book reader (v0.1.110)
+
+**What changed**
+- **Scan paper** and **Scan without AI** recognise the centre's own **Exercise Book** PDFs and read the text stored in
+  the file, not a picture of it (`lib/services/exercise_book/`). Other papers go the same way as before.
+- One worksheet per package (Paket A = `EB2-4-A`), one per story in the Stories book. A story stays with its questions,
+  a picture with its question, the word box with its package.
+- Answers come from the KUNCI pages at the end of the book. A book without them takes an answer PDF in slot 2.
+- New **Check the exercise book** page before saving: questions and answers counted, every package opens, an answer can
+  be changed. What the reader is not sure of is marked, never guessed.
+- **No more silent "A":** in the old worksheet reader a choice question with no clear answer is saved as "answer
+  missing" (`keyMissing`), which blocks assigning until it is filled in.
+- In the player, choices that are a printed lettered list keep the printed order.
+- The bank list reads itself again after a big import, first package on top.
+
+**Why:** owner sent 11 Exercise Book PDFs: "when im uploading to question bank, the question is broken", then
+"Build it". The old readers saw words in the wrong order and lost packages, pictures and answers.
+
+**For review**
+- All 11 books compared with the printed pages: 909 questions, none missing or doubled; the 550 printed answers right.
+  The books, their text and the draft answer keys are not in git; tests use made-up pages
+  (`test/support/book_page_builder.dart`).
+- Tried in the emulator app: five books scanned and saved, five kinds played as a student, right answers = 100.
+- Left out on purpose: the pinyin above the characters, the small extra tasks under the stories (the check page says so).
+- Books 2-1 and 2-2 have no printed key. Draft keys were made for the owner; a teacher must check them first.
+- No change to rules, functions or indexes. Worksheets scanned with the old reader stay broken: delete and scan again.
+
 ## 2026-12-23 — Claude (BUILD chat): Preview, parents too (v0.1.109)
 
 **Live 2026-12-24** (owner: "Yes", then "go"): `firestore.rules` and `storage.rules`, then the five changed functions
