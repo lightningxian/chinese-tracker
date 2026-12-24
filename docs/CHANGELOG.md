@@ -8,7 +8,10 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-23 — Claude (BUILD chat): Preview, parents too (v0.1.109)
 
-**Not live yet.** Deploy order: `firestore.rules`, `storage.rules` and functions first, then web and APK.
+**Live 2026-12-24** (owner: "Yes", then "go"): `firestore.rules` and `storage.rules`, then the five changed functions
+(`getExerciseReview` and the four preview ones; still 102 in all), then web and APK 0.1.109 (build 378, release
+signer, SHA-256 `5d168e11…`) on both addresses. The 116-step emulator check passed first. The owner's check of a
+parent's preview on the live site is still open.
 
 **What changed**
 - People → **Preview** has **Add Admin Parent**. Its children are the admin's own Admin Students, set each time it
@@ -26,13 +29,15 @@ edge cases, and any manual/deploy steps still required).
 - Rules tests compare the preview with the real parent path by path (127 pass, 1 skipped). 709 Flutter tests, all
   Node tests. Tried in the emulator app: buying was refused, and only the preview account and one audit line changed.
 - Two reviewers: no security finding; one wrong level on the sample child, fixed.
-- Not tried on the live site or on a phone.
+- Not tried on the live site (that needs the owner's sign-in) or on a phone.
 
 ---
 
 ## 2026-12-23 — Claude (BUILD chat): a test page for recording a voice on phones
 
-**Not online, not part of the app.** Throwaway: delete `tool/speaking_test/` when the answers are in.
+**Online 2026-12-24 until 2027-01-07** (owner: "Yes"), on its own temporary link (Hosting channel `voice-test`), not
+part of the app. Its test failed at first: deleting a browser's temporary folder with `rmSync` stopped the test's own
+timers, so a Stop came half a second late. It now deletes without blocking; the checks are the same. Throwaway: delete `tool/speaking_test/` when the answers are in.
 
 **What changed**
 - `tool/speaking_test/`: one page (Indonesian and English) where a tester hears 你好, records it in two ways (raw

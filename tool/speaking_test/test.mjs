@@ -77,7 +77,8 @@ async function open(name, {allow = true, before = "", lang = "en-US"} = {}) {
       ws.close();
       const gone = new Promise((ok) => chrome.once("exit", ok));
       chrome.kill(); await gone; await sleep(300);
-      try { fs.rmSync(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200}); } catch { /* the system clears its temp folder */ }
+      // Not rmSync: its retries stop every timer, so another check's Stop came late.
+      await fs.promises.rm(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200}).catch(() => { /* the system clears its temp folder */ });
     }};
 }
 const RECORDING = (r) => `document.querySelector('${r} .say').textContent.startsWith('Recording…')`;

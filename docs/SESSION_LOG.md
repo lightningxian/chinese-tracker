@@ -15,8 +15,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ### 2026-12-23 — Claude (BUILD chat, PC): Preview for parents (v0.1.109)
 - Owner: "For the preview add the parents too": Admin Parent, and View as this parent. Built, reviewed and tried in
-  the emulator app; details in the change log. Not live: rules, functions, web and APK need the owner's yes.
-- Still open: the owner's answer on putting the voice test page on a temporary link.
+  the emulator app; details in the change log. Live 2026-12-24 (rules, 5 functions, web + APK build 378).
+- The voice test page is online until 2027-01-07 (Hosting channel `voice-test`; `firebase hosting:channel:list` shows
+  the link). Waiting for the testers' results from real phones.
+- Open: the owner tries a parent's preview on the live site (`docs/OWNER_PROCEDURES.md` part I).
 
 ### 2026-12-23 — Claude (BUILD chat, PC): speaking practice, first a phone test
 - Owner: "we actually have speaking exercise problem, how do we tackle this ?", then "Yes, make it" for a small page
