@@ -6,6 +6,56 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-25 — Claude (BUILD chat): app gaps and safety points together (v0.1.111)
+
+**Not live yet:** waits for the owner's yes (rules, functions, web and APK together).
+
+**What changed: classes**
+- **Move class** (admin): one class goes to another day, time, room or teacher (`moveSession`). Booked students who
+  cannot come along (another class then, or the voucher ends first) are named first; "Move anyway" gives their session
+  back and tells them why. Teachers, students and linked parents are told.
+- **Add one class** (admin Timetable): teacher, room, seats, level and "Students can book it" (`saveClass`). Teachers use
+  the same form for their own classes. The app no longer writes classes directly.
+- **Day off** counts for substitutes, moves and one-off classes, and turns classes that already exist into "needs a
+  teacher" (`onTeacherDayOffWritten`). A substitute who is already busy is not offered and is checked again on saving.
+- The daily and Sunday runs keep a substitute and a moved class. A schedule that changes weekday or period cancels its
+  empty old-day classes; classes with students stay and are flagged. Switching a schedule off and on, or closing and
+  opening a day, brings the classes and class-day bookings back.
+- Teachers hear about a new, changed or removed schedule.
+
+**What changed: warnings and notices**
+- Progress warnings reach the teachers of the student's last 30 days (`recentTeacherIds`), else the admins. The list of
+  students needing attention has My classes | All students. A voucher at 0 sessions still warns.
+- Every notice and every clash reason is written in Indonesian and English; the app shows the chosen language.
+
+**What changed: safety**
+- Rules: no direct class writes; attendance only for staff, the student and the parent; classmates from
+  `class_rosters` (names only); notes and stay time only by the staff of that class; a sign-in without a profile reads
+  nothing; profile photos and question-bank files cannot be listed; a visitor's phone number moved to
+  `placement_contacts` (admins).
+- A move down a level restarts the promotion count. A Quiz round keeps its own questions. A question without an answer
+  key is left out of a test's marks. A repeated old send never touches a newer exam attempt.
+- Deleting an account also deletes the Quiz data. "View as" needs its audit entry. A preview sign-in left on Android is
+  cleared at the next start.
+- `deploy_web.sh` refuses an APK with the wrong version, build number or signature (`scripts/check_apk.sh`).
+- `checkExerciseAnswer` removed (nothing used it). The approval page no longer says to pick a teacher.
+
+**Why**
+- The gap check against the approved proposal (2026-12-25) and the PLAN chat's review of v0.1.85 to v0.1.110. Owner:
+  "Fix both".
+
+**For review**
+- 29 node test files, 836 Flutter tests (3 skipped), analyzer 16 infos, 140 rules tests (1 skipped), emulator flow of 121
+  steps. Three independent reviews; 19 findings, 16 fixed, 3 are deploy order. Tried on the emulator: add a class,
+  clash, move with and without a student left behind, student, teacher and parent pages, Indonesian.
+- **Deploy order, outside class hours:** all functions (removes `checkExerciseAnswer`), Rebuild list indexes and Rebuild
+  progress summaries, then rules, Storage rules, web and APK.
+- **Old Android app until it is updated:** cannot save a new or edited class and does not show classmates.
+- Not done: no phone was used. The app does not check the package name or signer of a downloaded update itself
+  (`ota_update` has no step between download and install; Android refuses another signer for the same app). Push texts stay
+  English.
+
+
 ## 2026-12-25 — Claude (BUILD chat): invented names in the public test files
 
 **What changed**

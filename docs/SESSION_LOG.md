@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-25 — Claude (BUILD chat, PC): v0.1.111, app gaps and safety points
+
+- Owner: "Fix both". The seven app gaps of the thesis gap check and the PLAN review points 1 and 3 to 9, plus the
+  approval text (point 11) and `checkExerciseAnswer`. Details in `docs/CHANGELOG.md`.
+- New: `saveClass`, `moveSession`, `onTeacherDayOffWritten`, `onAttendanceRoster`; collections `class_rosters` and
+  `placement_contacts`; 105 functions after the deploy.
+- **Pushed, not deployed.** Needs the owner's yes: functions, rules, Storage rules, web, APK.
+
 ### 2026-12-25 — Claude (PLAN chat, Mac): v0.1.85 to v0.1.110 reviewed
 
 - 26 releases checked at 4ac1d2c. Analyzer 16 infos; 798 Flutter tests, 3 skipped; 26 node

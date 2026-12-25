@@ -59,7 +59,6 @@ flutter pub get
 | `markInvoicePaid` | Callable — admin records a cash/transfer payment, credits the term |
 | `midtransNotification` | HTTP webhook — payment status + session credit |
 | `startExercise` | Callable — package questions without keys; `peek` for metadata; opens the one-attempt exam clock |
-| `checkExerciseAnswer` | Callable — per-question check for old clients; refuses exam packages |
 | `finishExercise` | Callable — scores the whole attempt, writes `exercise_results`, returns the review |
 | `deleteUserAccount` | Callable — admin deletes a user and their data |
 | `onUserCreated` | Trigger — welcome / setup on user doc create |

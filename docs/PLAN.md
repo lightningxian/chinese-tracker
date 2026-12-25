@@ -130,6 +130,9 @@ write in a real person's name. Findings for BUILD, in order:**
    still answers for a practice package before the submit (exams are refused).
 9. Preview, low: the audit line is fail-open; on Android a killed app keeps the preview sign-in
    until `previewUntil`; Storage skips the owner check (already known).
+   **BUILD, 2026-12-25: points 1 and 3 to 9, point 11 and the seven app gaps are fixed in v0.1.111
+   (d9386e0), pushed, not deployed; from point 7 the check inside the app is left out
+   (`ota_update` has no step for it).**
 10. Deploy note: v0.1.109 deployed five functions, the other 95 run the v0.1.108 `shared.js`;
     harmless now, the next shared change needs a full deploy.
 11. Small: the approval page still says "Pick the teacher and the starting level" (both

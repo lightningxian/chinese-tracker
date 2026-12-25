@@ -42,6 +42,15 @@ Do not regress these when editing the files above. Background in
 - The self-update rule keeps `status`, `placement*`, `rejectReason`,
   `approvedBy` and a teacher's `levels` unchanged.
 
+- **No profile = not approved** (2026-12-25): `isApprovedUser()` and the Storage
+  `isApproved()` need a `users` doc that is active and approved. Before the
+  profile exists a person reads only their own `users` doc: keep sign-up and
+  complete-profile inside that.
+- Students and parents never read `attendance` of others: names come from
+  `class_rosters/{sessionId}` (functions write; `get` only, no list; a parent
+  needs a linked child). A visitor's WhatsApp number lives in
+  `placement_contacts/{attemptId}`, admins only, never on `test_attempts`.
+
 ## Who can create accounts
 
 - Self-registration is for **students and parents only** (`selfUserCreateValid`
