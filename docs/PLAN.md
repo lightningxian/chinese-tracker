@@ -100,6 +100,7 @@ write in a real person's name. Findings for BUILD, in order:**
    says they come from the paper term list), `test/term_sheet_test.dart:119`,
    `lib/core/utils/name_pinyin.dart:4`; a teacher's first name in `docs/SESSION_LOG.md` and
    `docs/CHANGELOG.md` (v0.1.85 entry). Replace with invented names; they stay in the history.
+   **Replaced in 4d48c8c (2026-12-25, checked);** the old lines remain in the git history.
 3. **Rules against the privacy policy, older, confirmed:** an approved student reads every
    attendance record of any open class (`firestore.rules:852-861`): the full Latin name, the
    staff note and now `minutesAttended`, where the policy says "only your Chinese name"; any
@@ -124,12 +125,17 @@ write in a real person's name. Findings for BUILD, in order:**
    older `submitId` returns the review while a new exam attempt is open; any teacher updates any
    attendance record also after the close, `notes` unbounded; `progress_notes.teacherName`
    unchecked; `question_bank_media` listable by students; four stems numbered 83 to 86 in
-   `test/story_pages_test.dart:19-22` look like a real paper and are not marked made up.
+   `test/story_pages_test.dart:19-22` look like a real paper and are not marked made up
+   (**replaced by made-up text in 4d48c8c**); `checkExerciseAnswer` has no caller in the app and
+   still answers for a practice package before the submit (exams are refused).
 9. Preview, low: the audit line is fail-open; on Android a killed app keeps the preview sign-in
    until `previewUntil`; Storage skips the owner check (already known).
 10. Deploy note: v0.1.109 deployed five functions, the other 95 run the v0.1.108 `shared.js`;
     harmless now, the next shared change needs a full deploy.
-**Thesis:** not yet brought to v0.1.110; see the session log.)
+11. Small: the approval page still says "Pick the teacher and the starting level" (both
+    languages) though only the level is asked.
+**Thesis book at v0.1.110 since 2026-12-25:** text, function table, code excerpts, all 37
+screenshots and both Word books; see `docs/thesis/README.md`.)
 v0.1.84
 (v0.1.84, the PC 2026-12-14: a student who does not come loses no session. The close dialog asks
 Present or Not here; Not here cancels the booking (`tday.closeStatus` gives `removed`, no ledger

@@ -162,8 +162,9 @@ Pengecekan Bentrok Jadwal
 08: jika daftarBentrok kosong maka simpan J dalam satu transaksi dengan kunci schedule_locks
 09: jika tidak maka tolak dan tampilkan setiap alasan beserta kelas yang bentrok
 
-Setelah jadwal tersimpan, fungsi terjadwal generateSessions membuat sesi
-untuk empat belas hari ke depan setiap hari. Bila seorang guru berhalangan,
+Segera setelah jadwal tersimpan, sesinya dibuat untuk empat belas hari ke
+depan; fungsi terjadwal generateSessions mengulanginya untuk semua jadwal
+setiap Minggu pukul 20.00. Bila seorang guru berhalangan,
 admin membuka daftar calon pengganti (substituteCandidates) yang sudah
 disaring: tersedia pada jam itu, dapat mengajar tingkat kelas tersebut, dan
 tidak bentrok; penunjukan (assignSubstitute) memberi tahu murid yang sudah
@@ -422,7 +423,7 @@ Murid naik tingkat setelah lulus pada sejumlah kode tes berbeda
 (settings/promotion.minCodes, bawaan tiga) atau, bila admin membuat daftar
 centang untuk tingkat itu (koleksi level_paths), setelah seluruh butir daftar
 terpenuhi; rekomendasi (koleksi level_promotions) disetujui atau ditolak admin,
-dan admin juga dapat menaikkan tingkat langsung dengan alasan. Contoh riwayat
+dan admin juga dapat menaikkan atau menurunkan tingkat langsung dengan alasan. Contoh riwayat
 tes seorang murid HSK 3 ditunjukkan pada Tabel 5.9.
 
 Urutan pelaksanaan tes simulasi yang diawasi guru ditunjukkan pada Gambar 5.7.
@@ -587,7 +588,8 @@ Use Case Diagram Guru
 Di bidang kelas, guru melihat jadwal mengajar dan sesi hari ini, mengisi
 ketersediaan bila fitur itu dinyalakan, melakukan check-in, mengisi absensi
 hadir, izin, atau alpa, lalu menutup sesi. Guru juga melihat data dan progress
-muridnya serta menulis catatan tindak lanjut. Di bidang soal dan tes, guru
+setiap murid serta menulis catatan tindak lanjut; murid tidak terikat pada
+satu guru. Di bidang soal dan tes, guru
 menulis soal dan lembar kerja, menyusun dan menugaskan paket latihan, membuka
 dan mengawasi tes, menilai jawaban menulis bebas, meninjau jawaban Typing yang
 ditandai, dan melihat leaderboard dengan nama lengkap murid.
@@ -634,9 +636,10 @@ menampilkannya pada daftar Persetujuan. Formulir hanya mewajibkan email,
 nama, nomor WhatsApp, dan kata sandi pilihan calon murid sendiri, yaitu
 paling sedikit delapan karakter dan bukan kata sandi yang mudah ditebak. Bila calon murid mempunyai kode hasil
 penempatan, admin melihat rekomendasi tingkatnya sebelum meninjau pendaftaran.
-Admin menolak dengan alasan, atau menyetujui dengan menetapkan tingkat awal
-dan guru; setelah disetujui, fungsi decideRegistration mengaktifkan akun dan
-memberi tahu murid, yang kemudian dapat masuk ke beranda murid.
+Admin menolak dengan alasan, atau menyetujui dengan menetapkan tingkat
+awalnya; murid tidak ditautkan ke satu guru, karena guru mengajar menurut
+ketersediaannya. Setelah disetujui, fungsi decideRegistration mengaktifkan
+akun dan memberi tahu murid, yang kemudian dapat masuk ke beranda murid.
 
 Alur dari pemesanan sampai penutupan sesi dibagi menjadi dua diagram; Gambar
 5.14 menggambarkan pemesanan sesi.
@@ -882,7 +885,7 @@ Ringkasan Aturan Akses
 | class_sessions, attendance | Baca sesi; baca absensi sendiri | Baca absensi anak | Baca | Baca | Tulis (bookSession, closeSession) |
 | student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; tambah voucher baru yang belum lunas atas namanya sendiri; hapus voucher yang belum lunas lewat deleteVoucher | Baca dan tulis voucher; hapus lewat deleteVoucher; koreksi riwayat lewat editVoucherHistory | Tulis |
 | session_notes | Tidak | Tidak | Baca; tulis untuk sesi yang diajarnya sebagai guru utama atau pendamping | Baca dan tulis | Tidak |
-| invoices | Baca milik sendiri | Baca milik anak | Tidak | Baca dan buat | Tulis (createInvoice, markInvoicePaid, discardInvoice, webhook) |
+| invoices | Baca milik sendiri | Baca milik anak | Baca; catat tagihan tunai atau transfer yang belum lunas | Baca dan buat | Tulis (createInvoice, markInvoicePaid, discardInvoice, webhook) |
 | client_errors | Tambah catatan tentang diri sendiri | Sama | Sama | Baca dan hapus | – |
 | system_health | Tidak | Tidak | Tidak | Baca | Tulis |
 | question_bank, exercises | Baca paket yang ditugaskan, tanpa kunci | Tidak | Tulis milik sendiri | Tulis | Baca |
@@ -895,13 +898,13 @@ Ringkasan Aturan Akses
 
 ## 5.11 Daftar Cloud Functions
 
-Seluruh logika sisi server berada pada 87 Cloud Functions Node.js 22 [7],
+Seluruh logika sisi server berada pada 102 Cloud Functions Node.js 22 [7],
 yang kodenya dibagi per bidang (satu berkas untuk setiap bidang, dengan
 penyiapan dan fungsi bantu bersama pada satu berkas). Logika murni (tanpa
 Firestore) dipisahkan ke berkas tersendiri agar dapat diuji dengan skrip
 Node: scheduling, teaching_day, payments, typing_matcher, supervised_test,
 marking, promotion, placement, progress, reports, user_search, list_index,
-health, dan client_ip. Fungsi dikelompokkan menurut bidangnya pada Tabel
+health, quiz, dan client_ip. Fungsi dikelompokkan menurut bidangnya pada Tabel
 5.13.
 
 Setiap fungsi terjadwal dibungkus satu pembungkus (scheduledJob) yang
@@ -922,12 +925,14 @@ Daftar Cloud Functions menurut Bidang
 | Pemesanan dan daftar tunggu | bookSession, cancelBooking, joinWaitlist, leaveWaitlist (callable); onSessionSeatsChanged (trigger) |
 | Hari mengajar | checkInSession, closeSession, substituteCandidates, assignSubstitute, cancelSession, reconcileVouchers, teacherRecap, runTeachingDayPass (callable); sessionReminders, checkTeacherCheckIn (terjadwal) |
 | Voucher dan pembayaran | createInvoice, discardInvoice, markInvoicePaid, deleteVoucher, reserveVoucherCode, editVoucherHistory (callable); midtransNotification (HTTP); expireVouchers (terjadwal) |
-| Latihan dan bank soal | startExercise, checkExerciseAnswer, finishExercise, rebuildListIndexes (callable); onExerciseResultCreated, onExerciseResultWritten, onAssignmentWritten, onLessonProgressWritten, onQuestionBankIndexed, onExerciseListIndex (trigger) |
+| Latihan dan bank soal | startExercise, checkExerciseAnswer, finishExercise, getExerciseReview, startMistakes, finishMistakes, remindHomework, rebuildListIndexes (callable); onExerciseResultCreated, onExerciseResultWritten, onAssignmentWritten, onLessonProgressWritten, onQuestionBankIndexed, onExerciseListIndex (trigger) |
 | Tes simulasi dan penilaian guru | openTestSession, startTest, submitTestPart, reportTestEvent, closeTestSession, setTestResultValidity, getTestReview, markAnswer, resetTestAttempt (callable); closeForgottenTestSessions (terjadwal) |
 | Kenaikan tingkat dan leaderboard | decidePromotion, promoteStudent, rebuildLeaderboards (callable); onTestResultWritten, onExerciseResultForPath, onLevelPathWritten (trigger) |
 | Progress | rebuildProgressSummaries (callable); onAttendanceWritten, onClassTermWritten, onProgressNoteWritten (trigger); dailyReminders (terjadwal) |
 | Pemberitahuan dan laporan | onNotificationCreated, onAnnouncementCreated (trigger); monthlyReport (terjadwal); rebuildMonthlyReport (callable) |
 | Kesehatan sistem | checkSystemHealth (callable); healthCheck (terjadwal) |
+| Kuis kosakata | quizOverview, startQuizLevel, quizLevelWords, finishQuizLevel, quizAdmin, saveQuizWords, saveQuizRules (callable) |
+| Pratinjau admin | createPreviewAccount, startPreview, stopPreview, removePreviewAccount (callable) |
 
 ## 5.12 Desain Antarmuka
 

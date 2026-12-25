@@ -116,6 +116,20 @@ dan Segmen Program 6.3 (baris `closeStatus`, hasil `removed`; dicocokkan lagi de
 tangkapan 14, 21, 22, 23, 31 diambil ulang pada v0.1.84 dengan saklar menyala (dialog penutupan kini menempel di
 atas dan bergulir). `seed_trial.py` (emulator) menyalakan saklar sejak be8fe90; seed uji coba di situs langsung sengaja tidak, lihat `docs/TRIAL_KIT.md` §1.
 `emu_prep.mjs`: kelas demo dipendekkan bila kelas guru berikutnya mulai dalam 90 menit.
+Penyelarasan 2026-12-25 (v0.1.110, 26 rilis sejak v0.1.84): Bab IV §4.4 (persetujuan menetapkan tingkat saja;
+guru melihat setiap murid, murid tidak terikat pada satu guru); Bab V (naik atau turun tingkat langsung oleh admin,
+persetujuan tanpa guru, sesi dibuat segera setelah jadwal disimpan dan setiap Minggu 20.00 dan bukan setiap hari,
+guru membaca tagihan dan mencatat tagihan yang belum lunas pada tabel aturan akses, **102 Cloud Functions** dengan
+Tabel 5.13 yang dicocokkan dengan daftar ekspor: baris baru Kuis kosakata dan Pratinjau admin, empat fungsi latihan
+baru); Bab VI §6.1 (tombol Muat ulang, pengguna per peran dan per tingkat HSK, halaman Kelas, Daftar term, Pratinjau,
+Kata Kuis, lama murid mengikuti kelas, kartu hari ini di beranda murid, peta soal dan tandai untuk ditinjau, Kuis,
+Soal yang salah, tes di telepon, pembaruan aplikasi Android), §6.2.1 (**127 pengujian aturan**, `readsAsStaff`),
+Segmen Program 6.1 dan 6.5 disalin ulang dari kode (submitId, transaksi, `skipNoKey`); keenam segmen dicocokkan
+baris demi baris. Ke-37 tangkapan layar dan 12 gambar buku diambil ulang pada v0.1.110 (seed uji coba, saklar alpa
+menyala); `shots_bab6.mjs`: tangkapan 20 dan 23 memakai label tombol, tangkapan 29 digulir karena kartu hari ini.
+Abstrak: tiga angka hasil (skenario lulus, akurasi, skor SUS) dan kalimat kelayakan kini tanda `[ISI]`, supaya tidak
+ada angka hasil sebelum uji coba. Bab I tetap memakai batasan proposal (tiga peran, bahasa Indonesia); itu keputusan
+pemilik dan pembimbing.
 **Bab III §3.2.3 masih menulis bahwa pusat kursus memotong sesi murid yang alpa**; pemilik perlu memutuskan apakah
 kalimat itu tetap (aturan lama pada masa kertas) atau diganti.
 **Video belum diambil ulang**: film v0.1.76 masih memakai menu lama; diambil ulang setelah putaran uji langsung

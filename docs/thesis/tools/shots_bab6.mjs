@@ -101,7 +101,12 @@ console.log(`teacher ${teacherUid} · student1 ${student1Uid} · today ${today} 
 // in the order of ShellTabs (lib/core/utils/shell_tabs.dart): teacher 2 = exercises, 5 = tests.
 // A target is a point [x, y] or a label: "text" or {text, exact, role, nth} (page_labels.mjs);
 // {scroll: pixels} turns the mouse wheel over the middle of the page instead.
+// Buttons are pressed by their label, never by a point: a new row on a page (the holiday line on the
+// class page, a wider header) moves a button, and a point then opens nothing (shot 23 at v0.1.110).
 // The caption is the Indonesian figure title used in BAB_VI_IMPLEMENTASI.md.
+// Checked at v0.1.110 (2026-12-25): tab numbers and routes are those of v0.1.84. The admin menu has
+// three new pages that are not tabs (Kelas = /admin/classes-now, Kata Kuis = /admin/quiz-words,
+// Pratinjau = /admin/preview); shot 14 stays on the calendar (tab 4), now the second line of the Kelas group.
 const SHOTS = [
   [1, null, "/", null, null, "Halaman depan"],
   [2, null, "/login", null, null, "Halaman masuk"],
@@ -125,19 +130,22 @@ const SHOTS = [
   // has no report yet). By label: the red notice above the table moves the rows while a month is missing.
   [19, `admin${D}`, "/", 7, null, "Laporan bulanan", ["3 bulan terakhir",
     {text: "Hitung ulang", nth: 2}, {text: "Hitung ulang", nth: 1}, {text: "Hitung ulang", nth: 0}]],
-  [20, `admin${D}`, "/", 9, null, "Pengumuman", [940, 141]],      // Pengumuman baru (the header wraps since v0.1.54)
+  [20, `admin${D}`, "/", 9, null, "Pengumuman", {text: "Pengumuman baru", role: "button"}],
   [21, `teacher${D}`, "/", 0, null, "Dashboard guru"],
   [22, `teacher${D}`, "/", null, "/teacher/schedule", "Jadwal mengajar guru"],
   // Tutup sesi opens the attendance list (hadir, izin, alpa) of the running class; nothing is saved.
   [23, `teacher${D}`, "/", null, todaySession ? `/teacher/session/${todaySession}` : null,
-    "Halaman sesi dan absensi", [531, 353]],
+    "Halaman sesi dan absensi", {text: "Tutup sesi", role: "button"}],
   [24, `teacher${D}`, "/", 2, null, "Paket latihan guru"],
   [25, `teacher${D}`, "/", 5, null, "Tes di sisi guru"],
   // Scrolled a little, so the token and the students under it are in one picture.
   [26, `teacher${D}`, "/", null, "SUPERVISE", "Pengawasan sesi tes", {scroll: 88}],
   [27, `teacher${D}`, "/", null, "/teacher/tests/marking", "Antrean penilaian"],
   [28, `teacher${D}`, "/", null, `/teacher/student/${reportUid}/progress`, "Laporan progress murid di sisi guru"],
-  [29, `student1${D}`, "/", 0, null, "Beranda murid dan pemesanan sesi"],
+  // Since v0.1.107 the home page has a Today card above "Lanjutkan belajar", which puts the classes to
+  // book under the bottom edge. Scrolled past the greeting and its three tiles (they end at y = 165, the
+  // top bar is 56 high), so the Today card, the exercises and the first class to book are in one picture.
+  [29, `student1${D}`, "/", 0, null, "Beranda murid dan pemesanan sesi", {scroll: 116}],
   // The Classes tab opens on "Pesan kelas"; the history is its second part (v0.1.79).
   [30, `student1${D}`, "/", 1, null, "Riwayat kelas dan voucher murid", "Riwayat & voucher"],
   [31, `student1${D}`, "/", null, bookedSession ? `/student/class/${bookedSession}` : null,

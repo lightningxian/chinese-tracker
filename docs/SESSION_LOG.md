@@ -26,8 +26,13 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   teacher can write themselves into another class's helper list and then close it (old rule);
   real student names sit in two test files of the public repo; a student can read the attendance
   records of any open class with the Latin name and the staff note, against the privacy policy.
-- The thesis book is still at v0.1.84: the function count, the rules test count, the
-  teacher-and-student relation and all screenshots need a new pass.
+- BUILD replaced the names and the four question stems the same day (4d48c8c, checked).
+- **Thesis book brought to v0.1.110:** 102 functions with the table checked against the exports,
+  127 rules tests, no fixed teacher, the move down a level, session generation on Sundays and
+  after a save (the book said daily), teachers and invoices in the access table, the new pages in
+  Bab VI, code excerpts 6.1 and 6.5 copied again from the code, all 37 screenshots and the 12 book
+  figures retaken on the emulator, both Word books rebuilt. The abstract's three result numbers
+  are `[ISI]` marks now, so no result stands there before the trial.
 
 ### 2026-12-24 — Claude (BUILD chat, PC): Exercise Book reader (v0.1.110)
 - Owner: 11 Exercise Book PDFs came out broken in the question bank; "Build it". Scan paper now reads these books from

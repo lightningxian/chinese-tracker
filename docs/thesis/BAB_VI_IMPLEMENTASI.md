@@ -57,15 +57,16 @@ Dasbor admin pada Gambar 6.1 memuat hal yang perlu ditindaklanjuti hari
 ini, empat angka ringkas, dan grafik murid baru per bulan. Menu samping
 admin dikelompokkan menjadi Orang, Kelas, Pembelajaran, Keuangan, serta
 Berita & situs web, dan kotak Cari di bilah atas menemukan halaman,
-pengguna, dan voucher dari halaman mana pun.
+pengguna, dan voucher dari halaman mana pun. Tombol Muat ulang di sebelahnya
+membaca ulang daftar pada halaman yang sedang dibuka, untuk semua peran.
 
 [GAMBAR 6.1: dashboard admin]
 
 Gambar 6.1
 Dasbor Admin
 
-Pada halaman persetujuan (Gambar 6.2) admin menetapkan tingkat dan guru
-murid baru, lalu menyetujui atau menolaknya dengan alasan.
+Pada halaman persetujuan (Gambar 6.2) admin menetapkan tingkat murid baru,
+lalu menyetujui atau menolaknya dengan alasan.
 
 [GAMBAR 6.2: persetujuan pendaftaran]
 
@@ -81,7 +82,7 @@ Gambar 6.3
 Jadwal Mingguan
 
 Halaman kenaikan tingkat pada Gambar 6.4 memuat aturan rekomendasi, daftar
-syarat tiap tingkat, dan tombol untuk menaikkan murid secara langsung.
+syarat tiap tingkat, dan tombol untuk menaikkan atau menurunkan murid secara langsung.
 Rekomendasi yang dibuat sistem ketika murid memenuhi syarat muncul di bagian
 bawah halaman untuk disetujui admin.
 
@@ -101,7 +102,16 @@ Laporan Bulanan
 
 Halaman admin lainnya (pengguna, bank soal, kode tes, voucher, daftar harga,
 tagihan, dan berita) mengikuti pola yang sama; daftar yang panjang dibaca
-per halaman dengan pilihan rentang tanggal. Pada halaman Landing page admin
+per halaman dengan pilihan rentang tanggal. Halaman pengguna dibagi per
+peran, dan daftar murid dibagi lagi per tingkat HSK. Pada kelompok Kelas,
+halaman Kelas memuat kelas yang sedang berlangsung, yang perlu diselesaikan,
+dan yang masih akan dimulai hari itu. Halaman Daftar term menyusun term
+setiap murid seperti lembar kertas yang dipakai sebelumnya, dengan tanggal
+setiap kelas yang terpakai dan sisa sesinya, dan dapat dicetak. Melalui
+halaman Pratinjau admin membuka aplikasi sebagai murid, guru, atau orang tua
+untuk memeriksa tampilannya; pratinjau atas nama pengguna nyata hanya dapat
+membaca dan dicatat pada log audit. Halaman Kata Kuis memuat daftar kosakata
+dan aturan kuis kosakata murid. Pada halaman Landing page admin
 mengubah isi halaman depan, yaitu pemberitahuan bertanggal seperti hari
 libur, teks pembuka, jam kelas, dan kontak. Halaman galat aplikasi memuat
 galat yang dilaporkan perangkat pengguna beserta kesehatan sistem, yaitu
@@ -122,7 +132,10 @@ diambil dengan aturan alpa memotong sesi dinyalakan pada Aturan jadwal.
 Bila aturan itu dimatikan, dialog hanya memuat pilihan Hadir dan Tidak
 datang, dan murid yang tidak datang dikeluarkan dari kelas tanpa memotong
 sesi. Tanda silang pada nama murid di halaman kelas mengeluarkan murid yang
-sudah memesan sampai sesi ditutup, dan sesinya kembali ke voucher.
+sudah memesan sampai sesi ditutup, dan sesinya kembali ke voucher. Di
+halaman yang sama guru atau admin dapat mencatat berapa lama seorang murid
+mengikuti kelas; catatan itu hanya keterangan dan tidak mengubah pemotongan
+sesi.
 
 [GAMBAR 6.6: halaman sesi dan absensi]
 
@@ -141,13 +154,17 @@ Pengawasan Sesi Tes
 Beranda guru, yaitu menu Hari ini, dibuka dengan kartu kelas hari ini.
 Menu guru lainnya adalah Kelas (jadwal mengajar), Murid (laporan progress),
 Latihan (paket latihan), serta Tes & nilai, yang memuat sesi tes dan
-antrean penilaian jawaban ketik dan tulisan bebas.
+antrean penilaian jawaban ketik dan tulisan bebas. Murid tidak terikat pada
+satu guru, sehingga setiap guru melihat semua murid pusat kursus dan dapat
+menilai jawaban terbuka murid mana pun.
 
 ### 6.1.4 Halaman Murid
 
-Beranda murid pada Gambar 6.8 menampilkan sisa sesi dan sesi kelas hari
-ini dan besok yang dapat dipesan (Algoritma 5.2); pengumuman yang sedang
-berlaku tampil di halaman yang sama.
+Beranda murid pada Gambar 6.8 dibuka dengan kartu hari ini, yang memuat
+kelas berikutnya dan pekerjaan rumah yang belum dikerjakan, diikuti latihan
+yang ditugaskan dan sesi kelas hari ini dan besok yang dapat dipesan
+(Algoritma 5.2); sisa sesi dan pengumuman yang sedang berlaku tampil di
+halaman yang sama.
 
 [GAMBAR 6.8: beranda murid dan pemesanan sesi]
 
@@ -155,8 +172,10 @@ Gambar 6.8
 Beranda Murid dan Pemesanan Sesi
 
 Pemutar latihan pada Gambar 6.9 menampilkan soal satu per satu, termasuk
-soal ketik; jawaban dikumpulkan satu kali dan dinilai di server (Segmen
-Program 6.5).
+soal ketik, dengan peta soal di sisi kiri dan tombol untuk menandai soal
+yang ingin ditinjau lagi; jawaban dikumpulkan satu kali dan dinilai di
+server (Segmen Program 6.5). Jawaban yang sudah diisi disimpan di perangkat,
+sehingga pengerjaan dapat dilanjutkan setelah aplikasi tertutup.
 
 [GAMBAR 6.9: pemutar latihan (soal ketik)]
 
@@ -191,7 +210,14 @@ Gambar 6.12
 Laporan Progress Murid
 
 Halaman murid lainnya adalah menu Kelas, yang memuat pemesanan sesi
-beserta riwayat kelas dan voucher, dan daftar latihan yang ditugaskan.
+beserta riwayat kelas dan voucher, dan daftar latihan yang ditugaskan. Di
+atas daftar latihan terdapat Kuis, yaitu jalur kosakata per tingkat HSK
+dengan sepuluh soal per level, dan soal latihan yang dijawab salah
+dikumpulkan pada daftar Soal yang salah untuk diulang. Bagian tes yang
+sedang dikerjakan tidak dapat ditinggalkan dengan tombol kembali, dan
+aplikasi Android menolak tangkapan layar pada pemutar tes dan latihan.
+Aplikasi Android juga menawarkan versi barunya sendiri dan memeriksa
+berkasnya sebelum pemasangan.
 
 ## 6.2 Implementasi Program
 
@@ -225,7 +251,7 @@ Aturan Akses exercise_results, schedules, dan voucher_history
 06:   allow read: if isApprovedUser() && (
 07:     resource == null ||
 08:     resource.data.studentId == request.auth.uid ||
-09:     isStaff() ||
+09:     readsAsStaff() ||
 10:     isParentOf(resource.data.get('studentId', ''))
 11:   );
 12: }
@@ -235,8 +261,10 @@ Aturan Akses exercise_results, schedules, dan voucher_history
 16: }
 
 Ketiga koleksi tidak dapat ditulis dari aplikasi, sehingga hanya fungsi
-saveSchedule, finishExercise, dan closeSession yang menulisnya. Aturan ini
-diuji dengan 109 pengujian pada emulator.
+saveSchedule, finishExercise, dan closeSession yang menulisnya. Fungsi
+readsAsStaff berlaku bagi admin dan guru, serta bagi akun pratinjau admin
+yang sedang melihat aplikasi sebagai guru; akun pratinjau hanya dapat
+membaca. Aturan ini diuji dengan 127 pengujian pada emulator.
 
 ### 6.2.2 Penjadwalan dan Penutupan Sesi
 
@@ -342,20 +370,29 @@ yang dipanggil satu kali setelah semua soal dijawab.
 Segmen Program 6.5
 Fungsi finishExercise
 01: exports.finishExercise = onCall(async (request) => {
-02:   const {uid, profile} = await requireCaller(request);
-03:   // ... (exerciseId dan answers dari request.data)
-04:   const exercise = await loadAssignedPackage(exerciseId, uid);
-05:   const items = await loadPackageItems(exercise);
-06:   let late = false;
-07:   // ... (paket berwaktu: late dari jam server)
-08:   const scored = play.scoreAttempt(items, answers);
-09:   // ... (jawaban terlambat dinilai 0)
-10:   const status = result.open > 0 ? "pending_marking" : "final";
-11:   // ... (tulis exercise_results; jawaban terbuka ke marking_items)
-12:   return {...result, late, status, resultId: resultRef.id, attemptNo};
-13: });
+02:   const {uid, profile, preview, sample} = await requireCaller(request, {preview: ["student"]});
+03:   // ... (exerciseId, answers, dan submitId dari request.data)
+04:   const resultRef = submitId ? results.doc(`${exerciseId}_${uid}_${submitId}`) : results.doc();
+05:   if (!preview && submitId && (await resultRef.get()).exists) return savedPayload();
+06:   const exercise = await loadAssignedPackage(exerciseId, uid, {sample});
+07:   const items = await loadPackageItems(exercise);
+08:   const scored = play.scoreAttempt(items, answers, {skipNoKey: true});
+09:   // ... (akun pratinjau: hasil dikembalikan tanpa disimpan)
+10:   const saved = await db.runTransaction(async (tx) => {
+11:     let late = false;
+12:     // ... (paket berwaktu: late dari jam server; jawaban terlambat dinilai 0)
+13:     const status = result.open > 0 ? "pending_marking" : "final";
+14:     // ... (tulis exercise_results dan exercise_answers; jawaban terbuka ke marking_items)
+15:     return {...result, late, status, resultId: resultRef.id, attemptNo};
+16:   });
+17:   return {...saved, ...(await reviewExtras(items, saved.review, profile.level))};
+18: });
 
-Hasil dengan jawaban terbuka berstatus pending_marking sampai dinilai guru.
+Nomor kiriman (submitId) dibuat aplikasi satu kali untuk setiap pengerjaan,
+sehingga kiriman yang terulang karena jaringan lambat mengembalikan hasil
+yang sudah tersimpan dan tidak membuat hasil kedua. Soal yang kuncinya belum
+diisi dilewati dan tidak dihitung. Hasil dengan jawaban terbuka berstatus
+pending_marking sampai dinilai guru.
 Tes simulasi HSK dinilai per bagian (Rumus 5.2). Hitungan menuju kenaikan
 tingkat pada promotion.js (countsAt dan promotionState) mengikuti Algoritma
 5.6.

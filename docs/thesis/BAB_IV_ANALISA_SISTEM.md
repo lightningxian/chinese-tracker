@@ -261,8 +261,8 @@ non-fungsional.
 
 ### 4.4.1 Kebutuhan Admin
 
-- Menyetujui atau menolak pendaftaran murid baru, menetapkan tingkat awal
-  dan guru, serta mengelola akun guru, murid, dan orang tua.
+- Menyetujui atau menolak pendaftaran murid baru, menetapkan tingkat
+  awalnya, serta mengelola akun guru, murid, dan orang tua.
 - Mengelola bank soal, lembar kerja, paket latihan, dan kode tes simulasi,
   termasuk membaca naskah soal HSK lama dari PDF.
 - Menyusun jadwal mingguan kelas dan guru dengan pengecekan bentrok guru dan
@@ -297,8 +297,9 @@ non-fungsional.
 - Mengisi absensi (hadir, izin, alpa) yang langsung mengurangi sisa sesi
   murid saat sesi ditutup, dan bila perlu menulis catatan tentang kelas itu
   untuk admin.
-- Melihat data murid di kelasnya: level, sisa sesi, kehadiran terakhir, dan
-  riwayat latihan.
+- Melihat data setiap murid pusat kursus: level, sisa sesi, kehadiran
+  terakhir, dan riwayat latihan. Murid tidak terikat pada satu guru, karena
+  guru mengajar menurut ketersediaannya.
 - Menulis soal dan lembar kerja sendiri, menyusun paket latihan, dan
   menugaskannya kepada murid.
 - Membuka dan mengawasi tes simulasi, menilai jawaban tulis bebas, dan
