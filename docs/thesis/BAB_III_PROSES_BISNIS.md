@@ -135,9 +135,10 @@ pertemuan, seperti pada Gambar 3.2: nama murid, jam masuk, dan lama belajar
 (1,5 jam untuk satu sesi atau 3 jam untuk dua sesi berturut-turut), satu
 blok per hari. Daftar hadir tersebut dikumpulkan ke
 admin secara berkala untuk diperiksa dan dipakai sebagai dasar pengurangan
-sisa sesi. Murid yang izin sebelum kelas dimulai tidak dipotong sesinya,
-sedangkan murid yang tidak hadir tanpa kabar (alpa) tetap dipotong satu
-sesi. Karena pencatatan dan pengurangan dilakukan terpisah dan manual,
+sisa sesi. Murid yang izin sebelum kelas dimulai tidak dipotong sesinya.
+Sesi murid yang tidak hadir tanpa kabar (alpa) tidak langsung dipotong:
+admin memeriksa daftar hadir terlebih dahulu sebelum sesi murid itu
+dipotong. Karena pencatatan dan pengurangan dilakukan terpisah dan manual,
 selisih antara sisa sesi menurut admin dan menurut murid kadang terjadi.
 
 [GAMBAR 3.2: foto daftar hadir kertas]

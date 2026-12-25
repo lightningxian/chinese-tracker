@@ -21,6 +21,15 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   `placement_contacts`; 105 functions after the deploy.
 - **Pushed, not deployed.** Needs the owner's yes: functions, rules, Storage rules, web, APK.
 
+### 2026-12-25 — Claude (PLAN chat, Mac): Bab III and Bab I, owner's two decisions
+
+- Owner: "Bab III, fix it so the admin will check before the student lose a session". §3.2.3 now
+  says the session of a student absent without notice is not cut at once; the admin checks the
+  attendance list first.
+- Owner: "Bab I, add it to 3 roles, and english and indonesian". §1.3.1: three main roles plus
+  the parent role, with a new part d. Orang Tua; §1.3.2 point 1: Indonesian and English. The
+  abstract follows. Both Word books rebuilt.
+
 ### 2026-12-25 — Claude (PLAN chat, Mac): v0.1.85 to v0.1.110 reviewed
 
 - 26 releases checked at 4ac1d2c. Analyzer 16 infos; 798 Flutter tests, 3 skipped; 26 node

@@ -110,8 +110,9 @@ terlalu luas.
 
 ### 1.3.1 Role
 
-Aplikasi ini memiliki tiga peran pengguna, yaitu admin, guru, dan murid.
-Setiap peran masuk melalui halaman login yang sama dan diarahkan ke
+Aplikasi ini memiliki tiga peran utama, yaitu admin, guru, dan murid,
+ditambah peran orang tua sebagai akun tambahan yang ditautkan ke akun
+anaknya. Setiap peran masuk melalui halaman login yang sama dan diarahkan ke
 halaman utama sesuai perannya. Calon murid dapat mendaftar sendiri melalui
 aplikasi; akun baru dapat digunakan setelah disetujui oleh admin.
 
@@ -180,12 +181,23 @@ maupun tes simulasi di aplikasi. Peran murid mencakup:
 - Melihat nilai dan pembahasan, leaderboard, serta laporan progress diri
   sendiri.
 
+d. Orang Tua
+
+Orang tua adalah akun tambahan yang bersifat opsional dan ditautkan ke akun
+anaknya dengan kode anak. Peran orang tua mencakup:
+
+- Melihat sisa sesi, tenggat voucher, riwayat kehadiran, dan laporan
+  progress anaknya.
+- Memesan atau membatalkan sesi kelas atas nama anaknya.
+- Membeli voucher kursus dan melihat tagihan anaknya.
+
 ### 1.3.2 Batasan Sistem
 
 Batasan-batasan berikut diterapkan agar pembuatan aplikasi tetap fokus
 pada ruang lingkup utama:
 
-1. Aplikasi dibuat dalam bahasa Indonesia.
+1. Aplikasi dibuat dalam dua bahasa, yaitu bahasa Indonesia dan bahasa
+   Inggris, yang dapat dipilih pengguna.
 2. Aplikasi berfokus pada sistem kursus (kegiatan belajar mengajar dan
    administrasinya), bukan sistem manajemen usaha secara keseluruhan.
    Penggajian guru, akuntansi, inventaris, dan pemasaran tidak termasuk;

@@ -128,10 +128,11 @@ Segmen Program 6.1 dan 6.5 disalin ulang dari kode (submitId, transaksi, `skipNo
 baris demi baris. Ke-37 tangkapan layar dan 12 gambar buku diambil ulang pada v0.1.110 (seed uji coba, saklar alpa
 menyala); `shots_bab6.mjs`: tangkapan 20 dan 23 memakai label tombol, tangkapan 29 digulir karena kartu hari ini.
 Abstrak: tiga angka hasil (skenario lulus, akurasi, skor SUS) dan kalimat kelayakan kini tanda `[ISI]`, supaya tidak
-ada angka hasil sebelum uji coba. Bab I tetap memakai batasan proposal (tiga peran, bahasa Indonesia); itu keputusan
-pemilik dan pembimbing.
-**Bab III §3.2.3 masih menulis bahwa pusat kursus memotong sesi murid yang alpa**; pemilik perlu memutuskan apakah
-kalimat itu tetap (aturan lama pada masa kertas) atau diganti.
+ada angka hasil sebelum uji coba.
+**Keputusan pemilik 2026-12-25:** Bab III §3.2.3 kini menulis bahwa sesi murid yang alpa tidak langsung dipotong,
+admin memeriksa daftar hadir terlebih dahulu; Bab I §1.3.1 memuat tiga peran utama ditambah peran orang tua (butir
+d. Orang Tua) dan §1.3.2 butir 1 menyebut bahasa Indonesia dan bahasa Inggris; abstrak mengikuti. Batasan lain pada
+Bab I (tanpa materi pelajaran) tetap seperti proposal.
 **Video belum diambil ulang**: film v0.1.76 masih memakai menu lama; diambil ulang setelah putaran uji langsung
 pemilik selesai, karena tampilan masih akan berubah (naskah `make_demo_video.mjs` perlu disesuaikan dengan menu baru).
 
