@@ -8,6 +8,7 @@ const {
   HttpsError,
   LATE_GRACE_SECONDS,
   NOTIFICATIONS,
+  PLACEMENT_CONTACTS,
   PLACEMENT_RESULTS,
   PROMOTION_PROGRESS,
   TEST_ATTEMPTS,
@@ -48,6 +49,7 @@ const {
   throttle,
   visitorAttempt,
   visitorResultView,
+  visitorWhatsapp,
   writeAudit,
   writePlacementResult,
 } = require("../shared");
@@ -108,9 +110,10 @@ exports.startPlacement = onCall(async (request) => {
       if (adv.finished) {
         const sSnap = await tx.get(db.collection(TEST_SESSIONS).doc(a.sessionId));
         const closed = {...a, partIndex: adv.partIndex};
+        const whatsapp = await visitorWhatsapp(tx, ref.id, a);
         tx.update(ref, {partIndex: adv.partIndex, partStartedAt: adv.partStartedAt,
           status: "finished", finishedAt: Timestamp.fromMillis(nowMs)});
-        const doc = writePlacementResult(tx, {attemptId: ref.id, attempt: closed, codeId,
+        const doc = writePlacementResult(tx, {attemptId: ref.id, attempt: closed, whatsapp, codeId,
           code, format, split, session: sSnap.exists ? sSnap.data() : null, resultCode});
         return {finished: true, doc};
       }
@@ -174,7 +177,6 @@ exports.startPlacement = onCall(async (request) => {
     studentId: "",
     studentName: name,
     visitorName: name,
-    visitorWhatsapp: whatsapp,
     keyHash: placement.hashKey(key),
     sessionId: found.id,
     openedBy: session.openedBy || "",
@@ -191,7 +193,11 @@ exports.startPlacement = onCall(async (request) => {
     status: "in_progress",
     startedAt: startedTs,
   };
-  await ref.set(attempt);
+  // The number apart: every teacher reads the attempt, only admins this.
+  const batch = db.batch();
+  batch.set(ref, attempt);
+  batch.set(db.collection(PLACEMENT_CONTACTS).doc(ref.id), {whatsapp, createdAt: startedTs});
+  await batch.commit();
   return {...testFacts(codeId, code, format, partClocks, true), finished: false,
     attemptId: ref.id, key, ...partPayload(split, format, attempt, Date.now())};
 });
@@ -239,9 +245,10 @@ exports.submitPlacementPart = onCall(async (request) => {
     const next = partIndex + 1;
     if (next >= clock.parts.length || attempt.submitRequested === true) {
       const closed = {...attempt, answers, partIndex: next};
+      const whatsapp = await visitorWhatsapp(tx, ref.id, attempt);
       tx.update(ref, {answers, partIndex: next, status: "finished",
         finishedAt: Timestamp.fromMillis(nowMs)});
-      const doc = writePlacementResult(tx, {attemptId: ref.id, attempt: closed, codeId,
+      const doc = writePlacementResult(tx, {attemptId: ref.id, attempt: closed, whatsapp, codeId,
         code, format, split, session: sSnap.exists ? sSnap.data() : null, resultCode});
       return {finished: true, doc};
     }
@@ -366,6 +373,8 @@ exports.decideRegistration = onCall(async (request) => {
       tx.set(db.collection(NOTIFICATIONS).doc(), {
         kind: "registration", title: "Registration not approved",
         body: `Your registration was not approved: ${reason}`,
+        titleId: "Pendaftaran tidak disetujui",
+        bodyId: `Pendaftaran Anda tidak disetujui: ${reason}`,
         forRole: "student", userId: studentId, targetRoute: "/waiting",
         read: false, createdAt: now,
       });
@@ -398,12 +407,16 @@ exports.decideRegistration = onCall(async (request) => {
     tx.set(db.collection(NOTIFICATIONS).doc(), {
       kind: "registration", title: "Welcome to Easy Study",
       body: `Your registration is approved. You start at ${level}.`,
+      titleId: "Selamat datang di Easy Study",
+      bodyId: `Pendaftaran Anda disetujui. Anda mulai di ${level}.`,
       forRole: "student", userId: studentId, targetRoute: "/student",
       read: false, createdAt: now,
     });
     tx.set(db.collection(NOTIFICATIONS).doc(), {
       kind: "registration", title: "New student",
       body: `${name} joined the centre at ${level}.`,
+      titleId: "Murid baru",
+      bodyId: `${name} bergabung di pusat belajar, mulai di ${level}.`,
       forRole: "teacher", userId: "", targetRoute: "/teacher",
       read: false, createdAt: now,
     });

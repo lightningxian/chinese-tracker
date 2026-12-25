@@ -12,16 +12,26 @@ const HOUR = 60 * 60 * 1000;
  * stopped: about twice its interval, plus slack.
  */
 const JOBS = {
-  checkTeacherCheckIn: {label: "Teacher check-in watch (every 5 min)", maxGapH: 1},
-  cleanupExpiredLinkCodes: {label: "Link code clean-up (hourly)", maxGapH: 3},
-  closeForgottenTestSessions: {label: "Forgotten test sessions (hourly)", maxGapH: 3},
-  sessionReminders: {label: "Class reminders (hourly)", maxGapH: 3},
-  expireVouchers: {label: "Voucher expiry (00:30)", maxGapH: 50},
-  cleanPlacementResults: {label: "Placement clean-up (02:00)", maxGapH: 50},
-  dailyReminders: {label: "Daily reminders and progress (07:00)", maxGapH: 50},
-  generateSessions: {label: "Class generation (Sunday 20:00)", maxGapH: 24 * 8},
-  monthlyReport: {label: "Monthly report (1st, 01:00)", maxGapH: 24 * 33},
-  healthCheck: {label: "This health check (08:00)", maxGapH: 50},
+  checkTeacherCheckIn: {label: "Teacher check-in watch (every 5 min)",
+    labelId: "Pemantau absen guru (tiap 5 menit)", maxGapH: 1},
+  cleanupExpiredLinkCodes: {label: "Link code clean-up (hourly)",
+    labelId: "Pembersihan kode guru (tiap jam)", maxGapH: 3},
+  closeForgottenTestSessions: {label: "Forgotten test sessions (hourly)",
+    labelId: "Sesi tes yang lupa ditutup (tiap jam)", maxGapH: 3},
+  sessionReminders: {label: "Class reminders (hourly)",
+    labelId: "Pengingat kelas (tiap jam)", maxGapH: 3},
+  expireVouchers: {label: "Voucher expiry (00:30)",
+    labelId: "Masa berlaku voucher (00:30)", maxGapH: 50},
+  cleanPlacementResults: {label: "Placement clean-up (02:00)",
+    labelId: "Pembersihan data tes penempatan (02:00)", maxGapH: 50},
+  dailyReminders: {label: "Daily reminders and progress (07:00)",
+    labelId: "Pengingat harian dan kemajuan (07:00)", maxGapH: 50},
+  generateSessions: {label: "Class generation (Sunday 20:00)",
+    labelId: "Pembuatan kelas mingguan (Minggu 20:00)", maxGapH: 24 * 8},
+  monthlyReport: {label: "Monthly report (1st, 01:00)",
+    labelId: "Laporan bulanan (tanggal 1, 01:00)", maxGapH: 24 * 33},
+  healthCheck: {label: "This health check (08:00)",
+    labelId: "Pemeriksaan sistem ini (08:00)", maxGapH: 50},
 };
 
 /** More app errors than this in 24 hours raise an alert. */
@@ -75,21 +85,32 @@ function jobState(name, beat, nowMs) {
  * The whole picture for the daily check.
  * @param {{beats: Object<string, Object>, nowMs: number,
  *   clientErrors24h: number}} input
- * @return {{jobs: Array, problems: Array<string>, clientErrors24h: number,
- *   ok: boolean}}
+ * @return {{jobs: Array, problems: Array<string>, problemsId: Array<string>,
+ *   clientErrors24h: number, ok: boolean}} problemsId = the same in Indonesian
  */
 function evaluateHealth({beats, nowMs, clientErrors24h}) {
   const jobs = Object.keys(JOBS).map((n) => jobState(n, (beats || {})[n], nowMs));
   const problems = [];
+  const problemsId = [];
   for (const j of jobs) {
-    if (j.status === "failing") problems.push(`${j.label} failed: ${j.lastError || "no message"}`);
-    if (j.status === "late") problems.push(`${j.label} has not finished since ${new Date(j.lastOkMs).toISOString().slice(0, 16).replace("T", " ")} UTC`);
+    const labelId = JOBS[j.job].labelId;
+    if (j.status === "failing") {
+      problems.push(`${j.label} failed: ${j.lastError || "no message"}`);
+      problemsId.push(`${labelId} gagal: ${j.lastError || "tanpa pesan"}`);
+    }
+    if (j.status === "late") {
+      const since = `${new Date(j.lastOkMs).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+      problems.push(`${j.label} has not finished since ${since}`);
+      problemsId.push(`${labelId} belum selesai lagi sejak ${since}`);
+    }
   }
   const errors = Number(clientErrors24h) || 0;
   if (errors > CLIENT_ERROR_LIMIT) {
     problems.push(`${errors} app errors in the last 24 hours (Centre settings → App errors)`);
+    problemsId.push(`${errors} error aplikasi dalam 24 jam terakhir ` +
+      "(Pengaturan pusat belajar → Error aplikasi)");
   }
-  return {jobs, problems, clientErrors24h: errors, ok: problems.length === 0};
+  return {jobs, problems, problemsId, clientErrors24h: errors, ok: problems.length === 0};
 }
 
 /**

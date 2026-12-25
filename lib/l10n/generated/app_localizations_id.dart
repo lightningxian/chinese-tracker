@@ -6788,7 +6788,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get approvalIntro =>
-      'Murid baru menunggu di sini. Pilih guru dan level awalnya, lalu setujui atau tolak.';
+      'Murid baru menunggu di sini. Pilih level awalnya, lalu setujui atau tolak.';
 
   @override
   String get approvalEmpty => 'Tidak ada pendaftaran yang menunggu.';
@@ -7758,7 +7758,8 @@ class AppLocalizationsId extends AppLocalizations {
       'Kosong di jam itu, bisa mengajar levelnya, tidak bentrok.';
 
   @override
-  String get substituteNone => 'Tidak ada guru yang kosong di jam itu.';
+  String get substituteNone =>
+      'Tidak ada guru yang kosong di jam itu. Pindahkan kelas ini ke jam lain, atau batalkan.';
 
   @override
   String get substituteTitle => 'Pilih guru pengganti';
@@ -8361,16 +8362,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get boardNotBooked => 'Ada di papan, tidak terdaftar di aplikasi';
 
   @override
-  String dayClosedAnnTitle(String date) {
-    return 'Tidak ada kelas pada $date';
-  }
-
-  @override
-  String dayClosedAnnBody(String date) {
-    return 'Centre tutup pada $date. Sesi yang sudah didaftarkan kembali ke voucher Anda.';
-  }
-
-  @override
   String get newsTitle => 'Berita';
 
   @override
@@ -8550,16 +8541,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get dayOpenAnnounce =>
       'Beri tahu murid, orang tua, dan guru bahwa kelas tetap berjalan';
-
-  @override
-  String dayOpenedAnnTitle(String date) {
-    return 'Kelas tetap berjalan pada $date';
-  }
-
-  @override
-  String dayOpenedAnnBody(String date) {
-    return 'centre buka pada $date dan kelas berjalan seperti biasa.';
-  }
 
   @override
   String get dashNewsTitle => 'Berita terbaru';
@@ -12034,4 +12015,141 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get bookScanRecordingUnused =>
       'Rekaman tidak dipakai: lembar soal ini tidak punya soal mendengar.';
+
+  @override
+  String get classAddOne => 'Tambah satu kelas';
+
+  @override
+  String get classSaved => 'Kelas disimpan.';
+
+  @override
+  String get classSaveAnyway => 'Tetap simpan';
+
+  @override
+  String get classSaveAnywayHint =>
+      'Jika tetap disimpan, pesanan mereka dibatalkan, sesi vouchernya kembali, dan mereka diberi tahu alasannya.';
+
+  @override
+  String get classTeacherRequired => 'Pilih guru.';
+
+  @override
+  String get classRoomRequired => 'Pilih ruangan.';
+
+  @override
+  String get classBookable => 'Murid bisa memesannya';
+
+  @override
+  String get classBookableHint =>
+      'Aktif: murid melihatnya di daftar pemesanan, seperti kelas di jadwal. Mati: hanya staf yang menambahkan murid.';
+
+  @override
+  String get classConflictTitle => 'Jadwalnya bentrok:';
+
+  @override
+  String get classInfoMoved => 'Dipindah';
+
+  @override
+  String classMovedFrom(String when) {
+    return 'Dipindah dari $when';
+  }
+
+  @override
+  String classMovedFromRoom(String when, String room) {
+    return 'Dipindah dari $when ($room)';
+  }
+
+  @override
+  String get sessionScheduleChanged => 'Jadwal berubah';
+
+  @override
+  String get classScheduleChanged =>
+      'Jadwal berubah setelah murid memesan kelas ini, jadi hari, jam, ruangan, dan gurunya tetap yang lama. Admin bisa mengubahnya dengan Pindahkan kelas.';
+
+  @override
+  String get moveClassTitle => 'Pindahkan kelas';
+
+  @override
+  String get moveClassHint =>
+      'Hanya kelas ini yang dipindah. Murid yang sudah memesan ikut pindah dan diberi tahu.';
+
+  @override
+  String get moveClassButton => 'Pindahkan';
+
+  @override
+  String get moveClassAnyway => 'Tetap pindahkan';
+
+  @override
+  String moveClassCannotCome(int count) {
+    return '$count murid tidak bisa ikut pindah:';
+  }
+
+  @override
+  String get moveClassReasonOverlap => 'punya kelas lain di jam itu';
+
+  @override
+  String get moveClassReasonExpired => 'vouchernya berakhir sebelum hari itu';
+
+  @override
+  String get moveClassAnywayHint =>
+      'Jika tetap dipindah, pesanan mereka dibatalkan, sesi vouchernya kembali, dan mereka diberi tahu alasannya.';
+
+  @override
+  String moveClassDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kelas dipindah bersama $count murid.',
+      zero: 'Kelas dipindah.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moveClassDoneRemoved(int moved, int removed) {
+    return 'Kelas dipindah: $moved murid ikut, $removed pesanan dibatalkan.';
+  }
+
+  @override
+  String get progressMyClasses => 'Kelas saya';
+
+  @override
+  String get progressAllStudents => 'Semua murid';
+
+  @override
+  String get progressAttentionEmptyMine =>
+      'Tidak ada murid dari kelas Anda dalam 30 hari terakhir yang perlu perhatian.';
+
+  @override
+  String progressVoucherLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sisa $count sesi',
+      zero: 'Sesi habis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressVoucherEnds(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Voucher berakhir $days hari lagi',
+      zero: 'Voucher berakhir hari ini',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressVoucherUsedUp =>
+      'Semua sesi sudah terpakai. Perlu voucher baru untuk kelas berikutnya.';
+
+  @override
+  String get progressKpiVoucherUsed => 'Semua sesi terpakai';
+
+  @override
+  String dayOffClasses(int count) {
+    return '$count kelas pada hari itu perlu guru pengganti.';
+  }
 }

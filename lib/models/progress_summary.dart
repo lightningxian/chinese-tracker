@@ -43,13 +43,24 @@ class PracticeWeek {
 }
 
 class ProgressWarning {
-  const ProgressWarning({required this.id, required this.since, required this.detail});
+  const ProgressWarning({
+    required this.id,
+    required this.since,
+    required this.detail,
+    this.detailId = '',
+  });
 
   /// 1 attendance, 2 score drop, 3 inactive (no exercise, Quiz or "My
   /// mistakes" for 14 days), 4 voucher, 5 two failed tests.
   final int id;
   final DateTime? since;
   final String detail;
+
+  /// The same in Indonesian; empty in a summary from before 2026-12-25.
+  final String detailId;
+
+  String words({required bool indonesian}) =>
+      indonesian && detailId.isNotEmpty ? detailId : detail;
 }
 
 class SkillAverage {
@@ -102,6 +113,7 @@ class ProgressSummary {
     required this.studentName,
     required this.studentNameChinese,
     required this.teacherId,
+    this.recentTeacherIds = const [],
     required this.level,
     required this.group,
     required this.codesCount,
@@ -137,6 +149,10 @@ class ProgressSummary {
   final String studentName;
   final String studentNameChinese;
   final String teacherId;
+
+  /// The main teachers of the student's classes in the last 30 days (no
+  /// student has one fixed teacher, owner 2026-12-15).
+  final List<String> recentTeacherIds;
   final String level;
   final String group;
   final int codesCount;
@@ -201,6 +217,9 @@ class ProgressSummary {
       studentName: m['studentName'] as String? ?? '',
       studentNameChinese: m['studentNameChinese'] as String? ?? '',
       teacherId: m['teacherId'] as String? ?? '',
+      recentTeacherIds: [
+        for (final id in m['recentTeacherIds'] as List? ?? const []) '$id',
+      ],
       level: m['level'] as String? ?? '',
       group: m['group'] as String? ?? '',
       codesCount: _int(codes['count']) ?? 0,
@@ -291,6 +310,7 @@ class ProgressSummary {
             id: _int(w['id']) ?? 0,
             since: _ms(w['since']),
             detail: w['detail'] as String? ?? '',
+            detailId: w['detailId'] as String? ?? '',
           ),
       ],
       status: ProgressStatus.fromValue(m['status'] as String?),

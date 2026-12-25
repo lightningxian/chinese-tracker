@@ -51,9 +51,12 @@ function closeStatus(a, given, absentUsesSession) {
 /**
  * Whether a close may run: `ongoing` (or `scheduled` when an admin closes a
  * forgotten one). A `done` session is not closed again (VC-02).
+ * [waitedDone]: an admin closes a class that has started; if it still waits
+ * for a teacher, its own teacher came after all.
  * @return {string} `close`, `already-done`, `not-started`, `cancelled`
  */
-function closeDecision(status, byAdmin) {
+function closeDecision(status, byAdmin, waitedDone = false) {
+  if (status === "needs_teacher" && waitedDone) return "close";
   if (status === "done") return "already-done";
   if (status === "cancelled") return "cancelled";
   if (status === "ongoing") return "close";
@@ -121,7 +124,8 @@ function unclosedDue(session, nowMs) {
  */
 function minStudentsDecision(session, nowMs, {minStudents = 3, hours = 3} = {}) {
   const min = Number(minStudents) || 0;
-  if (min <= 0 || session.generated !== true || session.minStudentsCheckedAt) return "skip";
+  // A timetable class = it has a scheduleId; a bookable one-off is `generated` too.
+  if (min <= 0 || !session.scheduleId || session.minStudentsCheckedAt) return "skip";
   if ((session.status || "scheduled") !== "scheduled" || session.isConcluded === true) return "skip";
   const start = atMs(session.sessionDate, session.startMinutes);
   if (nowMs >= start || nowMs < start - (Number(hours) || 0) * 3600000) return "skip";
@@ -185,7 +189,8 @@ function recapRows(recaps, sessions) {
     return rows[id];
   };
   for (const s of sessions) {
-    if (!s.teacherId) continue;
+    // A day the schedule moved away from was never this teacher's class.
+    if (!s.teacherId || s.cancelReason === "schedule_changed") continue;
     row(s.teacherId, s.teacherName).scheduled += 1;
   }
   for (const r of recaps) {

@@ -70,8 +70,8 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
                 const SizedBox(height: 4),
                 Text(
                     id
-                        ? 'Diperbarui 14 Desember 2026'
-                        : 'Updated 14 December 2026',
+                        ? 'Diperbarui 25 Desember 2026'
+                        : 'Updated 25 December 2026',
                     style: const TextStyle(color: Colors.black54)),
                 const SizedBox(height: 18),
                 Container(
@@ -195,7 +195,7 @@ const _Policy _en = [
     Icons.folder_outlined,
     'What we keep',
     [
-      'You: name, email, WhatsApp number, HSK level, and your parent\'s name and phone if you add them.',
+      'You: name, email, WhatsApp number, HSK level, and, if you add them, a photo and your parent\'s name and phone.',
       'Learning: bookings, attendance, answers, scores and teacher notes.',
       'Payments: packages, amounts, and a photo of your receipt or transfer.',
       'Card details: typed on Midtrans\'s page. We never see or keep them.',
@@ -218,9 +218,10 @@ const _Policy _en = [
     'Who can see it',
     [
       'The centre\'s admins: all data.',
-      'Teachers: the students of the centre.',
+      'Teachers: the students of the centre, and people who take a placement test.',
       'Parents: the child linked to their account.',
-      'Other students: only your Chinese name (or first name) in classes and on test leaderboards.',
+      'Other students and their parents: only your Chinese name (or first name) in classes.',
+      'Test leaderboards: students who sat the same test see that name with your score and time.',
       'Google Firebase stores the data, and Midtrans handles online payments.',
     ]
   ),
@@ -259,7 +260,7 @@ const _Policy _id = [
     Icons.folder_outlined,
     'Data yang kami simpan',
     [
-      'Anda: nama, email, nomor WhatsApp, level HSK, serta nama dan telepon orang tua bila diisi.',
+      'Anda: nama, email, nomor WhatsApp, level HSK, dan bila Anda isi: foto Anda serta nama dan telepon orang tua.',
       'Belajar: pemesanan kelas, kehadiran, jawaban, nilai, dan catatan guru.',
       'Pembayaran: paket, jumlah, dan foto kuitansi atau bukti transfer.',
       'Data kartu: diisi di halaman Midtrans. Kami tidak melihat atau menyimpannya.',
@@ -282,9 +283,10 @@ const _Policy _id = [
     'Siapa yang bisa melihatnya',
     [
       'Admin kami: semua data.',
-      'Guru: murid di tempat kursus kami.',
+      'Guru: murid di tempat kursus kami, dan peserta tes penempatan.',
       'Orang tua: anak yang terhubung dengan akunnya.',
-      'Murid lain: hanya nama Mandarin (atau nama depan) Anda di kelas dan papan peringkat tes.',
+      'Murid lain dan orang tuanya: hanya nama Mandarin (atau nama depan) Anda di kelas.',
+      'Papan peringkat tes: murid yang mengikuti tes yang sama melihat nama itu beserta nilai dan waktu Anda.',
       'Google Firebase menyimpan datanya, dan Midtrans memproses pembayaran online.',
     ]
   ),

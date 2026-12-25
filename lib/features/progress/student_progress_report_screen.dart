@@ -248,10 +248,16 @@ Color progressStatusColor(ProgressStatus s) => switch (s) {
       ProgressStatus.followUp => AppColors.error,
     };
 
-String progressWarningTitle(AppLocalizations l, int id) => switch (id) {
+/// The voucher warning says what is left in [s].
+String progressWarningTitle(AppLocalizations l, int id, ProgressSummary s) =>
+    switch (id) {
       1 => l.progressWarn1,
       2 => l.progressWarn2,
       3 => l.progressWarn3,
+      4 when s.hasVoucher && s.sessionsRemaining <= 2 =>
+        l.progressVoucherLeft(s.sessionsRemaining < 0 ? 0 : s.sessionsRemaining),
+      4 when s.daysLeft != null =>
+        l.progressVoucherEnds(s.daysLeft! < 0 ? 0 : s.daysLeft!),
       4 => l.progressWarn4,
       5 => l.progressWarn5,
       _ => '',
@@ -458,10 +464,15 @@ class _Kpis extends StatelessWidget {
         value: s.hasVoucher ? '${s.sessionsRemaining}' : '—',
         note: !s.hasVoucher
             ? l.progressKpiNoVoucher
-            : s.daysLeft == null
-                ? ''
-                : l.progressKpiVoucherNote(s.daysLeft!),
-        noteColor: s.hasVoucher && (s.daysLeft ?? 99) <= 7 ? AppColors.error : null,
+            : s.sessionsRemaining <= 0
+                ? l.progressKpiVoucherUsed
+                : s.daysLeft == null
+                    ? ''
+                    : l.progressKpiVoucherNote(s.daysLeft!),
+        noteColor: s.hasVoucher &&
+                (s.sessionsRemaining <= 0 || (s.daysLeft ?? 99) <= 7)
+            ? AppColors.error
+            : null,
       ),
     ];
     return LayoutBuilder(builder: (context, c) {
@@ -542,9 +553,12 @@ class _Warnings extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.warning_amber_rounded, color: AppColors.chipAmberFg),
-              title: Text(progressWarningTitle(l, w.id),
+              title: Text(progressWarningTitle(l, w.id, summary),
                   style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${progressWarningRule(l, w.id)}\n${w.detail}'),
+              subtitle: Text(w.id == 4 && summary.sessionsRemaining <= 0
+                  ? l.progressVoucherUsedUp
+                  : '${progressWarningRule(l, w.id)}\n'
+                      '${w.words(indonesian: l.localeName == 'id')}'),
               isThreeLine: true,
             ),
         ],

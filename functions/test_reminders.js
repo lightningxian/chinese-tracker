@@ -35,5 +35,9 @@ assert.strictEqual(
 const tomorrow = reminderText("", now + day, now);
 assert.strictEqual(tomorrow.title, "Exercise due tomorrow");
 assert.ok(tomorrow.body.startsWith("an exercise is due tomorrow"));
+assert.strictEqual(text.titleId, "Batas latihan hari ini");
+assert.strictEqual(text.bodyId,
+    "HSK 2 Reading A harus selesai hari ini. Buka Easy Study untuk mengerjakannya.");
+assert.ok(tomorrow.bodyId.startsWith("Sebuah latihan harus selesai besok."));
 
 console.log("test_reminders: ok");

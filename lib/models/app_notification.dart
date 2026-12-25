@@ -43,6 +43,8 @@ class AppNotification {
     required this.kind,
     required this.title,
     required this.body,
+    this.titleId = '',
+    this.bodyId = '',
     required this.forRole,
     this.userId,
     this.read = false,
@@ -54,6 +56,16 @@ class AppNotification {
   final NotificationKind kind;
   final String title;
   final String body;
+
+  /// The Indonesian text the functions write beside the English one
+  /// (2026-12-25); empty on older notices and on News, which stays as typed.
+  final String titleId;
+  final String bodyId;
+
+  String titleIn({required bool indonesian}) =>
+      indonesian && titleId.isNotEmpty ? titleId : title;
+  String bodyIn({required bool indonesian}) =>
+      indonesian && bodyId.isNotEmpty ? bodyId : body;
 
   /// `admin`, `teacher`, `student`, or `all`
   final String forRole;
@@ -71,6 +83,8 @@ class AppNotification {
       kind: NotificationKind.fromValue(data['kind'] as String?),
       title: data['title'] as String? ?? '',
       body: data['body'] as String? ?? '',
+      titleId: data['titleId'] as String? ?? '',
+      bodyId: data['bodyId'] as String? ?? '',
       forRole: data['forRole'] as String? ?? 'all',
       userId: data['userId'] as String?,
       read: data['read'] as bool? ?? false,

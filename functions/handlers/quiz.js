@@ -2,13 +2,13 @@
 
 // Quiz (owner 2026-12-16): a game-like path per HSK level built from the
 // HSK word list (functions/quiz_words, pure logic in functions/quiz.js).
-// The answers stay here: a level is built from a seed kept in
-// quiz_attempts/{uid}; the student gets the questions without answers and
-// sends their choices once; quiz_progress/{uid} is written only here.
-// Owner 2026-12-21: the admin edits the words (quiz_words/hsk<n>, written
-// only by saveQuizWords; none = the built-in list) and the rules
-// (settings/quiz, saveQuizRules). An attempt keeps the rules, the language
-// and the word list version it started with.
+// The answers stay here: a level's questions are kept with their answers in
+// quiz_attempts/{uid} (no client reads it); the student gets them without
+// answers and sends their choices once; quiz_progress/{uid} is written only
+// here. Owner 2026-12-21: the admin edits the words (quiz_words/hsk<n>,
+// written only by saveQuizWords; none = the built-in list) and the rules
+// (settings/quiz, saveQuizRules). An attempt keeps the rules and the
+// questions it started with, so an edited list never breaks a running level.
 const crypto = require("crypto");
 const {
   FieldValue,
@@ -156,6 +156,7 @@ exports.startQuizLevel = onCall(async (request) => {
   await db.collection(QUIZ_ATTEMPTS).doc(actorUid).set({
     hsk, levelNo, seed, listen, lang, rules, wordsVersion: data.versions[hsk],
     ...(mistakes ? {missed} : {}),
+    kind: level.kind, questions: level.questions,
     startedAt: FieldValue.serverTimestamp(),
   });
   return {
@@ -190,6 +191,24 @@ exports.quizLevelWords = onCall(async (request) => {
   return {hsk, total, unlocked, levels: quiz.levelWords(words, unlocked, {rules, lang})};
 });
 
+/**
+ * The level of an open attempt with its answers. One that was opened before
+ * 2026-12-25 has no questions: it is built again from its seed, or null when
+ * its word list changed meanwhile.
+ */
+function levelOfAttempt(attempt, data, rules) {
+  const {hsk, levelNo} = attempt;
+  if (Array.isArray(attempt.questions)) {
+    return {kind: attempt.kind, questions: attempt.questions};
+  }
+  if (attempt.wordsVersion !== data.versions[hsk]) return null;
+  const opts = {listen: attempt.listen === true, lang: attempt.lang || "id", rules};
+  const earlier = quiz.earlierWords(data.words, hsk);
+  return levelNo === 0 ?
+    quiz.buildMistakeLevel(data.words[hsk], attempt.missed || [], attempt.seed, earlier, opts) :
+    quiz.buildLevel(data.words[hsk], levelNo, attempt.seed, earlier, opts);
+}
+
 /** Checks the level once, keeps the best score and opens the next level. */
 exports.finishQuizLevel = onCall(async (request) => {
   const {uid, actorUid, preview, sample} = await requireStudent(request);
@@ -207,19 +226,9 @@ exports.finishQuizLevel = onCall(async (request) => {
   const {firstToday, out} = await db.runTransaction(async (tx) => {
     const [attemptSnap, progressSnap] = await Promise.all([tx.get(attemptRef), tx.get(progressRef)]);
     const attempt = attemptSnap.exists ? attemptSnap.data() || {} : null;
-    // Before 2026-12-21 an attempt had no version: the built-in 2.0 list,
-    // which is gone, so it starts again like a changed list.
-    if (!attempt || attempt.hsk !== hsk || attempt.levelNo !== levelNo ||
-        attempt.wordsVersion !== data.versions[hsk]) {
-      throw new HttpsError("failed-precondition", "Start this level again.",
-          {reason: "no-attempt"});
-    }
-    const rules = quiz.normalizeRules(attempt.rules);
-    const opts = {listen: attempt.listen === true, lang: attempt.lang || "id", rules};
-    const earlier = quiz.earlierWords(data.words, hsk);
-    const level = levelNo === 0 ?
-      quiz.buildMistakeLevel(words, attempt.missed || [], attempt.seed, earlier, opts) :
-      quiz.buildLevel(words, levelNo, attempt.seed, earlier, opts);
+    const rules = quiz.normalizeRules((attempt || {}).rules);
+    const level = attempt && attempt.hsk === hsk && attempt.levelNo === levelNo ?
+      levelOfAttempt(attempt, data, rules) : null;
     if (!level) {
       throw new HttpsError("failed-precondition", "Start this level again.",
           {reason: "no-attempt"});
@@ -232,11 +241,15 @@ exports.finishQuizLevel = onCall(async (request) => {
       quiz.progressAfter(progress, hsk, levelNo, words.length, result, rules);
     const nowMs = Date.now();
     const playedMs = msOf(progress.lastPlayedAt);
-    // Words that left the word list go too: nobody can practise them.
+    // Words that left the word list go too (also those of this level): nobody
+    // can practise them.
     const known = new Set(words.map((w) => w.s));
-    const {missed, info} = quiz.missedAfter(
+    const after = quiz.missedAfter(
         missedOf(progress, hsk).filter((w) => known.has(w)), missedInfoOf(progress, hsk),
         level, result, nowMs);
+    const missed = after.missed.filter((w) => known.has(w));
+    const info = Object.fromEntries(
+        Object.entries(after.info).filter(([w]) => known.has(w)));
     const key = `hsk${hsk}`;
     // Owner 2026-12-22: a preview keeps the path of the sample student only.
     // mergeFields, not merge: a word that left missedInfo must be gone.

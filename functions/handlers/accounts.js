@@ -104,6 +104,7 @@ exports.onUserCreated = onDocumentCreated(`${USERS}/{uid}`, async (event) => {
   if (user.role !== "student") return;
 
   const studentName = user.nameIndonesian || user.name || "A new student";
+  const nameId = user.nameIndonesian || user.name || "Seorang murid baru";
 
   let teacherName = null;
   if (user.teacherId) {
@@ -128,6 +129,8 @@ exports.onUserCreated = onDocumentCreated(`${USERS}/{uid}`, async (event) => {
       kind: "registration",
       title: "Registration waiting for approval",
       body: `${studentName} registered and is waiting for approval.`,
+      titleId: "Pendaftaran menunggu persetujuan",
+      bodyId: `${nameId} mendaftar dan menunggu persetujuan.`,
       forRole: "admin",
       userId: "",
       targetRoute: "/admin/users/approval",
@@ -144,6 +147,10 @@ exports.onUserCreated = onDocumentCreated(`${USERS}/{uid}`, async (event) => {
     body: teacherName ?
       `${studentName} signed up with ${teacherName}'s centre.` :
       `${studentName} registered in Easy Study.`,
+    titleId: "Murid baru mendaftar",
+    bodyId: teacherName ?
+      `${nameId} mendaftar di kelas ${teacherName}.` :
+      `${nameId} mendaftar di Easy Study.`,
     forRole: "admin",
     userId: "", // broadcast; stored as '' so clients can query it
     targetRoute: "/admin",
@@ -155,6 +162,8 @@ exports.onUserCreated = onDocumentCreated(`${USERS}/{uid}`, async (event) => {
     kind: "registration",
     title: "New student registered",
     body: `${studentName} joined your centre.`,
+    titleId: "Murid baru mendaftar",
+    bodyId: `${nameId} bergabung di pusat belajar Anda.`,
     forRole: "teacher",
     userId: "",
     targetRoute: "/teacher",

@@ -25,6 +25,7 @@ const {
   onCall,
   previewableRole,
   requireAdmin,
+  requireAudit,
   userSearch,
   writeAudit,
 } = require("../shared");
@@ -187,9 +188,16 @@ exports.startPreview = onCall(async (request) => {
     (await accountsOf(caller.uid)).filter((a) => a.role === "preview_student").map((a) => a.id) : null;
 
   if (viewUid) {
-    // Before the sign-in is handed out: who looked at whom, no more.
-    await writeAudit({action: "preview.view", actorId: caller.uid,
-      actorName: latinName(caller.profile), targetType: "users", targetId: viewUid, detail: kind});
+    // Before the account stands for the person or gets a password: who looked
+    // at whom, no more. No entry, no preview.
+    try {
+      await requireAudit({action: "preview.view", actorId: caller.uid,
+        actorName: latinName(caller.profile), targetType: "users", targetId: viewUid, detail: kind});
+    } catch (err) {
+      logger.error("startPreview: no audit entry", err);
+      throw new HttpsError("unavailable", "The preview could not be opened. Try again.",
+          {reason: "preview-audit"});
+    }
   }
   // Any id that is not one of these children is ignored.
   const childLevels = Object.entries(data.childLevels || {})

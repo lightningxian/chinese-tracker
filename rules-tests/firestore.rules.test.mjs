@@ -20,6 +20,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   Timestamp,
   serverTimestamp,
 } from "firebase/firestore";
@@ -96,6 +97,44 @@ describe("self-registration", () => {
     await assertSucceeds(setDoc(doc(as("admin1"), "users", "newteacher"), {
       role: "teacher", email: "nt@test", name: "Guru Baru", active: true,
     }));
+  });
+});
+
+// Owner 2026-12-25: a sign-in alone opens nothing. The person reads their own
+// (missing) profile and writes it, which is all registration needs.
+describe("a sign-in without a profile", () => {
+  const CONTENT = ["settings/scheduling", "exercises/e", "lessons/l", "schedules/s", "holidays/h", "announcements/a",
+    "materials/m", "quizzes/q", "class_rosters/c", "test_results/none", "exercise_results/none", "student_progress/none"];
+  const seed = () => env.withSecurityRulesDisabled(async (ctx) => {
+    for (const path of CONTENT.filter((p) => !p.endsWith("/none"))) await setDoc(doc(ctx.firestore(), path), { status: "published" });
+  });
+  it("reads no content until the profile exists and is approved", async () => {
+    await seed();
+    for (const path of CONTENT) {
+      await assertFails(getDoc(doc(as("newbie"), path)), path);
+      await assertSucceeds(getDoc(doc(as("student1"), path)), path);
+    }
+    await assertFails(setDoc(doc(as("newbie"), "student_progress", "p"), { studentId: "newbie" }));
+    await assertSucceeds(getDoc(doc(as("newbie"), "settings", "landing")));
+    await assertSucceeds(getDoc(doc(as("newbie"), "settings", "pricing")));
+  });
+  it("sign-up still works: own profile read (missing), written, read again", async () => {
+    await seed();
+    const own = (uid) => doc(as(uid), "users", uid);
+    await assertSucceeds(getDoc(own("newbie")));
+    await assertSucceeds(setDoc(own("newbie"), { role: "student", email: "n@test", name: "Baru", active: true, level: "",
+      termSize: 8, status: "pending", placementChoice: "hsk1", placementTarget: "", placementResultCode: "" }));
+    await assertSucceeds(getDoc(own("newbie")));
+    await assertFails(getDoc(doc(as("newbie"), "exercises", "e")), "still waiting for the admin");
+    await assertSucceeds(getDoc(own("newparent")));
+    await assertSucceeds(setDoc(own("newparent"), { role: "parent", email: "np@test", name: "Ortu", active: true }));
+    await assertSucceeds(getDoc(doc(as("newparent"), "exercises", "e")));
+  });
+  it("an account the admin switched off reads no content either", async () => {
+    await seed();
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "users", "student1"), { active: false }));
+    await assertFails(getDoc(doc(as("student1"), "exercises", "e")));
+    await assertSucceeds(getDoc(doc(as("student1"), "users", "student1")), "how the app learns it is off");
   });
 });
 
@@ -693,6 +732,7 @@ describe("registration approval and placement (Build 3)", () => {
       await setDoc(doc(db, "test_results", "C_pending1"), { studentId: "pending1", total: 1 });
       await setDoc(doc(db, "test_attempts", "sess_visitor"), { studentId: "", visitor: true, keyHash: "h" });
       await setDoc(doc(db, "placement_results", "sess_visitor"), { name: "V", whatsapp: "0812", resultCode: "ABCDEF" });
+      await setDoc(doc(db, "placement_contacts", "sess_visitor"), { whatsapp: "0812" });
       await setDoc(doc(db, "notifications", "n_pending"), { userId: "pending1", forRole: "student", title: "w", body: "", kind: "registration", read: false });
     });
   };
@@ -737,15 +777,31 @@ describe("registration approval and placement (Build 3)", () => {
     await assertFails(updateDoc(doc(as("teacher1"), "users", "teacher1"), { levels: ["HSK 1"] }));
     await assertSucceeds(updateDoc(doc(as("admin1"), "users", "teacher1"), { levels: ["HSK 1", "HSK 2"] }));
   });
-  it("placement results and visitor attempts: staff only, no client writes", async () => {
+  it("placement results: admins only (2026-12-25); visitor attempts: staff; no client writes", async () => {
     await seedPending();
-    await assertSucceeds(getDoc(doc(as("teacher1"), "placement_results", "sess_visitor")));
+    await assertFails(getDoc(doc(as("teacher1"), "placement_results", "sess_visitor")));
     await assertSucceeds(getDoc(doc(as("admin1"), "placement_results", "sess_visitor")));
     await assertFails(getDoc(doc(as("student1"), "placement_results", "sess_visitor")));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "placement_results", "sess_visitor")));
     await assertFails(setDoc(doc(as("admin1"), "placement_results", "x"), { resultCode: "AAAAAA" }));
     await assertSucceeds(getDoc(doc(as("teacher1"), "test_attempts", "sess_visitor")));
     await assertFails(getDoc(doc(as("student1"), "test_attempts", "sess_visitor")));
+  });
+  it("a visitor's WhatsApp number (placement_contacts): admins only, no client writes", async () => {
+    await seedPending();
+    const path = ["placement_contacts", "sess_visitor"];
+    await assertSucceeds(getDoc(doc(as("admin1"), ...path)));
+    await assertSucceeds(getDocs(collection(as("admin1"), "placement_contacts")));
+    for (const uid of ["teacher1", "student1", "parent1", "pending1"]) {
+      await assertFails(getDoc(doc(as(uid), ...path)));
+      await assertFails(getDocs(collection(as(uid), "placement_contacts")));
+    }
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), ...path)));
+    for (const uid of ["admin1", "teacher1", "student1"]) {
+      await assertFails(updateDoc(doc(as(uid), ...path), { whatsapp: "1" }));
+      await assertFails(deleteDoc(doc(as(uid), ...path)));
+      await assertFails(setDoc(doc(as(uid), "placement_contacts", "x"), { whatsapp: "1" }));
+    }
   });
   it("settings/rooms: everyone signed in reads, only the admin writes", async () => {
     await assertSucceeds(setDoc(doc(as("admin1"), "settings", "rooms"), { names: ["Main", "Sub Room"] }));
@@ -776,10 +832,10 @@ describe("progress summary and notes (Build 4)", () => {
       const db = ctx.firestore();
       await setDoc(doc(db, "progress_summary", "student1"), { status: "good", warnings: [] });
       await setDoc(doc(db, "progress_summary", "student2"), { status: "attention", warnings: [] });
-      await setDoc(doc(db, "progress_notes", "n1"), { studentId: "student1", teacherId: "teacher1", teacherName: "Guru", text: "Bagus" });
+      await setDoc(doc(db, "progress_notes", "n1"), { studentId: "student1", teacherId: "teacher1", teacherName: "Guru Satu", text: "Bagus" });
     });
   };
-  const note = (extra = {}) => ({ studentId: "student1", teacherId: "teacher1", teacherName: "Guru", text: "Rajin", ...extra });
+  const note = (extra = {}) => ({ studentId: "student1", teacherId: "teacher1", teacherName: "Guru Satu", text: "Rajin", ...extra });
 
   it("the student, staff and the linked parent read a summary; nobody writes it", async () => {
     await seed();
@@ -794,11 +850,26 @@ describe("progress summary and notes (Build 4)", () => {
   });
   it("owner 2026-12-15: any teacher adds notes; a student never", async () => {
     await assertSucceeds(setDoc(doc(as("teacher1"), "progress_notes", "a"), note()));
-    await assertSucceeds(setDoc(doc(as("teacher3"), "progress_notes", "b"), note({ teacherId: "teacher3" })));
+    await assertSucceeds(setDoc(doc(as("teacher3"), "progress_notes", "b"), note({ teacherId: "teacher3", teacherName: "Guru Tiga" })));
     await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "c"), note({ teacherId: "teacher3" })));
     await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "d"), note({ text: "x".repeat(501) })));
     await assertFails(setDoc(doc(as("student1"), "progress_notes", "e"), note({ teacherId: "student1" })));
-    await assertSucceeds(setDoc(doc(as("admin1"), "progress_notes", "f"), note({ teacherId: "admin1", studentId: "student2" })));
+    await assertSucceeds(setDoc(doc(as("admin1"), "progress_notes", "f"), note({ teacherId: "admin1", teacherName: "Admin", studentId: "student2" })));
+  });
+  it("owner 2026-12-25: a note is signed with the writer's own name, and the name stays", async () => {
+    await seed();
+    await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "g"), note({ teacherName: "Guru Tiga" })));
+    await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "h"), note({ teacherName: "" })));
+    await assertFails(updateDoc(doc(as("teacher1"), "progress_notes", "n1"), { teacherName: "Kepala Sekolah" }));
+    // As in the app: the Indonesian name first, without spaces around it.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "users", "teacher1"), { nameIndonesian: " Guru Baru " });
+    });
+    await assertSucceeds(setDoc(doc(as("teacher1"), "progress_notes", "i"), note({ teacherName: "Guru Baru" })));
+    await assertFails(setDoc(doc(as("teacher1"), "progress_notes", "j"), note()));
+    // An older note keeps its signature when an admin or the author edits it.
+    await assertSucceeds(updateDoc(doc(as("admin1"), "progress_notes", "n1"), { text: "Diperbaiki" }));
+    await assertSucceeds(updateDoc(doc(as("teacher1"), "progress_notes", "n1"), { text: "Lebih baik" }));
   });
   it("notes: the student and the parent read; the author or an admin edits; another teacher cannot", async () => {
     await seed();
@@ -884,7 +955,10 @@ describe("timetable (Build 6)", () => {
   });
   it("a client cannot set scheduleId on a session; a teacher edits their availability", async () => {
     await assertFails(setDoc(doc(as("teacher1"), "class_sessions", "gen"), { teacherId: "teacher1", scheduleId: "sc1", sessionDate: "2026-12-01" }));
-    await assertSucceeds(setDoc(doc(as("teacher1"), "class_sessions", "own"), { teacherId: "teacher1", sessionDate: "2026-12-01" }));
+    // Owner 2026-12-25: every class is made by a function (saveClass).
+    for (const uid of ["teacher1", "admin1", "student1"]) {
+      await assertFails(setDoc(doc(as(uid), "class_sessions", "own"), { teacherId: "teacher1", sessionDate: "2026-12-01" }));
+    }
     await assertSucceeds(updateDoc(doc(as("teacher1"), "users", "teacher1"), { availability: { "1": [{ startMinutes: 900, endMinutes: 1200 }] } }));
   });
 });
@@ -898,11 +972,23 @@ describe("generated sessions (Build 6)", () => {
     await assertSucceeds(getDoc(doc(as("student1"), "class_sessions", "sch_x_20270105")));
     await assertSucceeds(getDoc(doc(as("parent1"), "class_sessions", "sch_x_20270105")));
     await assertFails(getDoc(doc(as("student1"), "class_sessions", "oneoff_t3")), "a one-off they are not on");
-    // Owner 2026-12-15: a student reads a one-off class they are on.
+    // Owner 2026-12-15: a student reads a one-off class they are on; their
+    // parent too (2026-12-25), any of the first five children.
+    const kids = ["student2", "student3", "student4", "student5", "student1"];
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "parent_of_5"), { role: "parent", email: "p5@test", name: "Orang Tua Lima", active: true, studentIds: kids, teacherIds: [] });
+      await setDoc(doc(ctx.firestore(), "users", "parent_of_0"), { role: "parent", email: "p0@test", name: "Orang Tua Nol", active: true });
+    });
+    for (const uid of ["parent1", "parent_of_5"]) {
+      await assertFails(getDoc(doc(as(uid), "class_sessions", "oneoff_t3")));
+    }
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), "attendance", "oneoff_t3_student1"), { sessionId: "oneoff_t3", studentId: "student1" });
     });
-    await assertSucceeds(getDoc(doc(as("student1"), "class_sessions", "oneoff_t3")));
+    for (const uid of ["student1", "parent1", "parent_of_5"]) {
+      await assertSucceeds(getDoc(doc(as(uid), "class_sessions", "oneoff_t3")));
+    }
+    await assertFails(getDoc(doc(as("parent_of_0"), "class_sessions", "oneoff_t3")));
     await assertFails(setDoc(doc(as("teacher3"), "class_sessions", "fake"), { teacherId: "teacher3", generated: true, sessionDate: "2027-01-06" }));
   });
   it("owner 2026-12-15: the admin changes the seats of a timetable class", async () => {
@@ -912,18 +998,73 @@ describe("generated sessions (Build 6)", () => {
     await assertSucceeds(updateDoc(doc(as("admin1"), "class_sessions", "sch_y_20270105"), { capacity: 15, capacityOverride: true }));
     await assertFails(updateDoc(doc(as("admin1"), "class_sessions", "sch_y_20270105"), { bookedCount: 3 }), "bookedCount stays the functions'");
     await assertFails(updateDoc(doc(as("student1"), "class_sessions", "sch_y_20270105"), { capacity: 99 }));
+    await assertFails(updateDoc(doc(as("teacher3"), "class_sessions", "sch_y_20270105"), { capacity: 99 }), "not its teacher either");
+    for (const bad of [0, 201, 9.5, "9"]) {
+      await assertFails(updateDoc(doc(as("admin1"), "class_sessions", "sch_y_20270105"), { capacity: bad }), `refuses ${bad}`);
+    }
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "class_sessions", "sch_y_20270105"), { isConcluded: true });
+    });
+    await assertFails(updateDoc(doc(as("admin1"), "class_sessions", "sch_y_20270105"), { capacity: 12 }), "closed");
+  });
+  it("owner 2026-12-25: a teacher cannot add themself to a class or move one", async () => {
+    const seat = { teacherId: "teacher1", coTeacherIds: [], sessionDate: "2027-01-05", startMinutes: 600, endMinutes: 690,
+      capacity: 8, room: "Main", isOpen: true, isConcluded: false, sessionTitle: "HSK 1" };
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "class_sessions", "one"), { ...seat, scheduleId: "", oneOff: true, generated: true });
+      await setDoc(doc(ctx.firestore(), "class_sessions", "weekly"), { ...seat, scheduleId: "sch_z", generated: true });
+    });
+    const changes = [{ coTeacherIds: ["teacher3"] }, { teacherId: "teacher3" }, { sessionDate: "2027-01-06" }, { startMinutes: 660 },
+      { endMinutes: 720 }, { room: "Sub Room" }, { sessionTitle: "Lain" }, { isOpen: false }, { capacity: 20 }, { moved: true },
+      { oneOff: false }, { generated: false }, { scheduleId: "x" }];
+    for (const id of ["one", "weekly"]) {
+      for (const change of changes) {
+        for (const uid of ["teacher1", "teacher3", "student1", "parent1"]) {
+          await assertFails(updateDoc(doc(as(uid), "class_sessions", id), change), `${uid} ${JSON.stringify(change)}`);
+        }
+        // The admin's own door is the seats; the rest goes through the functions.
+        if (!("capacity" in change)) await assertFails(updateDoc(doc(as("admin1"), "class_sessions", id), change));
+      }
+    }
+  });
+  it("owner 2026-12-25: a one-off nobody booked is deleted by its own teacher or an admin", async () => {
+    const put = (id, extra) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "class_sessions", id),
+      { teacherId: "teacher1", coTeacherIds: ["teacher3"], scheduleId: "", oneOff: true, generated: true, bookedCount: 0, ...extra }));
+    await put("free", {});
+    await put("free2", {});
+    await put("booked", { bookedCount: 1 });
+    await put("closed", { isConcluded: true });
+    await put("weekly", { scheduleId: "sch_z", oneOff: false });
+    for (const id of ["booked", "closed", "weekly"]) {
+      for (const uid of ["teacher1", "admin1"]) await assertFails(deleteDoc(doc(as(uid), "class_sessions", id)), `${uid} ${id}`);
+    }
+    for (const uid of ["teacher3", "student1", "parent1"]) await assertFails(deleteDoc(doc(as(uid), "class_sessions", "free")), uid);
+    await assertSucceeds(deleteDoc(doc(as("teacher1"), "class_sessions", "free")));
+    await assertSucceeds(deleteDoc(doc(as("admin1"), "class_sessions", "free2")));
+    // The app's delete: the walk-ins and the class in one batch, all or nothing.
+    await put("walkins", {});
+    await put("late", {});
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "attendance", "walkins_student1"), { sessionId: "walkins", studentId: "student1", joinedBy: "teacher" });
+      await setDoc(doc(ctx.firestore(), "attendance", "late_student1"), { sessionId: "late", studentId: "student1", booked: true });
+    });
+    const both = (id) => {
+      const db = as("teacher1");
+      return writeBatch(db).delete(doc(db, "attendance", `${id}_student1`)).delete(doc(db, "class_sessions", id)).commit();
+    };
+    await assertSucceeds(both("walkins"));
+    await assertFails(both("late"), "a booking came in meanwhile");
   });
 });
 
 // Build 7: the session's life and the voucher counters are written by
 // functions; staff keep only the attendance notes.
 describe("teaching day (Build 7)", () => {
-  it("session status fields are closed to clients; the teacher still edits a one-off", async () => {
+  it("session status fields are closed to clients", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), "class_sessions", "o7"), { teacherId: "teacher1", sessionDate: "2027-01-05", isOpen: true, isConcluded: false });
       await setDoc(doc(ctx.firestore(), "class_sessions", "g7"), { teacherId: "teacher1", scheduleId: "sc", generated: true, sessionDate: "2027-01-05", status: "scheduled" });
     });
-    await assertSucceeds(updateDoc(doc(as("teacher1"), "class_sessions", "o7"), { sessionTitle: "New title", isOpen: false }));
     for (const f of [{ status: "done" }, { isConcluded: true }, { checkInAt: 1 }, { lateCheckIn: false }, { teacherId: "teacher3" }, { bookedCount: 0 }]) {
       await assertFails(updateDoc(doc(as("teacher1"), "class_sessions", "o7"), f));
       await assertFails(updateDoc(doc(as("admin1"), "class_sessions", "g7"), f));
@@ -934,6 +1075,8 @@ describe("teaching day (Build 7)", () => {
   });
   it("attendance: staff change notes only; a booking is not deleted by hand", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "class_sessions", "g7"), { teacherId: "teacher1", scheduleId: "sc" });
+      await setDoc(doc(ctx.firestore(), "class_sessions", "o7"), { teacherId: "teacher1" });
       await setDoc(doc(ctx.firestore(), "attendance", "g7_student1"), { sessionId: "g7", studentId: "student1", teacherId: "teacher1", booked: true, classTermId: "t1", sessionCredited: false });
       await setDoc(doc(ctx.firestore(), "attendance", "o7_student2"), { sessionId: "o7", studentId: "student2", teacherId: "teacher1", attended: true, joinedBy: "teacher", sessionCredited: false });
     });
@@ -943,8 +1086,82 @@ describe("teaching day (Build 7)", () => {
     await assertFails(deleteDoc(doc(as("teacher1"), "attendance", "g7_student1")));
     await assertSucceeds(deleteDoc(doc(as("teacher1"), "attendance", "o7_student2")), "a walk-in before the close");
   });
+  it("owner 2026-12-25: only an admin or a teacher of that class writes its attendance", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "class_sessions", "c9"), { teacherId: "teacher1", coTeacherIds: ["teacher3"] });
+      await setDoc(doc(db, "class_sessions", "c10"), { teacherId: "teacher3" });
+      for (const c of ["c9", "c10"]) {
+        // teacherId on the record is a copy: the class itself decides.
+        await setDoc(doc(db, "attendance", `${c}_student1`), { sessionId: c, studentId: "student1", teacherId: "teacher1", joinedBy: "teacher", attended: true });
+      }
+    });
+    const note = (uid, c, notes) => updateDoc(doc(as(uid), "attendance", `${c}_student1`), { notes });
+    for (const uid of ["teacher1", "teacher3", "admin1"]) await assertSucceeds(note(uid, "c9", `from ${uid}`));
+    await assertFails(note("teacher1", "c10", "not my class"));
+    await assertFails(updateDoc(doc(as("teacher1"), "attendance", "c10_student1"), { minutesAttended: 60 }));
+    await assertFails(deleteDoc(doc(as("teacher1"), "attendance", "c10_student1")));
+    await assertSucceeds(note("teacher1", "c9", "x".repeat(1000)));
+    for (const bad of ["x".repeat(1001), 5, null, ["a"]]) await assertFails(note("teacher1", "c9", bad));
+    for (const uid of ["student1", "parent1"]) await assertFails(note(uid, "c9", "me"));
+
+    const walkIn = (c, extra = {}) => ({ sessionId: c, studentId: "student2", teacherId: "teacher1", sessionDate: "2026-12-25",
+      sessionTitle: "HSK 1", startMinutes: 600, endMinutes: 690, attended: true, joinedBy: "teacher",
+      studentName: "Murid Dua", sessionCredited: false, joinedAt: serverTimestamp(), ...extra });
+    const add = (uid, c, extra, id = `${c}_student2`) => setDoc(doc(as(uid), "attendance", id), walkIn(c, extra));
+    await assertFails(add("teacher1", "c10"), "not their class");
+    await assertFails(add("teacher1", "c9", {}, "c10_student2"), "the id names the class");
+    for (const more of [{ booked: true }, { closed: true }, { classTermId: "t1" }, { attendanceStatus: "hadir" }, { status: "cancelled" }]) {
+      await assertFails(add("teacher1", "c9", more));
+    }
+    await assertSucceeds(add("teacher3", "c9"), "the helper teacher adds a walk-in");
+    await assertSucceeds(add("admin1", "c10"));
+  });
+  it("owner 2026-12-25: a class's attendance is read by staff, the student and their parent only", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users", "pending9"), { role: "student", status: "pending", active: true });
+      await setDoc(doc(db, "users", "childless"), { role: "parent", active: true, studentIds: [] });
+      await setDoc(doc(db, "users", "childless2"), { role: "parent", active: true });
+      await setDoc(doc(db, "class_sessions", "open"), { teacherId: "teacher1", generated: true, isOpen: true, isConcluded: false });
+      for (const s of ["student1", "student2"]) {
+        await setDoc(doc(db, "attendance", `open_${s}`), { sessionId: "open", studentId: s, studentName: "Nama Lengkap", notes: "n", booked: true });
+      }
+      await setDoc(doc(db, "class_rosters", "open"), { sessionId: "open", names: ["丽娜", "Budi"] });
+    });
+    const rec = (uid, s) => getDoc(doc(as(uid), "attendance", `open_${s}`));
+    const list = (uid, field, value) => getDocs(query(collection(as(uid), "attendance"), where(field, "==", value)));
+    for (const uid of ["student1", "parent1", "teacher1", "teacher3", "admin1"]) await assertSucceeds(rec(uid, "student1"));
+    for (const uid of ["student1", "parent1"]) {
+      // Also a classmate in the same open class.
+      await assertFails(rec(uid, "student2"));
+      await assertFails(list(uid, "sessionId", "open"));
+      await assertSucceeds(list(uid, "studentId", "student1"));
+    }
+    for (const uid of ["teacher1", "admin1"]) await assertSucceeds(list(uid, "sessionId", "open"));
+    // What they see instead.
+    const roster = (uid) => getDoc(doc(as(uid), "class_rosters", "open"));
+    const listed = (uid) => getDocs(query(collection(as(uid), "class_rosters"), where("sessionId", "==", "open")));
+    for (const uid of ["student1", "student2", "parent1", "teacher3", "admin1"]) await assertSucceeds(roster(uid));
+    await assertSucceeds(getDoc(doc(as("student1"), "class_rosters", "nobody_yet")));
+    for (const uid of ["pending9", "noprofile", "teacher2"]) await assertFails(roster(uid));
+    // Anyone can sign up as a parent: no names before a child is linked, and
+    // nobody lists every class.
+    for (const uid of ["childless", "childless2"]) await assertFails(roster(uid));
+    for (const uid of ["childless", "student1", "parent1", "teacher1", "admin1"]) {
+      await assertFails(getDocs(collection(as(uid), "class_rosters")));
+      await assertFails(listed(uid));
+    }
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "class_rosters", "open")));
+    for (const uid of ["student1", "teacher1", "admin1"]) {
+      await assertFails(updateDoc(doc(as(uid), "class_rosters", "open"), { names: [] }));
+      await assertFails(setDoc(doc(as(uid), "class_rosters", "new"), { names: [] }));
+      await assertFails(deleteDoc(doc(as(uid), "class_rosters", "open")));
+    }
+  });
   it("owner 2026-12-16: staff record how long a student stayed, nothing else", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "class_sessions", "g8"), { teacherId: "teacher1", scheduleId: "sc", status: "done", isConcluded: true });
       await setDoc(doc(ctx.firestore(), "attendance", "g8_student1"), { sessionId: "g8", studentId: "student1", teacherId: "teacher1", booked: true, classTermId: "t1", sessionCredited: true, closed: true });
     });
     const ref = (who) => doc(as(who), "attendance", "g8_student1");
@@ -1198,10 +1415,11 @@ describe("preview accounts (2026-12-22)", () => {
     "quiz_results", "test_attempts", "test_results", "level_promotions"];
   const BY_UID = ["exercise_mistakes", "progress_summary", "promotion_progress", "quiz_progress"];
   const STAFF_ONLY = ["question_bank", "bank_sheets", "exercise_levels", "level_paths", "teacher_days_off",
-    "test_formats", "test_codes", "test_sessions", "session_notes", "placement_results", "marking_items"];
+    "test_formats", "test_codes", "test_sessions", "session_notes", "marking_items"];
   const NOBODY = ["exercise_answers", "mistake_sessions", "quiz_attempts", "quiz_words", "schedule_locks", "rate_limits"];
-  const ADMIN_ONLY = ["reports", "audit_logs", "client_errors", "system_health", "paper_drafts"];
-  const CONTENT = ["lessons", "quizzes", "exercises", "schedules", "holidays", "announcements"];
+  const ADMIN_ONLY = ["reports", "audit_logs", "client_errors", "system_health", "paper_drafts", "placement_results",
+    "placement_contacts"];
+  const CONTENT = ["lessons", "quizzes", "exercises", "schedules", "holidays", "announcements", "class_rosters"];
 
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -1258,9 +1476,10 @@ describe("preview accounts (2026-12-22)", () => {
 
   it("viewing a student: that student's records, no one else's", async () => {
     await reads("pv_student1", [...studentPaths("1"), ...everywhere, "users/teacher1", "users/pv_student1",
-      "class_sessions/gen", "class_sessions/own_teacher3", "attendance/own_teacher3_student1",
-      "attendance/own_teacher3_student2", "attendance/gen_student2", "notifications/n_student_direct"]);
-    await refused("pv_student1", [...studentPaths("2"), "users/parent1", "users/pv_sample_s", "evaluations/draft",
+      "class_sessions/gen", "class_sessions/own_teacher3", "attendance/own_teacher3_student1", "notifications/n_student_direct"]);
+    // Classmates come from class_rosters, never from their records.
+    await refused("pv_student1", ["attendance/own_teacher3_student2", "attendance/gen_student2",
+...studentPaths("2"), "users/parent1", "users/pv_sample_s", "evaluations/draft",
       "materials/draft", "class_sessions/own_teacher1", "class_sessions/helped", "attendance/own_teacher1_student2",
       "schedule_change_requests/teacher1", "teacher_recaps/teacher1", "notifications/n_teacher_direct",
       "notifications/n_admin_bcast"]);
@@ -1370,7 +1589,7 @@ describe("preview accounts (2026-12-22)", () => {
       await refused(uid, [...studentPaths("1"), ...STAFF_ONLY.map((c) => `${c}/x`), "users/teacher1",
         "class_sessions/own_teacher1", "class_sessions/own_teacher3", "class_sessions/gen", "teacher_recaps/teacher1",
         "attendance/own_teacher3_student1", "notifications/n_student_direct", "notifications/n_teacher_direct",
-        "notifications/n_student_bcast", "materials/draft"]);
+        "notifications/n_student_bcast", "materials/draft", "class_rosters/x"]);
       await reads(uid, [`users/${uid}`]); // how the app learns that it is over
     }
   });
@@ -1430,8 +1649,10 @@ describe("preview accounts (2026-12-22)", () => {
       "push token": ["student1", (db, me) => setDoc(doc(db, "push_tokens", "w"), { uid: me, platform: "web", updatedAt: now() })],
       "push token again": ["student1", (db, me) => updateDoc(doc(db, "push_tokens", `tok_${me}`), { platform: "android", updatedAt: now() })],
       "app error": ["student1", (db, me) => setDoc(doc(db, "client_errors", "w"), { uid: me, message: "m", createdAt: serverTimestamp() })],
-      "class": ["teacher1", (db, me) => setDoc(doc(db, "class_sessions", "w"), { teacherId: me, sessionDate: "2026-12-22" })],
-      "class again": ["teacher1", (db) => updateDoc(doc(db, "class_sessions", "gen"), { sessionTitle: "T" })],
+      "class seats": ["admin1", (db) => updateDoc(doc(db, "class_sessions", "gen"), { capacity: 5 })],
+      "class removed": ["teacher1", (db) => deleteDoc(doc(db, "class_sessions", "w"))],
+      "walk-in": ["teacher1", (db) => setDoc(doc(db, "attendance", "own_teacher1_student1"), { sessionId: "own_teacher1",
+        studentId: "student1", joinedBy: "teacher", sessionCredited: false, attended: true })],
       "day off": ["teacher1", (db, me) => setDoc(doc(db, "teacher_days_off", "w"), { teacherId: me, date: "2026-12-22" })],
       "lesson": ["teacher1", (db) => setDoc(doc(db, "lessons", "w"), { title: "L" })],
       "package": ["teacher1", (db, me) => setDoc(doc(db, "exercises", "w"), pkg(me))],
@@ -1449,13 +1670,15 @@ describe("preview accounts (2026-12-22)", () => {
       "level bundle": ["teacher1", (db) => setDoc(doc(db, "exercise_levels", "w"), { name: "L" })],
       "stay time": ["teacher1", (db) => updateDoc(doc(db, "attendance", "own_teacher1_student2"), { minutesAttended: 60 })],
       "walk-in removed": ["teacher1", (db) => deleteDoc(doc(db, "attendance", "own_teacher1_student2"))],
-      "progress note": ["teacher1", (db, me) => setDoc(doc(db, "progress_notes", "w"), { studentId: "student1", teacherId: me, text: "t" })],
+      "progress note": ["teacher1", (db, me) => setDoc(doc(db, "progress_notes", "w"), { studentId: "student1", teacherId: me,
+        teacherName: me === "teacher1" ? "Guru Satu" : "Admin", text: "t" })],
       "class note": ["teacher1", (db, me) => setDoc(doc(db, "session_notes", "own_teacher1"), { sessionId: "own_teacher1", note: "n",
         updatedBy: me, updatedAt: serverTimestamp() })],
       "link code": ["teacher1", (db, me) => setDoc(doc(db, "teacher_link_codes", "w"), { teacherId: me })],
       "link state": ["teacher1", (db, me) => setDoc(doc(db, "teacher_link_state", me), { code: "w" })],
       "prices": ["admin1", (db) => setDoc(doc(db, "settings", "pricing"), { package8: 1 })],
     };
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "class_sessions", "w"), { teacherId: "teacher1", scheduleId: "" }));
     for (const [name, [, write]] of Object.entries(WRITES)) {
       for (const [uid, p] of Object.entries(PREVIEWS)) {
         for (const me of new Set([uid, p.previewOf || uid])) {
@@ -1471,7 +1694,7 @@ describe("preview accounts (2026-12-22)", () => {
 
   it("the helpers that open reads for a preview are in no write rule", () => {
     const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
-    for (const [rule] of rules.matchAll(/allow (?!read:)[a-z, ]+:[^;]*;/g)) {
+    for (const [rule] of rules.matchAll(/allow (?!(?:read|get|list):)[a-z, ]+:[^;]*;/g)) {
       if (/readsAsStaff|isParentOf|standsFor|previewReads|previewOn|previewSelf|(?<!!)isPreview/.test(rule)) {
         throw new Error(`read-only helper in a write rule: ${rule}`);
       }

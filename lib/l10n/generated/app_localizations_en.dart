@@ -6822,7 +6822,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get approvalIntro =>
-      'New students wait here. Pick their teacher and starting level, then approve or reject.';
+      'New students wait here. Pick their starting level, then approve or reject.';
 
   @override
   String get approvalEmpty => 'No registration is waiting.';
@@ -7786,7 +7786,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Free at that time, can teach the level, no clash.';
 
   @override
-  String get substituteNone => 'No teacher is free at that time.';
+  String get substituteNone =>
+      'No teacher is free at that time. Move this class to another time, or cancel it.';
 
   @override
   String get substituteTitle => 'Pick a substitute teacher';
@@ -8392,16 +8393,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardNotBooked => 'On the board, not booked in the app';
 
   @override
-  String dayClosedAnnTitle(String date) {
-    return 'No classes on $date';
-  }
-
-  @override
-  String dayClosedAnnBody(String date) {
-    return 'The centre is closed on $date. Booked sessions go back to your voucher.';
-  }
-
-  @override
   String get newsTitle => 'News';
 
   @override
@@ -8588,16 +8579,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dayOpenAnnounce =>
       'Tell students, parents and teachers that classes run';
-
-  @override
-  String dayOpenedAnnTitle(String date) {
-    return 'Classes run on $date';
-  }
-
-  @override
-  String dayOpenedAnnBody(String date) {
-    return 'the centre is open on $date and classes run as usual.';
-  }
 
   @override
   String get dashNewsTitle => 'Latest news';
@@ -12205,4 +12186,156 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bookScanRecordingUnused =>
       'The recording was not used: these worksheets have no listening questions.';
+
+  @override
+  String get classAddOne => 'Add one class';
+
+  @override
+  String get classSaved => 'Class saved.';
+
+  @override
+  String get classSaveAnyway => 'Save anyway';
+
+  @override
+  String get classSaveAnywayHint =>
+      'If you save it anyway, their booking is cancelled, the voucher session comes back and they are told why.';
+
+  @override
+  String get classTeacherRequired => 'Pick a teacher.';
+
+  @override
+  String get classRoomRequired => 'Pick a room.';
+
+  @override
+  String get classBookable => 'Students can book it';
+
+  @override
+  String get classBookableHint =>
+      'On: students find it in their booking list, like a timetable class. Off: only staff add students.';
+
+  @override
+  String get classConflictTitle => 'This does not fit:';
+
+  @override
+  String get classInfoMoved => 'Moved';
+
+  @override
+  String classMovedFrom(String when) {
+    return 'Moved from $when';
+  }
+
+  @override
+  String classMovedFromRoom(String when, String room) {
+    return 'Moved from $when ($room)';
+  }
+
+  @override
+  String get sessionScheduleChanged => 'Timetable changed';
+
+  @override
+  String get classScheduleChanged =>
+      'The timetable changed after students booked this class, so it kept its old day, time, room and teacher. An admin can change it with Move class.';
+
+  @override
+  String get moveClassTitle => 'Move class';
+
+  @override
+  String get moveClassHint =>
+      'Only this class moves. The booked students come along and are told.';
+
+  @override
+  String get moveClassButton => 'Move';
+
+  @override
+  String get moveClassAnyway => 'Move anyway';
+
+  @override
+  String moveClassCannotCome(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count students cannot come along:',
+      one: '1 student cannot come along:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moveClassReasonOverlap => 'has another class at that time';
+
+  @override
+  String get moveClassReasonExpired => 'the voucher ends before that day';
+
+  @override
+  String get moveClassAnywayHint =>
+      'If you move it anyway, their booking is cancelled, the voucher session comes back and they are told why.';
+
+  @override
+  String moveClassDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Class moved with $count students.',
+      one: 'Class moved with 1 student.',
+      zero: 'Class moved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moveClassDoneRemoved(int moved, int removed) {
+    return 'Class moved: $moved came along, $removed cancelled.';
+  }
+
+  @override
+  String get progressMyClasses => 'My classes';
+
+  @override
+  String get progressAllStudents => 'All students';
+
+  @override
+  String get progressAttentionEmptyMine =>
+      'No student from your classes in the last 30 days needs attention.';
+
+  @override
+  String progressVoucherLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions left',
+      one: '1 session left',
+      zero: 'No sessions left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progressVoucherEnds(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Voucher ends in $days days',
+      one: 'Voucher ends in 1 day',
+      zero: 'Voucher ends today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressVoucherUsedUp =>
+      'All sessions are used. A new voucher is needed for the next class.';
+
+  @override
+  String get progressKpiVoucherUsed => 'All sessions used';
+
+  @override
+  String dayOffClasses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count classes on that day need a substitute.',
+      one: '1 class on that day needs a substitute.',
+    );
+    return '$_temp0';
+  }
 }

@@ -94,6 +94,7 @@ Future<void> showNotificationsSheet({
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) {
                     final n = notifications[i];
+                    final indonesian = ctx.l10n.localeName == 'id';
                     final (icon, kind) =
                         notificationKindLook(ctx.l10n, n.kind);
                     return ListTile(
@@ -105,13 +106,13 @@ Future<void> showNotificationsSheet({
                       minLeadingWidth: 24,
                       horizontalTitleGap: 12,
                       title: Text(
-                        n.title,
+                        n.titleIn(indonesian: indonesian),
                         style: TextStyle(
                           fontWeight:
                               n.read ? FontWeight.w500 : FontWeight.w700,
                         ),
                       ),
-                      subtitle: Text(n.body),
+                      subtitle: Text(n.bodyIn(indonesian: indonesian)),
                       trailing: n.read
                           ? const Icon(Icons.chevron_right, size: 20)
                           : Row(

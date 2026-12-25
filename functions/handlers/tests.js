@@ -10,6 +10,7 @@ const {
   LATE_GRACE_SECONDS,
   LEVEL_PROMOTIONS,
   MARKING_ITEMS,
+  PLACEMENT_CONTACTS,
   NOTIFICATIONS,
   PROMOTION_PROGRESS,
   SUBMIT_WAIT_MS,
@@ -520,7 +521,8 @@ exports.getTestReview = onCall(async (request) => {
   const recordings = {};
   split.forEach((partItems, partIndex) => {
     const given = answers[String(partIndex)] || {};
-    const scored = play.scoreAttempt(partItems, given);
+    // A question without its key was not scored: `noKey`, no made-up answer.
+    const scored = play.scoreAttempt(partItems, given, {skipNoKey: true});
     const rec = format.parts[partIndex] && format.parts[partIndex].skill === "listening" ?
       recordingOf(partItems) : "";
     if (rec) recordings[String(partIndex)] = rec;
@@ -616,6 +618,8 @@ exports.markAnswer = onCall(async (request) => {
         kind: "grading",
         title: "Marked",
         body: `Your teacher has marked ${item.title || "your answers"}: ${scoreText}.`,
+        titleId: "Sudah dinilai",
+        bodyId: `Guru sudah menilai ${item.title || "jawaban Anda"}: ${scoreText}.`,
         forRole: "student",
         userId: item.studentId,
         targetRoute: isTest ? "/student/tests" : `/student/exercise-result/${item.resultId}`,
@@ -669,6 +673,7 @@ exports.resetTestAttempt = onCall(async (request) => {
   const batch = db.batch();
   batch.delete(resultRef);
   batch.delete(attemptRef);
+  batch.delete(db.collection(PLACEMENT_CONTACTS).doc(resultId)); // a visitor's number
   if (headRef) batch.update(headRef, {latestSitting: n - 1});
   queue.docs.forEach((d) => batch.delete(d.ref));
   await batch.commit();
@@ -765,6 +770,10 @@ exports.decidePromotion = onCall(async (request) => {
         body: isPlacementKind ?
           `${latinName(user)} starts at ${p.toLevel} after the placement test.` :
           `Congratulations! ${latinName(user)} moves from ${p.fromLevel} to ${p.toLevel}.`,
+        titleId: isPlacementKind ? "Hasil tes penempatan" : "Naik level",
+        bodyId: isPlacementKind ?
+          `${latinName(user)} mulai di ${p.toLevel} setelah tes penempatan.` :
+          `Selamat! ${latinName(user)} naik dari ${p.fromLevel} ke ${p.toLevel}.`,
         read: false, createdAt: now,
       };
       tx.set(db.collection(NOTIFICATIONS).doc(),
@@ -839,10 +848,14 @@ exports.promoteStudent = onCall(async (request) => {
     const note = down ? {
       kind: "promotion", title: "Level changed",
       body: `${latinName(user)} now studies at ${m.toLevel} (was ${m.fromLevel}).`,
+      titleId: "Level berubah",
+      bodyId: `${latinName(user)} sekarang belajar di ${m.toLevel} (sebelumnya ${m.fromLevel}).`,
       read: false, createdAt: now,
     } : {
       kind: "promotion", title: "Level up",
       body: `Congratulations! ${latinName(user)} moves from ${m.fromLevel || "—"} to ${m.toLevel}.`,
+      titleId: "Naik level",
+      bodyId: `Selamat! ${latinName(user)} naik dari ${m.fromLevel || "—"} ke ${m.toLevel}.`,
       read: false, createdAt: now,
     };
     tx.set(db.collection(NOTIFICATIONS).doc(),

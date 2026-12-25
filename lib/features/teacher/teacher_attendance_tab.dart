@@ -21,6 +21,7 @@ import '../../models/class_session.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
+import '../teaching/move_class_dialog.dart';
 import '../teaching/session_life.dart';
 import '../timetable/holidays_view.dart';
 import 'class_calendar_view_model.dart';
@@ -225,14 +226,21 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(dayHoliday.name,
+                                  Text(
+                                      dayHoliday.name.isEmpty
+                                          ? holidayKindLabel(l, dayHoliday.kind)
+                                          : dayHoliday.name,
                                       style: const TextStyle(fontWeight: FontWeight.w800)),
                                   Text(
-                                    '${holidayKindLabel(l, dayHoliday.kind)} · ${switch (dayHoliday.decision) {
-                                      'closed' => l.holidayClosed,
-                                      'open' => l.holidayOpen,
-                                      _ => l.holidayUndecided,
-                                    }}',
+                                    [
+                                      if (dayHoliday.name.isNotEmpty)
+                                        holidayKindLabel(l, dayHoliday.kind),
+                                      switch (dayHoliday.decision) {
+                                        'closed' => l.holidayClosed,
+                                        'open' => l.holidayOpen,
+                                        _ => l.holidayUndecided,
+                                      },
+                                    ].join(' · '),
                                     style: TextStyle(
                                         fontSize: 12, color: AppColors.textSecondary),
                                   ),
@@ -744,6 +752,8 @@ class TeacherClassCardState extends State<TeacherClassCard> {
         : session.sessionDate;
     final concluded = session.isConcluded || historyMode;
     final busy = _deleting;
+    final me = context.watch<AuthService>().appUser;
+    final isAdmin = me?.isAdmin ?? false;
 
     return Stack(
       children: [
@@ -854,6 +864,19 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                           ),
                           const SizedBox(width: 8),
                           _statusPill(concluded),
+                          // The full card has the button with its words.
+                          if (widget.compact &&
+                              isAdmin &&
+                              !concluded &&
+                              canMoveClass(session))
+                            IconButton(
+                              onPressed: () =>
+                                  showMoveClassDialog(context, session),
+                              tooltip: l.moveClassTitle,
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(Icons.edit_calendar_outlined,
+                                  size: 20, color: AppColors.teal),
+                            ),
                         ],
                       ),
                       if (widget.compact) ...[
@@ -892,8 +915,7 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                           // any class until it is closed.
                           if (!concluded &&
                               !session.isCancelled &&
-                              (context.watch<AuthService>().appUser?.isAdmin ??
-                                  false))
+                              isAdmin)
                             OutlinedButton.icon(
                               onPressed:
                                   busy ? null : () => _editSeats(joined),
@@ -913,12 +935,12 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                                 ),
                               ),
                             ),
-                          if (!concluded && !session.generated)
+                          if (canEditClass(session, me) && !concluded)
                             OutlinedButton.icon(
                               onPressed: busy
                                   ? null
                                   : () => context.push(
-                                        '/teacher/session/${session.id}/edit',
+                                        '/${isAdmin ? 'admin' : 'teacher'}/session/${session.id}/edit',
                                         extra: session,
                                       ),
                               icon: const Icon(Icons.edit_outlined, size: 16),
@@ -936,7 +958,9 @@ class TeacherClassCardState extends State<TeacherClassCard> {
                                 ),
                               ),
                             ),
-                          if (!session.generated && !concluded)
+                          if (canEditClass(session, me) &&
+                              !concluded &&
+                              canDeleteClass(session, records))
                           OutlinedButton.icon(
                             onPressed: busy ? null : _confirmDelete,
                             icon: const Icon(Icons.delete_outline, size: 16),

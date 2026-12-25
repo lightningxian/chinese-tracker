@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/app_user.dart';
 import '../../models/attendance_record.dart';
 import '../../models/class_session.dart';
 import '../../services/timetable_service.dart';
@@ -107,6 +108,20 @@ class ClassCalendarViewModel extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Whether [user] may change [s] as a whole: a class that is not from the
+/// timetable, by an admin or its own main teacher. A timetable class follows
+/// its schedule, or moves with "Move class".
+bool canEditClass(ClassSession s, AppUser? user) =>
+    user != null &&
+    !s.fromTimetable &&
+    !s.isClosedOrCancelled &&
+    (user.isAdmin || user.uid == s.teacherId);
+
+/// A one-off class nobody has booked may be deleted. With bookings it is
+/// cancelled instead, which gives the voucher sessions back.
+bool canDeleteClass(ClassSession s, List<AttendanceRecord> records) =>
+    !s.fromTimetable && s.bookedCount <= 0 && !records.any((r) => r.booked);
 
 /// The numbers on one class card (review 2026-12-09, from `TeacherClassCard`).
 @immutable

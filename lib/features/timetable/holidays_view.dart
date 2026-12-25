@@ -71,21 +71,15 @@ Future<bool> confirmDayDecision(BuildContext context,
   if (ok != true || !context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
   try {
-    // The announcement is written in the admin's language.
-    final why = reason.text.trim();
-    final n = await TimetableService().setDayClosed(date,
-        closed: close,
-        name: why,
-        announce: announce,
-        title: close ? l.dayClosedAnnTitle(_pretty(date)) : l.dayOpenedAnnTitle(_pretty(date)),
-        body: close
-            ? (why.isEmpty
-                ? l.dayClosedAnnBody(_pretty(date))
-                : '$why. ${l.dayClosedAnnBody(_pretty(date))}')
-            : (name.isEmpty
-                ? l.dayOpenedAnnBody(_pretty(date))
-                : '$name: ${l.dayOpenedAnnBody(_pretty(date))}'));
-    messenger.showSnackBar(SnackBar(content: Text(close ? l.dayClosedDone(n) : l.dayOpenedDone(n))));
+    // The function writes the announcement, in both languages.
+    final done = await TimetableService().setDayClosed(date,
+        closed: close, name: reason.text.trim(), announce: announce);
+    messenger.showSnackBar(SnackBar(
+        duration: Duration(seconds: done.warnings.isEmpty ? 4 : 12),
+        content: Text([
+          close ? l.dayClosedDone(done.classes) : l.dayOpenedDone(done.classes),
+          ...done.warnings,
+        ].join('\n'))));
     return true;
   } on FirebaseFunctionsException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
@@ -197,7 +191,11 @@ class _HolidaysViewState extends State<HolidaysView> {
                               children: [
                                 Text(_pretty(h.date),
                                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                                Text('${h.name} · ${holidayKindLabel(l, h.kind)}',
+                                Text(
+                                    [
+                                      if (h.name.isNotEmpty) h.name,
+                                      holidayKindLabel(l, h.kind),
+                                    ].join(' · '),
                                     style: TextStyle(
                                         fontSize: 12, color: AppColors.textSecondary)),
                               ],

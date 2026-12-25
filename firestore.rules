@@ -54,10 +54,13 @@ service cloud.firestore {
 
     // Signed in and not a pending or rejected student. A pending student
     // reads only their own profile and the notifications addressed to them.
-    // (No profile yet, e.g. the complete-profile step, counts as signed in.)
+    // Owner 2026-12-25: a sign-in without a profile is not approved (anyone
+    // can make one), nor is an account the admin switched off. Registration
+    // and the complete-profile page read only the person's own `users`
+    // document before the profile exists.
     function isApprovedUser() {
-      return isSignedIn() &&
-        (!hasUserProfile() || statusApproved(userDoc().data));
+      return isSignedIn() && hasUserProfile() && isActive() &&
+        statusApproved(userDoc().data);
     }
 
     function isParent() {
@@ -134,6 +137,21 @@ service cloud.firestore {
       return previewOn() && previewSelf() == id;
     }
 
+    // One of these children is on that class. Rules have no loops and one
+    // request may look up 10 documents: a parent's first five children. The
+    // app reads such a class on its own, not in a list.
+    function childOn(sessionId, children) {
+      return (children.size() > 0 && attendanceExists(sessionId, children[0])) ||
+        (children.size() > 1 && attendanceExists(sessionId, children[1])) ||
+        (children.size() > 2 && attendanceExists(sessionId, children[2])) ||
+        (children.size() > 3 && attendanceExists(sessionId, children[3])) ||
+        (children.size() > 4 && attendanceExists(sessionId, children[4]));
+    }
+
+    function attendanceExists(sessionId, studentId) {
+      return exists(/databases/$(database)/documents/attendance/$(sessionId + '_' + studentId));
+    }
+
     // Read rules only: what a teacher sees, for the previewed teacher too.
     function readsAsStaff() {
       return isStaff() || isPreviewTeacher();
@@ -177,20 +195,14 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/class_sessions/$(sessionId)).data;
     }
 
-    function sessionExists(sessionId) {
-      return exists(/databases/$(database)/documents/class_sessions/$(sessionId));
+    // An admin, or a teacher of that class (main or helper).
+    function isStaffOfSession(sessionId) {
+      return isAdmin() || (isTeacher() && teaches(sessionData(sessionId)));
     }
 
-    function sessionIsOpen(sessionId) {
-      return sessionExists(sessionId) &&
-        sessionData(sessionId).get('isOpen', true) != false &&
-        sessionData(sessionId).get('isConcluded', false) != true;
-    }
-
-    function hasJoinedSession(sessionId) {
-      return exists(
-        /databases/$(database)/documents/attendance/$(sessionId + '_' + request.auth.uid)
-      );
+    function teaches(session) {
+      return session.get('teacherId', '') == request.auth.uid ||
+        request.auth.uid in session.get('coTeacherIds', []);
     }
 
     // The lists with the most rules have a branch of their own for a
@@ -207,17 +219,15 @@ service cloud.firestore {
         (userDoc().data.role == 'preview_parent' &&
           (resource.data.get('generated', false) == true ||
             (resource.data.get('teacherId', '') != '' &&
-              resource.data.get('teacherId', '') in previewSelfDoc().data.get('teacherIds', [])))));
+              resource.data.get('teacherId', '') in previewSelfDoc().data.get('teacherIds', [])) ||
+            childOn(sessionId, previewSelfDoc().data.get('studentIds', [])))));
     }
 
     function previewReadsAttendance() {
-      let sessionId = resource.data.get('sessionId', '');
       return previewOn() && (userDoc().data.role == 'preview_teacher' ||
         isPreviewParentOf(resource.data.get('studentId', '')) ||
-        (userDoc().data.role == 'preview_student' && (
-          resource.data.get('studentId', '') == previewSelf() ||
-          previewJoined(sessionId) ||
-          sessionIsOpen(sessionId))));
+        (userDoc().data.role == 'preview_student' &&
+          resource.data.get('studentId', '') == previewSelf()));
     }
 
     function previewJoined(sessionId) {
@@ -426,27 +436,41 @@ service cloud.firestore {
         (isParent() &&
           resource.data.get('teacherId', '') != '' &&
           resource.data.get('teacherId', '') in
-            userDoc().data.get('teacherIds', []))
+            userDoc().data.get('teacherIds', [])) ||
+        // 2026-12-25: a class their child is on, also one off the booking list.
+        (isParent() && childOn(sessionId, userDoc().data.get('studentIds', [])))
       ));
-      // Build 6: a generated session (scheduleId) is written by functions.
-      allow create: if isStaff() && request.resource.data.get('scheduleId', '') == '' &&
-        request.resource.data.get('generated', false) != true &&
-        request.resource.data.get('isConcluded', false) == false &&
-        !request.resource.data.keys().hasAny(sessionFunctionFields());
-      // Build 7: the session's life (check-in, close, cancel, substitute,
-      // flags) is written only by functions.
-      allow update: if isStaff() &&
-        request.resource.data.get('scheduleId', '') == resource.data.get('scheduleId', '') &&
-        !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(sessionFunctionFields().concat(['isConcluded', 'teacherId', 'generated']));
-      allow delete: if isStaff() && resource.data.get('generated', false) != true &&
+      // Owner 2026-12-25: classes are made, edited and moved by functions
+      // (saveClass, moveSession, saveSchedule), which check for clashes, so a
+      // teacher cannot add themself to a class or move one from the app.
+      allow create: if false;
+      // The one direct write: the admin's seats of one class (owner
+      // 2026-12-15, setSessionCapacity), until it is closed.
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['capacity', 'capacityOverride', 'updatedAt']) &&
+        request.resource.data.capacity is int &&
+        request.resource.data.capacity >= 1 &&
+        request.resource.data.capacity <= 200 &&
+        resource.data.get('isConcluded', false) != true;
+      // A one-off class (no scheduleId) nobody booked, by its own teacher or
+      // an admin; a timetable class is cancelled instead.
+      allow delete: if (isAdmin() ||
+          (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid)) &&
+        resource.data.get('scheduleId', '') == '' &&
+        resource.data.get('bookedCount', 0) <= 0 &&
         resource.data.get('isConcluded', false) != true;
     }
 
-    function sessionFunctionFields() {
-      return ['status', 'checkInAt', 'lateMinutes', 'lateCheckIn', 'unclosed',
-        'reminderSentAt', 'concludedAt', 'closedAt', 'cancelledAt', 'substituteFor',
-        'bookedCount'];
+    // Owner 2026-12-25: who is in a class, for students and parents: display
+    // names only (functions/rosters.js writes it from `attendance`). A class
+    // with nobody in it has no document. One class at a time, never the whole
+    // list, and a parent only once a child is linked: anyone can sign up as a
+    // parent, and that needs no approval.
+    match /class_rosters/{sessionId} {
+      allow get: if isApprovedUser() && (!isPreview() || previewOn()) &&
+        (!isParent() || userDoc().data.get('studentIds', []).size() > 0);
+      allow write: if false;
     }
 
     // Build 7: a teacher asks the admin to change their schedule (the
@@ -855,35 +879,36 @@ service cloud.firestore {
         (!isPreview() && (
           isStaff() ||
           resource.data.get('studentId', '') == request.auth.uid ||
-          isParentOf(resource.data.get('studentId', '')) ||
-          hasJoinedSession(resource.data.get('sessionId', '')) ||
-          (isStudent() && sessionIsOpen(resource.data.get('sessionId', '')))
+          isParentOf(resource.data.get('studentId', ''))
         ))
       );
-      // A student joins an open class under the id `sessionId_uid`, with
-      // only the fields joinSession writes: no attendance status (the
-      // teacher sets hadir / izin / alpa at conclude) and no voucher link.
       // Build 6: students book and cancel through bookSession /
-      // cancelBooking (functions), which reserve a voucher session; staff
-      // may still add a walk-in.
-      allow create: if isSignedIn() && (
-        (isStaff() &&
-          request.resource.data.get('joinedBy', '') == 'teacher' &&
-          request.resource.data.get('sessionCredited', false) == false)
-      );
+      // cancelBooking (functions), which reserve a voucher session; the
+      // staff of the class may still add a walk-in. Classmates are read from
+      // `class_rosters` (owner 2026-12-25), never from here.
+      allow create: if isStaffOfSession(request.resource.data.get('sessionId', '')) &&
+        recordId == request.resource.data.sessionId + '_' + request.resource.data.get('studentId', '') &&
+        request.resource.data.get('joinedBy', '') == 'teacher' &&
+        request.resource.data.get('sessionCredited', false) == false &&
+        !request.resource.data.keys().hasAny(['booked', 'closed', 'status', 'classTermId', 'attendanceStatus']);
       // Build 7: the status, the voucher link and the booking are written
       // by closeSession / bookSession / cancelSession; staff keep notes.
       // Owner 2026-12-16: staff also record how long a student stayed
-      // (minutes, or removed for the whole class). No voucher field.
-      allow update: if isStaff() &&
+      // (minutes, or removed for the whole class), also after the close. No
+      // voucher field. Owner 2026-12-25: only the staff of that class.
+      allow update: if isStaffOfSession(resource.data.get('sessionId', '')) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notes', 'minutesAttended']) &&
+        (!('notes' in request.resource.data.diff(resource.data).affectedKeys()) ||
+          (request.resource.data.get('notes', '') is string &&
+           request.resource.data.get('notes', '').size() <= 1000)) &&
         (!('minutesAttended' in request.resource.data) ||
           (request.resource.data.minutesAttended is int &&
            request.resource.data.minutesAttended >= 15 &&
            request.resource.data.minutesAttended <= 720));
       // Staff remove a walk-in before the close; a booking is cancelled
       // through the functions so its voucher session comes back.
-      allow delete: if isStaff() && resource.data.get('booked', false) != true &&
+      allow delete: if isStaffOfSession(resource.data.get('sessionId', '')) &&
+        resource.data.get('booked', false) != true &&
         resource.data.get('sessionCredited', false) != true &&
         resource.data.get('closed', false) != true;
     }
@@ -975,7 +1000,7 @@ service cloud.firestore {
     }
 
     // Build 3: a visitor's attempt has `studentId: ''`, so only staff
-    // read it (the key hash and the WhatsApp number are on it).
+    // read it. The WhatsApp number is apart, in `placement_contacts`.
     match /test_attempts/{attemptId} {
       allow read: if isApprovedUser() && (
         resource == null ||
@@ -1034,7 +1059,15 @@ service cloud.firestore {
           'createdAt', 'updatedAt']) &&
         d.get('studentId', '') is string && d.studentId.size() > 0 &&
         d.get('text', '') is string && d.text.size() > 0 && d.text.size() <= 500 &&
-        d.get('teacherId', '') == request.auth.uid;
+        d.get('teacherId', '') == request.auth.uid &&
+        // Owner 2026-12-25: signed with the writer's own name.
+        d.get('teacherName', '') == ownLatinName(userDoc().data);
+    }
+
+    // `latinName` in the app: the Indonesian name, else `name`.
+    function ownLatinName(me) {
+      return me.get('nameIndonesian', '').trim() != ''
+        ? me.nameIndonesian.trim() : me.get('name', '');
     }
 
     match /progress_notes/{noteId} {
@@ -1043,7 +1076,7 @@ service cloud.firestore {
         resource.data.get('studentId', '') == request.auth.uid ||
         isParentOf(resource.data.get('studentId', ''))
       );
-      allow create: if progressNoteShape(request.resource.data) && isStaff();
+      allow create: if isStaff() && progressNoteShape(request.resource.data);
       allow update: if (isAdmin() ||
           (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid)) &&
         request.resource.data.studentId == resource.data.studentId &&
@@ -1052,15 +1085,24 @@ service cloud.firestore {
         request.resource.data.text.size() <= 500 &&
         request.resource.data.keys().hasOnly(['studentId', 'teacherId', 'teacherName',
           'text', 'createdAt', 'updatedAt']) &&
+        request.resource.data.get('teacherName', '') == resource.data.get('teacherName', '') &&
         request.resource.data.get('teacherId', '') == resource.data.get('teacherId', '');
       allow delete: if isAdmin() ||
         (isTeacher() && resource.data.get('teacherId', '') == request.auth.uid);
     }
 
     // Build 3: a visitor's placement result (name, WhatsApp, marks, result
-    // code), written only by the placement functions. Staff read.
+    // code), written only by the placement functions. Admins read (owner
+    // 2026-12-25: no teacher screen needs a visitor's number).
     match /placement_results/{resultId} {
-      allow read: if readsAsStaff();
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // 2026-12-25: a visitor's WhatsApp number by attempt id, kept off the
+    // attempt because every teacher reads those. Written by the functions.
+    match /placement_contacts/{attemptId} {
+      allow read: if isAdmin();
       allow write: if false;
     }
 

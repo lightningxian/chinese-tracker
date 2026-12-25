@@ -170,4 +170,17 @@ assert.equal(p.pathProgress(items, ex, [{result: {codeId: "T1", passed: true, va
     .items[2].done, false, "an invalid result does not count");
 assert.equal(p.pathProgress([], ex, []).complete, false, "an empty checklist is never complete");
 
+// After a move down, or back at a level, only what was finished since then
+// counts for it (the handlers: test_level_change.js).
+const step = (date, from, to) => ({date, from: from && `HSK ${from}`, to: `HSK ${to}`});
+assert.equal(p.levelSinceMs([], "2"), null, "never moved");
+assert.equal(p.levelSinceMs([step(100, 2, 3), {}, null], "3"), null, "at HSK 3 for the first time");
+assert.equal(p.levelSinceMs([step(100, "", 2)], "2"), null, "a first level");
+assert.equal(p.levelSinceMs([step(300, 3, 2), step(100, 2, 3)], "2"), 300, "moved back down");
+assert.equal(p.levelSinceMs([step(100, 2, 4), step(200, 4, 3)], "3"), 200, "down to a level that was skipped");
+assert.equal(p.levelSinceMs([step(100, 2, 3), step(200, 3, 2), step(300, 2, 3)], "3"), 300, "up again");
+const finished = [{id: 1, finishedAt: 99}, {id: 2, finishedAt: 100}, {id: 3, finishedAt: 101}, {id: 4}];
+assert.deepEqual(p.doneSince(finished, "finishedAt", null), finished);
+assert.deepEqual(p.doneSince(finished, "finishedAt", 100).map((r) => r.id), [3]);
+
 console.log("promotion: all checks passed (LV-01, LV-03, LB-01, manual promotion, level checklist)");

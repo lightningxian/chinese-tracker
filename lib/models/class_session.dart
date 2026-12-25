@@ -41,6 +41,33 @@ enum RegistrationState {
   }
 }
 
+/// Where a moved class was before (`movedFrom`, written by `moveSession`).
+class MovedFrom {
+  const MovedFrom({
+    required this.date,
+    required this.startMinutes,
+    required this.endMinutes,
+    this.room = '',
+  });
+
+  /// `yyyy-MM-dd`.
+  final String date;
+  final int startMinutes;
+  final int endMinutes;
+  final String room;
+
+  static MovedFrom? fromMap(Object? raw) {
+    if (raw is! Map || raw['date'] is! String) return null;
+    int i(Object? v) => (v as num?)?.toInt() ?? 0;
+    return MovedFrom(
+      date: raw['date'] as String,
+      startMinutes: i(raw['startMinutes']),
+      endMinutes: i(raw['endMinutes']),
+      room: raw['room'] as String? ?? '',
+    );
+  }
+}
+
 class ClassSession {
   const ClassSession({
     required this.id,
@@ -72,7 +99,18 @@ class ClassSession {
     this.coTeacherNames = const [],
     this.holiday = '',
     this.cancelReason = '',
+    this.moved = false,
+    this.movedFrom,
+    this.scheduleChanged = false,
   });
+
+  /// 2026-12-25: the admin moved this one class (`moveSession`).
+  final bool moved;
+  final MovedFrom? movedFrom;
+
+  /// The timetable changed after students booked this class, or its substitute
+  /// is not free at the new time, so it still has the old time.
+  final bool scheduleChanged;
 
   /// Owner 2026-11-23: helper teachers besides [teacherId].
   final List<String> coTeacherIds;
@@ -81,7 +119,9 @@ class ClassSession {
   /// The holiday name of the day, if any (written by the generation).
   final String holiday;
 
-  /// `day_closed` or `too_few` when the centre cancelled it.
+  /// `day_closed` or `too_few` when the centre cancelled it,
+  /// `schedule_changed` when its schedule no longer meets that day,
+  /// `schedule_off` when its schedule was switched off or deleted.
   final String cancelReason;
 
   /// Main teacher and helpers, for labels.
@@ -91,8 +131,15 @@ class ClassSession {
   /// Build 7: `scheduled`, `ongoing`, `done`, `cancelled`,
   /// `needs_teacher` (written by functions; empty on old one-off sessions).
   final String status;
+
+  /// Students find and book this class through the server: every timetable
+  /// class, and since 2026-12-25 a one-off class too. It does not mean "from
+  /// the timetable"; that is [fromTimetable].
   final bool generated;
   final String scheduleId;
+
+  /// Made by the weekly timetable, not by hand.
+  bool get fromTimetable => scheduleId.isNotEmpty;
   final String teacherName;
   final String level;
   final int bookedCount;
@@ -187,6 +234,9 @@ class ClassSession {
       coTeacherNames: [for (final x in (data['coTeacherNames'] as List? ?? const [])) '$x'],
       holiday: data['holiday'] as String? ?? '',
       cancelReason: data['cancelReason'] as String? ?? '',
+      moved: data['moved'] == true,
+      movedFrom: MovedFrom.fromMap(data['movedFrom']),
+      scheduleChanged: data['scheduleChanged'] == true,
       checkInAt: (data['checkInAt'] as Timestamp?)?.toDate(),
     );
   }

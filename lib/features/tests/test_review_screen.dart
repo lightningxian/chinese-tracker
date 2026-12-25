@@ -216,12 +216,16 @@ class _TestReviewScreenState extends State<TestReviewScreen> {
                                   ? Icons.hourglass_top
                                   : partial
                                       ? Icons.star_half
-                                      : Icons.cancel,
+                                      : c.noKey
+                                          ? Icons.help_outline
+                                          : Icons.cancel,
                           color: ok
                               ? AppColors.success
                               : partial
                                   ? AppColors.chipAmberFg
-                                  : AppColors.error,
+                                  : c.noKey
+                                      ? AppColors.textSecondary
+                                      : AppColors.error,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -240,7 +244,11 @@ class _TestReviewScreenState extends State<TestReviewScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text('${l.testsYourAnswer}: ${_answerText(q, it.answer)}'),
-                    if (marked != null)
+                    // 2026-12-25: left out of the marks, not wrong.
+                    if (c.noKey)
+                      Text(l.reviewNoKey,
+                          style: TextStyle(color: AppColors.textSecondary))
+                    else if (marked != null)
                       Text(
                         l.testsMarkedPoints(_pts(marked), _pts(c.maxPoints ?? 1)),
                         style: TextStyle(color: AppColors.chipAmberFg),

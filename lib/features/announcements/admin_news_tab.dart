@@ -49,7 +49,7 @@ class _AdminNewsTabState extends State<AdminNewsTab> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.announcementDeleteTitle),
-        content: Text(a.title),
+        content: Text(a.titleIn(indonesian: l.localeName == 'id')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.commonCancel)),
           FilledButton(
@@ -187,6 +187,7 @@ class _NewsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final a = announcement;
+    final indonesian = l.localeName == 'id';
     final accent = announcementColor(a);
     final posted = a.createdAt == null ? '' : DateFormat('d MMM yyyy').format(a.createdAt!);
     return Padding(
@@ -205,10 +206,11 @@ class _NewsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(a.titleIn(indonesian: indonesian),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     if (a.body.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(a.body, style: const TextStyle(height: 1.4)),
+                      Text(a.bodyIn(indonesian: indonesian), style: const TextStyle(height: 1.4)),
                     ],
                     const SizedBox(height: 8),
                     Wrap(

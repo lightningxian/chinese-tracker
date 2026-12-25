@@ -177,12 +177,57 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
   put("exercise_mistakes/s1", {items: {}, updatedAt: day(1), lastPlayedAt: day(15)});
   assert.deepEqual(await last(), [15, [3]], "a list a teacher's mark changed is not practice");
   await dailyProgressPass();
-  assert.deepEqual(listOf("notifications").map((n) => [n.forRole, n.warning]), [["student", 3]]);
+  const warned = () => listOf("notifications").map((n) => [n.forRole, n.userId, n.warning]);
+  const clearBell = () => {
+    for (const k of [...store.keys()]) if (k.startsWith("notifications/")) store.delete(k);
+  };
+  assert.deepEqual(warned(), [["student", "s1", 3], ["admin", "", 3]], "no teacher lately: the admins hear it");
+  const [toStudent] = listOf("notifications");
+  assert.deepEqual([toStudent.title, toStudent.body, toStudent.titleId, toStudent.bodyId],
+      ["No practice for 14 days", "Rina: No practice for 15 days",
+        "Tidak ada latihan selama 14 hari", "Rina: Tidak ada latihan selama 15 hari"]);
+  // The main teachers of the last 30 days hear it, those who still teach.
+  const dayText = (n) => new Date(Date.now() + 7 * 3600000 - n * 86400000).toISOString().slice(0, 10);
+  const seat = (id, n, teacherId, more = {}) => put(`attendance/${id}`, {studentId: "s1",
+    sessionDate: dayText(n), teacherId, attendanceStatus: "hadir", ...more});
+  put("users/t1", {role: "teacher"});
+  put("users/t2", {role: "teacher", active: false});
+  put("users/t3", {role: "teacher"});
+  seat("c1", 3, "t1");
+  seat("c2", 4, "t2");
+  seat("c3", 5, "t3", {status: "cancelled"});
+  seat("c4", 31, "t3");
+  clearBell();
+  put("progress_summary/s1", {...read("progress_summary/s1"), notifiedAt: {}});
+  await dailyProgressPass();
+  assert.deepEqual(read("progress_summary/s1").recentTeacherIds, ["t1", "t2"]);
+  assert.deepEqual(warned(), [["student", "s1", 3], ["teacher", "t1", 3]]);
+  // Warning 1 is for the admins too: one notice each, never two.
+  for (const n of [6, 7, 8]) seat(`a${n}`, n, "t2", {attendanceStatus: "alpa"});
+  store.delete("attendance/c1");
+  clearBell();
+  put("progress_summary/s1", {...read("progress_summary/s1"), notifiedAt: {}});
+  await dailyProgressPass();
+  assert.deepEqual(warned(), [["admin", "", 1], ["student", "s1", 3], ["admin", "", 3]]);
+  for (const k of [...store.keys()]) if (k.startsWith("attendance/")) store.delete(k);
+  // The last session is used: the voucher warning stands with 0 left until a
+  // new voucher comes.
+  put("student_class_terms/v1", {studentId: "s1", status: "depleted", sessionsRemaining: 0,
+    startDate: dayText(90), createdAt: day(90)});
+  seat("last", 2, "t1", {classTermId: "v1"});
+  const voucher = async () => {
+    const s = await refreshProgressSummary("s1");
+    return [s.voucher && s.voucher.sessionsRemaining, s.warnings.some((w) => w.id === 4)];
+  };
+  assert.deepEqual(await voucher(), [0, true]);
+  put("student_class_terms/v2", {studentId: "s1", status: "active", sessionsRemaining: 8, deadlineDate: "",
+    startDate: dayText(0), createdAt: day(0)});
+  assert.deepEqual(await voucher(), [8, false]);
   put("quiz_progress/s1", {updatedAt: day(20), lastPlayedAt: day(5)});
   assert.deepEqual(await last(), [5, []]);
   assert.equal(read("progress_summary/s1").practice.attempts90, 1);
   assert.equal(Math.round((Date.now() - read("progress_summary/s1").roster.lastActiveMs) / 86400000), 5);
-  for (const k of [...store.keys()]) if (k.startsWith("notifications/")) store.delete(k);
+  clearBell();
   put("progress_summary/s1", {...read("progress_summary/s1"), notifiedAt: {}});
   await dailyProgressPass();
   assert.equal(listOf("notifications").length, 0, "played the Quiz: no notice");
@@ -256,6 +301,12 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
   assert.equal(read("exercise_mistakes/s1"), undefined);
   await assert.rejects(call("startMistakes", "s1", {resultId: exam.resultId}), reason("one-attempt"));
   await call("startExercise", "s1", {exerciseId: "ex", newAttempt: true});
+  // The old send again while the next attempt runs: no key, and that attempt
+  // stays open and unscored.
+  const running = {...read("exercise_attempts/ex_s1")};
+  await assert.rejects(call("finishExercise", "s1", body), reason("attempt-open"));
+  assert.deepEqual(read("exercise_attempts/ex_s1"), running);
+  assert.equal(listOf("exercise_results").length, 1);
   await assert.rejects(call("getExerciseReview", "s1", {resultId: exam.resultId}), reason("attempt-open"));
   assert.ok(await call("getExerciseReview", "t1", {resultId: exam.resultId}));
   // Late: 0 points, and the review sent again still says what was right.
@@ -266,8 +317,12 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
   const lateAgain = await call("finishExercise", "s1", {...body, submitId: "lateone1"});
   assert.deepEqual([lateAgain.late, lateAgain.score, lateAgain.review[0].correct], [true, 0, true]);
 
-  // The bell: teachers only when answers wait, or a student's own teacher.
+  // The bell: every teacher when answers wait, else who assigned the exercise,
+  // else its author when that is a teacher.
   seed();
+  put("exercises/ex", {...read("exercises/ex"), teacherId: "a1"});
+  put("users/a1", {role: "admin"});
+  put("users/t2", {role: "teacher"});
   const created = async (data) => {
     for (const k of [...store.keys()]) if (k.startsWith("notifications/")) store.delete(k);
     await fns.onExerciseResultCreated.run({params: {resultId: "r9"}, data: {data: () => data}});
@@ -278,8 +333,17 @@ const body = {exerciseId: "ex", answers, durationSeconds: 61, submitId: "abcd123
   const waits = await created({studentId: "s1", exerciseId: "ex", score: 0, status: "pending_marking"});
   assert.deepEqual(waits.map((n) => [n.forRole, n.userId, n.targetRoute]),
       [["teacher", "", "/teacher/tests/marking"], ["student", "s1", "/student/exercise-result/r9"]]);
+  const teacherTold = async () => (await created({studentId: "s1", exerciseId: "ex", score: 80}))
+      .filter((n) => n.forRole === "teacher").map((n) => n.userId);
   put("users/s1", {...read("users/s1"), teacherId: "t1"});
-  assert.equal((await created({studentId: "s1", exerciseId: "ex", score: 80}))[0].userId, "t1");
+  assert.deepEqual(await teacherTold(), [], "no fixed teacher any more");
+  put("exercises/ex", {...read("exercises/ex"), teacherId: "t1"});
+  assert.deepEqual(await teacherTold(), ["t1"], "the author");
+  put("exercise_assignments/ex_s1", {exerciseId: "ex", studentId: "s1", teacherId: "t2"});
+  assert.deepEqual(await teacherTold(), ["t2"], "who assigned it");
+  assert.equal(listOf("notifications")[0].bodyId, "Rina mendapat nilai 80% untuk Lesson 4.");
+  put("users/t2", {role: "teacher", active: false});
+  assert.deepEqual(await teacherTold(), ["t1"], "a teacher who left is skipped");
 
   // New homework: one notice for everything assigned together; a draft rings
   // when it is published.

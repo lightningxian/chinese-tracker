@@ -32,4 +32,5 @@ export '../../../features/admin/preview/preview_page.dart';
 export '../../../features/admin/term_sheet_page.dart';
 export '../../../features/admin/user_profile_pages.dart';
 export '../../../features/teacher/teacher_session_form_screen.dart';
+export '../../../features/teacher/class_edit_page.dart';
 export '../../../features/progress/progress_attention_list.dart';

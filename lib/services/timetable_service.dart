@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import '../core/session/active_firebase.dart';
 import '../core/utils/load_errors.dart';
+import '../models/class_session.dart';
+import 'class_service.dart' show conflictTexts;
 
 /// Build 6 (docs/PLAN.md §4): the weekly timetable and booking. Schedules
 /// are written only by the `saveSchedule` function (with the conflict
@@ -187,7 +189,9 @@ class Holiday {
 
   factory Holiday.fromMap(String id, Map<String, dynamic> m) => Holiday(
         date: m['date'] as String? ?? id,
-        name: m['name'] as String? ?? '',
+        // The server's stand-in for a day closed without a reason
+        // (NO_REASON in functions/scheduling.js) is no name.
+        name: m['name'] == 'Centre closed' ? '' : m['name'] as String? ?? '',
         kind: m['kind'] as String? ?? 'national',
         decision: m['decision'] as String? ?? '',
       );
@@ -208,14 +212,10 @@ class ScheduleCheck {
   final List<({int weekday, int startMinutes, int endMinutes})> suggestions;
 
   factory ScheduleCheck.fromMap(Map<String, dynamic> m) {
-    List<String> texts(Object? v) => [
-          for (final x in (v as List? ?? const []))
-            if (x is Map) '${x['text'] ?? ''}',
-        ];
     return ScheduleCheck(
       ok: m['ok'] == true,
-      reasons: texts(m['reasons']),
-      warnings: texts(m['warnings']),
+      reasons: conflictTexts(m['reasons']),
+      warnings: conflictTexts(m['warnings']),
       suggestions: [
         for (final x in (m['suggestions'] as List? ?? const []))
           if (x is Map)
@@ -352,33 +352,30 @@ class TimetableService {
   }
 
   /// Opens or closes the centre on [date]; returns how many classes were
-  /// cancelled (closing) or brought back (opening).
-  Future<int> setDayClosed(String date,
+  /// cancelled (closing) or brought back (opening), and which stay cancelled
+  /// because another class has their teacher or room now.
+  Future<({int classes, List<String> warnings})> setDayClosed(String date,
       {required bool closed,
       String name = '',
-      bool announce = true,
-      String title = '',
-      String body = ''}) async {
+      bool announce = true}) async {
     final r = await _functions.httpsCallable('setDayClosed').call({
       'date': date,
       'closed': closed,
       if (name.isNotEmpty) 'name': name,
       'announce': announce,
-      if (title.isNotEmpty) 'title': title,
-      if (body.isNotEmpty) 'body': body,
     });
     final m = (r.data as Map?) ?? const {};
-    return ((closed ? m['cancelled'] : m['reopened']) as num?)?.toInt() ?? 0;
+    return (
+      classes: ((closed ? m['cancelled'] : m['reopened']) as num?)?.toInt() ?? 0,
+      warnings: conflictTexts(m['warnings']),
+    );
   }
 
   /// Saves (the function refuses a clash; its message lists the reasons).
   Future<List<String>> save(Map<String, dynamic> input) async {
     final r = await _functions.httpsCallable('saveSchedule').call(input);
     final m = Map<String, dynamic>.from(r.data as Map);
-    return [
-      for (final w in (m['warnings'] as List? ?? const []))
-        if (w is Map) '${w['text']}',
-    ];
+    return conflictTexts(m['warnings']);
   }
 
   /// The centre's generated sessions from [fromDate] (`yyyy-MM-dd`).
@@ -475,6 +472,19 @@ class TimetableService {
         'reason': reason.trim(),
         'createdAt': FieldValue.serverTimestamp(),
       });
+
+  /// How many classes this main teacher still has on one day.
+  Future<int> comingClassesOn(String teacherId, String date) async {
+    final s = await _db
+        .collection('class_sessions')
+        .where('teacherId', isEqualTo: teacherId)
+        .where('sessionDate', isEqualTo: date)
+        .get();
+    return s.docs
+        .map(ClassSession.fromFirestore)
+        .where((c) => !c.isClosedOrCancelled && !c.hasStarted)
+        .length;
+  }
 
   Future<void> deleteDayOff(String id) => _db.collection('teacher_days_off').doc(id).delete();
 }

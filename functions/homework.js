@@ -4,8 +4,7 @@
  * Homework notices (owner 2026-12-22), pure: "New homework" when an
  * exercise is assigned (one notice per student per 10 minutes, however many
  * exercises were assigned) and the teacher's "Remind" button (once a day).
- * Tested by test_homework.js. Notices are English, like the other ones the
- * functions write.
+ * Tested by test_homework.js. Each notice has its English and Indonesian text.
  */
 
 const {jakartaDateKey} = require("./reminders");
@@ -13,12 +12,14 @@ const {jakartaDateKey} = require("./reminders");
 const WINDOW_MS = 10 * 60 * 1000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
   "Nov", "Dec"];
+const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt",
+  "Nov", "Des"];
 
-/** `28 Dec` of the Jakarta day, or "" without a due date. */
-function dueText(dueMs) {
+/** `28 Dec` (`28 Des`) of the Jakarta day, or "" without a due date. */
+function dueText(dueMs, indonesian = false) {
   if (!Number.isFinite(dueMs) || dueMs <= 0) return "";
   const [, month, day] = jakartaDateKey(dueMs).split("-").map(Number);
-  return `${day} ${MONTHS[month - 1]}`;
+  return `${day} ${(indonesian ? MONTHS_ID : MONTHS)[month - 1]}`;
 }
 
 /** The same id for everything assigned to a student in one window. */
@@ -37,6 +38,12 @@ function withDue(title, dueMs) {
   return due ? `${name}, due ${due}` : name;
 }
 
+function withDueId(title, dueMs) {
+  const due = dueText(dueMs, true);
+  const name = String(title || "").trim() || "Sebuah latihan";
+  return due ? `${name}, paling lambat ${due}` : name;
+}
+
 /**
  * The notice after [exerciseId] joins the ones already in it.
  * @param {Array<string>} before exercise ids of the notice so far
@@ -51,6 +58,8 @@ function assignedNotice(before, {exerciseId, title, dueMs}) {
     exerciseIds,
     title: "New homework",
     body: one ? withDue(title, dueMs) : `${exerciseIds.length} new exercises to do`,
+    titleId: "PR baru",
+    bodyId: one ? withDueId(title, dueMs) : `${exerciseIds.length} latihan baru untuk dikerjakan`,
     targetRoute: one ? `/student/exercise/${exerciseId}` : "/student?tab=exercises",
   };
 }
@@ -60,6 +69,8 @@ function reminderNotice({exerciseId, title, dueMs}) {
   return {
     title: "Homework to finish",
     body: withDue(title, dueMs),
+    titleId: "PR belum selesai",
+    bodyId: withDueId(title, dueMs),
     targetRoute: `/student/exercise/${exerciseId}`,
   };
 }

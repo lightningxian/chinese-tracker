@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_user.dart';
+import '../../services/class_service.dart' show refusalText;
 import '../../services/firestore_service.dart';
 import '../../services/rooms_service.dart';
 import '../../services/timetable_service.dart';
@@ -108,6 +110,11 @@ class _AdminTimetableScreenState extends State<AdminTimetableScreen> {
                         onPressed: () => TimetableRulesDialog.show(context),
                         icon: const Icon(Icons.tune, size: 18),
                         label: Text(l.timetableRules),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => context.push('/admin/session/new'),
+                        icon: const Icon(Icons.event_available_outlined, size: 18),
+                        label: Text(l.classAddOne),
                       ),
                       FilledButton.icon(
                         onPressed: () => _edit(teachers, rooms),
@@ -426,10 +433,18 @@ class _ScheduleDialogState extends State<_ScheduleDialog> {
     if (input == null) return;
     setState(() => _saving = true);
     try {
-      await _service.save(input);
+      final messenger = ScaffoldMessenger.of(context);
+      final seen = _check?.warnings ?? const <String>[];
+      final warnings = await _service.save(input);
       if (mounted) Navigator.pop(context);
+      // What only the save could tell: a class that kept its old time.
+      final news = warnings.where((w) => !seen.contains(w));
+      if (news.isNotEmpty) {
+        messenger.showSnackBar(SnackBar(
+            content: Text(news.join('\n')), duration: const Duration(seconds: 10)));
+      }
     } on FirebaseFunctionsException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = refusalText(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

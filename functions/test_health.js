@@ -54,6 +54,17 @@ t("many app errors raise a problem; a few do not", () => {
   assert.ok(r.problems[0].includes("app errors"));
 });
 
+t("every problem has its Indonesian text", () => {
+  const r = evaluateHealth({beats: {expireVouchers: {lastErrorAt: now, lastError: "X"},
+    sessionReminders: {lastOkAt: now - 4 * H}}, nowMs: now, clientErrors24h: CLIENT_ERROR_LIMIT + 1});
+  assert.strictEqual(r.problems.length, 3);
+  assert.deepStrictEqual(r.problemsId, [
+    "Pengingat kelas (tiap jam) belum selesai lagi sejak 2026-12-09 21:00 UTC",
+    "Masa berlaku voucher (00:30) gagal: X",
+    "21 error aplikasi dalam 24 jam terakhir (Pengaturan pusat belajar → Error aplikasi)"]);
+  assert.ok(Object.values(JOBS).every((j) => j.labelId && j.labelId !== j.label));
+});
+
 t("a failing job rings at most every 12 hours", () => {
   assert.strictEqual(shouldAlert(null, now), true);
   assert.strictEqual(shouldAlert(now - 11 * H, now), false);

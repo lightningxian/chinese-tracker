@@ -183,7 +183,7 @@ class _DashboardNewsCardState extends State<DashboardNewsCard> {
                         Icon(announcementIcon(a), size: 18, color: announcementColor(a)),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(a.title,
+                          child: Text(a.titleIn(indonesian: l.localeName == 'id'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

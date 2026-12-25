@@ -192,6 +192,49 @@ function answersFor(uid, wrong = []) {
   await assert.rejects(call("quizLevelWords", "t1", {hsk: 1}), code("permission-denied"));
   await assert.rejects(call("quizLevelWords", null, {hsk: 1}), code("unauthenticated"));
 
+  // The questions and answers wait in the attempt: an admin's edit of the
+  // lists (a lower one, or this one) never breaks a running level.
+  store.set("users/s4", {role: "student", level: "HSK 2"});
+  const {forgetQuizData} = require("./quiz_data");
+  const edit = (hsk, words, version) => {
+    store.set(`quiz_words/hsk${hsk}`, {hsk, words, version});
+    forgetQuizData();
+  };
+  const right = () => Object.fromEntries(store.get("quiz_attempts/s4").questions.map((q) => [q.id, q.answer]));
+  const second = quiz.loadWords()[2];
+  await call("startQuizLevel", "s4", {hsk: 2, levelNo: 1});
+  assert.equal(store.get("quiz_attempts/s4").kind, "learn");
+  edit(1, list.slice(0, 20), 1);
+  let ended = await call("finishQuizLevel", "s4", {hsk: 2, levelNo: 1, answers: right()});
+  assert.deepEqual([ended.score, ended.unlocked], [100, 2]);
+  await call("startQuizLevel", "s4", {hsk: 2, levelNo: 1});
+  const gone = second[0].s;
+  const wrongs = {...right()};
+  for (const q of store.get("quiz_attempts/s4").questions) wrongs[q.id] = (q.answer + 1) % 4;
+  edit(2, second.slice(1), 1);
+  ended = await call("finishQuizLevel", "s4", {hsk: 2, levelNo: 1, answers: wrongs});
+  assert.equal(ended.score, 0);
+  assert.ok(ended.missed > 0 && !store.get("quiz_progress/s4").missed.hsk2.includes(gone),
+      "a word that left the list is not practised");
+  // The mistakes round too.
+  await call("startQuizLevel", "s4", {hsk: 2, mistakes: true});
+  edit(1, list, 2);
+  assert.equal((await call("finishQuizLevel", "s4", {hsk: 2, mistakes: true, answers: right()})).score, 100);
+  // An attempt from before 2026-12-25 has only its seed: marked as before,
+  // and started again when its list changed.
+  const oldAttempt = async () => {
+    await call("startQuizLevel", "s4", {hsk: 2, levelNo: 1});
+    const {questions, kind, ...rest} = store.get("quiz_attempts/s4");
+    const answers = right();
+    store.set("quiz_attempts/s4", rest);
+    return answers;
+  };
+  const kept = await oldAttempt();
+  assert.equal((await call("finishQuizLevel", "s4", {hsk: 2, levelNo: 1, answers: kept})).score, 100);
+  const stale = await oldAttempt();
+  edit(2, second, 2);
+  await assert.rejects(call("finishQuizLevel", "s4", {hsk: 2, levelNo: 1, answers: stale}), reason("no-attempt"));
+
   console.log("quiz handlers: all checks passed");
 })().catch((e) => {
   console.error(e);

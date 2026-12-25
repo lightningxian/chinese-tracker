@@ -9,6 +9,8 @@ import '../../l10n/l10n.dart';
 import '../../models/class_session.dart';
 import '../../services/firestore_service.dart';
 import '../teacher/teacher_attendance_tab.dart';
+import 'class_words.dart';
+import 'move_class_dialog.dart' show canMoveClass;
 
 /// Owner 2026-11-24: the page of one class, opened by tapping it on the
 /// calendar. The facts on top, then the class card in full: close,
@@ -49,6 +51,24 @@ class _ClassDetailPageState extends State<ClassDetailPage> {
                           children: [
                             _Facts(session: session),
                             const SizedBox(height: 16),
+                            if (session.scheduleChanged && canMoveClass(session)) ...[
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.chipAmberFg.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(Icons.info_outline, size: 20, color: AppColors.chipAmberFg),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: Text(l.classScheduleChanged)),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
                             TeacherClassCard(
                               key: ValueKey('detail-${session.id}'),
                               session: session,
@@ -83,7 +103,9 @@ class _Facts extends StatelessWidget {
       (Icons.school_outlined, l.classInfoLevel, session.level.isEmpty ? l.classAllLevels : session.level),
       (Icons.event_seat_outlined, l.classInfoSeats,
           l.classInfoSeatsValue(session.bookedCount, session.capacity)),
-      (Icons.repeat, l.classInfoKind, session.generated ? l.classKindTimetable : l.classKindOneOff),
+      (Icons.repeat, l.classInfoKind, session.fromTimetable ? l.classKindTimetable : l.classKindOneOff),
+      if (movedFromText(l, session) case final moved?)
+        (Icons.edit_calendar_outlined, l.classInfoMoved, moved),
       if (session.holiday.isNotEmpty) (Icons.celebration_outlined, l.classInfoHoliday, session.holiday),
     ];
     return AppCard(

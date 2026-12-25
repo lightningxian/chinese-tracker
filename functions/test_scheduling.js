@@ -104,7 +104,7 @@ assert.equal(s.sessionIdFor("sch1", "2026-11-30"), "sch1_20261130");
 // Booking refusals (VC-04 and the others).
 const NOW = Date.parse("2026-11-20T05:00:00Z");
 const sess = {status: "scheduled", sessionDate: "2026-11-23", startMinutes: 960,
-  endMinutes: 1050, bookedCount: 3, capacity: 8, level: ""};
+  endMinutes: 1050, bookedCount: 3, capacity: 8, level: "", generated: true};
 const term = {status: "active", sessionsRemaining: 2, sessionsBooked: 0, deadlineDate: "2026-12-31"};
 assert.equal(s.bookingRefusal(sess, term, [], NOW), null);
 assert.equal(s.bookingRefusal(sess, {...term, sessionsBooked: 2}, [], NOW), "no_sessions", "VC-04");
@@ -124,6 +124,13 @@ assert.equal(s.bookingRefusal({...sess, status: "done"}, term, [], NOW), "closed
 assert.equal(s.bookingRefusal({...sess, status: "needs_teacher"}, term, [], NOW), "needs_teacher");
 assert.equal(s.bookingRefusal({...sess, level: "HSK 3"}, term, [], NOW, {studentLevel: "HSK 1"}),
     "level");
+// 2026-12-25: a class that is off the students' booking list.
+for (const shut of [{generated: false}, {generated: undefined}, {isOpen: false}]) {
+  assert.equal(s.bookingRefusal({...sess, ...shut}, term, [], NOW, {onList: true}), "closed");
+  assert.equal(s.bookingRefusal({...sess, ...shut}, term, [], NOW), null, "the centre's own booking");
+  assert.equal(s.waitlistRefusal({...sess, ...shut, bookedCount: 8}, term, [], NOW), "closed");
+}
+assert.equal(s.bookingRefusal(sess, term, [], NOW, {onList: true}), null);
 
 // The term a booking uses: active, in time, a free session; the earliest end.
 assert.equal(s.termForBooking([
@@ -156,5 +163,50 @@ assert.equal(s.bookingRefusal({...sess, sessionDate: "2026-11-20", startMinutes:
 assert.equal(s.bookingRefusal(sess, term, [], Date.parse("2026-11-22T01:00:00Z"),
     {maxDate: s.bookingMaxDate(Date.parse("2026-11-22T01:00:00Z"))}), null, "Monday from Sunday");
 assert.equal(s.waitlistRefusal({...sess, bookedCount: 8}, term, [], NOW, {maxDate}), "too_early");
+
+// 2026-12-25: the clashes of one class on one date (a Monday).
+const T1 = {id: "t1", name: "Andrea", availability: null};
+const one = {id: "", date: "2026-12-28", startMinutes: 990, endMinutes: 1080, room: "Sub Room", teachers: [T1]};
+const onDate = (more = {}) => ({sessions: [], schedules: [], existingIds: new Set(), daysOff: new Set(),
+  day: {name: "", closed: false}, gapMinutes: 0, ...more});
+const codes = (x, ctx) => s.dateConflicts(x, onDate(ctx)).map((c) => c.code);
+assert.deepEqual(codes(one), []);
+const real = {id: "x_20261228", scheduleId: "x", sessionTitle: "Kelas Dasar A", sessionDate: "2026-12-28",
+  startMinutes: 960, endMinutes: 1050, room: "Main", teacherId: "t1", status: "scheduled"};
+assert.deepEqual(codes(one, {sessions: [real]}), ["teacher"], "a timetable session counts");
+assert.deepEqual(codes(one, {sessions: [{...real, teacherId: "t2", coTeacherIds: ["t1"]}]}), ["teacher"]);
+assert.deepEqual(codes(one, {sessions: [{...real, teacherId: "t2"}]}), [], "a substitute took it");
+assert.deepEqual(codes(one, {sessions: [{...real, status: "cancelled"}]}), []);
+assert.deepEqual(codes({...one, id: real.id}, {sessions: [real]}), [], "not with itself");
+assert.deepEqual(codes({...one, room: "Main", teachers: []}, {sessions: [real]}), ["room"]);
+// The weekly schedule counts only while its session does not exist yet.
+assert.deepEqual(codes(one, {schedules: [existing]}), ["teacher"]);
+assert.deepEqual(codes(one, {schedules: [existing], existingIds: new Set(["x_20261228"])}), [],
+    "its session was moved away or cancelled");
+assert.deepEqual(codes(one, {schedules: [{...existing, active: false}]}), []);
+assert.deepEqual(codes(one, {schedules: [{...existing, validTo: "2026-12-27"}]}), []);
+assert.deepEqual(codes(one, {daysOff: new Set(["t1"]), day: {name: "Libur", closed: true}}), ["closed", "day_off"]);
+assert.deepEqual(codes({...one, teachers: [{...T1, availability: avail}]}), [], "15:00-20:00 on Monday");
+assert.deepEqual(codes({...one, startMinutes: 1170, endMinutes: 1260, teachers: [{...T1, availability: avail}]}),
+    ["availability"]);
+const near = s.dateConflicts({...one, startMinutes: 1050, endMinutes: 1140}, onDate({sessions: [real], gapMinutes: 15}));
+assert.equal(near[0].text, "Andrea already teaches Kelas Dasar A on Monday 28 Dec 2026 16:00–17:30 " +
+  "(15 minutes are needed between classes).");
+assert.equal(near[0].textId, "Andrea sudah mengajar Kelas Dasar A pada Senin 28 Des 2026 16:00–17:30 " +
+  "(perlu jeda 15 menit antar kelas).");
+
+// The weekly check looks at the sessions that are not at their weekly place.
+assert.deepEqual([{}, {scheduleId: "x"}, {scheduleId: "x", moved: true}, {scheduleId: "x", substituteFor: "t2"},
+  {scheduleId: "x", scheduleChanged: true}, {status: "cancelled"}].map(s.offTimetable),
+[true, false, true, true, true, false]);
+
+// Who cannot come along; the warning about days off.
+const goal = {sessionDate: "2026-12-28", startMinutes: 960, endMinutes: 1050};
+assert.equal(s.cannotComeAlong(goal, {deadlineDate: "2026-12-28"}, []), null);
+assert.equal(s.cannotComeAlong(goal, {deadlineDate: ""}, [{...goal, startMinutes: 1050, endMinutes: 1100}]), null);
+assert.equal(s.cannotComeAlong(goal, {deadlineDate: "2026-12-27"}, []), "expired");
+assert.equal(s.cannotComeAlong(goal, null, [{...goal, startMinutes: 1000}]), "overlap");
+assert.deepEqual(s.daysOffWarnings(base, "Andrea", ["2026-12-28", "2026-12-29", "2026-11-30"], "2026-12-25")
+    .map((w) => w.dates), [["2026-12-28"]], "only coming days the class meets");
 
 console.log("test_scheduling: all passed (JD-01 logic, VC-04, waiting list, booking window)");

@@ -29,10 +29,13 @@ class ProgressService {
     return d.exists ? ProgressSummary.fromDoc(d) : null;
   }
 
-  /// Staff: the summaries of one teacher's students, or all (admin).
+  /// Staff: the summaries of the students a teacher taught in the last 30
+  /// days, or all.
   Stream<List<ProgressSummary>> watchSummaries({String? teacherId}) {
     Query<Map<String, dynamic>> q = _db.collection(summaries);
-    if (teacherId != null) q = q.where('teacherId', isEqualTo: teacherId);
+    if (teacherId != null) {
+      q = q.where('recentTeacherIds', arrayContains: teacherId);
+    }
     return q.snapshots().noticeErrors().map((s) => s.docs
         .map(ProgressSummary.fromDoc)
         .where((x) => (x.studentName.isNotEmpty || x.level.isNotEmpty))

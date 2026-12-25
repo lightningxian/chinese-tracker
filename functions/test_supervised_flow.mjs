@@ -1016,7 +1016,9 @@ await step("a visitor starts: a key once, part 1 without keys; a reload resumes 
   const a = await readDoc(`test_attempts/${visitor.attemptId}`);
   assert.equal(a.visitor, true);
   assert.equal(a.studentId, "");
-  assert.equal(a.visitorWhatsapp, "+6281200001111");
+  // 2026-12-25: every teacher reads the attempt, so the number is apart.
+  assert.ok(!JSON.stringify(a).includes("81200001111"), "no number on the attempt");
+  assert.equal((await readDoc(`placement_contacts/${visitor.attemptId}`)).whatsapp, "+6281200001111");
   assert.ok(a.keyHash && a.keyHash !== visitor.key, "only the hash is stored");
   const again = await callPublic("startPlacement", visitor);
   assert.equal(again.data.partIndex, 0);
@@ -1051,6 +1053,7 @@ await step("two parts → marks per part and a result code; no review, no test_r
   resultCode = r.data.resultCode;
   const pr = await readDoc(`placement_results/${visitor.attemptId}`);
   assert.equal(pr.name, "Flow Visitor");
+  assert.equal(pr.whatsapp, "+6281200001111", "the admin sees the number on the result");
   assert.equal(pr.claimedBy, "");
   assert.equal(await readDoc(`test_results/${visitor.attemptId}`), null);
   // A reload after the end shows the result again.
@@ -1482,7 +1485,7 @@ await step("VC-04 booking reserves a voucher session; with none left it is refus
     const id = `flow_pick${i}_${RUN}`;
     await setDocRaw(`class_sessions/${id}`, {...base, scheduleId: `flow_${RUN}`,
       sessionDate: tomorrowDay, startMinutes: 480 + i * 120, endMinutes: 570 + i * 120,
-      bookedCount: 0, capacity: 8, status: "scheduled", generated: false});
+      bookedCount: 0, capacity: 8, status: "scheduled", generated: true});
     picks.push({id});
   }
   for (const p of picks.slice(0, 2)) {
@@ -1504,13 +1507,13 @@ await step("a full class, an overlapping class and a session on a day off are re
   const date = (await readDoc(`class_sessions/${picks[0].id}`)).sessionDate;
   await setDocRaw(`class_sessions/${full}`, {teacherId: budi.uid, sessionDate: tomorrowDay,
     sessionTitle: "Full", startMinutes: 600, endMinutes: 690, capacity: 1, bookedCount: 1,
-    status: "scheduled", room: "Main", isOpen: true, isConcluded: false});
+    status: "scheduled", generated: true, room: "Main", isOpen: true, isConcluded: false});
   assert.equal(reasonOf(await call(s26, "bookSession", {sessionId: full})), "full");
   const clash = `flow_clash_${RUN}`;
   const p0 = await readDoc(`class_sessions/${picks[0].id}`);
   await setDocRaw(`class_sessions/${clash}`, {teacherId: budi.uid, sessionDate: date,
     sessionTitle: "Clash", startMinutes: p0.startMinutes + 30, endMinutes: p0.endMinutes + 30,
-    capacity: 8, bookedCount: 0, status: "scheduled", room: "Sub Room", isOpen: true,
+    capacity: 8, bookedCount: 0, status: "scheduled", generated: true, room: "Sub Room", isOpen: true,
     isConcluded: false});
   assert.equal(reasonOf(await call(s26, "bookSession", {sessionId: clash})), "overlap");
   const off = `flow_off_${RUN}`;
@@ -1811,6 +1814,12 @@ await step("substitute: the busy teacher is left out; the admin assigns one and 
   const ids = c.data.candidates.map((x) => x.uid);
   assert.ok(!ids.includes(budi.uid), "not the session's own teacher");
   assert.ok(!ids.includes(andrea.uid), "Andrea teaches Flow Dasar at that time");
+  // 2026-12-25: a busy teacher is refused by the function too, with the reason.
+  const busy = await call(admin, "assignSubstitute", {sessionId: S7C, teacherId: andrea.uid});
+  assert.equal(reasonOf(busy), "conflict", JSON.stringify(busy));
+  assert.ok(busy.error.details.reasons.some((x) => x.code === "teacher" &&
+    /Flow Dasar/.test(x.text) && /Flow Dasar/.test(x.textId)), JSON.stringify(busy.error));
+  assert.equal((await readDoc(`class_sessions/${S7C}`)).teacherId, budi.uid, "nothing changed");
   const sub = ids[0] || clara.uid;
   const r = await call(admin, "assignSubstitute", {sessionId: S7C, teacherId: sub});
   assert.ok(r.data, JSON.stringify(r.error));
@@ -2020,6 +2029,14 @@ await step("follow-up: visitor details on unclaimed placement results are cleare
   const unclaimed = (await queryDocs("placement_results", "claimedBy", ""))
       .filter((d) => str(d.fields, "name"));
   assert.ok(unclaimed.length >= 1, "the flow left an unclaimed visitor result");
+  // An attempt from before 2026-12-25: its number moves off it, once.
+  const legacy = `test_attempts/flow_legacy_${RUN}`;
+  await setDocRaw(legacy, {visitor: true, studentId: "", studentName: "Old Visitor",
+    visitorWhatsapp: "081200003333", codeId: PLACE, sessionId: "x", startedAt: new Date()});
+  assert.equal((await call(admin, "runPlacementCleanup", {})).data.moved, 1);
+  assert.equal((await readDoc(legacy)).visitorWhatsapp, undefined);
+  assert.equal((await readDoc(`placement_contacts/flow_legacy_${RUN}`)).whatsapp, "081200003333");
+  assert.equal((await call(admin, "runPlacementCleanup", {})).data.moved, 0);
   const later = await call(admin, "runPlacementCleanup", {nowMs: Date.now() + 181 * 86400000});
   assert.ok(later.data.cleared >= unclaimed.length);
   for (const d of unclaimed) {
@@ -2028,6 +2045,8 @@ await step("follow-up: visitor details on unclaimed placement results are cleare
     assert.equal(r.whatsapp, "");
     assert.ok(Number.isFinite(r.total), "the marks stay");
   }
+  assert.equal((await listDocs("placement_contacts?pageSize=300")).length, 0, "no number is left behind");
+  await deleteDoc(legacy);
   assert.equal((await readDoc(`placement_results/${visitor.attemptId}`)).name, "Flow Visitor",
       "a claimed result is kept");
 });
@@ -2165,8 +2184,9 @@ await step("owner 2026-11-23: Indonesian holidays load once; closing a day cance
   assert.equal(again.data.added, 0, "no copies");
   assert.equal((await readDoc("holidays/2027-03-10")).name, "Idulfitri 1448 Hijriah");
   const day = `flow_day_${RUN}`;
+  // A one-off class: one whose weekly schedule is gone would stay cancelled.
   await session7(day, {sessionDate: tomorrow7, startMinutes: 1000, endMinutes: 1090,
-    sessionTitle: `Flow Day ${RUN}`});
+    sessionTitle: `Flow Day ${RUN}`, scheduleId: ""});
   assert.equal((await call(budi, "setDayClosed", {date: tomorrow7, closed: true})).error.status,
       "PERMISSION_DENIED");
   const closed = await call(admin, "setDayClosed", {date: tomorrow7, closed: true,
@@ -2180,6 +2200,9 @@ await step("owner 2026-11-23: Indonesian holidays load once; closing a day cance
   const ann = await readDoc(`announcements/${closed.data.announcementId}`);
   assert.equal(ann.kind, "closure");
   assert.equal(ann.toDate, tomorrow7);
+  assert.match(ann.title, /^No classes on /);
+  assert.match(ann.titleId, /^Tidak ada kelas pada /);
+  assert.ok(ann.bodyId.includes(`Flow libur ${RUN}`), ann.bodyId);
   const opened = await call(admin, "setDayClosed", {date: tomorrow7, closed: false});
   assert.ok(opened.data.reopened >= 1, JSON.stringify(opened.data));
   assert.equal((await readDoc(`class_sessions/${day}`)).status, "scheduled");
@@ -2339,6 +2362,114 @@ await step("owner 2026-11-24: a full class takes a waiting list; a cancelled sea
   assert.equal((await readDoc(`class_sessions/${sid}`)).bookedCount, 1);
   await waitFor(async () => (await notices(d22.uid, "A seat opened for you")).length > 0,
       "the waiting student is told");
+});
+
+// ---------------------------------------------------------------------------
+// 2026-12-25: classes are made and moved by functions, which check for a
+// clash; classmates are read from class_rosters. A Thursday in June 2027,
+// early in the morning, so nothing else of the flow is in the way.
+const juneThursday = `2027-06-${String(Number(juneMonday.slice(-2)) + 3).padStart(2, "0")}`;
+let classX;
+let classY;
+await step("saveClass: a teacher makes a one-off class; a clash is refused with the reason in both languages; no direct write", async () => {
+  const body = {title: `Flow Satu ${RUN}`, date: juneThursday, startMinutes: 360, endMinutes: 420,
+    room: "Main", capacity: 8, level: "", teacherId: clara.uid, bookable: true, isOpen: true};
+  assert.equal((await call(d21, "saveClass", body)).error.status, "PERMISSION_DENIED");
+  const x = await call(clara, "saveClass", body);
+  assert.ok(x.data && x.data.ok, JSON.stringify(x.error));
+  classX = x.data.sessionId;
+  const saved = await readDoc(`class_sessions/${classX}`);
+  assert.deepEqual([saved.teacherId, saved.generated, saved.status, saved.scheduleId],
+      [clara.uid, true, "scheduled", ""]);
+  const clash = await call(budi, "saveClass", {...body, title: "Flow Clash", teacherId: budi.uid,
+    startMinutes: 390, endMinutes: 450});
+  assert.equal(reasonOf(clash), "conflict", JSON.stringify(clash));
+  const room = clash.error.details.reasons.find((r) => r.code === "room");
+  assert.ok(room && room.text && room.textId && room.text !== room.textId,
+      JSON.stringify(clash.error.details));
+  const y = await call(budi, "saveClass", {...body, title: `Flow Dua ${RUN}`, teacherId: budi.uid,
+    room: "Sub Room", startMinutes: 480, endMinutes: 540});
+  assert.ok(y.data, JSON.stringify(y.error));
+  classY = y.data.sessionId;
+  assert.equal(await writeAs(budi, `class_sessions/flow_direct_${RUN}`, {teacherId: budi.uid,
+    sessionDate: juneThursday, startMinutes: 360, endMinutes: 420, sessionTitle: "Flow Direct"}), 403);
+});
+
+await step("the roster: a student reads the names of a class, never a classmate's attendance record", async () => {
+  for (const [s, id] of [[d21, classX], [d22, classX], [d21, classY]]) {
+    const r = await bookAhead(s, id);
+    assert.ok(r.data, JSON.stringify(r.error));
+  }
+  const roster = await waitFor(async () => {
+    const d = await readDoc(`class_rosters/${classX}`);
+    return d && d.names.length === 2 ? d : null;
+  }, "both names on the list");
+  assert.deepEqual(Object.keys(roster).sort(), ["names", "sessionId", "updatedAt"]);
+  assert.equal(await readAs(d22, `class_rosters/${classX}`), 200);
+  assert.equal(await writeAs(d22, `class_rosters/${classX}`, {names: ["x"]}), 403);
+  assert.equal(await readAs(d22, `attendance/${classX}_${d22.uid}`), 200, "their own record");
+  assert.equal(await readAs(d22, `attendance/${classX}_${d21.uid}`), 403);
+});
+
+await step("a class off the booking list: refused to students, its parent still reads it, not closed before its start", async () => {
+  const x = await call(clara, "saveClass", {title: `Flow Tiga ${RUN}`, date: tomorrow7, startMinutes: 1330,
+    endMinutes: 1390, room: `Flow Room ${RUN}`, capacity: 8, level: "", teacherId: clara.uid, bookable: false});
+  assert.ok(x.data, JSON.stringify(x.error));
+  const id = x.data.sessionId;
+  assert.equal(reasonOf(await call(d21, "bookSession", {sessionId: id})), "closed");
+  assert.equal(await readAs(parent, `class_sessions/${id}`), 403, "no child on it");
+  // Read by its id: what the parent's calendar falls back to.
+  const before = (await readDoc(`users/${parent.uid}`)).studentIds || [];
+  const kids = (ids) => patchDoc(`users/${parent.uid}`,
+      {studentIds: {arrayValue: {values: ids.map((v) => ({stringValue: v}))}}});
+  await kids([d21.uid]);
+  assert.ok((await bookAhead(d21, id)).data);
+  assert.equal(await readAs(parent, `class_sessions/${id}`), 200);
+  assert.equal(reasonOf(await call(clara, "closeSession", {sessionId: id, statuses: {}})), "not-started");
+  await kids(before);
+  assert.ok((await call(admin, "cancelSession", {sessionId: id})).data);
+});
+
+await step("moveSession: who cannot come is named first; with confirm the class moves and they are taken off", async () => {
+  const to = {sessionId: classX, date: juneThursday, startMinutes: 490, endMinutes: 550, room: "Main"};
+  assert.equal((await call(clara, "moveSession", to)).error.status, "PERMISSION_DENIED");
+  assert.equal(reasonOf(await call(admin, "moveSession", {...to, room: "Sub Room"})), "conflict");
+  const asked = await call(admin, "moveSession", to);
+  assert.ok(asked.data, JSON.stringify(asked.error));
+  assert.equal(asked.data.needsConfirm, true);
+  assert.deepEqual(asked.data.students.map((s) => [s.id, s.reason]), [[d21.uid, "overlap"]]);
+  assert.equal((await readDoc(`class_sessions/${classX}`)).startMinutes, 360, "nothing changed yet");
+  const done = await call(admin, "moveSession", {...to, confirm: true});
+  assert.ok(done.data, JSON.stringify(done.error));
+  assert.deepEqual([done.data.moved, done.data.removed], [1, 1]);
+  const s = await readDoc(`class_sessions/${classX}`);
+  assert.deepEqual([s.startMinutes, s.moved, s.movedFrom.startMinutes, s.bookedCount],
+      [490, true, 360, 1]);
+  assert.equal((await readDoc(`attendance/${classX}_${d22.uid}`)).startMinutes, 490);
+  assert.equal(await readDoc(`attendance/${classX}_${d21.uid}`), null);
+  assert.ok((await notices(d22.uid, "Class moved"))
+      .some((n) => str(n.fields, "titleId") === "Kelas dipindah"));
+  assert.ok((await notices(d21.uid, "Class moved without you"))
+      .some((n) => str(n.fields, "titleId") === "Kelas dipindah tanpa Anda"));
+});
+
+await step("a day off after the classes exist: the class waits for a teacher; taking it away brings the class back", async () => {
+  const off = `teacher_days_off/flow_off_${RUN}`;
+  assert.equal(await writeAs(clara, off, {teacherId: clara.uid, date: juneThursday,
+    reason: "Flow", createdAt: new Date()}), 200);
+  await waitFor(async () => (await readDoc(`class_sessions/${classX}`)).status === "needs_teacher",
+      "the class waits for a teacher");
+  assert.equal((await readDoc(`class_sessions/${classY}`)).status, "scheduled", "Budi's class stays");
+  await waitFor(async () => (await queryDocs("notifications", "forRole", "admin"))
+      .some((n) => str(n.fields, "title") === "Substitute teacher needed" &&
+        str(n.fields, "body").includes(`Flow Satu ${RUN}`)), "the admins are told");
+  await deleteDoc(off);
+  await waitFor(async () => (await readDoc(`class_sessions/${classX}`)).status === "scheduled",
+      "the class is back");
+  for (const id of [classX, classY]) {
+    assert.ok((await call(admin, "cancelSession", {sessionId: id})).data);
+  }
+  await waitFor(async () => (await readDoc(`class_rosters/${classX}`)) === null, "no names left");
 });
 
 await step("owner 2026-11-24: a level checklist replaces the code count; finishing it recommends the next level", async () => {

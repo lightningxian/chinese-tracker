@@ -101,6 +101,22 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
     }
   }
 
+  /// The server sets the teacher's own classes of that day to "needs a
+  /// teacher" and tells the admins; the teacher reads how many.
+  Future<void> _sayAffected(String date) async {
+    if (!mounted) return;
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final n = await _service.comingClassesOn(widget.teacher.uid, date);
+      if (n > 0) {
+        messenger.showSnackBar(SnackBar(content: Text(l.dayOffClasses(n))));
+      }
+    } catch (_) {
+      // Only extra information; the day off is saved.
+    }
+  }
+
   Future<void> _addDayOff() async {
     final date = _offDate.text.trim();
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) return;
@@ -110,7 +126,8 @@ class _TeacherAvailabilityCardState extends State<TeacherAvailabilityCard> {
     _offReason.clear();
     final added = await _tryWrite(
         () => _service.addDayOff(widget.teacher.uid, date, reason));
-    if (added || !mounted || _offDate.text.isNotEmpty) return;
+    if (added) return _sayAffected(date);
+    if (!mounted || _offDate.text.isNotEmpty) return;
     _offDate.text = date;
     _offReason.text = reason;
   }

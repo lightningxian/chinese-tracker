@@ -6,6 +6,21 @@ import 'package:flutter/foundation.dart';
 
 import '../core/constants/build_flags.dart';
 
+/// The words of a push message that arrives while the app is in front: the
+/// push itself is in English, its data carries the Indonesian text.
+String foregroundPushText(RemoteMessage message, {required bool indonesian}) {
+  final n = message.notification;
+  if (n == null) return '';
+  String pick(String key, String? english) {
+    final id = indonesian ? '${message.data[key] ?? ''}' : '';
+    return id.isEmpty ? english ?? '' : id;
+  }
+
+  return [pick('titleId', n.title), pick('bodyId', n.body)]
+      .where((s) => s.trim().isNotEmpty)
+      .join('\n');
+}
+
 /// Push notifications (Firebase Cloud Messaging) on web and Android.
 ///
 /// A device opts in from the profile tab: the browser asks for permission,

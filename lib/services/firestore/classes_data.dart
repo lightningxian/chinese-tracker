@@ -183,15 +183,6 @@ extension FirestoreServiceClassesData on FirestoreService {
     return controller.stream;
   }
 
-  Stream<List<ClassSession>> watchOpenSessions({String? teacherId}) {
-    final stream = (teacherId == null || teacherId.isEmpty)
-        ? watchAllClassSessions()
-        : watchTeacherSessions(teacherId);
-    return stream.map(
-      (sessions) => sessions.where((s) => s.isOpen && !s.isConcluded).toList(),
-    );
-  }
-
   /// Owner 2026-11-24: the class detail page follows the session live.
   Stream<ClassSession?> watchClassSession(String sessionId) => _db
       .collection(AppConstants.classSessionsCollection)
@@ -208,74 +199,9 @@ extension FirestoreServiceClassesData on FirestoreService {
     return ClassSession.fromFirestore(doc);
   }
 
-  Future<String> createClassSession({
-    required String teacherId,
-    required DateTime date,
-    required String sessionTitle,
-    required int startMinutes,
-    required int endMinutes,
-    required int capacity,
-    bool isOpen = true,
-    SessionMode? mode,
-    String? room,
-    RegistrationState? registrationState,
-  }) async {
-    final title = sessionTitle.trim().isEmpty
-        ? FirestoreService.formatTimeRangeMinutes(startMinutes, endMinutes)
-        : sessionTitle.trim();
-
-    final doc = await _db.collection(AppConstants.classSessionsCollection).add({
-      'teacherId': teacherId,
-      'sessionDate': FirestoreService.sessionDateKey(date),
-      'sessionTitle': title,
-      'startMinutes': startMinutes,
-      'endMinutes': endMinutes,
-      'capacity': capacity,
-      'isOpen': isOpen,
-      'isConcluded': false,
-      if (mode != null) 'mode': mode.value,
-      if (room != null && room.trim().isNotEmpty) 'room': room.trim(),
-      if (registrationState != null)
-        'registrationState': registrationState.value,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    return doc.id;
-  }
-
-  Future<void> updateClassSession({
-    required String sessionId,
-    required DateTime date,
-    required String sessionTitle,
-    required int startMinutes,
-    required int endMinutes,
-    required int capacity,
-    required bool isOpen,
-    SessionMode? mode,
-    String? room,
-    RegistrationState? registrationState,
-  }) async {
-    final title = sessionTitle.trim().isEmpty
-        ? FirestoreService.formatTimeRangeMinutes(startMinutes, endMinutes)
-        : sessionTitle.trim();
-
-    await _db
-        .collection(AppConstants.classSessionsCollection)
-        .doc(sessionId)
-        .update({
-      'sessionDate': FirestoreService.sessionDateKey(date),
-      'sessionTitle': title,
-      'startMinutes': startMinutes,
-      'endMinutes': endMinutes,
-      'capacity': capacity,
-      'isOpen': isOpen,
-      'mode': mode?.value ?? FieldValue.delete(),
-      'room': (room != null && room.trim().isNotEmpty)
-          ? room.trim()
-          : FieldValue.delete(),
-      'registrationState': registrationState?.value ?? FieldValue.delete(),
-    });
-  }
-
+  /// Deletes a one-off class nobody booked (the rules refuse any other). One
+  /// with bookings is cancelled by `cancelSession`, which gives the voucher
+  /// sessions back. Making and changing a class: `ClassService`.
   Future<void> deleteClassSession(String sessionId) async {
     final batch = _db.batch();
     final attendance = await _db
@@ -291,6 +217,33 @@ extension FirestoreServiceClassesData on FirestoreService {
     await batch.commit();
   }
 
+  /// The names in one class (`class_rosters`, display names only): what
+  /// students and parents see of classmates. Null = no list was written (an
+  /// empty class).
+  Stream<List<String>?> watchClassRoster(String sessionId) => _db
+      .collection('class_rosters')
+      .doc(sessionId)
+      .snapshots()
+      .noticeErrors('class roster')
+      .map((d) => d.exists
+          ? [for (final n in (d.data()?['names'] as List? ?? const [])) '$n']
+          : null);
+
+  /// One student's own record in one class; null when they are not in it.
+  Stream<AttendanceRecord?> watchOwnAttendance(
+          String sessionId, String studentId) =>
+      _db
+          .collection(AppConstants.attendanceCollection)
+          .where('studentId', isEqualTo: studentId)
+          .where('sessionId', isEqualTo: sessionId)
+          .limit(1)
+          .snapshots()
+          .noticeErrors('own attendance')
+          .map((s) => s.docs.isEmpty
+              ? null
+              : AttendanceRecord.fromFirestore(s.docs.first));
+
+  /// Staff only: every record of a class, with full names and notes.
   Stream<List<AttendanceRecord>> watchSessionAttendance(String sessionId) {
     return _db
         .collection(AppConstants.attendanceCollection)
@@ -351,10 +304,6 @@ extension FirestoreServiceClassesData on FirestoreService {
         .length;
   }
 
-  bool isSessionFull(ClassSession session, int joinedCount) {
-    return joinedCount >= session.capacity;
-  }
-
   Stream<List<AttendanceRecord>> watchStudentAttendance(String studentId) {
     return watchStudentJoinedSessions(studentId);
   }
@@ -399,11 +348,7 @@ extension FirestoreServiceClassesData on FirestoreService {
       final out = <ClassSession>[];
       for (var i = 0; i < list.length; i += 30) {
         final chunk = list.sublist(i, i + 30 > list.length ? list.length : i + 30);
-        final s = await _db
-            .collection(AppConstants.classSessionsCollection)
-            .where(FieldPath.documentId, whereIn: chunk)
-            .get();
-        out.addAll(s.docs.map(ClassSession.fromFirestore));
+        out.addAll(await _readableSessions(chunk));
       }
       out.sort((a, b) {
         final d = b.sessionDate.compareTo(a.sessionDate);
@@ -411,6 +356,28 @@ extension FirestoreServiceClassesData on FirestoreService {
       });
       return out;
     });
+  }
+
+  /// The classes with these [ids] (at most 30) that the user may read. One
+  /// refused class refuses the whole query, so then each is read on its own.
+  Future<List<ClassSession>> _readableSessions(List<String> ids) async {
+    final sessions = _db.collection(AppConstants.classSessionsCollection);
+    try {
+      final s = await sessions.where(FieldPath.documentId, whereIn: ids).get();
+      return s.docs.map(ClassSession.fromFirestore).toList();
+    } on FirebaseException catch (e) {
+      if (e.code != 'permission-denied') rethrow;
+    }
+    final found = await Future.wait(ids.map((id) async {
+      try {
+        final d = await sessions.doc(id).get();
+        return d.exists ? ClassSession.fromFirestore(d) : null;
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+        return null;
+      }
+    }));
+    return found.nonNulls.toList();
   }
 
   int totalRemainingClassSessions(List<StudentClassTerm> terms) {
@@ -599,42 +566,4 @@ extension FirestoreServiceClassesData on FirestoreService {
     await docRef.delete();
   }
 
-  Future<void> joinSession({
-    required ClassSession session,
-    required String studentId,
-    required String studentName,
-    String? studentNameChinese,
-  }) async {
-    if (session.isConcluded) {
-      throw const ClassConcludeException('This class has already concluded.');
-    }
-    if (!session.isOpen) {
-      throw StateError('This session is closed.');
-    }
-
-    final docRef = _db
-        .collection(AppConstants.attendanceCollection)
-        .doc('${session.id}_$studentId');
-    final existing = await docRef.get();
-    if (existing.exists) return;
-
-    await _enrollInSession(
-      session: session,
-      studentId: studentId,
-      studentName: studentName,
-      studentNameChinese: studentNameChinese,
-      joinedBy: 'student',
-    );
-  }
-
-  Future<void> setAttendanceStatus({
-    required String sessionId,
-    required String studentId,
-    required String status,
-  }) async {
-    await _db
-        .collection(AppConstants.attendanceCollection)
-        .doc('${sessionId}_$studentId')
-        .update({'attendanceStatus': status});
-  }
 }

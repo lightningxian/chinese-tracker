@@ -56,6 +56,9 @@ exports.onNotificationCreated = onDocumentCreated(
           kind: String(n.kind || ""),
           link,
           notificationId: event.params.notificationId,
+          // The app in front shows these when it is in Indonesian.
+          titleId: String(n.titleId || ""),
+          bodyId: String(n.bodyId || ""),
         },
         webpush: {fcmOptions: {link}},
       });
@@ -119,7 +122,9 @@ exports.onAnnouncementCreated = onDocumentCreated(`${ANNOUNCEMENTS}/{id}`, async
   for (const role of roles) {
     batch.set(db.collection(NOTIFICATIONS).doc(`ann_${event.params.id}_${role}`), {
       kind: "announcement", title: String(a.title || "").slice(0, 120),
-      body: String(a.body || "").slice(0, 1000), forRole: role, userId: "",
+      body: String(a.body || "").slice(0, 1000),
+      // As the admin typed it, whatever the language: the app shows the text above.
+      titleId: "", bodyId: "", forRole: role, userId: "",
       targetRoute: `/${role}`, read: false, createdAt: FieldValue.serverTimestamp(),
     });
   }

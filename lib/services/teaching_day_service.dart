@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../core/session/active_firebase.dart';
 import '../models/board_check.dart';
 import '../core/utils/load_errors.dart';
+import 'class_service.dart' show refusalText;
 
 /// Build 7 (docs/PLAN.md §4): the teaching day. Everything that changes a
 /// session's life or a voucher goes through a function: check-in, the close
@@ -143,7 +144,7 @@ class TeachingDayService {
     } on FirebaseFunctionsException catch (e) {
       final d = e.details;
       throw TeachingDayException(
-          d is Map ? '${d['reason'] ?? ''}' : e.code, serverMessage(e, e.code));
+          d is Map ? '${d['reason'] ?? ''}' : e.code, refusalText(e));
     }
   }
 

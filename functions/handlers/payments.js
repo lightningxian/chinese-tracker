@@ -553,6 +553,9 @@ exports.midtransNotification = onRequest(
           title: "A discarded invoice was paid",
           body: `${credited.invoice.invoiceNumber || orderId} was paid through Midtrans after it ` +
             "was discarded. The sessions were credited; check it on Invoices.",
+          titleId: "Tagihan yang dibatalkan ternyata dibayar",
+          bodyId: `${credited.invoice.invoiceNumber || orderId} dibayar lewat Midtrans setelah ` +
+            "dibatalkan. Sesinya sudah ditambahkan; periksa di Pembayaran.",
           forRole: "admin", userId: "", targetRoute: "/admin", read: false,
           createdAt: FieldValue.serverTimestamp()});
       }

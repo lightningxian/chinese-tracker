@@ -1,12 +1,22 @@
+import 'package:chinese_tracker/features/teaching/session_life.dart';
 import 'package:chinese_tracker/models/attendance_record.dart';
 import 'package:chinese_tracker/models/class_session.dart';
 import 'package:chinese_tracker/services/teaching_day_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-ClassSession _session({String status = '', bool concluded = false}) => ClassSession(
+ClassSession _session({
+  String status = '',
+  bool concluded = false,
+  String date = '2099-01-05',
+  bool generated = false,
+  int booked = 0,
+}) =>
+    ClassSession(
       id: 's',
       teacherId: 't',
-      sessionDate: '2099-01-05',
+      generated: generated,
+      bookedCount: booked,
+      sessionDate: date,
       sessionTitle: 'A',
       startMinutes: 960,
       endMinutes: 1050,
@@ -44,6 +54,21 @@ void main() {
       expect(_session(status: 'ongoing').isOngoing, isTrue);
       expect(_session(status: 'cancelled').isClosedOrCancelled, isTrue);
       expect(_session(status: 'needs_teacher').isClosedOrCancelled, isFalse);
+    });
+
+    test('who can close a class, and when', () {
+      bool close(ClassSession s, {bool admin = false}) => canCloseClass(s, admin: admin);
+      const past = '2026-01-05';
+      expect(close(_session(date: past, generated: true)), isTrue);
+      expect(close(_session(generated: true)), isFalse, reason: 'not started');
+      expect(close(_session(booked: 1)), isFalse, reason: 'off the list, but booked');
+      expect(close(_session()), isTrue, reason: 'nobody books it');
+      // Its teacher had a day off and came after all.
+      expect(close(_session(date: past, status: 'needs_teacher'), admin: true), isTrue);
+      expect(close(_session(date: past, status: 'needs_teacher')), isFalse);
+      expect(close(_session(status: 'needs_teacher'), admin: true), isFalse);
+      expect(close(_session(date: past, status: 'cancelled'), admin: true), isFalse);
+      expect(close(_session(date: past, concluded: true), admin: true), isFalse);
     });
 
     test('a booking is in the class until it is cancelled; a walk-in too', () {

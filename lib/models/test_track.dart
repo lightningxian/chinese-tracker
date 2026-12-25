@@ -460,12 +460,10 @@ class TestAttempt {
     this.partClocks = true,
     this.submitRequested = false,
     this.visitor = false,
-    this.visitorWhatsapp = '',
   });
 
   /// Build 3: a visitor with no account (public placement test).
   final bool visitor;
-  final String visitorWhatsapp;
 
   /// Build 2A: the teacher pressed "End test for everyone"; the player
   /// sends the open part at once so typed answers are kept.
@@ -515,7 +513,6 @@ class TestAttempt {
       partClocks: m['partClocks'] != false,
       submitRequested: m['submitRequested'] == true,
       visitor: m['visitor'] == true,
-      visitorWhatsapp: m['visitorWhatsapp'] as String? ?? '',
     );
   }
 }

@@ -181,6 +181,58 @@ void main() {
     });
   });
 
+  group('the app was killed in a preview (Android keeps the sign-in)', () {
+    Future<bool?> mark() async => (await SharedPreferences.getInstance())
+        .getBool('preview_signed_in');
+
+    testWidgets('the mark is on only while a preview is signed in',
+        (tester) async {
+      await pumpHost(tester);
+      expect(await mark(), isNull);
+      await open(tester, view: 's1');
+      expect(await mark(), isTrue);
+      await run(tester, session.close);
+      await tester.pump();
+      expect(await mark(), isNull);
+    });
+
+    testWidgets('the mark stays when the sign-out did not work',
+        (tester) async {
+      firebase.signOutError = Exception('no');
+      await pumpHost(tester);
+      await open(tester, view: 's1');
+      await run(tester, session.close);
+      await tester.pump();
+      expect(await mark(), isTrue);
+    });
+
+    testWidgets('a normal start touches nothing', (tester) async {
+      session.clearLeftover();
+      await tester.pump();
+      expect(log, isEmpty);
+    });
+
+    testWidgets('the next start signs it out; a new preview waits for it',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'preview_signed_in': true});
+      firebase.leftoverGate = Completer();
+      await pumpHost(tester);
+      log.clear();
+      session.clearLeftover();
+      await tester.pump();
+      expect(log, ['sign out leftover']);
+      unawaited(session.open(viewUid: 's1', returnTo: '/admin'));
+      await tester.pump();
+      expect(log, ['sign out leftover']);
+      firebase.leftoverGate!.complete();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump();
+      }
+      expect(log.take(3), ['sign out leftover', 'start null s1', 'sign in pw1']);
+      await run(tester, session.close);
+    });
+  });
+
   group('cannot open', () {
     testWidgets('the server says no: the admin\'s page stays', (tester) async {
       service.startError = Exception('no');
@@ -825,7 +877,19 @@ class _Firebase extends Fake implements PreviewFirebase {
   Stream<PreviewEnd> watchEnd(PreviewStart start) => end.stream;
 
   @override
-  Future<void> signOut() async => log.add('sign out');
+  Future<void> signOut() async {
+    log.add('sign out');
+    if (signOutError case final e?) throw e;
+  }
+
+  Object? signOutError;
+  Completer<void>? leftoverGate;
+
+  @override
+  Future<void> signOutLeftover() async {
+    log.add('sign out leftover');
+    await leftoverGate?.future;
+  }
 }
 
 class _App extends Fake implements FirebaseApp {

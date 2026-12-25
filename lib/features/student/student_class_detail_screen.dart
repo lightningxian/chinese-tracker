@@ -17,6 +17,9 @@ import '../../core/errors/session_errors.dart';
 import '../../services/firestore_service.dart';
 import '../../services/timetable_service.dart';
 import '../../core/utils/load_errors.dart';
+import '../../core/widgets/first_load.dart';
+import '../teaching/class_words.dart';
+import 'class_roster.dart';
 
 class StudentClassDetailScreen extends StatelessWidget {
   const StudentClassDetailScreen({
@@ -116,23 +119,25 @@ class StudentClassDetailScreen extends StatelessWidget {
               final teacherName =
                   teacherSnap.data?.name ?? l.studentClassYourTeacher;
 
-              return StreamBuilder<List<AttendanceRecord>>(
-                stream: firestore.watchSessionAttendance(sessionId),
+              return StreamBuilder<AttendanceRecord?>(
+                stream: firestore.watchOwnAttendance(sessionId, student.uid),
+                builder: (context, ownSnap) => StreamBuilder<List<String>?>(
+                stream: firestore.watchClassRoster(sessionId),
                 builder: (context, rosterSnap) {
-                  final roster =
-                      (rosterSnap.data ?? []).where((r) => r.inClass).toList();
-                  roster.sort((a, b) {
-                    final nameA = a.studentName ?? a.studentId;
-                    final nameB = b.studentName ?? b.studentId;
-                    return nameA.toLowerCase().compareTo(nameB.toLowerCase());
-                  });
-
-                  final iAmJoined =
-                      roster.any((r) => r.studentId == student.uid);
-                  final isFull =
-                      firestore.isSessionFull(session, roster.length);
-                  final spotsLeft = (session.capacity - roster.length)
+                  final roster = ClassRoster.of(
+                    names: rosterSnap.data,
+                    own: ownSnap.data,
+                    bookedCount: session.bookedCount,
+                  );
+                  final iAmJoined = roster.mine != null;
+                  final isFull = roster.count >= session.capacity;
+                  final spotsLeft = (session.capacity - roster.count)
                       .clamp(0, session.capacity);
+                  final movedFrom = movedFromText(l, session);
+                  final names = [
+                    if (roster.mine case final mine?) (name: mine, isMe: true),
+                    for (final n in roster.classmates) (name: n, isMe: false),
+                  ];
 
                   return ListView(
                     padding: const EdgeInsets.all(20),
@@ -157,6 +162,16 @@ class StudentClassDetailScreen extends StatelessWidget {
                               ),
                               style: TextStyle(color: AppColors.textSecondary),
                             ),
+                            if (movedFrom != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                movedFrom,
+                                style: TextStyle(
+                                  color: AppColors.chipAmberFg,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 12),
                             Wrap(
                               spacing: 8,
@@ -174,7 +189,7 @@ class StudentClassDetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              '${l.studentClassStudentsJoined(roster.length, session.capacity)}'
+                              '${l.studentClassStudentsJoined(roster.count, session.capacity)}'
                               ' · ${isFull ? l.commonFull : l.commonSpotsLeft(spotsLeft)}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -206,16 +221,20 @@ class StudentClassDetailScreen extends StatelessWidget {
                       ],
                       const SizedBox(height: 24),
                       SectionHeader(
-                        title: l.studentClassWhoJoined(roster.length),
+                        title: l.studentClassWhoJoined(roster.count),
                       ),
-                      if (rosterSnap.hasError)
+                      // Without the own record the page cannot tell whether the
+                      // student is in the class: no names, no Leave button.
+                      if (rosterSnap.hasError || ownSnap.hasError)
                         AppCard(
                           child: Text(
-                            rosterSnap.error.toString(),
+                            friendlyError(rosterSnap.error ?? ownSnap.error),
                             style: TextStyle(color: AppColors.error),
                           ),
                         )
-                      else if (roster.isEmpty)
+                      else if (rosterSnap.firstLoad || ownSnap.firstLoad)
+                        const LoadingBlock(height: 48)
+                      else if (roster.count == 0)
                         AppCard(
                           child: Text(
                             l.studentClassNoneJoined,
@@ -223,19 +242,10 @@ class StudentClassDetailScreen extends StatelessWidget {
                           ),
                         )
                       else
-                        ...roster.map((record) {
-                          final isMe = record.studentId == student.uid;
-                          // Classmates see the peer label (PLAN.md §3): the
-                          // Chinese name (owner 2026-12-01: now stored on the
-                          // record); an old record without it shows the
-                          // first Latin word.
-                          final stored = record.studentName ?? '';
-                          final chinese = record.studentNameChinese ?? '';
-                          final name = stored.isEmpty && chinese.isEmpty
-                              ? l.commonStudent
-                              : isMe
-                                  ? AppUser.staffLabelOf(chinese, stored)
-                                  : AppUser.peerLabelOf(chinese, stored);
+                        ...names.map((row) {
+                          final isMe = row.isMe;
+                          final name =
+                              row.name.isEmpty ? l.commonStudent : row.name;
 
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 8),
@@ -266,26 +276,11 @@ class StudentClassDetailScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          isMe ? l.studentClassYou(name) : name,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        Text(
-                                          record.joinedByStudent
-                                              ? l.studentClassJoinedFromApp
-                                              : l.studentClassAddedByTeacher,
-                                          style: TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      isMe ? l.studentClassYou(name) : name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                   if (isMe)
@@ -302,6 +297,7 @@ class StudentClassDetailScreen extends StatelessWidget {
                     ],
                   );
                 },
+                ),
               );
             },
           ),

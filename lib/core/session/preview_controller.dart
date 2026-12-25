@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/app_user.dart';
 import '../../services/preview_service.dart';
@@ -92,6 +94,7 @@ class PreviewController extends PreviewSession {
       var started = await start();
       ({FirebaseApp app, AppUser user}) signedIn;
       try {
+        await _markSignedIn(true);
         try {
           signedIn = await _firebase.signIn(started);
         } on FirebaseAuthException {
@@ -192,19 +195,47 @@ class PreviewController extends PreviewSession {
 
   /// Best effort: without a connection the server closes it by itself when
   /// the time is up.
-  Future<void> _finish(PreviewStart start) async {
-    Future<void> quietly(Future<void> Function() work) async {
-      try {
-        await work().timeout(const Duration(seconds: 15));
-      } catch (e) {
-        debugPrint('Preview: not closed cleanly: ${e.runtimeType}');
-      }
-    }
+  Future<void> _finish(PreviewStart start) => Future.wait([
+        _quietly(() => _service.stop(id: start.id, session: start.session)),
+        _quietly(() async {
+          await _firebase.signOut();
+          await _markSignedIn(false);
+        }),
+      ]);
 
-    await Future.wait([
-      quietly(() => _service.stop(id: start.id, session: start.session)),
-      quietly(_firebase.signOut),
-    ]);
+  static Future<void> _quietly(Future<void> Function() work) async {
+    try {
+      await work().timeout(const Duration(seconds: 15));
+    } catch (e) {
+      debugPrint('Preview: not closed cleanly: ${e.runtimeType}');
+    }
+  }
+
+  static const _signedInKey = 'preview_signed_in';
+
+  /// Noted on the device while a preview is signed in, so only a device that
+  /// was killed in one has something to clear. Not on the web: there the
+  /// sign-in is gone with the tab.
+  Future<void> _markSignedIn(bool on) async {
+    if (kIsWeb) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      on ? await prefs.setBool(_signedInKey, true) : await prefs.remove(_signedInKey);
+    } catch (e) {
+      debugPrint('Preview: mark not saved: ${e.runtimeType}');
+    }
+  }
+
+  /// At the start of the app: signs out a preview that was open when the app
+  /// was killed. Nothing waits for it, but a new preview does.
+  void clearLeftover() {
+    if (kIsWeb) return;
+    _closing = _quietly(() async {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_signedInKey) != true) return;
+      await _firebase.signOutLeftover();
+      await _markSignedIn(false);
+    });
   }
 
   @override

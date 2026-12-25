@@ -23,6 +23,8 @@ class Announcement {
     required this.id,
     required this.title,
     required this.body,
+    this.titleId = '',
+    this.bodyId = '',
     required this.audience,
     required this.kind,
     required this.date,
@@ -35,6 +37,16 @@ class Announcement {
   final String id;
   final String title;
   final String body;
+
+  /// The Indonesian text of an automatic post (a closed or opened day);
+  /// empty on News, which stays as the admin typed it.
+  final String titleId;
+  final String bodyId;
+
+  String titleIn({required bool indonesian}) =>
+      indonesian && titleId.isNotEmpty ? titleId : title;
+  String bodyIn({required bool indonesian}) =>
+      indonesian && bodyId.isNotEmpty ? bodyId : body;
 
   /// `all`, `students` (students and parents) or `teachers`.
   final String audience;
@@ -72,6 +84,8 @@ class Announcement {
       id: d.id,
       title: m['title'] as String? ?? '',
       body: m['body'] as String? ?? '',
+      titleId: m['titleId'] as String? ?? '',
+      bodyId: m['bodyId'] as String? ?? '',
       audience: m['audience'] as String? ?? 'all',
       kind: m['kind'] as String? ?? 'info',
       date: m['date'] as String? ?? '',
@@ -364,6 +378,7 @@ class _AnnouncementBannerState extends State<AnnouncementBanner> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final indonesian = l.localeName == 'id';
     return StreamBuilder<List<Announcement>>(
       stream: _stream,
       builder: (context, snap) {
@@ -389,11 +404,11 @@ class _AnnouncementBannerState extends State<AnnouncementBanner> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(a.title,
+                              Text(a.titleIn(indonesian: indonesian),
                                   style: const TextStyle(fontWeight: FontWeight.w800)),
                               if (a.body.isNotEmpty) ...[
                                 const SizedBox(height: 2),
-                                Text(a.body, style: const TextStyle(height: 1.4)),
+                                Text(a.bodyIn(indonesian: indonesian), style: const TextStyle(height: 1.4)),
                               ],
                               if (a.hasEnd) ...[
                                 const SizedBox(height: 4),

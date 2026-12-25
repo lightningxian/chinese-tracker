@@ -127,6 +127,31 @@ function countingOnly(results) {
   return (results || []).filter((r) => r && by.get(r.codeId) === r);
 }
 
+/**
+ * From when results count for the present level [levelKey]: the newest
+ * `level_history` date in milliseconds when the student was moved down to it or
+ * had been at it before (they start again), else null: a student who comes to
+ * a level for the first time keeps the codes of that level they passed
+ * earlier, for a repeat sitting would never count.
+ */
+function levelSinceMs(history, levelKey) {
+  const rows = (history || []).filter((h) => h && millis(h.date) !== null)
+      .sort((a, b) => millis(a.date) - millis(b.date));
+  const last = rows.pop();
+  if (!last) return null;
+  const key = String(levelKey);
+  const down = Number(levelKeyOf(last.to)) < Number(levelKeyOf(last.from));
+  const back = levelKeyOf(last.from) === key ||
+    rows.some((h) => levelKeyOf(h.from) === key || levelKeyOf(h.to) === key);
+  return down || back ? millis(last.date) : null;
+}
+
+/** The results after [sinceMs] by their [field]; all of them when it is null. */
+function doneSince(results, field, sinceMs) {
+  return sinceMs === null ? results :
+    results.filter((r) => (millis(r[field]) || 0) > sinceMs);
+}
+
 /** [entryOf] with its `rankKey` (Build 9C). */
 function boardEntryOf(result, code) {
   const e = entryOf(result, code);
@@ -289,7 +314,7 @@ module.exports = {
   pathProgress,
   LEVELS, DEFAULT_MIN_CODES, levelKeyOf, nextLevelKey, groupOf, peerLabel,
   isFinal, isValid, isPlacement, entryOf, boardEntryOf, rankPrefix, rankKeyOf,
-  sittingNoOf, countingSittings, countingOnly,
+  sittingNoOf, countingSittings, countingOnly, levelSinceMs, doneSince,
   compareEntries, rankEntries,
   countsAt, promotionState, promotionId, manualPromotion, manualLevelChange,
 };

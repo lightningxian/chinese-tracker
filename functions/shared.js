@@ -117,6 +117,7 @@ function findPriceItem(pricing, {priceItemId, item, packageSize}) {
 // invoice credits no sessions.
 const BOOK_ITEM = "book";
 const BOOK_DESCRIPTION = "HSK materials and book";
+const BOOK_DESCRIPTION_ID = "materi dan buku HSK";
 
 // Worksheet import runs locally in the Flutter web app (Tesseract.js + PDF/Word
 // parsers). No cloud AI or API keys are required for teachers.
@@ -126,21 +127,30 @@ function normalizeCode(raw) {
 }
 
 /**
- * Append an entry to the append-only audit log. Best-effort: a logging failure
- * must never break the action being audited. All writes are via the admin SDK
- * (clients can't create/read-write audit_logs; only admins read).
+ * Append an entry to the append-only audit log, or throw: for an action that
+ * may not happen without its entry (viewing as a real person). All writes are
+ * via the admin SDK (clients can't create/read-write audit_logs; only admins
+ * read).
+ */
+async function requireAudit(entry) {
+  await db.collection(AUDIT_LOGS).add({
+    action: entry.action,
+    actorId: entry.actorId || "system",
+    actorName: entry.actorName || "System",
+    targetType: entry.targetType || null,
+    targetId: entry.targetId || null,
+    detail: entry.detail || "",
+    createdAt: FieldValue.serverTimestamp(),
+  });
+}
+
+/**
+ * [requireAudit], best-effort: a logging failure must never break the action
+ * being audited.
  */
 async function writeAudit(entry) {
   try {
-    await db.collection(AUDIT_LOGS).add({
-      action: entry.action,
-      actorId: entry.actorId || "system",
-      actorName: entry.actorName || "System",
-      targetType: entry.targetType || null,
-      targetId: entry.targetId || null,
-      detail: entry.detail || "",
-      createdAt: FieldValue.serverTimestamp(),
-    });
+    await requireAudit(entry);
   } catch (err) {
     logger.error("writeAudit failed", err);
   }
@@ -194,8 +204,7 @@ async function assignmentReminders() {
       const text = reminders.reminderText(titles.get(a.exerciseId), a.dueMillis, now);
       batch.set(db.collection(NOTIFICATIONS).doc(), {
         kind: "reminder",
-        title: text.title,
-        body: text.body,
+        ...text,
         forRole: "student",
         userId: a.studentId,
         targetRoute: "/student",
@@ -446,6 +455,10 @@ async function notifyInvoicePaid(invoice, packageSize) {
       body: isBook ?
         `Your payment for ${BOOK_DESCRIPTION} was received.` :
         `${packageSize} sessions have been added to your account.`,
+      titleId: "Pembayaran diterima",
+      bodyId: isBook ?
+        `Pembayaran Anda untuk ${BOOK_DESCRIPTION_ID} sudah diterima.` :
+        `${packageSize} sesi sudah ditambahkan ke akun Anda.`,
       forRole: "student",
       userId: invoice.studentId,
       targetRoute: "/student",
@@ -460,6 +473,9 @@ async function notifyInvoicePaid(invoice, packageSize) {
           kind: "session", title: "Payment received",
           body: isBook ? `${invoice.studentName || "Your child"}: payment received.` :
             `${packageSize} sessions were added for ${invoice.studentName || "your child"}.`,
+          titleId: "Pembayaran diterima",
+          bodyId: isBook ? `${invoice.studentName || "Anak Anda"}: pembayaran diterima.` :
+            `${packageSize} sesi sudah ditambahkan untuk ${invoice.studentName || "anak Anda"}.`,
           forRole: "parent", userId: parentUid, targetRoute: "/parent",
           read: false, createdAt: now,
         });
@@ -474,6 +490,9 @@ async function notifyInvoicePaid(invoice, packageSize) {
         body: isBook ?
           `${invoice.studentName || "A student"} paid for ${BOOK_DESCRIPTION}.` :
           `${invoice.studentName || "A student"} paid for a ${packageSize}-session package.`,
+        titleId: "Tagihan dibayar",
+        bodyId: `${invoice.studentName || "Seorang murid"} membayar ` +
+          `${isBook ? BOOK_DESCRIPTION_ID : `paket ${packageSize} sesi`}.`,
         forRole: "teacher",
         userId: invoice.teacherId,
         targetRoute: "/teacher",
@@ -493,9 +512,7 @@ async function notifyInvoicePaid(invoice, packageSize) {
 // (`bankQuestionIds`) in `question_bank`; the student receives the questions
 // without answers from startExercise; finishExercise checks every answer at
 // once, writes the result and returns the review (each key) for the result
-// page. checkExerciseAnswer (one answer at a time) is kept for clients built
-// before 2026-11-11 and is no longer called by the app. Students cannot read
-// `question_bank` themselves (rules: staff only).
+// page. Students cannot read `question_bank` themselves (rules: staff only).
 // ---------------------------------------------------------------------------
 
 /** Client address behind the Cloud Run proxy, for rate limiting only. */
@@ -712,6 +729,11 @@ async function deleteAccountCore(targetUid, actorId, action) {
   batch.delete(db.collection(USERS).doc(targetUid));
   batch.delete(db.collection(EXERCISE_MISTAKES).doc(targetUid));
   batch.delete(db.collection(MISTAKE_SESSIONS).doc(targetUid));
+  batch.delete(db.collection(QUIZ_PROGRESS).doc(targetUid));
+  batch.delete(db.collection("quiz_attempts").doc(targetUid));
+  const attempts = await db.collection(EXERCISE_ATTEMPTS)
+      .where("studentId", "==", targetUid).limit(400).get();
+  attempts.docs.forEach((d) => batch.delete(d.ref));
   // Lesson progress is one doc per lesson with its own id.
   const progress = await db.collection(STUDENT_PROGRESS)
       .where("studentId", "==", targetUid).limit(400).get();
@@ -1102,12 +1124,13 @@ async function finishSession(sessionId, {actorId, actorName, waitMs}) {
       const attempt = snap.data() || {};
       if (attempt.finishedAt) return false;
       const closed = {...attempt, partIndex: format.parts.length};
+      const whatsapp = attempt.visitor === true ? await visitorWhatsapp(tx, doc.id, attempt) : "";
       tx.update(doc.ref, {
         partIndex: format.parts.length, status: "finished", closedBySession: true,
         finishedAt: FieldValue.serverTimestamp(),
       });
       if (attempt.visitor === true) {
-        writePlacementResult(tx, {attemptId: doc.id, attempt: closed, codeId, code,
+        writePlacementResult(tx, {attemptId: doc.id, attempt: closed, whatsapp, codeId, code,
           format, split, session, resultCode: await freshResultCode()});
       } else {
         writeTestResult(tx, {attemptId: doc.id, attempt: closed, codeId, code, format,
@@ -1169,9 +1192,11 @@ async function syncLeaderboardEntry(codeId, uid, result) {
 }
 
 /**
- * Recounts the codes a student passed at their current level; at
+ * Recounts the codes a student passed at their current level (after a move
+ * down, or back at a level, only those since then); at
  * `settings/promotion.minCodes` writes one waiting recommendation and tells
- * the admins; below it, withdraws a waiting one.
+ * the admins; below it, withdraws a waiting one. A level reached again gets a
+ * new recommendation.
  */
 async function syncPromotion(uid) {
   if (!uid) return;
@@ -1181,27 +1206,35 @@ async function syncPromotion(uid) {
   if ((user.role || "student") !== "student") return;
   const levelKey = promo.levelKeyOf(user.level);
   if (!levelKey) return;
-  const [minCodes, resultsSnap, pathSnap] = await Promise.all([
+  const [minCodes, resultsSnap, pathSnap, historySnap] = await Promise.all([
     promotionMinCodes(),
     db.collection(TEST_RESULTS).where("studentId", "==", uid).get(),
     db.collection(LEVEL_PATHS).doc(levelKey).get(),
+    userSnap.ref.collection("level_history").get(),
   ]);
+  const sinceMs = promo.levelSinceMs(historySnap.docs.map((d) => d.data()), levelKey);
   // Owner 2026-11-24: a level with a checklist uses it instead of the count.
   const pathItems = pathSnap.exists ? (pathSnap.data() || {}).items || [] : [];
-  // Build 9D: a repeat sitting never counts toward promotion.
-  const countingDocs = promo.countingOnly(resultsSnap.docs.map((d) => d.data() || {}));
-  const codeIds = [...new Set(countingDocs.map((x) => x.codeId).filter(Boolean))];
+  // Build 9D: a repeat sitting never counts toward promotion. The checklist
+  // names its codes, so there the first sitting since the level change counts;
+  // else a student who is back at a level could never finish it again.
+  const allResults = resultsSnap.docs.map((d) => d.data() || {});
+  const countingDocs = promo.doneSince(promo.countingOnly(allResults), "finishedAt", sinceMs);
+  const pathDocs = promo.countingOnly(promo.doneSince(allResults, "finishedAt", sinceMs));
+  const codeIds = [...new Set([...countingDocs, ...pathDocs].map((x) => x.codeId).filter(Boolean))];
   const codes = {};
   await Promise.all(codeIds.map(async (id) => {
     const s = await db.collection(TEST_CODES).doc(id).get();
     codes[id] = s.exists ? s.data() || {} : {};
   }));
-  const rows = countingDocs.map((result) => ({result, code: codes[result.codeId] || {}}));
+  const withCode = (result) => ({result, code: codes[result.codeId] || {}});
+  const rows = countingDocs.map(withCode);
   const state = promo.promotionState(rows, levelKey, minCodes);
   let path = null;
   if (pathItems.length) {
     const exSnap = await db.collection(EXERCISE_RESULTS).where("studentId", "==", uid).get();
-    path = promo.pathProgress(pathItems, exSnap.docs.map((d) => d.data() || {}), rows);
+    path = promo.pathProgress(pathItems, promo.doneSince(exSnap.docs.map((d) => d.data() || {}),
+        "submittedAt", sinceMs), pathDocs.map(withCode));
     state.reached = state.next !== null && path.complete;
   }
   const passedCodes = state.codes.map((id) => {
@@ -1213,14 +1246,18 @@ async function syncPromotion(uid) {
   // `decision` tells the student's card what happened to a recommendation
   // at this level: "" (none yet), "waiting" or "declined".
   const decision = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+    const [snap, now] = await Promise.all([tx.get(ref), tx.get(userSnap.ref)]);
+    // The level changed meanwhile: that change wrote the progress itself.
+    if (promo.levelKeyOf((now.data() || {}).level) !== levelKey) return null;
     const current = snap.exists ? snap.data() || {} : null;
     const status = current ? current.status : "";
-    if (status === "declined") return "declined";
+    // A refusal stands while the student stays at the level.
+    if (status === "declined" && !(sinceMs > millisOf(current.decidedAt))) return "declined";
     if (state.reached) {
-      if (status === "approved") return "";
-      const fresh = !current || status === "withdrawn";
-      tx.set(ref, {
+      // Anything but a waiting one is decided or from an earlier stay at this
+      // level: a new recommendation takes its place.
+      const fresh = status !== "waiting";
+      const doc = {
         studentId: uid,
         studentName: latinName(user),
         studentNameChinese: String(user.nameChinese || "").trim(),
@@ -1229,10 +1266,13 @@ async function syncPromotion(uid) {
         codes: passedCodes, count: state.count, minCodes: state.minCodes,
         ...(path ? {path: true, done: path.done, total: path.total} : {path: false}),
         status: "waiting",
-        ...(fresh ? {createdAt: FieldValue.serverTimestamp()} : {}),
         updatedAt: FieldValue.serverTimestamp(),
-      }, {merge: true});
-      if (fresh) {
+      };
+      if (!fresh) {
+        tx.update(ref, doc);
+      } else {
+        // The whole document: nothing of an old decision stays on it.
+        tx.set(ref, {...doc, createdAt: FieldValue.serverTimestamp()});
         tx.set(db.collection(NOTIFICATIONS).doc(), {
           kind: "promotion",
           title: "Promotion to check",
@@ -1240,6 +1280,11 @@ async function syncPromotion(uid) {
             `${latinName(user)} finished the HSK ${levelKey} checklist: ready for HSK ${state.next}.` :
             `${latinName(user)} passed ${state.count} codes at HSK ${levelKey}: ` +
             `ready for HSK ${state.next}.`,
+          titleId: "Kenaikan level perlu diperiksa",
+          bodyId: path ?
+            `${latinName(user)} menyelesaikan daftar HSK ${levelKey}: siap untuk HSK ${state.next}.` :
+            `${latinName(user)} lulus ${state.count} kode di HSK ${levelKey}: ` +
+            `siap untuk HSK ${state.next}.`,
           forRole: "admin",
           userId: "",
           targetRoute: "/admin/tests/promotion",
@@ -1257,6 +1302,7 @@ async function syncPromotion(uid) {
     }
     return "";
   });
+  if (decision === null) return;
   await db.collection(PROMOTION_PROGRESS).doc(uid).set({
     studentId: uid, level: `HSK ${levelKey}`, levelKey,
     group: promo.groupOf(levelKey), next: state.next ? `HSK ${state.next}` : "",
@@ -1304,6 +1350,9 @@ async function markCountingSittings(codeId, uid) {
 // ---------------------------------------------------------------------------
 const placement = require("./placement");
 const PLACEMENT_RESULTS = "placement_results";
+// 2026-12-25 (privacy): a visitor's WhatsApp number by attempt id
+// {whatsapp, createdAt}. Admins read; every teacher reads `test_attempts`.
+const PLACEMENT_CONTACTS = "placement_contacts";
 const HSK_LEVELS = ["HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6"];
 
 /** A result code no placement result uses yet. */
@@ -1318,11 +1367,22 @@ async function freshResultCode() {
 }
 
 /**
- * Scores a visitor's attempt and writes `placement_results/{attemptId}` (in
- * the caller's transaction). Never a review, never a marking queue: the
- * papers are reused. Answers a teacher would mark count as zero.
+ * A visitor's WhatsApp number, read in the caller's transaction before its
+ * first write. An attempt opened before 2026-12-25 holds it itself.
  */
-function writePlacementResult(writer, {attemptId, attempt, codeId, code, format, split,
+async function visitorWhatsapp(tx, attemptId, attempt) {
+  if (attempt.visitorWhatsapp) return attempt.visitorWhatsapp;
+  const snap = await tx.get(db.collection(PLACEMENT_CONTACTS).doc(attemptId));
+  return (snap.exists && (snap.data() || {}).whatsapp) || "";
+}
+
+/**
+ * Scores a visitor's attempt and writes `placement_results/{attemptId}` (in
+ * the caller's transaction), with the number of [visitorWhatsapp]. Never a
+ * review, never a marking queue: the papers are reused. Answers a teacher
+ * would mark count as zero.
+ */
+function writePlacementResult(writer, {attemptId, attempt, whatsapp, codeId, code, format, split,
   session, resultCode}) {
   const scored = tests.scoreTest(split, format, attempt.answers || {}, true);
   const total = scored.total;
@@ -1331,7 +1391,7 @@ function writePlacementResult(writer, {attemptId, attempt, codeId, code, format,
   const recommended = placement.recommendedKey(code.level || code.levelKey, passed);
   const doc = {
     name: attempt.visitorName || "",
-    whatsapp: attempt.visitorWhatsapp || "",
+    whatsapp: whatsapp || "",
     codeId,
     code: code.code || codeId,
     level: code.level || "",
@@ -1480,6 +1540,9 @@ async function syncPlacement(resultId, result) {
         title: "Placement result to check",
         body: `${latinName(user)} sat a placement test (${result.code || result.codeId}): ` +
           `HSK ${rec.fromKey} → HSK ${rec.toKey}.`,
+        titleId: "Hasil tes penempatan perlu diperiksa",
+        bodyId: `${latinName(user)} mengikuti tes penempatan (${result.code || result.codeId}): ` +
+          `HSK ${rec.fromKey} → HSK ${rec.toKey}.`,
         forRole: "admin",
         userId: "",
         targetRoute: "/admin/tests/promotion",
@@ -1585,9 +1648,13 @@ async function refreshProgressSummary(uid) {
     attendance: attSnap.docs.map((d) => {
       const a = d.data() || {};
       return {sessionDate: a.sessionDate, status: a.attendanceStatus,
-        title: a.sessionTitle || "", cancelled: a.status === "cancelled"};
+        title: a.sessionTitle || "", cancelled: a.status === "cancelled",
+        teacherId: a.teacherId || "", termId: a.classTermId || ""};
     }),
-    terms: termSnap.docs.map((d) => ({id: d.id, ...(d.data() || {})})),
+    terms: termSnap.docs.map((d) => {
+      const t = d.data() || {};
+      return {...t, id: d.id, createdAtMs: msOf(t.createdAt) || msOf(t.purchasedAt)};
+    }),
     tests: tests.map((t) => ({...t, ...(ranks[t.codeId] || {})})),
     note: note ? {text: note.text, teacherName: note.teacherName,
       createdAtMs: msOf(note.createdAt)} : null,
@@ -1698,6 +1765,12 @@ function studentIdOfEvent(event) {
   return String(((after || before) || {}).studentId || "");
 }
 
+/** Whether [uid] is a teacher who is switched on (someone to notify). */
+async function isActiveTeacher(uid) {
+  if (!uid) return false;
+  return activeTeacher((await db.collection(USERS).doc(uid).get()).data());
+}
+
 /** Active, approved students (the daily pass and the rebuild). */
 async function activeStudentIds() {
   const snap = await db.collection(USERS).where("role", "==", "student").get();
@@ -1710,11 +1783,14 @@ async function activeStudentIds() {
 /**
  * The daily pass: refresh every active student's summary, then send the
  * warning notices that are due (the spec's table: who hears about which
- * warning), at most once per 7 days per student and warning.
+ * warning), at most once per 7 days per student and warning. "Teacher" = the
+ * main teachers of the student's last 30 days (progress.recentTeachersOf);
+ * the admins hear it when there is none.
  */
 async function dailyProgressPass() {
   const nowMs = Date.now();
   const ids = await activeStudentIds();
+  const teachesNow = new Map(); // uid -> an active teacher account
   let notices = 0;
   for (const uid of ids) {
     try {
@@ -1724,24 +1800,18 @@ async function dailyProgressPass() {
       const s = snap.data() || {};
       const due = progress.noticesDue(s, nowMs, s.notifiedAt || {});
       if (!due.length) continue;
+      for (const id of s.recentTeacherIds || []) {
+        if (!teachesNow.has(id)) teachesNow.set(id, await isActiveTeacher(id));
+      }
+      const teacherIds = (s.recentTeacherIds || []).filter((id) => teachesNow.get(id));
       const name = AppUserLabel(s);
       const batch = db.batch();
       const notified = {...(s.notifiedAt || {})};
       for (const d of due) {
-        const text = progress.noticeText(d.id, name, d.detail);
-        const base = {kind: "progress", title: text.title, body: text.body, read: false,
-          studentId: uid, warning: d.id, createdAt: FieldValue.serverTimestamp()};
-        for (const role of d.roles) {
-          if (role === "student") {
-            batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "student",
-              userId: uid, targetRoute: "/student/progress"});
-          } else if (role === "teacher" && s.teacherId) {
-            batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "teacher",
-              userId: s.teacherId, targetRoute: `/teacher/student/${uid}/progress`});
-          } else if (role === "admin") {
-            batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "admin",
-              userId: "", targetRoute: `/admin/users/${uid}/progress`});
-          }
+        const base = {kind: "progress", ...progress.noticeText(d.id, name, d.detail, d.detailId),
+          read: false, studentId: uid, warning: d.id, createdAt: FieldValue.serverTimestamp()};
+        for (const target of progress.noticeTargets(d.roles, uid, teacherIds)) {
+          batch.set(db.collection(NOTIFICATIONS).doc(), {...base, ...target});
           notices += 1;
         }
         notified[String(d.id)] = nowMs;
@@ -1878,18 +1948,23 @@ async function expireVouchersNow(nowMs = Date.now()) {
       const label = latinName(user) || "A student";
       const body = `${done.name ? done.name + " · " : ""}voucher ended on ${done.deadline}` +
         (done.forfeited ? `; ${done.forfeited} unused sessions expired.` : ".");
+      const endedId = `${done.name ? ` (${done.name})` : ""} berakhir pada ${done.deadline}` +
+        (done.forfeited ? `; ${done.forfeited} sesi yang belum dipakai hangus.` : ".");
       const batch = db.batch();
-      const base = {kind: "session", title: "Voucher expired", read: false,
-        createdAt: FieldValue.serverTimestamp()};
+      const base = {kind: "session", title: "Voucher expired", titleId: "Voucher berakhir",
+        read: false, createdAt: FieldValue.serverTimestamp()};
+      const about = {...base, body: `${label}: ${body}`,
+        bodyId: `${latinName(user) || "Seorang murid"}: voucher${endedId}`};
       if (done.studentId) {
         batch.set(db.collection(NOTIFICATIONS).doc(), {...base, body: `Your ${body}`,
+          bodyId: `Voucher Anda${endedId}`,
           forRole: "student", userId: done.studentId, targetRoute: "/student"});
       }
       if (user.linkedParentUid) {
-        batch.set(db.collection(NOTIFICATIONS).doc(), {...base, body: `${label}: ${body}`,
+        batch.set(db.collection(NOTIFICATIONS).doc(), {...about,
           forRole: "parent", userId: user.linkedParentUid, targetRoute: "/parent"});
       }
-      batch.set(db.collection(NOTIFICATIONS).doc(), {...base, body: `${label}: ${body}`,
+      batch.set(db.collection(NOTIFICATIONS).doc(), {...about,
         forRole: "admin", userId: "", targetRoute: "/admin"});
       await batch.commit();
     } catch (err) {
@@ -1901,16 +1976,43 @@ async function expireVouchersNow(nowMs = Date.now()) {
 }
 
 /**
+ * 2026-12-25 (privacy): attempts made before `placement_contacts` hold the
+ * visitor's number where every teacher reads it. Takes it off, at most [max]
+ * a run; it moves to the contact when the result does not have it yet. Once
+ * all are done the query finds nothing.
+ */
+async function moveVisitorNumbers(nowMs, max = 500) {
+  const snap = await db.collection(TEST_ATTEMPTS).where("visitorWhatsapp", ">", "").limit(max).get();
+  let moved = 0;
+  for (const d of snap.docs) {
+    await db.runTransaction(async (tx) => {
+      const [cur, result] = [await tx.get(d.ref),
+        await tx.get(db.collection(PLACEMENT_RESULTS).doc(d.id))];
+      const a = cur.data() || {};
+      if (!a.visitorWhatsapp) return;
+      tx.update(d.ref, {visitorWhatsapp: FieldValue.delete()});
+      if (result.exists) return;
+      tx.set(db.collection(PLACEMENT_CONTACTS).doc(d.id), {whatsapp: a.visitorWhatsapp,
+        createdAt: a.startedAt || Timestamp.fromMillis(nowMs)});
+    });
+    moved += 1;
+  }
+  return moved;
+}
+
+/**
  * Follow-up 2026-11-23 (privacy): clears the name and WhatsApp number of
  * visitor placement results nobody claimed after
  * `settings/placement.retentionDays` (default 180), on the result and on
- * its attempt. Marks stay for the item analysis.
+ * its attempt, and deletes every `placement_contacts` document that old.
+ * Marks stay for the item analysis.
  */
 async function cleanPlacementResultsNow(nowMs = Date.now()) {
   const cfg = await db.collection(SETTINGS).doc("placement").get();
   const days = Number((cfg.data() || {}).retentionDays) >= 1 ?
     Number((cfg.data() || {}).retentionDays) : placement.RETENTION_DAYS;
   const before = Timestamp.fromMillis(nowMs - days * 86400000);
+  const moved = await moveVisitorNumbers(nowMs);
   const snap = await db.collection(PLACEMENT_RESULTS).where("finishedAt", "<=", before).get();
   let cleared = 0;
   for (const d of snap.docs) {
@@ -1919,12 +2021,24 @@ async function cleanPlacementResultsNow(nowMs = Date.now()) {
     const batch = db.batch();
     batch.update(d.ref, {name: "", whatsapp: "", personalDataClearedAt: FieldValue.serverTimestamp()});
     const att = db.collection(TEST_ATTEMPTS).doc(d.id);
-    if ((await att.get()).exists) batch.update(att, {visitorName: "", visitorWhatsapp: ""});
+    if ((await att.get()).exists) {
+      // The name is on the attempt twice (the supervision screen shows studentName).
+      batch.update(att, {visitorName: "", studentName: "", visitorWhatsapp: FieldValue.delete()});
+    }
     await batch.commit();
     cleared += 1;
   }
-  logger.info(`cleanPlacementResults: ${cleared} cleared (${days} days)`);
-  return {cleared, days};
+  // Also a claimed result's (it has the number itself) and an attempt's that
+  // never got a result.
+  const old = await db.collection(PLACEMENT_CONTACTS).where("createdAt", "<=", before).limit(500).get();
+  if (old.size) {
+    const batch = db.batch();
+    old.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  logger.info(`cleanPlacementResults: ${cleared} cleared, ${old.size} contacts deleted ` +
+    `(${days} days), ${moved} numbers taken off attempts`);
+  return {cleared, days, contacts: old.size, moved};
 }
 
 // ---------------------------------------------------------------------------
@@ -1935,6 +2049,7 @@ async function cleanPlacementResultsNow(nowMs = Date.now()) {
 // session. Pure logic in functions/scheduling.js.
 // ---------------------------------------------------------------------------
 const sched = require("./scheduling");
+const {bookingWentBack, inClass} = require("./rosters");
 const SCHEDULES = "schedules";
 const SCHEDULE_LOCKS = "schedule_locks";
 const DAYS_OFF = "teacher_days_off";
@@ -1990,17 +2105,19 @@ const docRows = (q) => (q ? q.docs.map((d) => ({id: d.id, ...(d.data() || {})}))
 const uniqueById = (list) => [...new Map(list.map((x) => [x.id, x])).values()];
 
 /**
- * One teacher's profile, schedules and future one-off sessions, as main
- * teacher or as helper (owner 2026-11-23).
+ * One teacher's profile, schedules, days off and future sessions outside the
+ * weekly timetable (one-off, moved, as a substitute), as main teacher or as
+ * helper (owner 2026-11-23).
  */
 async function teacherContext(uid, read) {
   const snap = await read(db.collection(USERS).doc(uid));
   const teacher = snap && snap.exists ? snap.data() || {} : null;
-  const [a, b, c, d] = await Promise.all([
+  const [a, b, c, d, off] = await Promise.all([
     read(db.collection(SCHEDULES).where("teacherId", "==", uid)),
     read(db.collection(SCHEDULES).where("coTeacherIds", "array-contains", uid)),
     read(db.collection(CLASS_SESSIONS).where("teacherId", "==", uid)),
     read(db.collection(CLASS_SESSIONS).where("coTeacherIds", "array-contains", uid)),
+    read(db.collection(DAYS_OFF).where("teacherId", "==", uid)),
   ]);
   const today = sched.jakartaDate(Date.now());
   return {
@@ -2008,8 +2125,9 @@ async function teacherContext(uid, read) {
     teacher,
     name: teacher ? latinName(teacher) : "",
     schedules: uniqueById([...docRows(a), ...docRows(b)]),
-    sessions: uniqueById([...docRows(c), ...docRows(d)]).filter((x) => !x.scheduleId &&
+    sessions: uniqueById([...docRows(c), ...docRows(d)]).filter((x) => sched.offTimetable(x) &&
       String(x.sessionDate || "") >= today),
+    daysOff: docRows(off).map((x) => String(x.date || "")),
   };
 }
 
@@ -2022,7 +2140,7 @@ async function scheduleContext(s, settings, read = (q) => q.get()) {
     s.room ? read(db.collection(CLASS_SESSIONS).where("room", "==", s.room)) : null,
   ]);
   const today = sched.jakartaDate(Date.now());
-  const main = people[0] || {teacher: null, name: "", schedules: [], sessions: []};
+  const main = people[0] || {teacher: null, name: "", schedules: [], sessions: [], daysOff: []};
   return {
     teacher: main.teacher,
     helpers: people.slice(1),
@@ -2031,7 +2149,8 @@ async function scheduleContext(s, settings, read = (q) => q.get()) {
       teacherSchedules: main.schedules,
       roomSchedules: docRows(rSched),
       teacherSessions: main.sessions,
-      roomSessions: docRows(rSess).filter((x) => !x.scheduleId &&
+      teacherDaysOff: main.daysOff,
+      roomSessions: docRows(rSess).filter((x) => sched.offTimetable(x) &&
         String(x.sessionDate || "") >= today),
       availability: settings.teacherReadiness && main.teacher && main.teacher.availability ?
         main.teacher.availability : null,
@@ -2046,11 +2165,14 @@ function checkResult(s, teacher, ctx, settings, helpers = []) {
   const reasons = [...sched.validate(s, teacher ?
     {name: latinName(teacher), levels: teacher.levels || []} : null)];
   if (!activeTeacher(teacher)) {
-    if (s.teacherId) reasons.push({code: "teacher", text: "Pick an active teacher."});
+    if (s.teacherId) {
+      reasons.push({code: "teacher", text: "Pick an active teacher.", textId: "Pilih guru yang aktif."});
+    }
   }
   for (const h of helpers) {
     if (!activeTeacher(h.teacher)) {
-      reasons.push({code: "teacher", text: "Every helper teacher must be an active teacher."});
+      reasons.push({code: "teacher", text: "Every helper teacher must be an active teacher.",
+        textId: "Setiap guru pendamping harus guru yang aktif."});
     }
   }
   if (!reasons.length) {
@@ -2071,7 +2193,15 @@ function checkResult(s, teacher, ctx, settings, helpers = []) {
   const hours = sched.weeklyHours([...mine, s]);
   if (hours > settings.weeklyHoursWarning) {
     warnings.push({code: "hours", text: `${ctx.teacherName || "The teacher"} would teach ` +
-      `${hours} hours a week (more than ${settings.weeklyHoursWarning}).`});
+      `${hours} hours a week (more than ${settings.weeklyHoursWarning}).`,
+    textId: `${ctx.teacherName || "Guru ini"} akan mengajar ${hours} jam seminggu ` +
+      `(lebih dari ${settings.weeklyHoursWarning}).`});
+  }
+  // 2026-12-25: a day off does not stop a weekly class; the admin is told.
+  if (s.active !== false) {
+    const today = sched.jakartaDate(Date.now());
+    warnings.push(...sched.daysOffWarnings(s, ctx.teacherName, ctx.teacherDaysOff, today),
+        ...helpers.flatMap((h) => sched.daysOffWarnings(s, h.name, h.daysOff, today)));
   }
   const length = Math.max(30, (s.endMinutes - s.startMinutes) || 90);
   // One-off sessions in the period count too (seen 2026-11-23: a free time
@@ -2099,12 +2229,51 @@ async function requireAdmin(request) {
 }
 
 /**
+ * 2026-12-25: a coming session of a schedule that no longer meets that day
+ * (another weekday or period). Nobody booked and nobody waiting: cancelled
+ * without a notice (`schedule_changed`; not in the teacher's recap). Else it
+ * stays, flagged for the admin. One that was moved, has started, is closed or
+ * cancelled is left alone.
+ * @return {Promise<string>} `cancelled`, `flagged` or `same`
+ */
+async function leaveOldDay(ref, nowMs) {
+  return db.runTransaction(async (tx) => {
+    const c = (await tx.get(ref)).data() || {};
+    if (c.moved === true || c.isConcluded === true ||
+        !["scheduled", "needs_teacher"].includes(tday.effectiveStatus(c, nowMs)) ||
+        nowMs >= tday.atMs(c.sessionDate, c.startMinutes)) return "same";
+    const atts = await tx.get(db.collection("attendance").where("sessionId", "==", ref.id));
+    const waits = await tx.get(db.collection(WAITLIST).where("sessionId", "==", ref.id));
+    if ((Number(c.bookedCount) || 0) > 0 || !waits.empty ||
+        atts.docs.some((d) => inClass(d.data()))) {
+      if (c.scheduleChanged === true) return "same";
+      tx.update(ref, {scheduleChanged: true, updatedAt: FieldValue.serverTimestamp()});
+      return "flagged";
+    }
+    tx.update(ref, {status: "cancelled", cancelReason: "schedule_changed", isOpen: false,
+      ...(c.scheduleChanged === undefined ? {} : {scheduleChanged: FieldValue.delete()}),
+      cancelledAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()});
+    return "cancelled";
+  });
+}
+
+/**
  * Creates the next 14 days of sessions of every active schedule (or of
  * [scheduleIds]); deterministic ids, so a second run creates nothing. A
  * session on the teacher's day off is `needs_teacher`. A future session
  * with no bookings follows its schedule's edits; one with bookings is
- * flagged for the admin. Then books the students whose voucher has that
- * schedule as its class day.
+ * flagged for the admin (the flag goes when it matches its schedule again).
+ * 2026-12-25: a substitute stays on their session, and a session the admin
+ * moved keeps its date, time, room and teachers; it is found by its document
+ * id, so it is not made again. A class that has started is left alone. A
+ * student staff put on a class counts as a booking. A substitute who is not
+ * free at the schedule's new time, or a class of the schedule that was moved
+ * there, keeps the class at its old time, flagged (`kept`: [{date,
+ * reasons}]). Sessions on days the schedule no longer meets go through
+ * [leaveOldDay] (`cancelled` counts them); one it cancelled, or one that went
+ * when the schedule was switched off, starts afresh when the schedule meets
+ * that day again. Then books the students whose voucher has that schedule as
+ * its class day, and the waiting list.
  */
 async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}) {
   const today = sched.jakartaDate(nowMs);
@@ -2114,6 +2283,11 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
   let created = 0;
   let updated = 0;
   let booked = 0;
+  let cancelled = 0;
+  const kept = [];
+  // class_changes.js requires this file, so it is loaded here, not at the top.
+  const {dateContext, personOf, placeReasons} = require("./class_changes");
+  const settings = await schedulingSettings();
   // Owner 2026-11-23: holidays are shown on the session; a day the admin
   // closed gets its sessions as cancelled.
   const days = await dayStates(today, sched.addDays(today, 14));
@@ -2124,9 +2298,20 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
     const daysOff = new Set((await db.collection(DAYS_OFF)
         .where("teacherId", "==", s.teacherId).get()).docs
         .map((d) => (d.data() || {}).date));
+    const coming = docRows(await db.collection(CLASS_SESSIONS).where("scheduleId", "==", s.id)
+        .where("sessionDate", ">=", today).get()).filter((x) => x.status !== "cancelled");
+    for (const x of coming) {
+      if (x.moved === true || sched.sessionDates(s, x.sessionDate, 1).length) continue;
+      if (await leaveOldDay(db.collection(CLASS_SESSIONS).doc(x.id), nowMs) === "cancelled") cancelled += 1;
+    }
+    // Its coming sessions that were moved: one may already sit where the
+    // schedule meets now (the class was moved first, the schedule after).
+    const movedHere = coming.filter((x) => x.moved === true);
     for (const date of sched.sessionDates(s, today, 14)) {
       const ref = db.collection(CLASS_SESSIONS).doc(sched.sessionIdFor(s.id, date));
+      let clash = [];
       const res = await db.runTransaction(async (tx) => {
+        clash = [];
         const cur = await tx.get(ref);
         const fields = {
           scheduleId: s.id, teacherId: s.teacherId, teacherName: s.teacherName || "",
@@ -2136,10 +2321,14 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
           mode: "offline",
         };
         const day = days[date] || {};
+        const taken = movedHere.some((x) => x.sessionDate === date && sched.overlaps(x, s, 0));
+        const status = day.closed ? "cancelled" :
+          (daysOff.has(date) ? "needs_teacher" : "scheduled");
         if (!cur.exists) {
-          const status = day.closed ? "cancelled" :
-            (daysOff.has(date) ? "needs_teacher" : "scheduled");
+          if (taken) return "same";
           tx.set(ref, {...fields, status,
+            // classDayPending: nobody can be booked until it has a teacher.
+            ...(status === "needs_teacher" ? {needsTeacherReason: "day_off", classDayPending: true} : {}),
             ...(day.name ? {holiday: day.name} : {}),
             ...(day.closed ? {cancelReason: "day_closed", isOpen: false} : {}),
             // Students and parents read generated sessions of every teacher.
@@ -2151,26 +2340,101 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
         const c = cur.data() || {};
         // Owner 2026-12-15: seats the admin set on this one class stay.
         if (c.capacityOverride === true) fields.capacity = c.capacity;
+        if (["ongoing", "done"].includes(tday.effectiveStatus(c, nowMs))) return "same";
+        // Who is in the class; bookedCount misses the ones staff added.
+        const people = async () => (await tx.get(db.collection("attendance")
+            .where("sessionId", "==", ref.id))).docs.filter((d) => inClass(d.data()));
+        if (c.status === "cancelled" && ["schedule_changed", "schedule_off"].includes(c.cancelReason)) {
+          // The schedule meets that day again: as if it was made now.
+          if (taken || nowMs >= tday.atMs(date, s.startMinutes)) return "same";
+          const still = await people();
+          const waits = status === "needs_teacher";
+          const gone = FieldValue.delete();
+          tx.update(ref, {...fields, status, isOpen: !day.closed, bookedCount: 0,
+            cancelReason: day.closed ? "day_closed" : gone, ...(day.closed ? {} : {cancelledAt: gone}),
+            needsTeacherReason: waits ? "day_off" : gone, classDayPending: waits ? true : gone,
+            holiday: day.name || gone, substituteFor: gone, reminderSentAt: gone,
+            minStudentsCheckedAt: gone, moved: gone, movedFrom: gone, scheduleChanged: gone,
+            updatedAt: FieldValue.serverTimestamp()});
+          for (const d of still) {
+            tx.update(d.ref, {sessionDate: date, startMinutes: s.startMinutes, endMinutes: s.endMinutes,
+              teacherId: s.teacherId, sessionTitle: s.className});
+          }
+          return "created";
+        }
+        const keep = (...keys) => keys.forEach((k) => {
+          if (c[k] === undefined) delete fields[k];
+          else fields[k] = c[k];
+        });
+        // The substitute is the schedule's own teacher now: no longer one.
+        const settled = Boolean(c.substituteFor) && c.moved !== true && c.teacherId === s.teacherId;
+        if (c.moved === true) {
+          keep("sessionDate", "startMinutes", "endMinutes", "room", "teacherId", "teacherName",
+              "coTeacherIds", "coTeacherNames");
+        } else if (c.substituteFor && !settled) {
+          keep("teacherId", "teacherName");
+          const names = s.coTeacherNames || [];
+          fields.coTeacherNames = names.filter((_, i) => (s.coTeacherIds || [])[i] !== c.teacherId);
+          fields.coTeacherIds = (s.coTeacherIds || []).filter((id) => id !== c.teacherId);
+        }
+        const list = (x) => JSON.stringify(x || []);
         const changed = ["startMinutes", "endMinutes", "room", "capacity", "level",
-          "teacherId", "sessionTitle"].some((k) => c[k] !== fields[k]) ||
-          JSON.stringify(c.coTeacherIds || []) !== JSON.stringify(fields.coTeacherIds);
-        if (!changed) return "same";
-        if ((Number(c.bookedCount) || 0) === 0) {
-          tx.update(ref, {...fields, updatedAt: FieldValue.serverTimestamp()});
-          return "updated";
+          "teacherId", "sessionTitle"].some((k) => c[k] !== fields[k] && k in fields) ||
+          list(c.coTeacherIds) !== list(fields.coTeacherIds);
+        const clear = {
+          ...(c.scheduleChanged === undefined ? {} : {scheduleChanged: FieldValue.delete()}),
+          ...(settled ? {substituteFor: FieldValue.delete()} : {}),
+        };
+        if (!changed) {
+          if (Object.keys(clear).length) tx.update(ref, clear);
+          return "same";
+        }
+        const unbooked = (Number(c.bookedCount) || 0) === 0 && !(await people()).length;
+        const retimed = c.startMinutes !== fields.startMinutes || c.endMinutes !== fields.endMinutes;
+        if (unbooked && c.moved !== true && c.status !== "cancelled") {
+          // saveSchedule checked the other classes, not the schedule's own.
+          clash = sched.dateConflicts({id: ref.id, date, startMinutes: fields.startMinutes,
+            endMinutes: fields.endMinutes, room: fields.room,
+            teachers: [{id: fields.teacherId, name: fields.teacherName},
+              ...fields.coTeacherIds.map((id, i) => ({id, name: fields.coTeacherNames[i]}))]},
+          {sessions: movedHere.filter((x) => x.sessionDate === date)});
+        }
+        if (unbooked && !clash.length && c.substituteFor && !settled && retimed &&
+            (c.status || "scheduled") === "scheduled") {
+          // saveSchedule checked the schedule's own teachers, not this one.
+          const sub = await tx.get(db.collection(USERS).doc(c.teacherId));
+          const ctx = await dateContext(date, settings, (q) => tx.get(q));
+          clash = placeReasons(ref.id, {date, startMinutes: fields.startMinutes,
+            endMinutes: fields.endMinutes, room: ""},
+          [personOf(c.teacherId, sub.exists ? sub.data() || {} : null, settings)], ctx);
+        }
+        if (unbooked && !clash.length) {
+          // The schedule's own teacher may be off, or no longer be, that day.
+          const waiting = c.status === "needs_teacher" && (c.needsTeacherReason || "day_off") === "day_off";
+          const off = fields.teacherId === s.teacherId && c.moved !== true && daysOff.has(date);
+          const life = off && (c.status || "scheduled") === "scheduled" ?
+            {status: "needs_teacher", needsTeacherReason: "day_off"} :
+            waiting && !off && fields.teacherId !== c.teacherId ?
+              {status: "scheduled", needsTeacherReason: FieldValue.delete()} : {};
+          tx.update(ref, {...fields, ...clear, ...life, updatedAt: FieldValue.serverTimestamp()});
+          return life.status === "scheduled" && c.classDayPending === true ? "found" : "updated";
         }
         tx.update(ref, {scheduleChanged: true, updatedAt: FieldValue.serverTimestamp()});
         return "flagged";
       });
+      if (clash.length) kept.push({date, reasons: clash});
       if (res === "created") created += 1;
-      if (res === "updated") updated += 1;
+      if (res === "updated" || res === "found") updated += 1;
+      if (res === "found") booked += await bookPendingClassDay(ref, nowMs);
       if (res === "created" && !(days[date] || {}).closed) {
-        booked += await bookClassDayStudents(s.id, ref.id, nowMs);
+        booked += await bookAgain(ref, nowMs);
       }
     }
   }
-  logger.info(`generateSessions: ${created} created, ${updated} updated, ${booked} booked`);
-  return {created, updated, booked};
+  logger.info(`generateSessions: ${created} created, ${updated} updated, ${booked} booked, ` +
+    `${cancelled} cancelled (schedule changed), ` +
+    `${kept.length} kept their old time (new time taken)`);
+  return {created, updated, booked, cancelled, kept};
 }
 
 // ---------------------------------------------------------------------------
@@ -2209,20 +2473,24 @@ async function dayStates(from, to) {
 /**
  * Books one student into the upcoming generated sessions of [scheduleId]
  * (a voucher just got that class day). A refusal (full, no sessions left,
- * already booked) skips that session.
+ * already booked) skips that session. A class that waits for a teacher keeps
+ * its bookings, so this student is booked into it too; one made on the day
+ * off (`classDayPending`) books everybody once it has a teacher.
  */
 async function bookClassDayForStudent(studentId, scheduleId, nowMs = Date.now()) {
   const today = sched.jakartaDate(nowMs);
   const snap = await db.collection(CLASS_SESSIONS).where("scheduleId", "==", scheduleId).get();
   const upcoming = snap.docs.filter((d) => {
     const x = d.data() || {};
-    return String(x.sessionDate || "") >= today && (x.status || "scheduled") === "scheduled" &&
+    const st = x.status || "scheduled";
+    return String(x.sessionDate || "") >= today &&
+      (st === "scheduled" || (st === "needs_teacher" && x.classDayPending !== true)) &&
       nowMs < tday.atMs(x.sessionDate, x.startMinutes);
   }).sort((a, b) => String(a.data().sessionDate).localeCompare(String(b.data().sessionDate)));
   let n = 0;
   for (const d of upcoming) {
     try {
-      await bookSessionTx(studentId, d.id, nowMs, "class_day");
+      await bookSessionTx(studentId, d.id, nowMs, "class_day", {noTeacherYet: true});
       n += 1;
     } catch (err) {
       logger.info(`class day booking refused: ${studentId} ${d.id}: ${err.message}`);
@@ -2231,8 +2499,20 @@ async function bookClassDayForStudent(studentId, scheduleId, nowMs = Date.now())
   return n;
 }
 
+/**
+ * A session made on its teacher's day off could book nobody. Now that it has
+ * a teacher, its class-day students are booked, once.
+ */
+async function bookPendingClassDay(ref, nowMs = Date.now()) {
+  const s = (await ref.get()).data() || {};
+  if (s.classDayPending !== true || s.status !== "scheduled") return 0;
+  await ref.update({classDayPending: FieldValue.delete()});
+  return bookClassDayStudents(s.scheduleId, ref.id, nowMs);
+}
+
 /** Books the students whose active voucher has [scheduleId] as class day. */
 async function bookClassDayStudents(scheduleId, sessionId, nowMs) {
+  if (!scheduleId) return 0; // a one-off class is nobody's class day
   const terms = await db.collection(CLASS_TERMS).where("classDay", "==", scheduleId)
       .where("status", "==", "active").get();
   let n = 0;
@@ -2250,10 +2530,25 @@ async function bookClassDayStudents(scheduleId, sessionId, nowMs) {
 }
 
 /**
- * One booking, in one transaction: the checks of `bookingRefusal`, then the
- * attendance doc, the seat and the voucher's booked count.
+ * A class that runs (again): books its class-day students, then the waiting
+ * list. One that waits for a teacher, or is off the students' booking list,
+ * keeps its waiting list as it is.
  */
-async function bookSessionTx(studentId, sessionId, nowMs, via) {
+async function bookAgain(ref, nowMs) {
+  const s = (await ref.get()).data() || {};
+  if (s.status !== "scheduled") return 0;
+  const n = await bookClassDayStudents(s.scheduleId, ref.id, nowMs);
+  return n + (sched.onBookingList(s) ? await fillFromWaitlist(ref.id) : 0);
+}
+
+/**
+ * One booking, in one transaction: the checks of `bookingRefusal`, then the
+ * attendance doc, the seat and the voucher's booked count. [via]: `student`
+ * and `waitlist` need a class on the students' booking list, `class_day` is
+ * the centre's own booking; [noTeacherYet] also books a class that waits for
+ * a teacher.
+ */
+async function bookSessionTx(studentId, sessionId, nowMs, via, {noTeacherYet = false} = {}) {
   const sessionRef = db.collection(CLASS_SESSIONS).doc(sessionId);
   const attRef = db.collection("attendance").doc(`${sessionId}_${studentId}`);
   const [userSnap, termsSnap, mineSnap] = await Promise.all([
@@ -2268,7 +2563,7 @@ async function bookSessionTx(studentId, sessionId, nowMs, via) {
     if (!sSnap.exists) throw new HttpsError("not-found", "Session not found.");
     const session = sSnap.data() || {};
     const att = await tx.get(attRef);
-    if (att.exists) {
+    if (att.exists && !bookingWentBack(att.data())) {
       throw new HttpsError("already-exists", "Already booked.", {reason: "already"});
     }
     const terms = termsSnap.docs.map((d) => ({id: d.id, ...(d.data() || {})}));
@@ -2279,9 +2574,11 @@ async function bookSessionTx(studentId, sessionId, nowMs, via) {
         .filter((a) => a.sessionDate === session.sessionDate);
     // Owner 2026-12-04: a student or parent books today and tomorrow only;
     // class-day and waiting-list bookings are made by the centre.
-    const refusal = sched.bookingRefusal(session, freshTerm || terms.find(
+    const asked = noTeacherYet && session.status === "needs_teacher" ?
+      {...session, status: "scheduled"} : session;
+    const refusal = sched.bookingRefusal(asked, freshTerm || terms.find(
         (t) => (t.status || "active") === "active") || null, others, nowMs,
-    {studentLevel: user.level || "",
+    {studentLevel: user.level || "", onList: via !== "class_day",
       ...(via === "student" ? {maxDate: sched.bookingMaxDate(nowMs)} : {})});
     if (refusal) {
       throw new HttpsError("failed-precondition", `Cannot book: ${refusal}.`, {reason: refusal});
@@ -2302,6 +2599,9 @@ async function bookSessionTx(studentId, sessionId, nowMs, via) {
     tx.set(db.collection(NOTIFICATIONS).doc(), {
       kind: "session", title: "Class booked",
       body: `${session.sessionTitle || "Class"} · ${session.sessionDate} ` +
+        `${sched.clock(session.startMinutes)}`,
+      titleId: "Kelas sudah dipesan",
+      bodyId: `${session.sessionTitle || "Kelas"} · ${session.sessionDate} ` +
         `${sched.clock(session.startMinutes)}`,
       forRole: "student", userId: studentId, targetRoute: "/student",
       read: false, createdAt: FieldValue.serverTimestamp(),
@@ -2330,6 +2630,15 @@ async function requireBookingCaller(request, studentId) {
 // ---------------------------------------------------------------------------
 const WAITLIST = "waitlist";
 
+/** `bookingRefusal` codes in the Indonesian notice of a seat that opened. */
+const NOT_BOOKED_ID = {
+  no_sessions: "sesi voucher Anda habis",
+  expired: "voucher Anda sudah berakhir",
+  overlap: "Anda punya kelas lain pada jam itu",
+  level: "level kelas ini berbeda",
+  needs_teacher: "kelas ini belum punya guru",
+};
+
 /** Books the first waiting students into the free seats of [sessionId]. */
 async function fillFromWaitlist(sessionId) {
   const snap = await db.collection(WAITLIST).where("sessionId", "==", sessionId).get();
@@ -2338,9 +2647,13 @@ async function fillFromWaitlist(sessionId) {
     const tb = (b.data().createdAt && b.data().createdAt.toMillis()) || 0;
     return ta - tb;
   });
+  if (!queue.length) return 0;
+  // The class as it is now: its time may have changed since they joined.
+  const s = (await db.collection(CLASS_SESSIONS).doc(sessionId).get()).data() || {};
   let booked = 0;
   for (const d of queue) {
-    const w = d.data() || {};
+    const w = {...d.data(), sessionTitle: s.sessionTitle, sessionDate: s.sessionDate,
+      startMinutes: s.startMinutes};
     try {
       await bookSessionTx(w.studentId, sessionId, Date.now(), "waitlist");
       await d.ref.delete();
@@ -2349,6 +2662,9 @@ async function fillFromWaitlist(sessionId) {
         title: "A seat opened for you",
         body: `You were on the waiting list of ${w.sessionTitle || "a class"} ` +
           `(${w.sessionDate} ${sched.clock(w.startMinutes || 0)}) and are now booked.`,
+        titleId: "Ada kursi untuk Anda",
+        bodyId: `Anda ada di daftar tunggu ${w.sessionTitle || "sebuah kelas"} ` +
+          `(${w.sessionDate} ${sched.clock(w.startMinutes || 0)}) dan sekarang sudah terdaftar.`,
         forRole: "student", userId: w.studentId, targetRoute: "/student", read: false,
         createdAt: FieldValue.serverTimestamp()});
     } catch (err) {
@@ -2366,6 +2682,9 @@ async function fillFromWaitlist(sessionId) {
         await db.collection(NOTIFICATIONS).add({kind: "session",
           title: "A seat opened, but we could not book you",
           body: `${w.sessionTitle || "A class"} (${w.sessionDate}): ${reason || "refused"}.`,
+          titleId: "Ada kursi, tetapi Anda belum bisa didaftarkan",
+          bodyId: `${w.sessionTitle || "Sebuah kelas"} (${w.sessionDate}): ` +
+            `${NOT_BOOKED_ID[reason] || "pesanan ditolak"}.`,
           forRole: "student", userId: w.studentId, targetRoute: "/student", read: false,
           createdAt: FieldValue.serverTimestamp()});
       }
@@ -2411,8 +2730,8 @@ async function loadSession(id) {
  * @return {Promise<number>} how many bookings were returned
  */
 const CANCEL_TEXT = {
-  day_closed: "The centre is closed that day.",
-  too_few: "Not enough students booked it.",
+  day_closed: ["The centre is closed that day.", "Pusat belajar tutup pada hari itu."],
+  too_few: ["Not enough students booked it.", "Jumlah murid yang memesan kurang."],
 };
 
 async function cancelSessionCore(ref, session, reason = "") {
@@ -2452,11 +2771,14 @@ async function cancelSessionCore(ref, session, reason = "") {
   });
   if (told === null) return 0;
   const batch = db.batch();
+  const [why, whyId] = (CANCEL_TEXT[reason] || ["", ""]).map((x) => x && ` ${x}`);
   for (const sid of told) {
     batch.set(db.collection(NOTIFICATIONS).doc(), {kind: "session", title: "Class cancelled",
       body: `${session.sessionTitle || "Class"} ${session.sessionDate} ` +
-        `${sched.clock(session.startMinutes)} is cancelled.` +
-        `${CANCEL_TEXT[reason] ? ` ${CANCEL_TEXT[reason]}` : ""} Your session is back; book another.`,
+        `${sched.clock(session.startMinutes)} is cancelled.${why} Your session is back; book another.`,
+      titleId: "Kelas dibatalkan",
+      bodyId: `${session.sessionTitle || "Kelas"} ${session.sessionDate} ` +
+        `${sched.clock(session.startMinutes)} dibatalkan.${whyId} Sesi Anda kembali; pesan kelas lain.`,
       forRole: "student", userId: sid, targetRoute: "/student", read: false,
       createdAt: FieldValue.serverTimestamp()});
   }
@@ -2464,7 +2786,8 @@ async function cancelSessionCore(ref, session, reason = "") {
   return told.length;
 }
 
-/** A schedule switched off: its future sessions are cancelled the same way. */
+/** A schedule switched off (or deleted): its future sessions are cancelled the
+ * same way. Their reason lets them come back when it is switched on again. */
 async function cancelFutureSessions(scheduleId, nowMs = Date.now()) {
   const today = sched.jakartaDate(nowMs);
   const snap = await db.collection(CLASS_SESSIONS).where("scheduleId", "==", scheduleId).get();
@@ -2474,7 +2797,7 @@ async function cancelFutureSessions(scheduleId, nowMs = Date.now()) {
     if (String(s.sessionDate || "") < today) continue;
     // A class that has already started today (owner 2026-11-23) is left alone.
     if (!["scheduled", "needs_teacher"].includes(tday.effectiveStatus(s, nowMs))) continue;
-    await cancelSessionCore(d.ref, s);
+    await cancelSessionCore(d.ref, s, "schedule_off");
     n += 1;
   }
   return n;
@@ -2508,15 +2831,18 @@ async function teachingDayPass({nowMs = Date.now(), reminders = true, flags = tr
         const body = `${s.sessionTitle || "A class"} ${s.sessionDate} ` +
           `${sched.clock(s.startMinutes)}: ${Number(s.bookedCount) || 0} booked, fewer than ` +
           `${settings.minStudents}. The class is closed.`;
+        const base = {kind: "session", title: "Class closed: too few students", body,
+          titleId: "Kelas ditutup: murid kurang",
+          bodyId: `${s.sessionTitle || "Sebuah kelas"} ${s.sessionDate} ` +
+            `${sched.clock(s.startMinutes)}: ${Number(s.bookedCount) || 0} murid memesan, kurang dari ` +
+            `${settings.minStudents}. Kelas ditutup.`,
+          read: false, createdAt: FieldValue.serverTimestamp()};
         for (const t of teachers) {
-          batch.set(db.collection(NOTIFICATIONS).doc(), {kind: "session",
-            title: "Class closed: too few students", body, forRole: "teacher", userId: t,
-            targetRoute: "/teacher/schedule", read: false,
-            createdAt: FieldValue.serverTimestamp()});
+          batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "teacher", userId: t,
+            targetRoute: "/teacher/schedule"});
         }
-        batch.set(db.collection(NOTIFICATIONS).doc(), {kind: "session",
-          title: "Class closed: too few students", body, forRole: "admin", userId: "",
-          targetRoute: "/admin/timetable", read: false, createdAt: FieldValue.serverTimestamp()});
+        batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "admin", userId: "",
+          targetRoute: "/admin/timetable"});
         await batch.commit();
         out.tooFew += 1;
         continue;
@@ -2548,8 +2874,11 @@ async function teachingDayPass({nowMs = Date.now(), reminders = true, flags = tr
         const batch = db.batch();
         const body = `${s.sessionTitle || "Class"} at ${sched.clock(s.startMinutes)}` +
           `${s.room ? ` in ${s.room}` : ""}.`;
-        const base = {kind: "reminder", title: "Class in an hour", body, read: false,
-          createdAt: FieldValue.serverTimestamp()};
+        const base = {kind: "reminder", title: "Class in an hour", body,
+          titleId: "Kelas satu jam lagi",
+          bodyId: `${s.sessionTitle || "Kelas"} pukul ${sched.clock(s.startMinutes)}` +
+            `${s.room ? ` di ${s.room}` : ""}.`,
+          read: false, createdAt: FieldValue.serverTimestamp()};
         if (s.teacherId) {
           batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "teacher",
             userId: s.teacherId, targetRoute: "/teacher"});
@@ -2575,7 +2904,11 @@ async function teachingDayPass({nowMs = Date.now(), reminders = true, flags = tr
       if (flagged) {
         await db.collection(NOTIFICATIONS).add({kind: "session", title: "Late check-in",
           body: `${s.teacherName || "A teacher"} has not checked in for ${s.sessionTitle || "a class"} ` +
-            `(${s.sessionDate} ${sched.clock(s.startMinutes)}).`, forRole: "admin", userId: "",
+            `(${s.sessionDate} ${sched.clock(s.startMinutes)}).`,
+          titleId: "Guru belum absen",
+          bodyId: `${s.teacherName || "Seorang guru"} belum absen untuk ` +
+            `${s.sessionTitle || "sebuah kelas"} (${s.sessionDate} ${sched.clock(s.startMinutes)}).`,
+          forRole: "admin", userId: "",
           targetRoute: "/admin/timetable", read: false, createdAt: FieldValue.serverTimestamp()});
         out.late += 1;
       }
@@ -2728,6 +3061,9 @@ async function recordHeartbeat(name, error) {
       kind: "system",
       title: "A background job failed",
       body: `${label}: ${message}. Details on Centre settings → App errors.`,
+      titleId: "Tugas otomatis gagal",
+      bodyId: `${(health.JOBS[name] || {}).labelId || name}: ${message}. ` +
+        "Lihat Pengaturan pusat belajar → Error aplikasi.",
       forRole: "admin", userId: "", targetRoute: "/admin/app-errors",
       read: false, createdAt: FieldValue.serverTimestamp(),
     });
@@ -2800,6 +3136,7 @@ module.exports = {
   MISTAKE_SESSIONS,
   NOTIFICATIONS,
   PAYMENT_PROOFS,
+  PLACEMENT_CONTACTS,
   PLACEMENT_RESULTS,
   PROGRESS_NOTES,
   PROGRESS_SUMMARY,
@@ -2832,7 +3169,9 @@ module.exports = {
   assertNotTokenBlocked,
   assignmentReminders,
   bookClassDayForStudent,
+  bookAgain,
   bookClassDayStudents,
+  bookPendingClassDay,
   bookSessionTx,
   buildMonthlyReport,
   cancelFutureSessions,
@@ -2865,6 +3204,7 @@ module.exports = {
   holidaysId,
   importHolidaysNow,
   initializeApp,
+  isActiveTeacher,
   isApprovedStatus,
   isLate,
   isPreviewRole,
@@ -2922,6 +3262,7 @@ module.exports = {
   reportsLogic,
   requireAdmin,
   requireBookingCaller,
+  requireAudit,
   requireCaller,
   requireSessionStaff,
   requireStaff,
@@ -2952,6 +3293,7 @@ module.exports = {
   userSearch,
   visitorAttempt,
   visitorResultView,
+  visitorWhatsapp,
   withPriceItem,
   writeAudit,
   writePlacementResult,

@@ -9,6 +9,7 @@ import '../../services/auth_service.dart';
 import '../../services/teaching_day_service.dart';
 import '../../services/timetable_service.dart';
 import '../../core/utils/load_errors.dart';
+import 'move_class_dialog.dart';
 
 /// Build 7: the words for a session's life status.
 String sessionStatusLabel(AppLocalizations l, String status) => switch (status) {
@@ -87,11 +88,25 @@ class SessionStatusChips extends StatelessWidget {
         if (session.unclosed && !session.isClosedOrCancelled)
           _chip(l.sessionUnclosed, AppColors.error),
         if (session.substituteFor.isNotEmpty) _chip(l.sessionSubstitute, AppColors.teal),
+        if (session.scheduleChanged && canMoveClass(session))
+          _chip(l.sessionScheduleChanged, AppColors.chipAmberFg),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return Wrap(spacing: 6, runSpacing: 6, children: chips);
   }
 }
+
+/// Whether the class can be closed now (`closeSession` says the same): it has
+/// started. A class nobody books (a one-off off the booking list) is closed
+/// any time; one that still waits for a teacher only by an admin, when its
+/// own teacher came after all.
+bool canCloseClass(ClassSession s, {required bool admin}) =>
+    !s.isClosedOrCancelled &&
+    switch (s.lifeStatus) {
+      'ongoing' => true,
+      'needs_teacher' => admin && s.hasStarted,
+      _ => !s.fromTimetable && !s.generated && s.bookedCount == 0,
+    };
 
 /// The buttons of a session's life: **Mulai sesi** (check-in), **Tutup
 /// sesi** (attendance + the close), and for the admin **Substitute** and
@@ -183,6 +198,11 @@ class _SessionLifeActionsState extends State<SessionLifeActions> {
     });
   }
 
+  Future<void> _move() async {
+    await showMoveClassDialog(context, s);
+    widget.onChanged?.call();
+  }
+
   Future<void> _substitute() async {
     final l = context.l10n;
     final picked = await showDialog<String>(
@@ -195,7 +215,7 @@ class _SessionLifeActionsState extends State<SessionLifeActions> {
             future: _service.substituteCandidates(s.id),
             builder: (ctx, snap) {
               if (snap.hasError) {
-                return Text('${snap.error}', style: TextStyle(color: AppColors.error));
+                return Text(friendlyError(snap.error), style: TextStyle(color: AppColors.error));
               }
               if (!snap.hasData) {
                 return const Padding(
@@ -262,18 +282,18 @@ class _SessionLifeActionsState extends State<SessionLifeActions> {
     final canRun = admin || mine;
     // Owner 2026-11-23: the session starts by itself at its start time;
     // the teacher's check-in only records their arrival (late after 15 min).
-    final showCheckIn = mine && open && s.generated && s.checkInAt == null &&
+    final showCheckIn = mine && open && s.fromTimetable && s.checkInAt == null &&
         (st == 'scheduled' || st == 'ongoing') && user.uid == s.teacherId;
-    final showClose = canRun && open && st != 'needs_teacher' &&
-        (st == 'ongoing' || !s.generated);
+    final showClose = canRun && canCloseClass(s, admin: admin);
     final showSub = admin && open;
-    final showCancel = open && (admin || (mine && s.scheduleId.isEmpty));
+    final showMove = admin && canMoveClass(s);
+    final showCancel = open && (admin || (mine && !s.fromTimetable));
     return StreamBuilder<SchedulingRules>(
       stream: _rules,
       builder: (context, ru) {
     // Owner 2026-11-23: the teacher check-in only with teacher readiness on.
     final checkIn = showCheckIn && (ru.data?.teacherReadiness ?? false);
-    if (!checkIn && !showClose && !showSub && !showCancel) {
+    if (!checkIn && !showClose && !showSub && !showMove && !showCancel) {
       return const SizedBox.shrink();
     }
     return Wrap(
@@ -294,6 +314,13 @@ class _SessionLifeActionsState extends State<SessionLifeActions> {
             style: _small.copyWith(backgroundColor: WidgetStatePropertyAll(AppColors.teal)),
             icon: const Icon(Icons.done_all, size: 16),
             label: Text(l.closeSessionButton),
+          ),
+        if (showMove)
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _move,
+            style: _smallOutlined,
+            icon: const Icon(Icons.edit_calendar_outlined, size: 16),
+            label: Text(l.moveClassTitle),
           ),
         if (showSub)
           OutlinedButton.icon(

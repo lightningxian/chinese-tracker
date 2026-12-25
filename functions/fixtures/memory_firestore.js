@@ -12,6 +12,9 @@ class Timestamp {
   toMillis() {
     return this.ms;
   }
+  valueOf() { // so that queries compare it
+    return this.ms;
+  }
   static now() {
     return new Timestamp(Date.now());
   }
@@ -27,6 +30,17 @@ const clone = (v) => {
   if (Array.isArray(v)) return v.map(clone);
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
 };
+const GONE = {sentinel: "delete"};
+/** [data] over [old], with FieldValue.delete() and increment() at the top level. */
+const patched = (old, data) => {
+  const out = {...old};
+  for (const [k, v] of Object.entries(data)) {
+    if (v === GONE) delete out[k];
+    else if (v && v.sentinel === "increment") out[k] = (Number(out[k]) || 0) + v.by;
+    else out[k] = clone(v);
+  }
+  return out;
+};
 const snapOf = (ref) => {
   const data = store.get(ref.path);
   return {id: ref.id, ref, exists: data !== undefined,
@@ -35,7 +49,10 @@ const snapOf = (ref) => {
 const write = {
   set: (ref, data, options) => {
     const fields = options && options.mergeFields;
-    assert.ok(fields || !options, "only mergeFields is faked");
+    if (options && options.merge === true) {
+      return store.set(ref.path, patched(store.get(ref.path) || {}, data));
+    }
+    assert.ok(fields || !options, "only merge and mergeFields are faked");
     if (!fields) return store.set(ref.path, clone(data));
     const out = clone(store.get(ref.path) || {});
     for (const path of fields) {
@@ -53,7 +70,7 @@ const write = {
   },
   update: (ref, data) => {
     if (!store.has(ref.path)) throw new Error(`no document ${ref.path}`);
-    store.set(ref.path, {...store.get(ref.path), ...clone(data)});
+    store.set(ref.path, patched(store.get(ref.path), data));
   },
   delete: (ref) => store.delete(ref.path),
 };
@@ -74,12 +91,16 @@ function docRef(col, id) {
 function query(col, filters = [], max = Infinity) {
   const matches = (d) => filters.every(([f, op, v]) => op === "==" ? d[f] === v :
     op === "in" ? v.includes(d[f]) :
+    op === ">" ? d[f] !== undefined && d[f] > v :
+    op === ">=" ? d[f] !== undefined && d[f] >= v :
+    op === "<=" ? d[f] !== undefined && d[f] <= v :
     op === "array-contains" ? (d[f] || []).includes(v) :
     (d[f] || []).some((x) => v.includes(x)));
   return {
     where: (f, op, v) => query(col, [...filters, [f, op, v]], max),
     limit: (n) => query(col, filters, n),
     orderBy: () => query(col, filters, max),
+    select: () => query(col, filters, max),
     get: async () => {
       const docs = [...store.keys()].filter((k) => k.startsWith(`${col}/`) && matches(store.get(k)))
           .slice(0, max).map((k) => snapOf(docRef(col, k.slice(col.length + 1))));
@@ -127,7 +148,8 @@ function installFirestore({auth} = {}) {
   Module._load = function(name, ...rest) {
     if (name === "firebase-admin/firestore") {
       return {getFirestore: () => db, Timestamp,
-        FieldValue: {serverTimestamp: () => NOW}};
+        FieldValue: {serverTimestamp: () => NOW, delete: () => GONE,
+          increment: (by) => ({sentinel: "increment", by})}};
     }
     if (name === "firebase-admin/app") return {initializeApp: () => {}};
     if (name === "firebase-admin/auth" && auth) return {getAuth: () => auth};

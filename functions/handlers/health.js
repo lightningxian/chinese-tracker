@@ -41,6 +41,8 @@ async function runHealthCheck({notify}) {
       kind: "system",
       title: `Health check: ${result.problems.length} problem${result.problems.length === 1 ? "" : "s"}`,
       body: result.problems.join(" · ").slice(0, 900),
+      titleId: `Pemeriksaan sistem: ${result.problems.length} masalah`,
+      bodyId: result.problemsId.join(" · ").slice(0, 900),
       forRole: "admin", userId: "", targetRoute: "/admin/app-errors",
       read: false, createdAt: FieldValue.serverTimestamp(),
     });

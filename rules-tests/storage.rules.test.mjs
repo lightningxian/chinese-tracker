@@ -9,7 +9,7 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { doc, setDoc } from "firebase/firestore";
-import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getBytes, getDownloadURL, listAll, ref, uploadBytes } from "firebase/storage";
 
 const PROJECT_ID = "demo-chinese-tracker";
 let env;
@@ -17,6 +17,9 @@ let env;
 const USERS = {
   admin1: { role: "admin", email: "admin@test", name: "Admin", active: true },
   student1: { role: "student", email: "s1@test", name: "Murid", active: true },
+  student2: { role: "student", email: "s2@test", name: "Murid Dua", active: true },
+  parent1: { role: "parent", email: "o1@test", name: "Orang Tua", active: true, studentIds: ["student1"] },
+  parent2: { role: "parent", email: "o2@test", name: "Orang Tua Lain", active: true, studentIds: ["student2"] },
   teacher1: { role: "teacher", email: "t1@test", name: "Guru", active: true },
   teacher9: { role: "teacher", email: "t9@test", name: "Guru Lain", active: true },
   pending1: { role: "student", email: "p1@test", name: "Baru", active: true, status: "pending" },
@@ -159,12 +162,46 @@ describe("own folders and approved readers (2026-12-09)", () => {
     await assertSucceeds(put("pending1", "profile_photos/pending1/avatar.png"));
     await assertSucceeds(read("pending1", "profile_photos/pending1/avatar.png"));
   });
+
+  it("a sign-in without a profile reads nothing (2026-12-25)", async () => {
+    await assertSucceeds(put("student1", "profile_photos/student1/avatar.png"));
+    await assertSucceeds(put("teacher1", "materials/teacher1/m.png"));
+    await assertSucceeds(put("teacher1", "question_bank_media/teacher1/q.png"));
+    for (const path of ["profile_photos/student1/avatar.png", "materials/teacher1/m.png", "question_bank_media/teacher1/q.png"]) {
+      await assertFails(read("noprofile", path));
+    }
+  });
+
+  it("a photo: its owner, staff and the linked parent, not another student or parent (2026-12-25)", async () => {
+    await assertSucceeds(put("student1", "profile_photos/student1/avatar.png"));
+    await assertSucceeds(put("teacher1", "profile_photos/teacher1/avatar.png"));
+    for (const who of ["student1", "parent1", "teacher1", "teacher9", "admin1"]) {
+      await assertSucceeds(read(who, "profile_photos/student1/avatar.png"));
+    }
+    for (const who of ["student2", "parent2"]) await assertFails(read(who, "profile_photos/student1/avatar.png"));
+    await assertFails(read("student1", "profile_photos/teacher1/avatar.png"));
+    // Uploading asks for the download address of one's own photo.
+    await assertSucceeds(getDownloadURL(ref(env.authenticatedContext("student1").storage(), "profile_photos/student1/avatar.png")));
+  });
+
+  it("nobody lists photos or materials; only staff list the bank's files (2026-12-25)", async () => {
+    const list = (who, path) => listAll(ref(env.authenticatedContext(who).storage(), path));
+    await assertSucceeds(put("student1", "profile_photos/student1/avatar.png"));
+    await assertSucceeds(put("teacher1", "question_bank_media/teacher1/q.png"));
+    for (const who of ["student1", "student2", "parent1", "teacher9", "noprofile"]) {
+      await assertFails(list(who, "profile_photos/student1"));
+      await assertFails(list(who, "materials/teacher1"));
+    }
+    for (const who of ["student1", "parent1", "noprofile"]) await assertFails(list(who, "question_bank_media/teacher1"));
+    await assertSucceeds(read("student1", "question_bank_media/teacher1/q.png"));
+    await assertSucceeds(list("teacher1", "question_bank_media/teacher1"));
+  });
 });
 
 // Owner 2026-12-22 (Preview): an admin's preview account reads what the app
 // shows while it is open, nothing afterwards, and never stores a file.
 describe("preview accounts (2026-12-22)", () => {
-  const account = (role, previewUntil) => ({ role, previewOwner: "admin1", previewOf: "", name: "Admin",
+  const account = (role, previewUntil, previewOf = "") => ({ role, previewOwner: "admin1", previewOf, name: "Admin",
     email: "p@test", active: true, previewUntil });
   const at = (who, path) => ref(env.authenticatedContext(who).storage(), path);
   const put = (who, path) => uploadBytes(at(who, path), new Uint8Array(1024), { contentType: "image/png" });
@@ -175,11 +212,15 @@ describe("preview accounts (2026-12-22)", () => {
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const save = (uid, data) => setDoc(doc(ctx.firestore(), "users", uid), data);
-      await save("pv_student", account("preview_student", new Date(Date.now() + 3600000)));
-      await save("pv_teacher", account("preview_teacher", new Date(Date.now() + 3600000)));
-      await save("pv_parent", account("preview_parent", new Date(Date.now() + 3600000)));
-      await save("pv_old_parent", account("preview_parent", new Date(Date.now() - 1000)));
-      await save("pv_old", account("preview_student", new Date(Date.now() - 1000)));
+      const soon = new Date(Date.now() + 3600000);
+      const past = new Date(Date.now() - 1000);
+      await save("pv_student", account("preview_student", soon, "student1"));
+      await save("pv_teacher", account("preview_teacher", soon));
+      await save("pv_parent", account("preview_parent", soon, "parent1"));
+      await save("pv_old_parent", account("preview_parent", past, "parent1"));
+      await save("pv_old", account("preview_student", past, "student1"));
+      await save("pv_sample_s", account("preview_student", soon));
+      await save("pv_sample_p", { ...account("preview_parent", soon), studentIds: ["pv_sample_s"] });
       await save("pv_never", account("preview_teacher", null));
       for (const path of [...FILES, ...[...OPEN, ...CLOSED].map((uid) => `profile_photos/${uid}/old.png`)]) {
         await uploadBytes(ref(ctx.storage(), path), new Uint8Array(1024), { contentType: "image/png" });
@@ -192,6 +233,21 @@ describe("preview accounts (2026-12-22)", () => {
       for (const who of OPEN) await assertSucceeds(getBytes(at(who, path)));
       for (const who of CLOSED) await assertFails(getBytes(at(who, path)));
     }
+  });
+
+  it("a preview reads only the photos of the person it stands for (2026-12-25)", async () => {
+    await assertSucceeds(put("student2", "profile_photos/student2/avatar.png"));
+    await assertSucceeds(put("pending1", "profile_photos/pending1/avatar.png"));
+    await env.withSecurityRulesDisabled((ctx) =>
+      uploadBytes(ref(ctx.storage(), "profile_photos/pv_sample_s/a.png"), new Uint8Array(1024), { contentType: "image/png" }));
+    for (const who of ["pv_student", "pv_parent", "pv_sample_s", "pv_sample_p"]) {
+      await assertFails(getBytes(at(who, "profile_photos/student2/avatar.png")));
+    }
+    for (const who of ["pv_sample_s", "pv_sample_p"]) {
+      await assertFails(getBytes(at(who, "profile_photos/student1/avatar.png")));
+      await assertSucceeds(getBytes(at(who, "profile_photos/pv_sample_s/a.png")));
+    }
+    await assertFails(listAll(at("pv_parent", "profile_photos/student1")));
   });
 
   it("no preview stores or deletes a file, not even its own photo", async () => {

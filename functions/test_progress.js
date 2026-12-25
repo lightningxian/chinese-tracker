@@ -289,3 +289,40 @@ assert.equal(p.onlyStampChanged({exerciseId: "e", dueDate: 1}, {exerciseId: "e",
 assert.equal(p.onlyStampChanged({exerciseId: "e"}, {exerciseId: "e", homeworkNoticeAt: 1}), true);
 assert.equal(p.onlyStampChanged({exerciseId: "e", dueDate: 1}, {exerciseId: "e", dueDate: 2}), false);
 console.log("assignment stamp check: ok");
+
+// ---- The teachers of the last 30 days (no fixed teacher, 2026-12-15).
+{
+  const day = (n) => p.jakartaDate(daysAgo(n));
+  const seat = (n, teacherId, more = {}) => ({sessionDate: day(n), teacherId, cancelled: false, ...more});
+  assert.deepEqual(p.recentTeachersOf([seat(9, "t2"), seat(1, "t1"), seat(3, "t2"), seat(0, "t4"),
+    seat(2, "t3", {cancelled: true}), seat(-1, "t5"), seat(29, "t6"), seat(30, "t7"), seat(4, "")], NOW),
+  ["t4", "t1", "t2", "t6"], "newest first, once each");
+  assert.equal(p.recentTeachersOf([...Array(15)].map((_, i) => seat(i, `t${i}`)), NOW).length, 10);
+  assert.deepEqual(p.recentTeachersOf(undefined, NOW), []);
+
+  // Who hears a warning: the admins once, also when no teacher is known.
+  const who = (roles, ids) => p.noticeTargets(roles, "s1", ids).map((x) => [x.forRole, x.userId]);
+  assert.deepEqual(who(["student", "teacher"], ["t1", "t2"]),
+      [["student", "s1"], ["teacher", "t1"], ["teacher", "t2"]]);
+  assert.deepEqual(who(["student", "teacher"], []), [["student", "s1"], ["admin", ""]]);
+  assert.deepEqual(who(["teacher", "admin"], []), [["admin", ""]]);
+  assert.deepEqual(who(["student"], []), [["student", "s1"]]);
+  assert.deepEqual(p.noticeText(4, "Rina", "0 sessions left", "sisa 0 sesi"), {
+    title: "Voucher running out", body: "Rina: 0 sessions left",
+    titleId: "Voucher hampir habis", bodyId: "Rina: sisa 0 sesi"});
+
+  // ---- The voucher that was just used up: the warning stands with 0 left.
+  const used = {id: "v1", status: "depleted", sessionsRemaining: 0, deadlineDate: day(-20),
+    startDate: day(80), createdAtMs: daysAgo(80)};
+  const last = (n) => [seat(n, "t1", {termId: "v1"})];
+  const v = p.voucherOf([used], NOW, last(5));
+  assert.deepEqual([v.termId, v.sessionsRemaining, v.daysLeft], ["v1", 0, null]);
+  assert.equal(p.voucherOf([used], NOW, last(61)), null, "used up long ago");
+  assert.equal(p.voucherOf([used], NOW, []), null, "started 80 days ago, no class known");
+  const active = {id: "v2", status: "active", sessionsRemaining: 8, sessionsBooked: 0, deadlineDate: "",
+    createdAtMs: daysAgo(1)};
+  assert.equal(p.voucherOf([used, active], NOW, last(5)).termId, "v2", "a new voucher clears it");
+  const expired = {id: "v3", status: "expired", sessionsRemaining: 2, createdAtMs: daysAgo(1)};
+  assert.equal(p.voucherOf([used, expired], NOW, last(5)), null, "the newest one was not used up");
+}
+console.log("recent teachers, notices, used-up voucher: ok");

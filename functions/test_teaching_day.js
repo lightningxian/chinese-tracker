@@ -27,6 +27,9 @@ assert.equal(t.closeDecision("done", true), "already-done");
 assert.equal(t.closeDecision("scheduled", false), "not-started");
 assert.equal(t.closeDecision("scheduled", true), "close", "an admin closes a forgotten one");
 assert.equal(t.closeDecision("cancelled", true), "cancelled");
+assert.equal(t.closeDecision("needs_teacher", true), "not-started");
+assert.equal(t.closeDecision("needs_teacher", true, true), "close", "started, and its teacher came after all");
+assert.equal(t.closeDecision("cancelled", true, true), "cancelled");
 
 // Check-in window and the late rule (Jakarta 16:00 = 09:00 UTC).
 const s = {sessionDate: "2026-11-23", startMinutes: 960, endMinutes: 1050, status: "scheduled"};
@@ -62,13 +65,14 @@ assert.ok(!t.reminderDue({...s, reminderSentAt: 1}, at(8, 30)));
 assert.ok(!t.reminderDue(s, at(9, 0)), "not after the start");
 
 // Owner 2026-11-23: too few students close the class 3 hours before.
-const g = {...s, generated: true, bookedCount: 2};
+const g = {...s, scheduleId: "sch1", generated: true, bookedCount: 2};
 assert.equal(t.minStudentsDecision(g, at(5, 59)), "skip", "more than 3 hours before");
 assert.equal(t.minStudentsDecision(g, at(6, 0)), "cancel");
 assert.equal(t.minStudentsDecision({...g, bookedCount: 3}, at(6, 0)), "keep");
 assert.equal(t.minStudentsDecision(g, at(9, 0)), "skip", "not after the start");
 assert.equal(t.minStudentsDecision({...g, minStudentsCheckedAt: 1}, at(7, 0)), "skip", "once");
-assert.equal(t.minStudentsDecision({...g, generated: false}, at(7, 0)), "skip", "one-off classes");
+assert.equal(t.minStudentsDecision({...g, scheduleId: "", oneOff: true}, at(7, 0)), "skip",
+    "a one-off class stays, also a bookable one (generated)");
 assert.equal(t.minStudentsDecision(g, at(7, 0), {minStudents: 0}), "skip", "rule off");
 assert.equal(t.minStudentsDecision(g, at(7, 0), {minStudents: 2}), "keep");
 assert.equal(t.minStudentsDecision(g, at(8, 30), {minStudents: 3, hours: 1}), "cancel");

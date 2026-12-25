@@ -57,7 +57,14 @@ enum AuditActionGroup {
     'promotion.manual',
   ]),
   registration(['registration.approve', 'registration.reject']),
-  schedule(['schedule.create', 'schedule.update', 'schedule.delete']),
+  schedule([
+    'schedule.create',
+    'schedule.update',
+    'schedule.delete',
+    'class.create',
+    'class.update',
+    'class.move',
+  ]),
   day(['day.close', 'day.open']),
   progress(['progress.rebuild', 'leaderboard.rebuild', 'users.search.rebuild']);
 

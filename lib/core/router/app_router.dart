@@ -335,13 +335,23 @@ class AppRouter {
                   builder: (context, state) {
                     final user = auth.appUser!;
                     return staff.TeacherSessionFormScreen(
-                      teacherId: AppConstants.contentTeacherId(user),
+                      teacherId: user.uid,
+                      isAdmin: true,
                       initialDate: DateTime.tryParse(
                         state.uri.queryParameters['date'] ?? '',
                       ),
                       embedded: true,
                     );
                   },
+                ),
+                GoRoute(
+                  path: 'session/:id/edit',
+                  builder: (context, state) => staff.ClassEditPage(
+                    sessionId: state.pathParameters['id']!,
+                    ownUid: auth.appUser!.uid,
+                    isAdmin: true,
+                    session: state.extra as ClassSession?,
+                  ),
                 ),
                 GoRoute(
                   path: 'session/:id',
@@ -570,10 +580,10 @@ class AppRouter {
                 ),
                 GoRoute(
                   path: 'session/:id/edit',
-                  builder: (context, state) => staff.TeacherSessionFormScreen(
-                    teacherId: auth.appUser!.uid,
+                  builder: (context, state) => staff.ClassEditPage(
+                    sessionId: state.pathParameters['id']!,
+                    ownUid: auth.appUser!.uid,
                     session: state.extra as ClassSession?,
-                    embedded: true,
                   ),
                 ),
                 GoRoute(

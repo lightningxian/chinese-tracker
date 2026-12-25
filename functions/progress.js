@@ -215,17 +215,63 @@ function attendanceOf(records, nowMs) {
   };
 }
 
+const RECENT_TEACHER_DAYS = 30;
+const RECENT_TEACHERS_MAX = 10;
+
+/** Records of today or earlier that were not taken off, newest first. */
+function pastClasses(records, nowMs) {
+  const today = jakartaDate(nowMs);
+  return (records || [])
+      .filter((r) => r.cancelled !== true &&
+        /^\d{4}-\d{2}-\d{2}$/.test(String(r.sessionDate || "")) && r.sessionDate <= today)
+      .sort((a, b) => (a.sessionDate < b.sessionDate ? 1 : a.sessionDate > b.sessionDate ? -1 : 0));
+}
+
+/**
+ * The main teachers of the student's classes in the last 30 days, the newest
+ * class first (no fixed teacher per student since 2026-12-15).
+ */
+function recentTeachersOf(records, nowMs) {
+  const today = jakartaDate(nowMs);
+  const ids = pastClasses(records, nowMs)
+      .filter((r) => daysBetween(r.sessionDate, today) < RECENT_TEACHER_DAYS)
+      .map((r) => String(r.teacherId || "")).filter(Boolean);
+  return [...new Set(ids)].slice(0, RECENT_TEACHERS_MAX);
+}
+
+const EMPTY_VOUCHER_DAYS = 60;
+
+/**
+ * No active voucher: the newest one when its last session was used in the
+ * last 60 days, so warning 4 stays on at 0 left. The last use is the
+ * student's newest class on it; the start date stands in without one.
+ */
+function emptyVoucherOf(terms, attendance, nowMs) {
+  const newest = [...(terms || [])].sort((a, b) =>
+    (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0) ||
+    String(b.startDate || "").localeCompare(String(a.startDate || "")))[0];
+  if (!newest || newest.status !== "depleted") return null;
+  const used = pastClasses(attendance, nowMs).find((r) => r.termId && r.termId === newest.id);
+  const last = used ? used.sessionDate : String(newest.startDate || "").slice(0, 10);
+  const age = daysBetween(last, jakartaDate(nowMs));
+  if (age === null || age > EMPTY_VOUCHER_DAYS) return null;
+  // The deadline says nothing any more: no days left.
+  return {termId: newest.id || "", sessionsRemaining: 0, booked: 0,
+    deadlineDate: String(newest.deadlineDate || ""), daysLeft: null, status: "depleted"};
+}
+
 /**
  * The active voucher (the active term with the latest deadline). One that
  * waits for its first class has no deadline yet and ends last, so a student
- * who bought early gets no "running low" warning.
+ * who bought early gets no "running low" warning. Without an active one, the
+ * voucher that was just used up ([emptyVoucherOf]).
  */
-function voucherOf(terms, nowMs) {
+function voucherOf(terms, nowMs, attendance = []) {
   const active = (terms || [])
       .filter((t) => (t.status || "active") === "active")
       .sort((a, b) => String(b.deadlineDate || "9").localeCompare(String(a.deadlineDate || "9")));
   const t = active[0];
-  if (!t) return null;
+  if (!t) return emptyVoucherOf(terms, attendance, nowMs);
   const days = t.deadlineDate ? daysBetween(jakartaDate(nowMs), String(t.deadlineDate)) : null;
   return {
     termId: t.id || "",
@@ -273,24 +319,28 @@ function testsOf(tests, levelKey) {
 /**
  * The five warnings of the spec. [previous] keeps `since` of a warning that
  * was already on.
- * @return {Array<{id: number, since: number, detail: string}>}
+ * @return {Array<{id: number, since: number, detail: string, detailId: string}>}
+ *   detailId = the detail in Indonesian
  */
 function warningsOf(summary, nowMs, previous = []) {
   const prevSince = new Map((previous || []).map((w) => [Number(w.id), Number(w.since)]));
   const out = [];
-  const add = (id, detail) => out.push({id, detail,
+  const add = (id, detail, detailId) => out.push({id, detail, detailId,
     since: Number.isFinite(prevSince.get(id)) ? prevSince.get(id) : nowMs});
   const a = summary.attendance || {};
   if (a.records30 >= 4 && a.percent !== null && a.percent < 75) {
-    add(1, `Attendance ${a.percent}% in 30 days (${a.hadir} present, ${a.alpa} absent)`);
+    add(1, `Attendance ${a.percent}% in 30 days (${a.hadir} present, ${a.alpa} absent)`,
+        `Kehadiran ${a.percent}% dalam 30 hari (${a.hadir} hadir, ${a.alpa} tidak hadir)`);
   }
   const p = summary.practice || {};
   if (p.attempts14 >= 2 && p.average14 !== null) {
     if (p.average14 < 60) {
-      add(2, `Practice average ${p.average14} in the last 14 days`);
+      add(2, `Practice average ${p.average14} in the last 14 days`,
+          `Rata-rata latihan ${p.average14} dalam 14 hari terakhir`);
     } else if (p.attemptsPrev14 >= 2 && p.averagePrev14 !== null &&
         p.averagePrev14 - p.average14 >= 10) {
-      add(2, `Practice average fell from ${p.averagePrev14} to ${p.average14}`);
+      add(2, `Practice average fell from ${p.averagePrev14} to ${p.average14}`,
+          `Rata-rata latihan turun dari ${p.averagePrev14} ke ${p.average14}`);
     }
   }
   // The spec (THESIS_FEATURE_BACKLOG.md §9, warning 3) says "no practice for
@@ -300,16 +350,20 @@ function warningsOf(summary, nowMs, previous = []) {
   const lastActive = p.lastPracticeMs !== null && p.lastPracticeMs !== undefined ?
     p.lastPracticeMs : summary.activeSinceMs;
   if (Number.isFinite(lastActive) && nowMs - lastActive >= 14 * DAY_MS) {
-    add(3, `No practice for ${Math.floor((nowMs - lastActive) / DAY_MS)} days`);
+    const days = Math.floor((nowMs - lastActive) / DAY_MS);
+    add(3, `No practice for ${days} days`, `Tidak ada latihan selama ${days} hari`);
   }
   const v = summary.voucher;
   if (v && (v.sessionsRemaining <= 2 || (v.daysLeft !== null && v.daysLeft <= 7))) {
-    add(4, `${v.sessionsRemaining} sessions left` +
-      (v.daysLeft !== null ? `, ${v.daysLeft} days to the deadline` : ""));
+    const dated = v.daysLeft !== null;
+    add(4, `${v.sessionsRemaining} session${v.sessionsRemaining === 1 ? "" : "s"} left` +
+      (dated ? `, ${v.daysLeft} days to the deadline` : ""),
+    `Sisa ${v.sessionsRemaining} sesi` + (dated ? `, ${v.daysLeft} hari sampai batas waktu` : ""));
   }
   const counted = ((summary.tests || {}).history || []).filter(isCountedTest);
   if (counted.length >= 2 && !counted[0].passed && !counted[1].passed) {
-    add(5, `Failed ${counted[1].code} and ${counted[0].code} in a row`);
+    add(5, `Failed ${counted[1].code} and ${counted[0].code} in a row`,
+        `Tidak lulus ${counted[1].code} dan ${counted[0].code} berturut-turut`);
   }
   return out;
 }
@@ -349,7 +403,8 @@ function summarize(inputs, nowMs) {
     skills: skillsOf(inputs.exercises, nowMs),
     tests,
     attendance: attendanceOf(inputs.attendance, nowMs),
-    voucher: voucherOf(inputs.terms, nowMs),
+    voucher: voucherOf(inputs.terms, nowMs, inputs.attendance),
+    recentTeacherIds: recentTeachersOf(inputs.attendance, nowMs),
     latestNote: inputs.note ? {text: String(inputs.note.text || ""),
       teacherName: String(inputs.note.teacherName || ""),
       createdAtMs: Number(inputs.note.createdAtMs) || null} : null,
@@ -369,28 +424,54 @@ function summarize(inputs, nowMs) {
 /**
  * Warnings whose notice is due: on now and not sent in the last 7 days
  * (owner Q15). [notifiedAt] maps a warning id to the last send time.
- * @return {Array<{id: number, roles: Array<string>, detail: string}>}
+ * @return {Array<{id: number, roles: Array<string>, detail: string, detailId: string}>}
  */
 function noticesDue(summary, nowMs, notifiedAt = {}) {
   const due = [];
   for (const w of summary.warnings || []) {
     const last = Number((notifiedAt || {})[String(w.id)]);
     if (Number.isFinite(last) && nowMs - last < NOTICE_EVERY_MS) continue;
-    due.push({id: w.id, roles: NOTIFY[w.id] || [], detail: w.detail});
+    due.push({id: w.id, roles: NOTIFY[w.id] || [], detail: w.detail,
+      detailId: w.detailId || w.detail});
   }
   return due;
 }
 
-/** The notice text of a warning for one role. */
-function noticeText(id, name, detail) {
+/**
+ * Who gets one warning: the student, each recent teacher, the admins once.
+ * With no teacher to tell, the admins hear a teacher's warning.
+ * @param {Array<string>} roles from [noticesDue]
+ * @param {string} uid the student
+ * @param {Array<string>} teacherIds the recent teachers who still teach
+ * @return {Array<Object>} the forRole / userId / targetRoute of each notice
+ */
+function noticeTargets(roles, uid, teacherIds) {
+  const out = [];
+  if (roles.includes("student")) {
+    out.push({forRole: "student", userId: uid, targetRoute: "/student/progress"});
+  }
+  if (roles.includes("teacher")) {
+    for (const id of teacherIds) {
+      out.push({forRole: "teacher", userId: id, targetRoute: `/teacher/student/${uid}/progress`});
+    }
+  }
+  if (roles.includes("admin") || (roles.includes("teacher") && !teacherIds.length)) {
+    out.push({forRole: "admin", userId: "", targetRoute: `/admin/users/${uid}/progress`});
+  }
+  return out;
+}
+
+/** The notice text of a warning, in English and Indonesian. */
+function noticeText(id, name, detail, detailId = detail) {
   const titles = {
-    1: "Attendance below 75%",
-    2: "Practice scores dropping",
-    3: "No practice for 14 days",
-    4: "Voucher running out",
-    5: "Two tests failed in a row",
+    1: ["Attendance below 75%", "Kehadiran di bawah 75%"],
+    2: ["Practice scores dropping", "Nilai latihan menurun"],
+    3: ["No practice for 14 days", "Tidak ada latihan selama 14 hari"],
+    4: ["Voucher running out", "Voucher hampir habis"],
+    5: ["Two tests failed in a row", "Dua tes tidak lulus berturut-turut"],
   };
-  return {title: titles[id] || "Progress warning", body: `${name}: ${detail}`};
+  const [title, titleId] = titles[id] || ["Progress warning", "Peringatan kemajuan belajar"];
+  return {title, body: `${name}: ${detail}`, titleId, bodyId: `${name}: ${detailId}`};
 }
 
 // ---------------------------------------------------------------------------
@@ -553,11 +634,13 @@ module.exports = {
   playedMsOf,
   skillsOf,
   attendanceOf,
+  recentTeachersOf,
   voucherOf,
   testsOf,
   warningsOf,
   statusOf,
   summarize,
   noticesDue,
+  noticeTargets,
   noticeText,
 };

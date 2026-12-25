@@ -3,26 +3,43 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/shell_nested_page.dart';
 import '../../l10n/l10n.dart';
+import '../../models/app_user.dart';
 import '../../models/class_session.dart';
+import '../../services/class_service.dart';
 import '../../services/rooms_service.dart';
 import '../../services/firestore_service.dart';
+import '../teaching/class_words.dart';
+import 'class_form_view_model.dart';
 import '../../core/widgets/discard_guard.dart';
 import '../../core/utils/load_errors.dart';
 
+/// One class that is not from the timetable: an extra or a replacement class.
+/// A teacher makes their own; an admin ([isAdmin]) picks the teacher. Both
+/// are saved by the `saveClass` function.
 class TeacherSessionFormScreen extends StatefulWidget {
   const TeacherSessionFormScreen({
     super.key,
     required this.teacherId,
+    this.isAdmin = false,
     this.session,
     this.embedded = false,
     this.initialDate,
+    this.data,
+    this.rooms,
   });
 
+  /// For tests.
+  final ClassEditData? data;
+  final Stream<List<String>>? rooms;
+
+  /// The signed-in person: the teacher of a new class, unless [isAdmin].
   final String teacherId;
+  final bool isAdmin;
   final ClassSession? session;
   final bool embedded;
 
@@ -43,15 +60,24 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
   final _titleController = TextEditingController();
   final _capacityController = TextEditingController();
   final _roomController = TextEditingController();
-  final _rooms = RoomsService().watchRooms();
+  late final _rooms = widget.rooms ?? RoomsService().watchRooms();
   late DateTime _selectedDate;
   late TimeOfDay _startTime;
   late TimeOfDay _endTime;
-  late bool _isOpen;
-  SessionMode? _mode;
-  RegistrationState? _registrationState;
-  bool _saving = false;
+  late final Stream<List<AppUser>>? _teachers = widget.isAdmin
+      ? context.read<FirestoreService>().watchAllTeachers()
+      : null;
+  late final ClassFormViewModel _vm = ClassFormViewModel(
+    data: widget.data ?? ClassService(),
+    isAdmin: widget.isAdmin,
+    ownUid: widget.teacherId,
+    existing: widget.session,
+  )..addListener(_onVm);
   String? _error;
+
+  void _onVm() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
@@ -65,15 +91,16 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
     final endMinutes = session?.endMinutes ?? (16 * 60 + 30);
     _startTime = TimeOfDay(hour: startMinutes ~/ 60, minute: startMinutes % 60);
     _endTime = TimeOfDay(hour: endMinutes ~/ 60, minute: endMinutes % 60);
-    _capacityController.text = '${session?.capacity ?? 20}';
-    _isOpen = session?.isOpen ?? true;
-    _mode = session?.mode;
+    // Like a new schedule (owner 2026-11-16: 6 to 8 seats).
+    _capacityController.text = '${session?.capacity ?? 8}';
     _roomController.text = session?.room ?? '';
-    _registrationState = session?.registrationState;
   }
 
   @override
   void dispose() {
+    _vm
+      ..removeListener(_onVm)
+      ..dispose();
     _titleController.dispose();
     _capacityController.dispose();
     _roomController.dispose();
@@ -87,31 +114,33 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
     );
-    if (picked != null) setState(() => _selectedDate = picked);
+    if (picked == null || !mounted) return;
+    _selectedDate = picked;
+    _vm.touched();
   }
 
   Future<void> _pickStartTime() async {
     final picked =
         await showTimePicker(context: context, initialTime: _startTime);
-    if (picked != null) setState(() => _startTime = picked);
+    if (picked == null || !mounted) return;
+    _startTime = picked;
+    _vm.touched();
   }
 
   Future<void> _pickEndTime() async {
     final picked =
         await showTimePicker(context: context, initialTime: _endTime);
-    if (picked != null) setState(() => _endTime = picked);
+    if (picked == null || !mounted) return;
+    _endTime = picked;
+    _vm.touched();
   }
 
   void _applyDurationPreset(int minutes) {
     final start = FirestoreService.minutesOfDay(_startTime);
     final endMinutes = start + minutes;
     if (endMinutes >= 24 * 60) return;
-    setState(() {
-      _endTime = TimeOfDay(
-        hour: endMinutes ~/ 60,
-        minute: endMinutes % 60,
-      );
-    });
+    _endTime = TimeOfDay(hour: endMinutes ~/ 60, minute: endMinutes % 60);
+    _vm.touched();
   }
 
   int get _selectedDurationMinutes {
@@ -130,53 +159,35 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
       return;
     }
 
-    final capacity = int.tryParse(_capacityController.text.trim()) ?? 20;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-
-    try {
-      final firestore = context.read<FirestoreService>();
-      if (widget.isEditing) {
-        await firestore.updateClassSession(
-          sessionId: widget.session!.id,
-          date: _selectedDate,
-          sessionTitle: _titleController.text,
-          startMinutes: startMinutes,
-          endMinutes: endMinutes,
-          capacity: capacity,
-          isOpen: _isOpen,
-          mode: _mode,
-          room: _roomController.text,
-          registrationState: _registrationState,
-        );
-      } else {
-        await firestore.createClassSession(
-          teacherId: widget.teacherId,
-          date: _selectedDate,
-          sessionTitle: _titleController.text,
-          startMinutes: startMinutes,
-          endMinutes: endMinutes,
-          capacity: capacity,
-          isOpen: _isOpen,
-          mode: _mode,
-          room: _roomController.text,
-          registrationState: _registrationState,
-        );
-      }
-      if (mounted) context.pop();
-    } catch (e) {
-      setState(() => _error = friendlyError(e));
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    setState(() => _error = null);
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final warnings = await _vm.save(
+      title: _titleController.text,
+      date: FirestoreService.sessionDateKey(_selectedDate),
+      startMinutes: startMinutes,
+      endMinutes: endMinutes,
+      capacity: int.parse(_capacityController.text.trim()),
+      room: _roomController.text,
+      anyway: _vm.canSaveAnyway,
+    );
+    if (warnings == null || !mounted) return;
+    messenger.showSnackBar(SnackBar(
+      content: Text([
+        l.classSaved,
+        for (final w in warnings) w.words(indonesian: l.localeName == 'id'),
+      ].join('\n')),
+      duration: Duration(seconds: warnings.isEmpty ? 4 : 10),
+    ));
+    _startSig = _sig(); // Saved: nothing to discard.
+    context.pop();
   }
 
   /// Owner 2026-11-24: what the editor held when it opened (or loaded).
   String? _startSig;
-  String _sig() => [_titleController.text, _capacityController.text, _roomController.text, '$_selectedDate', '$_startTime', '$_endTime', '$_isOpen', '$_mode', '$_registrationState'].join('|');
+  String _sig() => [_titleController.text, _capacityController.text, _roomController.text, '$_selectedDate', '$_startTime', '$_endTime', _vm.teacherId, _vm.level, '${_vm.bookable}'].join('|');
   bool get _dirty => _startSig != null && _sig() != _startSig;
+  bool get _saving => _vm.saving;
 
   @override
   Widget build(BuildContext context) {
@@ -200,20 +211,6 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_error != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.error.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(color: AppColors.error),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
               TextFormField(
                 controller: _titleController,
                 decoration: InputDecoration(
@@ -225,6 +222,46 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
                     : null,
               ),
               const SizedBox(height: 16),
+              if (_teachers != null) ...[
+                StreamBuilder<List<AppUser>>(
+                  stream: _teachers,
+                  builder: (context, snap) {
+                    final names = {
+                      for (final t in snap.data ?? const <AppUser>[])
+                        if (t.active || t.uid == _vm.teacherId)
+                          t.uid: t.staffLabel,
+                    };
+                    final now = _vm.teacherId;
+                    // The class's own teacher stays, also when the account
+                    // is no longer in the list.
+                    if (now.isNotEmpty && !names.containsKey(now)) {
+                      final stored = widget.session?.teacherName ?? '';
+                      names[now] = stored.isEmpty ? '—' : stored;
+                    }
+                    return DropdownButtonFormField<String>(
+                      key: ValueKey('teacher_${names.length}'),
+                      initialValue: now.isEmpty ? null : now,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l.approvalTeacher,
+                        prefixIcon: const Icon(Icons.person_outline),
+                      ),
+                      items: [
+                        for (final t in names.entries)
+                          DropdownMenuItem(
+                              value: t.key,
+                              child: Text(t.value,
+                                  overflow: TextOverflow.ellipsis)),
+                      ],
+                      onChanged: (v) => _vm.setTeacher(v ?? ''),
+                      validator: (v) => v == null || v.isEmpty
+                          ? l.classTeacherRequired
+                          : null,
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+              ],
               AppCard(
                 onTap: _pickDate,
                 child: Row(
@@ -376,22 +413,74 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
                       for (final r in rooms)
                         DropdownMenuItem(value: r, child: Text(r)),
                     ],
-                    onChanged: (v) =>
-                        setState(() => _roomController.text = v ?? ''),
+                    onChanged: (v) {
+                      _roomController.text = v ?? '';
+                      _vm.touched();
+                    },
+                    // An old class may have none.
+                    validator: (v) => (v == null || v.isEmpty) &&
+                            (!widget.isEditing ||
+                                (widget.session?.room ?? '').isNotEmpty)
+                        ? l.classRoomRequired
+                        : null,
                   );
                 },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _vm.level,
+                decoration: InputDecoration(
+                  labelText: l.commonHskLevel,
+                  prefixIcon: const Icon(Icons.school_outlined),
+                ),
+                items: [
+                  DropdownMenuItem(value: '', child: Text(l.bookingAllLevels)),
+                  for (final lv in {
+                    ...AppConstants.hskLevels,
+                    if (_vm.level.isNotEmpty) _vm.level,
+                  })
+                    DropdownMenuItem(value: lv, child: Text(lv)),
+                ],
+                onChanged: (v) => _vm.setLevel(v ?? ''),
               ),
               const SizedBox(height: 16),
               AppCard(
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(l.teacherSessionOpenToJoin),
-                  subtitle: Text(l.teacherSessionOpenToJoinHint),
-                  value: _isOpen,
-                  onChanged: (v) => setState(() => _isOpen = v),
+                  title: Text(l.classBookable),
+                  subtitle: Text(l.classBookableHint),
+                  value: _vm.bookable,
+                  onChanged: _vm.setBookable,
                 ),
               ),
               const SizedBox(height: 24),
+              // Next to the button: the page is long on a phone.
+              if (_vm.conflicts.isNotEmpty ||
+                  _vm.error != null ||
+                  _error != null) ...[
+                ShowWhenItAppears(
+                  about: _saving,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: _vm.conflicts.isNotEmpty
+                        ? ConflictList(reasons: _vm.conflicts)
+                        : Text(
+                            _error ?? friendlyError(_vm.error),
+                            style: TextStyle(color: AppColors.error),
+                          ),
+                  ),
+                ),
+                if (_vm.canSaveAnyway) ...[
+                  const SizedBox(height: 8),
+                  Text(l.classSaveAnywayHint,
+                      style: TextStyle(color: AppColors.textSecondary)),
+                ],
+                const SizedBox(height: 12),
+              ],
               FilledButton(
                 onPressed: _saving ? null : _save,
                 style: FilledButton.styleFrom(
@@ -405,9 +494,11 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(
-                        widget.isEditing
-                            ? l.teacherSessionSaveChanges
-                            : l.teacherSessionCreate,
+                        _vm.canSaveAnyway
+                            ? l.classSaveAnyway
+                            : widget.isEditing
+                                ? l.teacherSessionSaveChanges
+                                : l.teacherSessionCreate,
                       ),
               ),
             ],

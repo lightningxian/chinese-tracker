@@ -40,6 +40,9 @@ class _ChineseTrackerAppState extends State<ChineseTrackerApp> {
     _localeController.load();
     _themeController.load();
     _preview.addListener(_previewColours);
+    // After the first page is on screen, so it does not slow the start.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _preview.clearLeftover());
   }
 
   /// The colours of the person shown, from the first page on; the admin's

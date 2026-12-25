@@ -13,6 +13,7 @@
  */
 
 const play = require("./exercise_play");
+const {needsAnswer} = require("./list_index");
 
 /** Token alphabet: no 0/O and no 1/I, so a token read aloud is unambiguous. */
 const TOKEN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -122,7 +123,9 @@ const pointsOf = play.pointsOf;
 /**
  * Marks of one part: earned ÷ possible × maxScore, rounded. Earned is
  * credit × points (half credit for nearly right typing, Build 2A); a
- * teacher's mark replaces the machine's points for that question.
+ * teacher's mark replaces the machine's points for that question. A question
+ * that still needs its answer key is left out of every figure: no marks for
+ * it and none against (the same rule as in exercises).
  * @param {Array<Object>} items the part's bank items
  * @param {Object<string, Object>} answers questionId → answer
  * @param {number} maxScore
@@ -135,6 +138,7 @@ function scorePart(items, answers, maxScore, marks = {}) {
   let correct = 0;
   const points = {};
   for (const it of items) {
+    if (needsAnswer(it)) continue;
     const max = pointsOf(it);
     const answered = Object.prototype.hasOwnProperty.call(given, it.id);
     const check = answered ? play.checkAnswer(it, given[it.id]) :
@@ -147,7 +151,7 @@ function scorePart(items, answers, maxScore, marks = {}) {
   const mark = totals.possible === 0 ? 0 :
     Math.round((totals.earned / totals.possible) * maxScore);
   return {earned: totals.earned, possible: totals.possible, mark, correct,
-    total: items.length, open: totals.open, points};
+    total: Object.keys(points).length, open: totals.open, points};
 }
 
 /**
@@ -161,18 +165,26 @@ function scorePart(items, answers, maxScore, marks = {}) {
  * @return {{parts: Array<Object>, total: number, max: number,
  *   passMark: number, passed: boolean, open: number, status: string}}
  *   `status` is `pending_marking` while an answer waits for a teacher;
- *   `passed` is then false and decided when the result is final.
+ *   `passed` is then false and decided when the result is final. A part in
+ *   which no question has its key counts for nothing: maxScore 0, and the
+ *   pass mark shrinks with the maximum.
  */
 function scoreTest(split, format, answersByPart, valid = true, marks = {}) {
-  const {parts, passMark} = cleanFormat(format);
+  const cleaned = cleanFormat(format);
+  const {parts} = cleaned;
   const by = answersByPart && typeof answersByPart === "object" ? answersByPart : {};
-  const scored = parts.map((p, i) => ({
-    skill: p.skill,
-    maxScore: p.maxScore,
-    ...scorePart(split[i] || [], by[String(i)] || {}, p.maxScore, marks),
-  }));
+  const scored = parts.map((p, i) => {
+    const items = split[i] || [];
+    const maxScore = items.length && items.every(needsAnswer) ? 0 : p.maxScore;
+    return {skill: p.skill, maxScore,
+      ...scorePart(items, by[String(i)] || {}, maxScore, marks)};
+  });
   const total = scored.reduce((s, p) => s + p.mark, 0);
-  const max = parts.reduce((s, p) => s + p.maxScore, 0);
+  const max = scored.reduce((s, p) => s + p.maxScore, 0);
+  const full = parts.reduce((s, p) => s + p.maxScore, 0);
+  // No key in the whole paper (max 0): nothing is proved, so nobody passes.
+  const passMark = max === full || max === 0 ? cleaned.passMark :
+    Math.round(cleaned.passMark * max / full);
   const open = scored.reduce((s, p) => s + p.open, 0);
   const status = open > 0 ? "pending_marking" : "final";
   return {parts: scored, total, max, passMark, open, status,

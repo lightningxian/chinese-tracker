@@ -17,3 +17,4 @@ Object.assign(exports, require("./handlers/reports"));
 Object.assign(exports, require("./handlers/health"));
 Object.assign(exports, require("./handlers/quiz"));
 Object.assign(exports, require("./handlers/preview"));
+Object.assign(exports, require("./handlers/rosters"));

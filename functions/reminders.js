@@ -32,12 +32,11 @@ function dueSoon(assignments, nowMillis, windowMs, todayKey) {
 }
 
 /**
- * The notification text. Notifications written by the functions are English
- * (like the grading and registration ones); the app shows them as-is.
+ * The notification text, in English and Indonesian.
  * @param {string} exerciseTitle
  * @param {number} dueMillis
  * @param {number} nowMillis
- * @return {{title: string, body: string}}
+ * @return {{title: string, body: string, titleId: string, bodyId: string}}
  */
 function reminderText(exerciseTitle, dueMillis, nowMillis) {
   const title = (exerciseTitle || "").trim() || "an exercise";
@@ -46,6 +45,9 @@ function reminderText(exerciseTitle, dueMillis, nowMillis) {
     title: today ? "Exercise due today" : "Exercise due tomorrow",
     body: `${title} is due ${today ? "today" : "tomorrow"}. ` +
       "Open Easy Study to finish it.",
+    titleId: today ? "Batas latihan hari ini" : "Batas latihan besok",
+    bodyId: `${(exerciseTitle || "").trim() || "Sebuah latihan"} harus selesai ` +
+      `${today ? "hari ini" : "besok"}. Buka Easy Study untuk mengerjakannya.`,
   };
 }
 

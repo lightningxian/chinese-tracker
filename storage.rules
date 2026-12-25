@@ -28,9 +28,10 @@ service firebase.storage {
     }
 
     // Not a pending or rejected self-registered account (Build 3). No
-    // profile or no `status` counts as approved, as in firestore.rules.
+    // `status` counts as approved, no profile does not (2026-12-25), as in
+    // firestore.rules.
     function isApproved() {
-      return isSignedIn() && isActive() &&
+      return isSignedIn() && userDoc() != null && isActive() &&
         (!isPreview() || userDoc().data.get('previewUntil', request.time) > request.time) &&
         userDoc().data.get('status', 'active') in ['active', ''];
     }
@@ -56,10 +57,26 @@ service firebase.storage {
         isTeacher();
     }
 
+    // Owner 2026-12-25: a photo is for its owner, staff, a linked parent and
+    // the previews that stand for one of them. (A rule may open two Firestore
+    // documents: the caller's and, for a preview, the real person's.)
+    function mayReadPhoto(userId) {
+      let me = userDoc().data;
+      let role = me.get('role', '');
+      let standsFor = me.get('previewOf', '');
+      return role in ['admin', 'teacher', 'preview_teacher'] ||
+        (role == 'parent' && userId in me.get('studentIds', [])) ||
+        (role in ['preview_student', 'preview_parent'] && standsFor == userId) ||
+        (role == 'preview_parent' && userId in (standsFor == ''
+          ? me.get('studentIds', [])
+          : firestore.get(/databases/(default)/documents/users/$(standsFor)).data.get('studentIds', [])));
+    }
+
     match /profile_photos/{userId}/{fileName} {
-      // 2026-12-09 (review): approved accounts only (and the owner).
-      allow read: if isSignedIn() &&
-        (request.auth.uid == userId || isApproved());
+      // `get` only: nobody lists the folder. The app shows other people's
+      // photos by their download address, which carries its own token.
+      allow get: if isSignedIn() &&
+        (request.auth.uid == userId || (isApproved() && mayReadPhoto(userId)));
 
       allow write: if isSignedIn() &&
         ((request.auth.uid == userId && !isPreview()) || isAdmin()) &&
@@ -74,11 +91,12 @@ service firebase.storage {
       return isAdmin() || isTeacher();
     }
 
-    // Shared teaching materials. Staff upload; any signed-in user may read
-    // (Firestore rules gate which materials are actually surfaced/published).
+    // Shared teaching materials. Staff upload; an approved user may open a file
+    // (Firestore rules gate which materials are actually surfaced/published),
+    // and nobody lists the folder (2026-12-25: it would show the drafts).
     // 2026-12-09 (review): a teacher writes only their own folder.
     match /materials/{ownerId}/{fileName} {
-      allow read: if isApproved();
+      allow get: if isApproved();
 
       allow write: if isSignedIn() &&
         (isAdmin() || (isTeacher() && request.auth.uid == ownerId)) &&
@@ -118,12 +136,15 @@ service firebase.storage {
         request.resource.size < 20 * 1024 * 1024;
     }
 
-    // Question-bank media (images/audio per question). Staff write; signed-in read.
+    // Question-bank media (images/audio per question). Staff write; an approved
+    // user opens a file they have the name of, only staff list (2026-12-25: a
+    // list would show the pictures and recordings of coming tests).
     // A paper's official recording may be up to 60 MB (Build 1B); every
     // other file (pictures) stays under 10 MB.
     // 2026-12-09 (review): a teacher writes only their own folder.
     match /question_bank_media/{ownerId}/{fileName} {
-      allow read: if isApproved();
+      allow get: if isApproved();
+      allow list: if isStaff();
 
       allow write: if isSignedIn() &&
         (isAdmin() || (isTeacher() && request.auth.uid == ownerId)) &&

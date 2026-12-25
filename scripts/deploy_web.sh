@@ -11,6 +11,8 @@
 #   scripts/deploy_web.sh            # web + APK, reusing the last APK build
 #   scripts/deploy_web.sh --apk      # web + APK, rebuilding the APK (~6 min)
 #   add --no-keys (any position) to deploy on purpose without deploy.env keys
+#   add --no-apk-check to publish an APK on a machine without the Android SDK
+#   tools that check its version and signing key (scripts/check_apk.sh)
 #
 # NOTE: Firebase Hosting on the free (Spark) plan refuses executable files,
 # so the APK can only be published once project billing (Blaze) is enabled.
@@ -19,9 +21,11 @@ cd "$(dirname "$0")/.."
 
 MODE=""
 NO_KEYS=0
+NO_APK_CHECK=""
 for arg in "$@"; do
   case "$arg" in
     --no-keys) NO_KEYS=1 ;;
+    --no-apk-check) NO_APK_CHECK="$arg" ;;
     *) MODE="$arg" ;;
   esac
 done
@@ -110,6 +114,9 @@ if [[ "$MODE" != "--web-only" ]]; then
       "${VERSION_FLAGS[@]}" \
       "${KEY_DEFINES[@]}"
   fi
+  # Stops the deploy on an old, debug or wrongly signed APK.
+  bash scripts/check_apk.sh "$APK_SRC" "$BUILD_NAME" "$BUILD_NUMBER" "${APK_URL%.apk}.json" \
+    $NO_APK_CHECK
   APK_DEFINE=(--dart-define=ANDROID_APK_URL="$APK_URL")
 fi
 

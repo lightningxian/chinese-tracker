@@ -6,6 +6,7 @@ const {
   BANK_SHEETS,
   EXERCISES,
   EXERCISE_ANSWERS,
+  EXERCISE_ASSIGNMENTS,
   EXERCISE_ATTEMPTS,
   EXERCISE_MISTAKES,
   EXERCISE_RESULTS,
@@ -18,6 +19,7 @@ const {
   Timestamp,
   USERS,
   db,
+  isActiveTeacher,
   isLate,
   latinName,
   listIndex,
@@ -48,15 +50,30 @@ const {
   writeMistakes,
 } = require("../exercise_data");
 const mistakes = require("../mistakes");
+const {rebuildRosters} = require("../rosters");
+
+/**
+ * The one teacher who hears that [studentId] handed in [exerciseId]: who
+ * assigned it, else the package's author; "" when neither is a teacher (no
+ * fixed teacher per student since 2026-12-15).
+ */
+async function teacherToTell(exerciseId, studentId, authorId) {
+  const assignment = await db.collection(EXERCISE_ASSIGNMENTS)
+      .doc(`${exerciseId}_${studentId}`).get();
+  for (const id of [(assignment.data() || {}).teacherId, authorId]) {
+    if (await isActiveTeacher(id)) return id;
+  }
+  return "";
+}
 
 /**
  * Fan out grading notifications when a student submits an exercise.
  *
  * Students can't write to `notifications` (staff-only), so the client-side
  * write fails — this trigger owns it. Echoes the score back to the student;
- * teachers hear of it only when answers wait for marking (all of them), or
- * when the student still has a teacher of their own (that one). Owner
- * 2026-12-22: plain scores used to ring every teacher's bell.
+ * all teachers hear of it when answers wait for marking, else only
+ * [teacherToTell]. Owner 2026-12-22: plain scores used to ring every
+ * teacher's bell.
  */
 exports.onExerciseResultCreated = onDocumentCreated(
   `${EXERCISE_RESULTS}/{resultId}`,
@@ -70,31 +87,33 @@ exports.onExerciseResultCreated = onDocumentCreated(
     // Build 2A: some answers wait for a teacher; the score is not final yet.
     const pending = result.status === "pending_marking";
 
-    let studentName = "A student";
-    let teacherId = null;
+    let studentName = "";
     try {
       const studentSnap = await db.collection(USERS).doc(studentId).get();
       if (studentSnap.exists) {
         const s = studentSnap.data() || {};
-        studentName = s.nameIndonesian || s.name || studentName;
-        teacherId = s.teacherId || null;
+        studentName = s.nameIndonesian || s.name || "";
       }
     } catch (err) {
       logger.warn("onExerciseResultCreated: failed to load student", err);
     }
 
-    let exerciseTitle = "an exercise";
+    let title = "";
+    let teacherId = "";
     if (result.exerciseId) {
       try {
-        const exSnap =
-          await db.collection(EXERCISES).doc(result.exerciseId).get();
-        if (exSnap.exists) {
-          exerciseTitle = (exSnap.data() || {}).title || exerciseTitle;
+        const exercise =
+          (await db.collection(EXERCISES).doc(result.exerciseId).get()).data() || {};
+        title = exercise.title || "";
+        if (!pending) {
+          teacherId = await teacherToTell(result.exerciseId, studentId, exercise.teacherId);
         }
       } catch (err) {
         logger.warn("onExerciseResultCreated: failed to load exercise", err);
       }
     }
+    const en = {student: studentName || "A student", exercise: title || "an exercise"};
+    const id = {student: studentName || "Seorang murid", exercise: title || "sebuah latihan"};
 
     const now = FieldValue.serverTimestamp();
     const batch = db.batch();
@@ -104,8 +123,12 @@ exports.onExerciseResultCreated = onDocumentCreated(
         kind: "grading",
         title: "Practice submitted",
         body: pending ?
-          `${studentName} finished ${exerciseTitle}; answers wait for your marking.` :
-          `${studentName} scored ${score}% on ${exerciseTitle}.`,
+          `${en.student} finished ${en.exercise}; answers wait for your marking.` :
+          `${en.student} scored ${score}% on ${en.exercise}.`,
+        titleId: "Latihan dikumpulkan",
+        bodyId: pending ?
+          `${id.student} selesai mengerjakan ${id.exercise}; ada jawaban yang perlu dinilai.` :
+          `${id.student} mendapat nilai ${score}% untuk ${id.exercise}.`,
         forRole: "teacher",
         userId: pending ? "" : teacherId,
         targetRoute: pending ? "/teacher/tests/marking" : "/teacher",
@@ -118,8 +141,12 @@ exports.onExerciseResultCreated = onDocumentCreated(
       kind: "grading",
       title: pending ? "Waiting for marking" : "Score recorded",
       body: pending ?
-        `Your teacher will mark some answers of ${exerciseTitle}.` :
-        `You scored ${score}% on ${exerciseTitle}.`,
+        `Your teacher will mark some answers of ${en.exercise}.` :
+        `You scored ${score}% on ${en.exercise}.`,
+      titleId: pending ? "Menunggu penilaian" : "Nilai tersimpan",
+      bodyId: pending ?
+        `Guru akan menilai beberapa jawaban dari ${id.exercise}.` :
+        `Nilai Anda ${score}% untuk ${id.exercise}.`,
       forRole: "student",
       userId: studentId,
       targetRoute: `/student/exercise-result/${event.params.resultId}`,
@@ -232,34 +259,12 @@ exports.startExercise = onCall(async (request) => {
   };
 });
 
-exports.checkExerciseAnswer = onCall(async (request) => {
-  const {uid} = await requireCaller(request);
-  const data = request.data || {};
-  const exerciseId = String(data.exerciseId || "").trim();
-  const questionId = String(data.questionId || "").trim();
-  if (!questionId) {
-    throw new HttpsError("invalid-argument", "questionId is required.");
-  }
-  const exercise = await loadAssignedPackage(exerciseId, uid);
-  const items = await loadPackageItems(exercise);
-  // Never a key oracle for a one-attempt exam.
-  if (play.isOneAttempt(play.packageCategory(items))) {
-    throw new HttpsError(
-        "permission-denied", "Exams are checked only when you submit.",
-    );
-  }
-  const item = items.find((it) => it.id === questionId);
-  if (!item) {
-    throw new HttpsError("not-found", "This question is not in the exercise.");
-  }
-  return play.checkAnswer(item, data.answer || {});
-});
-
 /**
  * Scores a whole attempt, saves it and returns the review. `submitId` (the
  * app makes one per attempt, 2026-12-22) names the result, so a repeated
- * send finds the saved result and returns it again; apps from before then
- * send none and get a random id.
+ * send finds the saved result and returns it again (refused as `attempt-open`
+ * while a newer attempt of the exam runs); apps from before then send none
+ * and get a random id.
  */
 exports.finishExercise = onCall(async (request) => {
   const {uid, profile, preview, sample} = await requireCaller(request, {preview: ["student"]});
@@ -271,8 +276,18 @@ exports.finishExercise = onCall(async (request) => {
   }
   const results = db.collection(EXERCISE_RESULTS);
   const resultRef = submitId ? results.doc(`${exerciseId}_${uid}_${submitId}`) : results.doc();
+  const attemptRef = db.collection(EXERCISE_ATTEMPTS).doc(`${exerciseId}_${uid}`);
   const savedPayload = async () => {
     const result = (await resultRef.get()).data() || {};
+    // The attempt of a saved exam result is closed (one transaction below), so
+    // an open one is a newer attempt: it stays open and no key is sent.
+    if (play.isOneAttempt(result.category)) {
+      const attempt = await attemptRef.get();
+      if (attempt.exists && !(attempt.data() || {}).finishedAt) {
+        throw new HttpsError("failed-precondition", "Finish the attempt that is open first.",
+            {reason: "attempt-open"});
+      }
+    }
     const {review, transcripts, words} =
       await storedAttempt(resultRef.id, result, profile.level);
     return {...storedFigures(result), points: result.points || {}, review,
@@ -310,7 +325,6 @@ exports.finishExercise = onCall(async (request) => {
 
   // One transaction: a one-attempt exam is closed, the result, the answers
   // and the marking queue are saved and the mistakes move, or none of it.
-  const attemptRef = db.collection(EXERCISE_ATTEMPTS).doc(`${exerciseId}_${uid}`);
   const mistakesRef = db.collection(EXERCISE_MISTAKES).doc(uid);
   const saved = await db.runTransaction(async (tx) => {
     const [existing, attemptSnap, mistakesSnap] = await Promise.all([
@@ -484,7 +498,8 @@ exports.onExerciseListIndex = onDocumentWritten(`${EXERCISES}/{id}`, async (even
   }
 });
 
-/** Admin: builds the worksheet index and the package list fields (once). */
+/** Admin: builds the worksheet index, the package list fields and the class
+ * name lists (once). */
 exports.rebuildListIndexes = onCall({timeoutSeconds: 540, memory: "1GiB"}, async (request) => {
   const {profile} = await requireCaller(request);
   if (profile.role !== "admin") {
@@ -528,5 +543,8 @@ exports.rebuildListIndexes = onCall({timeoutSeconds: 540, memory: "1GiB"}, async
   for (const d of exercises.docs) {
     if (await reindexExercise(d.ref, d.data())) indexed += 1;
   }
-  return {sheets: groups.size, removed, exercises: exercises.size, indexed};
+  // 2026-12-25: the name lists of the classes from 14 days ago on.
+  const rosters = await rebuildRosters(db);
+  return {sheets: groups.size, removed, exercises: exercises.size, indexed,
+    rosters: rosters.classes};
 });

@@ -303,9 +303,9 @@ function checkAnswer(item, answer) {
  * stored on the bank items; missing = reading) so an HSK simulation can show
  * a mark per part; its `credit` adds up the share right of each question
  * (4 of 5 blanks = 0.8).
- * @param {{skipNoKey: boolean}} opts exercises pass `skipNoKey`: a question
+ * @param {{skipNoKey: boolean}} opts every caller passes `skipNoKey`: a question
  *   that still needs its answer key is left out of every figure and its
- *   review item says `noKey` (owner 2026-12-22). Tests count every question.
+ *   review item says `noKey` (owner 2026-12-22; tests since 2026-12-25).
  * @return {{score: number, correct: number, total: number,
  *   review: Array<{questionId: string, answered: boolean,
  *   correct: boolean, correctAnswer: Object, explanation: string}>,

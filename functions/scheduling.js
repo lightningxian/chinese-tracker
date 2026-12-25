@@ -13,6 +13,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
 const WEEKDAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
   "Saturday", "Sunday"];
+const WEEKDAY_NAMES_ID = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const DEFAULTS = {minGapMinutes: 0, weeklyHoursWarning: 20, defaultCapacity: 8,
   bookingCutoffMinutes: 0};
 
@@ -36,6 +39,35 @@ function clock(minutes) {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/** `Monday 28 Dec 2026` / `Senin 28 Des 2026` from `2026-12-28`. */
+function dateLabel(date, indonesian = false) {
+  const [y, m, d] = String(date).split("-").map(Number);
+  const day = (indonesian ? WEEKDAY_NAMES_ID : WEEKDAY_NAMES)[weekdayOf(date)] || "";
+  return `${day} ${d} ${(indonesian ? MONTHS_ID : MONTHS)[m - 1] || ""} ${y}`;
+}
+
+/** The name of a day the admin closed without a reason (the app shows its own
+ * word for it). */
+const NO_REASON = "Centre closed";
+
+/** The announcement of a closed day, or of a holiday on which classes run. */
+function dayTexts(date, closed, name = "") {
+  const [on, onId] = [dateLabel(date), dateLabel(date, true)];
+  return closed ? {
+    title: `No classes on ${on}`,
+    body: `${name ? `${name}. ` : ""}The centre is closed on ${on}. ` +
+      "Booked sessions go back to your voucher.",
+    titleId: `Tidak ada kelas pada ${onId}`,
+    bodyId: `${name ? `${name}. ` : ""}Pusat belajar tutup pada ${onId}. ` +
+      "Sesi yang sudah dipesan kembali ke voucher Anda.",
+  } : {
+    title: `Classes run on ${on}`,
+    body: `${name ? `${name}: the` : "The"} centre is open on ${on} and classes run as usual.`,
+    titleId: `Kelas tetap berjalan pada ${onId}`,
+    bodyId: `${name ? `${name}: pusat` : "Pusat"} belajar buka pada ${onId} dan kelas berjalan seperti biasa.`,
+  };
+}
+
 /** Epoch ms of a Jakarta day and minute (a session's start). */
 function startMs(date, minutes) {
   return Date.parse(`${date}T00:00:00Z`) - JAKARTA_OFFSET_MS + Number(minutes) * 60000;
@@ -56,26 +88,41 @@ function insideAvailability(windows, startMinutes, endMinutes) {
     Number(w.startMinutes) <= startMinutes && endMinutes <= Number(w.endMinutes));
 }
 
-/** Basic checks of a schedule form. @return {Array<{code, text}>} */
+/** Basic checks of a schedule form. @return {Array<{code, text, textId}>} */
 function validate(s, teacher) {
   const out = [];
-  if (!(s.weekday >= 1 && s.weekday <= 7)) out.push({code: "weekday", text: "Pick a weekday."});
+  if (!(s.weekday >= 1 && s.weekday <= 7)) {
+    out.push({code: "weekday", text: "Pick a weekday.", textId: "Pilih hari."});
+  }
   if (!(Number(s.endMinutes) > Number(s.startMinutes))) {
-    out.push({code: "time", text: "The class must end after it starts."});
+    out.push({code: "time", text: "The class must end after it starts.",
+      textId: "Jam selesai harus setelah jam mulai."});
   }
-  if (!(Number(s.capacity) >= 1)) out.push({code: "capacity", text: "At least 1 seat."});
-  if (!String(s.className || "").trim()) out.push({code: "name", text: "Give the class a name."});
-  if (!s.teacherId) out.push({code: "teacher", text: "Pick a teacher."});
-  if (!String(s.room || "").trim()) out.push({code: "room", text: "Pick a room."});
+  if (!(Number(s.capacity) >= 1)) {
+    out.push({code: "capacity", text: "At least 1 seat.", textId: "Minimal 1 kursi."});
+  }
+  if (!String(s.className || "").trim()) {
+    out.push({code: "name", text: "Give the class a name.", textId: "Beri nama kelas."});
+  }
+  if (!s.teacherId) out.push({code: "teacher", text: "Pick a teacher.", textId: "Pilih guru."});
+  if (!String(s.room || "").trim()) {
+    out.push({code: "room", text: "Pick a room.", textId: "Pilih ruangan."});
+  }
   if (s.validFrom && s.validTo && s.validTo < s.validFrom) {
-    out.push({code: "period", text: "The period ends before it starts."});
+    out.push({code: "period", text: "The period ends before it starts.",
+      textId: "Masa berlaku berakhir sebelum dimulai."});
   }
-  const levels = (teacher && teacher.levels) || [];
-  if (s.level && levels.length && !levels.includes(s.level)) {
-    out.push({code: "level",
-      text: `${teacher.name || "The teacher"} does not teach ${s.level} (${levels.join(", ")}).`});
-  }
+  out.push(...levelReasons(s.level, teacher));
   return out;
+}
+
+/** The level a teacher does not teach (no levels on the profile = every level). */
+function levelReasons(level, teacher) {
+  const levels = (teacher && teacher.levels) || [];
+  if (!level || !levels.length || levels.includes(level)) return [];
+  const list = levels.join(", ");
+  return [{code: "level", text: `${teacher.name || "The teacher"} does not teach ${level} (${list}).`,
+    textId: `${teacher.name || "Guru ini"} tidak mengajar ${level} (${list}).`}];
 }
 
 /**
@@ -118,38 +165,67 @@ function periodsOverlap(a, b) {
   return aFrom <= bTo && bFrom <= aTo;
 }
 
+/** "Andrea already teaches Kelas A on Monday 16:00–17:30." (or the room is
+ * taken). Owner 2026-11-23: back-to-back classes are fine; a clash that only
+ * comes from the admin's minimum gap ([gap] > 0) says so. */
+function taken(code, who, whoId, name, on, onId, o, gap) {
+  const time = `${clock(o.startMinutes)}–${clock(o.endMinutes)}`;
+  const verb = code === "room" ? ["is taken by", "dipakai"] : ["already teaches", "sudah mengajar"];
+  return {code,
+    text: `${who} ${verb[0]} ${name || "a class"} on ${on} ${time}` +
+      `${gap ? ` (${gap} minutes are needed between classes)` : ""}.`,
+    textId: `${whoId} ${verb[1]} ${name || "kelas lain"} pada ${onId} ${time}` +
+      `${gap ? ` (perlu jeda ${gap} menit antar kelas)` : ""}.`};
+}
+
+function unavailable(who, whoId, on, onId, s) {
+  const time = `${clock(s.startMinutes)}–${clock(s.endMinutes)}`;
+  return {code: "availability", text: `${who} is not available on ${on} ${time}.`,
+    textId: `${whoId} tidak bersedia mengajar pada ${onId} ${time}.`};
+}
+
+/**
+ * A session that is not where the weekly timetable puts it: a one-off, one
+ * the admin moved, one a substitute teaches, one that kept its old time
+ * because students had booked it. The weekly check looks at these one by one;
+ * the others are covered by their schedule.
+ */
+function offTimetable(x) {
+  return x.status !== "cancelled" &&
+    (!x.scheduleId || x.moved === true || Boolean(x.substituteFor) || x.scheduleChanged === true);
+}
+
 /**
  * The clashes of a schedule: the teacher's other schedules and one-off
  * sessions, and the room's. Each reason names the clashing class and time.
  * @param {Object} s the schedule being saved (with `id` when editing)
  * @param {Object} ctx {teacherName, teacherSchedules, roomSchedules,
  *   teacherSessions, roomSessions, availability, gapMinutes}
- * @return {Array<{code, text}>}
+ * @return {Array<{code, text, textId}>}
  */
 function conflicts(s, ctx) {
   const out = [];
   const gap = ctx.gapMinutes === undefined ? DEFAULTS.minGapMinutes : ctx.gapMinutes;
   const day = WEEKDAY_NAMES[s.weekday] || "";
+  const dayId = WEEKDAY_NAMES_ID[s.weekday] || "";
   const who = ctx.teacherName || "The teacher";
+  const whoId = ctx.teacherName || "Guru ini";
   const avail = (ctx.availability || {})[String(s.weekday)];
   if (ctx.availability && !insideAvailability(avail, s.startMinutes, s.endMinutes)) {
-    out.push({code: "availability", text: `${who} is not available on ${day} ` +
-      `${clock(s.startMinutes)}–${clock(s.endMinutes)}.`});
+    out.push(unavailable(who, whoId, day, dayId, s));
   }
   const live = (x) => x.active !== false && x.id !== s.id;
-  // Owner 2026-11-23: back-to-back classes are fine; a clash that only
-  // comes from the admin's minimum gap says so.
-  const gapNote = (o) => overlaps(o, s, 0) ? "" : ` (${gap} minutes are needed between classes)`;
+  const busy = (code, o, name, on, onId) =>
+    out.push(taken(code, code === "room" ? s.room : who, code === "room" ? s.room : whoId,
+        name, on, onId, o, overlaps(o, s, 0) ? 0 : gap));
   for (const o of (ctx.teacherSchedules || []).filter(live)) {
     if (o.weekday === s.weekday && periodsOverlap(o, s) && overlaps(o, s, gap)) {
-      out.push({code: "teacher", text: `${who} already teaches ${o.className} on ${day} ` +
-        `${clock(o.startMinutes)}–${clock(o.endMinutes)}${gapNote(o)}.`});
+      busy("teacher", o, o.className, day, dayId);
     }
   }
   for (const o of (ctx.roomSchedules || []).filter(live)) {
     if (o.weekday === s.weekday && periodsOverlap(o, s) && overlaps(o, s, gap)) {
-      out.push({code: "room", text: `${s.room} is taken by ${o.className} on ${day} ` +
-        `${clock(o.startMinutes)}–${clock(o.endMinutes)}${gapNote(o)}.`});
+      busy("room", o, o.className, day, dayId);
     }
   }
   const inPeriod = (date) => (!s.validFrom || date >= s.validFrom) &&
@@ -158,16 +234,136 @@ function conflicts(s, ctx) {
     if (x.scheduleId && x.scheduleId === s.id) continue;
     if (weekdayOf(x.sessionDate) === s.weekday && inPeriod(x.sessionDate) &&
         overlaps(x, s, gap)) {
-      out.push({code: "teacher", text: `${who} already teaches ${x.sessionTitle || "a class"} ` +
-        `on ${x.sessionDate} ${clock(x.startMinutes)}–${clock(x.endMinutes)}${gapNote(x)}.`});
+      busy("teacher", x, x.sessionTitle, dateLabel(x.sessionDate), dateLabel(x.sessionDate, true));
     }
   }
   for (const x of (ctx.roomSessions || [])) {
     if (x.scheduleId && x.scheduleId === s.id) continue;
     if (weekdayOf(x.sessionDate) === s.weekday && inPeriod(x.sessionDate) &&
         overlaps(x, s, gap)) {
-      out.push({code: "room", text: `${s.room} is taken by ${x.sessionTitle || "a class"} ` +
-        `on ${x.sessionDate} ${clock(x.startMinutes)}–${clock(x.endMinutes)}${gapNote(x)}.`});
+      busy("room", x, x.sessionTitle, dateLabel(x.sessionDate), dateLabel(x.sessionDate, true));
+    }
+  }
+  return out;
+}
+
+/** The active schedules that meet on [date], by weekday and period. */
+function schedulesOn(schedules, date) {
+  return (schedules || []).filter((x) => x.active !== false && sessionDates(x, date, 1).length > 0);
+}
+
+/**
+ * 2026-12-25: the clashes of ONE class on ONE date (a one-off, a moved class,
+ * a substitute). It looks at the real sessions of that date, plus the weekly
+ * schedules that meet that day and have no session document yet: a class
+ * that was moved, given to a substitute or cancelled has its document, so it
+ * no longer counts at its old place.
+ * @param {Object} s {id: the session itself or '', date, startMinutes,
+ *   endMinutes, room ('' = not checked), teachers: [{id, name, availability}]}
+ *   (availability null = not checked)
+ * @param {Object} ctx {sessions: of that date, schedules, existingIds: a Set of
+ *   the session ids that exist, daysOff: a Set of the teachers off that day,
+ *   day: {name, closed}, gapMinutes}
+ * @return {Array<{code, text, textId}>} closed, day_off, availability,
+ *   teacher, room
+ */
+function dateConflicts(s, ctx) {
+  const out = [];
+  const gap = Number(ctx.gapMinutes) || 0;
+  const on = dateLabel(s.date);
+  const onId = dateLabel(s.date, true);
+  if (ctx.day && ctx.day.closed) {
+    const why = ctx.day.name && ctx.day.name !== NO_REASON ? ` (${ctx.day.name})` : "";
+    out.push({code: "closed", text: `The centre is closed on ${on}${why}.`,
+      textId: `Pusat belajar tutup pada ${onId}${why}.`});
+  }
+  const existing = ctx.existingIds || new Set();
+  const others = [
+    ...(ctx.sessions || []).filter((x) => x.id !== s.id && x.status !== "cancelled"),
+    ...schedulesOn(ctx.schedules, s.date)
+        .filter((x) => !existing.has(sessionIdFor(x.id, s.date)))
+        .map((x) => ({...x, sessionTitle: x.className})),
+  ].filter((x) => overlaps(x, s, gap));
+  const busy = (code, x, who, whoId) => out.push(taken(code, who, whoId, x.sessionTitle, on, onId, x,
+      overlaps(x, s, 0) ? 0 : gap));
+  for (const t of s.teachers || []) {
+    const who = t.name || "The teacher";
+    const whoId = t.name || "Guru ini";
+    if (ctx.daysOff && ctx.daysOff.has(t.id)) {
+      out.push({code: "day_off", text: `${who} has a day off on ${on}.`,
+        textId: `${whoId} libur pada ${onId}.`});
+    }
+    if (t.availability && !insideAvailability(t.availability[String(weekdayOf(s.date))],
+        s.startMinutes, s.endMinutes)) {
+      out.push(unavailable(who, whoId, on, onId, s));
+    }
+    for (const x of others) if (teachersOf(x).includes(t.id)) busy("teacher", x, who, whoId);
+  }
+  if (s.room) for (const x of others) if (x.room === s.room) busy("room", x, s.room, s.room);
+  return out;
+}
+
+/**
+ * Why a booked student cannot come along when a class moves, or null.
+ * @param {Object} to {sessionDate, startMinutes, endMinutes}
+ * @param {Object|null} term the voucher the booking draws from
+ * @param {Array} booked the student's other bookings (same shape as [to])
+ */
+function cannotComeAlong(to, term, booked) {
+  if (term && term.deadlineDate && term.deadlineDate < to.sessionDate) return "expired";
+  return (booked || []).some((b) => b.sessionDate === to.sessionDate && overlaps(b, to, 0)) ?
+    "overlap" : null;
+}
+
+/** The warning of a weekly schedule about the teacher's coming days off. */
+function daysOffWarnings(s, name, dates, today) {
+  const hit = [...new Set(dates || [])].filter((d) => d >= today && sessionDates(s, d, 1).length > 0)
+      .sort();
+  if (!hit.length) return [];
+  return [{code: "day_off", dates: hit,
+    text: `${name || "The teacher"} has a day off on ` +
+      `${hit.map((d) => dateLabel(d)).join(", ")}. Those classes will need a substitute.`,
+    textId: `${name || "Guru ini"} libur pada ` +
+      `${hit.map((d) => dateLabel(d, true)).join(", ")}. Kelas itu perlu guru pengganti.`}];
+}
+
+/**
+ * What the teachers are told when a schedule is saved (or deleted: [after]
+ * null): new for you, changed (day, time, room, teachers), no longer yours.
+ * One notice per teacher; nothing when none of these changed.
+ * @param {Object|null} before the schedule as it was (null = new)
+ * @param {Object|null} after {className, weekday, startMinutes, endMinutes,
+ *   room, teacherId, teacherName, coTeacherIds, coTeacherNames, validFrom, active}
+ * @return {Array<{userId, title, titleId, body, bodyId}>}
+ */
+function scheduleNotices(before, after) {
+  const was = before && before.active !== false ? before : null;
+  const now = after && after.active !== false ? after : null;
+  const old = was ? teachersOf(was) : [];
+  const cur = now ? teachersOf(now) : [];
+  const names = (x) => [x.teacherName, ...(x.coTeacherNames || [])].filter(Boolean).join(", ");
+  const sameTeachers = JSON.stringify(old) === JSON.stringify(cur);
+  const place = (x, id) => `${(id ? WEEKDAY_NAMES_ID : WEEKDAY_NAMES)[x.weekday] || ""} ` +
+    `${clock(x.startMinutes)}–${clock(x.endMinutes)}${x.room ? `, ${x.room}` : ""}`;
+  const full = (x, id) => `${place(x, id)}${sameTeachers ? "" : ` (${names(x)})`}`;
+  const changed = was && now && (!sameTeachers ||
+    ["weekday", "startMinutes", "endMinutes", "room"].some((k) => was[k] !== now[k]));
+  const out = [];
+  for (const userId of new Set([...cur, ...old])) {
+    if (!old.includes(userId)) {
+      const from = now.validFrom ? [` from ${dateLabel(now.validFrom)}`,
+        ` mulai ${dateLabel(now.validFrom, true)}`] : ["", ""];
+      out.push({userId, title: "New class for you", titleId: "Kelas baru untuk Anda",
+        body: `${now.className}: every ${place(now)}${from[0]}.`,
+        bodyId: `${now.className}: setiap ${place(now, true)}${from[1]}.`});
+    } else if (!cur.includes(userId)) {
+      out.push({userId, title: "No longer your class", titleId: "Bukan kelas Anda lagi",
+        body: `${was.className} (${place(was)}) is no longer on your timetable.`,
+        bodyId: `${was.className} (${place(was, true)}) tidak ada lagi di jadwal Anda.`});
+    } else if (changed) {
+      out.push({userId, title: "Your class changed", titleId: "Kelas Anda berubah",
+        body: `${now.className}: was ${full(was)}, now ${full(now)}.`,
+        bodyId: `${now.className}: dulu ${full(was, true)}, sekarang ${full(now, true)}.`});
     }
   }
   return out;
@@ -222,6 +418,11 @@ function sessionIdFor(scheduleId, date) {
   return `${scheduleId}_${date.replace(/-/g, "")}`;
 }
 
+/** Students find and book the class: the switch of a one-off class is on. */
+function onBookingList(session) {
+  return session.generated === true && session.isOpen !== false;
+}
+
 /**
  * Why a student cannot book a session, or null.
  * @param {Object} session {status, sessionDate, startMinutes, endMinutes,
@@ -230,7 +431,8 @@ function sessionIdFor(scheduleId, date) {
  *   sessionsRemaining, sessionsBooked, deadlineDate}
  * @param {Array} booked the student's other booked sessions (same shape)
  * @param {number} nowMs
- * @param {Object} opts {studentLevel, maxDate}
+ * @param {Object} opts {studentLevel, maxDate, onList: only a class on the
+ *   students' booking list (their own booking, the waiting list)}
  * @return {string|null} full, no_sessions, expired, overlap, too_late,
  *   too_early, needs_teacher, level, closed
  *
@@ -241,6 +443,7 @@ function bookingRefusal(session, term, booked, nowMs, opts = {}) {
   const st = session.status || "scheduled";
   if (st === "needs_teacher") return "needs_teacher";
   if ((st !== "scheduled" && st !== "ongoing") || session.isConcluded === true) return "closed";
+  if (opts.onList && !onBookingList(session)) return "closed";
   if (startMs(session.sessionDate, session.endMinutes) <= nowMs) return "too_late";
   // Owner 2026-12-04: students book only today's and tomorrow's classes.
   if (opts.maxDate && String(session.sessionDate || "") > opts.maxDate) return "too_early";
@@ -278,7 +481,7 @@ function waitlistRefusal(session, term, booked, nowMs, opts = {}) {
   if (startMs(session.sessionDate, session.startMinutes) <= nowMs) return "too_late";
   const full = (Number(session.bookedCount) || 0) >= (Number(session.capacity) || 0);
   const r = bookingRefusal({...session, capacity: Number.MAX_SAFE_INTEGER}, term, booked, nowMs,
-      opts);
+      {...opts, onList: true});
   if (r) return r;
   return full ? null : "not_full";
 }
@@ -299,6 +502,9 @@ function termForBooking(terms, sessionDate) {
 module.exports = {
   DEFAULTS,
   WEEKDAY_NAMES,
+  NO_REASON,
+  dateLabel,
+  dayTexts,
   jakartaDate,
   weekdayOf,
   addDays,
@@ -312,10 +518,18 @@ module.exports = {
   validate,
   periodsOverlap,
   conflicts,
+  levelReasons,
+  offTimetable,
+  schedulesOn,
+  dateConflicts,
+  cannotComeAlong,
+  daysOffWarnings,
+  scheduleNotices,
   weeklyHours,
   suggestFreeSlots,
   sessionDates,
   sessionIdFor,
+  onBookingList,
   bookingRefusal,
   bookingMaxDate,
   waitlistRefusal,

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show Intl;
 import 'package:provider/provider.dart';
 
 import '../../firebase_options_staging.dart';
@@ -122,11 +123,10 @@ class _AppSessionState extends State<AppSession> {
   }
 
   void _showForegroundPush() {
-    final notification = _push.foregroundMessage.value?.notification;
-    if (notification == null) return;
-    final title = notification.title ?? '';
-    final body = notification.body ?? '';
-    final text = [title, body].where((s) => s.trim().isNotEmpty).join('\n');
+    final message = _push.foregroundMessage.value;
+    if (message == null) return;
+    final text = foregroundPushText(message,
+        indonesian: (Intl.defaultLocale ?? '').startsWith('id'));
     if (text.isEmpty) return;
     _messengerKey.currentState?.showSnackBar(
       SnackBar(content: Text(text), duration: const Duration(seconds: 6)),

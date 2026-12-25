@@ -73,6 +73,25 @@ assert.deepStrictEqual(
       total: p0.total, open: p0.open},
     {earned: 2, possible: 3, mark: 67, correct: 2, total: 3, open: 0});
 assert.deepStrictEqual(p0.points.L2, {earned: 0, max: 1, review: false, reason: "wrong"});
+
+// ---- A question whose answer is not known yet (keyMissing): left out of the
+// marks and of the maximum, whatever the student chose.
+const noKey = (item) => ({...item, keyMissing: true});
+const known = {L2: {index: 2}, L3: {index: 1}};
+for (const chosen of [{}, {L1: {index: 0}}, {L1: {index: 1}}]) {
+  const p = t.scorePart([noKey(split[0][0]), split[0][1], split[0][2]], {...chosen, ...known}, 100);
+  assert.deepStrictEqual([p.earned, p.possible, p.mark, p.correct, p.total, p.points.L1],
+      [1, 2, 50, 1, 2, undefined]);
+}
+// A part without any answer key leaves the paper, and the pass mark follows.
+const right = {"0": {L1: {index: 0}, L2: {index: 0}, L3: {index: 1}},
+  "1": {R1: {index: 0}, R2: {index: 0}}, "2": {W1: {index: 2}}};
+const cut = t.scoreTest([split[0].map(noKey), split[1], split[2]], format, right);
+assert.deepStrictEqual([cut.parts.map((p) => p.mark), cut.parts.map((p) => p.maxScore), cut.total, cut.max,
+  cut.passMark, cut.passed], [[0, 100, 100], [0, 100, 100], 200, 200, 120, true]);
+// No answer key at all: nothing to pass.
+const none = t.scoreTest(split.map((p) => p.map(noKey)), format, right);
+assert.deepStrictEqual([none.total, none.max, none.passed], [0, 0, false]);
 assert.strictEqual(t.scorePart([], {}, 100).mark, 0, "empty part = 0, no division by 0");
 
 const full = t.scoreTest(split, format, {

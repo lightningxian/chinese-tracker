@@ -80,6 +80,12 @@ class PreviewFirebase {
     }
   }
 
+  /// Signs out a preview that was open when the app was killed (Android keeps
+  /// its sign-in). Only the second app: the admin's own sign-in stays.
+  Future<void> signOutLeftover() async {
+    await FirebaseAuth.instanceFor(app: await _ready()).signOut();
+  }
+
   DocumentReference<Map<String, dynamic>> _user(FirebaseApp app, String id) =>
       FirebaseFirestore.instanceFor(app: app)
           .collection(AppConstants.usersCollection)

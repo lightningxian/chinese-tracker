@@ -11001,7 +11001,7 @@ abstract class AppLocalizations {
   /// No description provided for @approvalIntro.
   ///
   /// In en, this message translates to:
-  /// **'New students wait here. Pick their teacher and starting level, then approve or reject.'**
+  /// **'New students wait here. Pick their starting level, then approve or reject.'**
   String get approvalIntro;
 
   /// No description provided for @approvalEmpty.
@@ -12693,7 +12693,7 @@ abstract class AppLocalizations {
   /// No description provided for @substituteNone.
   ///
   /// In en, this message translates to:
-  /// **'No teacher is free at that time.'**
+  /// **'No teacher is free at that time. Move this class to another time, or cancel it.'**
   String get substituteNone;
 
   /// No description provided for @substituteTitle.
@@ -13758,18 +13758,6 @@ abstract class AppLocalizations {
   /// **'On the board, not booked in the app'**
   String get boardNotBooked;
 
-  /// No description provided for @dayClosedAnnTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No classes on {date}'**
-  String dayClosedAnnTitle(String date);
-
-  /// No description provided for @dayClosedAnnBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The centre is closed on {date}. Booked sessions go back to your voucher.'**
-  String dayClosedAnnBody(String date);
-
   /// No description provided for @newsTitle.
   ///
   /// In en, this message translates to:
@@ -14057,18 +14045,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tell students, parents and teachers that classes run'**
   String get dayOpenAnnounce;
-
-  /// No description provided for @dayOpenedAnnTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Classes run on {date}'**
-  String dayOpenedAnnTitle(String date);
-
-  /// No description provided for @dayOpenedAnnBody.
-  ///
-  /// In en, this message translates to:
-  /// **'the centre is open on {date} and classes run as usual.'**
-  String dayOpenedAnnBody(String date);
 
   /// No description provided for @dashNewsTitle.
   ///
@@ -19637,6 +19613,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The recording was not used: these worksheets have no listening questions.'**
   String get bookScanRecordingUnused;
+
+  /// No description provided for @classAddOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one class'**
+  String get classAddOne;
+
+  /// No description provided for @classSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Class saved.'**
+  String get classSaved;
+
+  /// No description provided for @classSaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get classSaveAnyway;
+
+  /// No description provided for @classSaveAnywayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you save it anyway, their booking is cancelled, the voucher session comes back and they are told why.'**
+  String get classSaveAnywayHint;
+
+  /// No description provided for @classTeacherRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a teacher.'**
+  String get classTeacherRequired;
+
+  /// No description provided for @classRoomRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a room.'**
+  String get classRoomRequired;
+
+  /// No description provided for @classBookable.
+  ///
+  /// In en, this message translates to:
+  /// **'Students can book it'**
+  String get classBookable;
+
+  /// No description provided for @classBookableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On: students find it in their booking list, like a timetable class. Off: only staff add students.'**
+  String get classBookableHint;
+
+  /// No description provided for @classConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not fit:'**
+  String get classConflictTitle;
+
+  /// No description provided for @classInfoMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved'**
+  String get classInfoMoved;
+
+  /// No description provided for @classMovedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from {when}'**
+  String classMovedFrom(String when);
+
+  /// No description provided for @classMovedFromRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from {when} ({room})'**
+  String classMovedFromRoom(String when, String room);
+
+  /// No description provided for @sessionScheduleChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable changed'**
+  String get sessionScheduleChanged;
+
+  /// No description provided for @classScheduleChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The timetable changed after students booked this class, so it kept its old day, time, room and teacher. An admin can change it with Move class.'**
+  String get classScheduleChanged;
+
+  /// No description provided for @moveClassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move class'**
+  String get moveClassTitle;
+
+  /// No description provided for @moveClassHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this class moves. The booked students come along and are told.'**
+  String get moveClassHint;
+
+  /// No description provided for @moveClassButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveClassButton;
+
+  /// No description provided for @moveClassAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Move anyway'**
+  String get moveClassAnyway;
+
+  /// No description provided for @moveClassCannotCome.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student cannot come along:} other{{count} students cannot come along:}}'**
+  String moveClassCannotCome(int count);
+
+  /// No description provided for @moveClassReasonOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'has another class at that time'**
+  String get moveClassReasonOverlap;
+
+  /// No description provided for @moveClassReasonExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'the voucher ends before that day'**
+  String get moveClassReasonExpired;
+
+  /// No description provided for @moveClassAnywayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you move it anyway, their booking is cancelled, the voucher session comes back and they are told why.'**
+  String get moveClassAnywayHint;
+
+  /// No description provided for @moveClassDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Class moved.} =1{Class moved with 1 student.} other{Class moved with {count} students.}}'**
+  String moveClassDone(int count);
+
+  /// No description provided for @moveClassDoneRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Class moved: {moved} came along, {removed} cancelled.'**
+  String moveClassDoneRemoved(int moved, int removed);
+
+  /// No description provided for @progressMyClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'My classes'**
+  String get progressMyClasses;
+
+  /// No description provided for @progressAllStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'All students'**
+  String get progressAllStudents;
+
+  /// No description provided for @progressAttentionEmptyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'No student from your classes in the last 30 days needs attention.'**
+  String get progressAttentionEmptyMine;
+
+  /// No description provided for @progressVoucherLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No sessions left} =1{1 session left} other{{count} sessions left}}'**
+  String progressVoucherLeft(int count);
+
+  /// No description provided for @progressVoucherEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Voucher ends today} =1{Voucher ends in 1 day} other{Voucher ends in {days} days}}'**
+  String progressVoucherEnds(int days);
+
+  /// No description provided for @progressVoucherUsedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions are used. A new voucher is needed for the next class.'**
+  String get progressVoucherUsedUp;
+
+  /// No description provided for @progressKpiVoucherUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions used'**
+  String get progressKpiVoucherUsed;
+
+  /// No description provided for @dayOffClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 class on that day needs a substitute.} other{{count} classes on that day need a substitute.}}'**
+  String dayOffClasses(int count);
 }
 
 class _AppLocalizationsDelegate

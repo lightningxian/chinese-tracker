@@ -399,6 +399,19 @@ async function accounts() {
   assert.equal(read(`users/${id}`).previewOf, "");
   await assert.rejects(call("quizOverview", id), reason("preview"));
 
+  // No audit entry, no preview: the account stays closed, no new password.
+  const lastPassword = signIns.get(id).password;
+  const setAudit = write.set;
+  write.set = (ref, ...rest) => {
+    if (ref.col === "audit_logs") throw new Error("the log cannot be written");
+    setAudit(ref, ...rest);
+  };
+  before = dump();
+  await assert.rejects(call("startPreview", "a1", {viewUid: "s1"}), reason("preview-audit"));
+  write.set = setAudit;
+  assert.equal(dump(), before);
+  assert.equal(signIns.get(id).password, lastPassword);
+
   // The first view makes the account; six is the most an admin keeps.
   const first = await call("startPreview", "a2", {viewUid: "t1"});
   assert.equal(read(`users/${first.id}`).previewOwner, "a2");
@@ -419,6 +432,18 @@ async function accounts() {
   assert.deepEqual(listOf("users").filter((u) => u.previewOwner === "a1").map((u) => u.role), ["student"]);
   assert.equal(listOf("users").filter((u) => u.previewOwner === "a2").length, 1);
   assert.deepEqual([...signIns.keys()], [first.id]);
+
+  // A deleted student: their own practice goes, the centre's records stay.
+  const own = ["quiz_progress/s2", "quiz_attempts/s2", "exercise_mistakes/s2", "mistake_sessions/s2",
+    "exercise_attempts/ex_s2", "exercise_answers/r2"];
+  const records = ["exercise_results/r2", "invoices/i2", "attendance/c_s2", "test_results/H1_s2",
+    "exercise_attempts/ex_s1"];
+  for (const path of [...own, ...records]) {
+    put(path, {...read(path), studentId: path.endsWith("s1") ? "s1" : "s2"});
+  }
+  await call("deleteUserAccount", "a3", {uid: "s2"});
+  assert.deepEqual(own.filter((path) => read(path)), []);
+  assert.deepEqual(records.filter((path) => !read(path)), []);
 
   // Opened again while the old tab closes it: the new sign-in stays good.
   const old = first.session;

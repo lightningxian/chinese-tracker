@@ -1,8 +1,19 @@
+import 'dart:async';
+
 import 'package:chinese_tracker/core/theme/app_theme.dart';
 import 'package:chinese_tracker/services/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// google_fonts starts to download Noto Sans while a theme is built, and a
+/// test has no network. That error comes later, on its own: on a busy machine
+/// before the run is over, and then it failed the test (seen 2026-12-25). It
+/// says nothing about the colours, so it stays in here; other errors go on.
+ThemeData withoutFontDownload(ThemeData Function() build) =>
+    runZonedGuarded(build, (e, s) {
+      if (!'$e'.contains('Failed to load font')) Error.throwWithStackTrace(e, s);
+    })!;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,8 +72,8 @@ void main() {
 
   test('both themes come from their own palette', () {
     AppColors.palette = AppPalette.dark;
-    final light = AppTheme.light();
-    final dark = AppTheme.dark();
+    final light = withoutFontDownload(AppTheme.light);
+    final dark = withoutFontDownload(AppTheme.dark);
     expect(light.brightness, Brightness.light);
     expect(light.scaffoldBackgroundColor, AppPalette.light.surface);
     expect(dark.brightness, Brightness.dark);

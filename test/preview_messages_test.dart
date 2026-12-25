@@ -122,10 +122,18 @@ void main() {
 
     testWidgets('that is added clears the boxes', (tester) async {
       final service = await open(tester);
+      service.classes = 0;
       await add(tester);
       expect(service.added, ['t1 2026-12-31 Libur']);
       expect(find.text('Libur'), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('says how many classes need another teacher', (tester) async {
+      await open(tester);
+      await add(tester);
+      expect(find.text('2 kelas pada hari itu perlu guru pengganti.'),
+          findsOneWidget);
     });
   });
 }
@@ -164,6 +172,11 @@ class _Timetable extends Fake implements TimetableService {
     if (fail case final e?) throw e;
     added.add('$teacherId $date $reason');
   }
+
+  int classes = 2;
+
+  @override
+  Future<int> comingClassesOn(String teacherId, String date) async => classes;
 
   @override
   Future<void> deleteDayOff(String id) async {

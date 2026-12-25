@@ -13,8 +13,8 @@ const {
   TEACHER_RECAPS,
   USERS,
   VOUCHER_HISTORY,
+  bookPendingClassDay,
   cancelSessionCore,
-  checkResult,
   closeForgottenAttempts,
   db,
   latinName,
@@ -26,11 +26,11 @@ const {
   requireSessionStaff,
   requireStaff,
   sched,
-  scheduleContext,
   schedulingSettings,
   tday,
   teachingDayPass,
 } = require("../shared");
+const {dateContext, lockPlace, personOf, placeReasons, refuse} = require("../class_changes");
 
 /** Teacher: confirm their own schedule. */
 exports.confirmSchedule = onCall(async (request) => {
@@ -62,6 +62,8 @@ exports.requestScheduleChange = onCall(async (request) => {
     status: "open", createdAt: FieldValue.serverTimestamp()});
   await db.collection(NOTIFICATIONS).add({kind: "session", title: "Schedule change request",
     body: `${latinName(profile)}: ${(s.data() || {}).className || ""} — ${reason}`,
+    titleId: "Permintaan ubah jadwal",
+    bodyId: `${latinName(profile)}: ${(s.data() || {}).className || ""} — ${reason}`,
     forRole: "admin", userId: "", targetRoute: "/admin/timetable", read: false,
     createdAt: FieldValue.serverTimestamp()});
   return {requestId: ref.id};
@@ -78,9 +80,11 @@ exports.resolveScheduleChange = onCall(async (request) => {
   const note = String(data.note || "").trim().slice(0, 500);
   await ref.update({status, note, resolvedAt: FieldValue.serverTimestamp()});
   const r = snap.data() || {};
+  const body = `${r.className || ""}${note ? ` — ${note}` : ""}`;
   await db.collection(NOTIFICATIONS).add({kind: "session",
-    title: status === "done" ? "Schedule change done" : "Schedule change declined",
-    body: `${r.className || ""}${note ? ` — ${note}` : ""}`, forRole: "teacher",
+    title: status === "done" ? "Schedule change done" : "Schedule change declined", body,
+    titleId: status === "done" ? "Jadwal sudah diubah" : "Permintaan ubah jadwal ditolak",
+    bodyId: body, forRole: "teacher",
     userId: r.teacherId || "", targetRoute: "/teacher", read: false,
     createdAt: FieldValue.serverTimestamp()});
   return {status};
@@ -146,13 +150,15 @@ exports.closeSession = onCall(async (request) => {
     // Owner 2026-11-23: a session past its start counts as started.
     const status = tday.effectiveStatus(s, Date.now());
     // A one-off session made by a teacher has no check-in step.
-    const decision = tday.closeDecision(status, byAdmin || s.generated !== true);
+    const started = Date.now() >= tday.atMs(s.sessionDate, s.startMinutes);
+    const decision = tday.closeDecision(status, byAdmin || s.generated !== true, byAdmin && started);
     if (decision === "already-done") {
       return {status: "done", already: true, credited: 0, excused: 0, failed: []};
     }
-    // A timetable session that has not started yet is not closed by anyone.
-    const early = s.generated === true && status === "scheduled" &&
-      Date.now() < tday.atMs(s.sessionDate, s.startMinutes);
+    // A class students book (timetable, or a one-off open for booking) or have
+    // booked is not closed by anyone before it starts.
+    const early = (s.generated === true || (Number(s.bookedCount) || 0) > 0) &&
+      status === "scheduled" && !started;
     if (decision !== "close" || early) {
       throw new HttpsError("failed-precondition", "Start the session first.",
           {reason: early ? "not-started" : decision});
@@ -250,55 +256,84 @@ exports.closeSession = onCall(async (request) => {
   });
 });
 
-/** Admin: the teachers who could take a session (available, level, no clash). */
+/** What a substitute's check looks at: the session's date and time, no room. */
+const placeOfSession = (s) => ({date: s.sessionDate, startMinutes: s.startMinutes,
+  endMinutes: s.endMinutes, room: ""});
+
+/**
+ * Admin: the teachers who could take a session: active, the level, not on a
+ * day off, free at that time (2026-12-25: the real classes of that date).
+ */
 exports.substituteCandidates = onCall(async (request) => {
   await requireAdmin(request);
-  const {session} = await loadSession((request.data || {}).sessionId);
+  const {ref, session} = await loadSession((request.data || {}).sessionId);
   const settings = await schedulingSettings();
-  const teachers = await db.collection(USERS).where("role", "==", "teacher").get();
+  const [teachers, ctx] = await Promise.all([
+    db.collection(USERS).where("role", "==", "teacher").get(),
+    dateContext(session.sessionDate, settings),
+  ]);
   const out = [];
   for (const d of teachers.docs) {
-    const t = d.data() || {};
-    if (d.id === session.teacherId || t.active === false) continue;
-    const s = {id: "", className: session.sessionTitle || "", weekday: sched.weekdayOf(session.sessionDate),
-      startMinutes: session.startMinutes, endMinutes: session.endMinutes,
-      room: session.room || "", teacherId: d.id, capacity: 1, level: session.level || "",
-      validFrom: session.sessionDate, validTo: session.sessionDate};
-    const {teacher, ctx} = await scheduleContext(s, settings);
-    const result = checkResult(s, teacher, {...ctx, roomSchedules: [], roomSessions: []}, settings);
-    if (result.ok) out.push({uid: d.id, name: latinName(t)});
+    if (d.id === session.teacherId) continue;
+    const person = personOf(d.id, d.data() || {}, settings);
+    if (!placeReasons(ref.id, placeOfSession(session), [person], ctx, session.level || "").length) {
+      out.push({uid: d.id, name: person.name});
+    }
   }
   return {candidates: out};
 });
 
-/** Admin: give a session to another teacher (everyone is told). */
+/**
+ * Admin: give a session to another teacher (everyone is told). The same
+ * check runs again inside the transaction, with the teacher's lock.
+ */
 exports.assignSubstitute = onCall(async (request) => {
   await requireAdmin(request);
   const data = request.data || {};
   const {ref, session} = await loadSession(data.sessionId);
-  const subId = String(data.teacherId || "");
-  const sub = await db.collection(USERS).doc(subId).get();
-  if (!sub.exists || (sub.data() || {}).role !== "teacher") {
+  const subId = String(data.teacherId || "").trim();
+  if (!subId || subId.includes("/")) {
     throw new HttpsError("invalid-argument", "Pick a teacher.", {reason: "teacher"});
   }
-  const subName = latinName(sub.data() || {});
+  const settings = await schedulingSettings();
   const atts = await db.collection("attendance").where("sessionId", "==", ref.id).get();
-  await db.runTransaction(async (tx) => {
+  const subName = await db.runTransaction(async (tx) => {
     const cur = (await tx.get(ref)).data() || {};
     if (["done", "cancelled"].includes(cur.status) || cur.isConcluded === true) {
       throw new HttpsError("failed-precondition", "This session is closed.", {reason: "done"});
     }
-    tx.update(ref, {teacherId: subId, teacherName: subName,
-      substituteFor: cur.substituteFor || cur.teacherId || "",
+    const bump = await lockPlace(tx, [subId], "");
+    const sub = await tx.get(db.collection(USERS).doc(subId));
+    if (!sub.exists || (sub.data() || {}).role !== "teacher") {
+      throw new HttpsError("invalid-argument", "Pick a teacher.", {reason: "teacher"});
+    }
+    const person = personOf(subId, sub.data() || {}, settings);
+    const ctx = await dateContext(cur.sessionDate, settings, (q) => tx.get(q));
+    const reasons = placeReasons(ref.id, placeOfSession(cur), [person], ctx, cur.level || "");
+    if (reasons.length) refuse(reasons);
+    const original = cur.substituteFor || cur.teacherId || "";
+    // A helper who takes the class over is no longer its helper.
+    const helpers = (cur.coTeacherIds || []).map((id, i) => [id, (cur.coTeacherNames || [])[i] || ""])
+        .filter(([id]) => id !== subId);
+    bump();
+    tx.update(ref, {teacherId: subId, teacherName: person.name,
+      coTeacherIds: helpers.map((h) => h[0]), coTeacherNames: helpers.map((h) => h[1]),
+      // The class's own teacher took it back: nobody is a substitute.
+      substituteFor: original === subId ? FieldValue.delete() : original,
+      needsTeacherReason: FieldValue.delete(),
       status: cur.status === "needs_teacher" ? "scheduled" : cur.status || "scheduled"});
     // The substitute's lists read attendance by teacher.
     for (const d of atts.docs) tx.update(d.ref, {teacherId: subId});
+    return person.name;
   });
+  await bookPendingClassDay(ref);
   const batch = db.batch();
-  const base = {kind: "session", title: "Substitute teacher", read: false,
+  const base = {kind: "session", title: "Substitute teacher", titleId: "Guru pengganti", read: false,
     createdAt: FieldValue.serverTimestamp(),
     body: `${session.sessionTitle || "Class"} ${session.sessionDate} ` +
-      `${sched.clock(session.startMinutes)}: ${subName} teaches.`};
+      `${sched.clock(session.startMinutes)}: ${subName} teaches.`,
+    bodyId: `${session.sessionTitle || "Kelas"} ${sched.dateLabel(session.sessionDate, true)} ` +
+      `${sched.clock(session.startMinutes)}: diajar ${subName}.`};
   batch.set(db.collection(NOTIFICATIONS).doc(), {...base, forRole: "teacher", userId: subId,
     targetRoute: "/teacher"});
   if (session.teacherId) {
