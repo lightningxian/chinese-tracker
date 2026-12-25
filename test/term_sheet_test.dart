@@ -116,10 +116,10 @@ void main() {
           visits: const [],
           student: AppUser(uid: id, email: '', name: latin, role: 'student', nameChinese: cn),
         );
-    final rows = [r('a', '谢期娥', 'Aikiyo'), r('b', '蔡国征', 'Felix'), r('c', '', 'Bryan')];
-    expect(rows[0].pinyinName, 'Xie Qi E');
+    final rows = [r('a', '谢小雨', 'Sari'), r('b', '蔡明华', 'Budi'), r('c', '', 'Bimo')];
+    expect(rows[0].pinyinName, 'Xie Xiao Yu');
     final g = TermSheet.group(rows, todayKey: '2026-12-16');
-    expect(g.single.rows.map((x) => x.term.id), ['c', 'b', 'a'], reason: 'Bryan, Cai, Xie');
+    expect(g.single.rows.map((x) => x.term.id), ['c', 'b', 'a'], reason: 'Bimo, Cai, Xie');
   });
 
   test('two vouchers of one student are two rows', () {

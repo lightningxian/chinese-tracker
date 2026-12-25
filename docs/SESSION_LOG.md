@@ -264,10 +264,10 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 - Owner: six real students since 2026-12-14 (more this week); students attend through the
   app, WhatsApp check-in kept alongside.
-- Checked live in the owner's Chrome as teacher Stefany (read only): six students, the
+- Checked live in the owner's Chrome as a teacher (read only): six students, the
   Tuesday class with one booking. Fixed: the teacher home missed classes she helps teach;
   a holiday notice could be posted twice (fixed id per day, needs the functions deploy).
-- Live: web + APK 0.1.85 build 321 on both addresses (release signer, same hash); checked in Chrome: Stefany's home shows the Tuesday class.
+- Live: web + APK 0.1.85 build 321 on both addresses (release signer, same hash); checked in Chrome: the teacher's home shows the Tuesday class.
 - Functions deployed (owner: "Yes, deploy functions"): 87 active; one notice per day and the `removedAtClose` clean-up are live.
 - Seen, not changed: holiday notices are in English on Indonesian screens; "1 menunggu"
   on a class card means "not yet charged", easy to read as a waiting list.

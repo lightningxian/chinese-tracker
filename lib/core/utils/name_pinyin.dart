@@ -1,7 +1,7 @@
 import 'package:lpinyin/lpinyin.dart';
 
 /// Owner 2026-12-16: the NAMA PINYIN column of the Term sheet, made from the
-/// Chinese name as on the paper sheet ("蔡国征" → "Cai Guo Zheng"): one
+/// Chinese name as on the paper sheet ("蔡明华" → "Cai Ming Hua"): one
 /// capitalised syllable per character, no tone marks. Uses lpinyin (BSD-2,
 /// a dictionary in Dart; nothing is sent anywhere).
 ///

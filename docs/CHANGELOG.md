@@ -6,6 +6,24 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-25 — Claude (BUILD chat): invented names in the public test files
+
+**What changed**
+- `test/name_pinyin_test.dart`, `test/term_sheet_test.dart` and the comment in
+  `lib/core/utils/name_pinyin.dart` use invented names (same family names, so the
+  surname readings are still tested); `docs/` no longer names a teacher in the
+  v0.1.85 and v0.1.86 entries.
+- `test/story_pages_test.dart`: the story and its four questions are made up.
+
+**Why**
+- Review of v0.1.85 to v0.1.110 by the PLAN chat (docs/PLAN.md section 1, points 2
+  and 8): the repository is public and those names came from the paper term list.
+
+**For review**
+- No behaviour change, nothing to deploy. The old names are still in the git
+  history; the owner decides about that.
+
+
 ## 2026-12-24 — Claude (BUILD chat): Exercise Book reader (v0.1.110)
 
 **Live 2026-12-24** (owner: "Yes, deploy both"): web and APK 0.1.110 (build 380, release signer, SHA-256 `38235b7b…`)
@@ -895,7 +913,7 @@ easy-study.id and chinese-tracker.web.app; release v0.1.99.
   (all ACTIVE, new code), then web + APK 0.1.86 build 325 on both addresses
   (release signer, same hash). Teacher's marking list opens on live. Flow test on
   GitHub run 49462987974. The six students approved before
-  keep `teacherId` = Stefany in their profile; nothing reads it for access any
+  keep `teacherId` = their old teacher in their profile; nothing reads it for access any
   more except the old one-off class rule (harmless). Rules tests 108 + 1 skipped;
   flow test steps for approval and marking updated.
 
