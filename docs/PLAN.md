@@ -74,7 +74,63 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting and all 87 functions at release v0.1.84 (8192a52), the rules at 5c44f51
+still answers), hosting at release v0.1.110 (cd00bdd, build 380), 102 functions (95 from the
+v0.1.108 deploy, the five changed ones from v0.1.109), rules and 99 indexes equal to the repo
+(v0.1.85 to v0.1.110, the PC 2026-12-15 to 2026-12-24, 26 releases: helper teachers and holiday
+notices, no fixed teacher per student, seats on any class, Users by role and HSK level, the
+update button inside the Android app, a move down a level, the class page and the Term sheet,
+tests safe on a phone, the Quiz word path with its editor, the exercise improvements, stories and
+one upload per paper, Preview for admins, the Exercise Book reader. **Checked from the Mac
+2026-12-25 at 4ac1d2c:** analyzer 16 infos; 798 Flutter tests with 3 skipped; 26 node suites;
+rules tests 127 pass with 1 skipped; 102 exports = 102 on live, all active, Node 22, 85 + 17 by
+region; live rules (2026-12-24) and Storage rules equal the repo; 99 indexes on live = 99 in the
+repo; `main.dart.js` 4,197,440 bytes the same on both addresses, `version.json` 0.1.110 build
+380, no key inside; live APK 119,793,486 bytes, the same SHA-256 on both addresses (38235b7b…),
+`unzip -tq` passes, release signer, versionCode 380, only `REQUEST_INSTALL_PACKAGES` added;
+GitHub checks and the nightly flow green, release v0.1.110 exists, 3 dependency alerts open; no
+secret tracked. Five focused reads (rules, functions, Preview, Android update and hosting,
+committed content). **No hole in the new code's sign-in or role checks; Preview refuses every
+write in a real person's name. Findings for BUILD, in order:**
+1. **Rules, older than this range, confirmed:** any teacher may update any `class_sessions`
+   doc; `coTeacherIds`, `capacity`, `capacityOverride`, the date and times are not in
+   `sessionFunctionFields()` (`firestore.rules:438-449`). A teacher who writes their own uid into
+   `coTeacherIds` passes `requireSessionStaff` and may close or cancel another teacher's class;
+   any teacher may set the seats of any class with no bounds.
+2. **Real names in the public repo:** `test/name_pinyin_test.dart:7-18` (12 names, the comment
+   says they come from the paper term list), `test/term_sheet_test.dart:119`,
+   `lib/core/utils/name_pinyin.dart:4`; a teacher's first name in `docs/SESSION_LOG.md` and
+   `docs/CHANGELOG.md` (v0.1.85 entry). Replace with invented names; they stay in the history.
+3. **Rules against the privacy policy, older, confirmed:** an approved student reads every
+   attendance record of any open class (`firestore.rules:852-861`): the full Latin name, the
+   staff note and now `minutesAttended`, where the policy says "only your Chinese name"; any
+   approved account reads any profile photo; teachers read visitors' placement name and
+   WhatsApp, which the policy's teacher line does not say.
+4. **Move down does not restart the promotion count** (`functions/handlers/tests.js:827-832`,
+   `functions/shared.js:1200-1221`, `functions/promotion.js:201`): the next test or checklist
+   result recounts the old passes; after an approved promotion no new recommendation ever comes,
+   after a manual one "Promotion to check" comes back at once. Reproduced on the in-memory
+   harness.
+5. **An Auth account with no `users` doc counts as approved** (`firestore.rules:58-61`): it
+   reads exercises, lessons, schedules, announcements, settings and published materials' data.
+6. **Quiz:** only the level's own list version is pinned; wrong choices come from lower lists,
+   so a word saved on a lower list while a round is open makes `finishQuizLevel` check other
+   questions (a perfect paper scored 1 of 10 in a pure test). `deleteMyAccount` keeps
+   `quiz_progress/{uid}` and `quiz_attempts/{uid}`.
+7. **Update trusts only the host:** the SHA-256 comes from the same host as the APK and nothing
+   checks the package name or signer before the installer opens; `scripts/deploy_web.sh` with no
+   flag reuses any local APK build without a version or signer check (this Mac holds one of
+   4 Dec, versionCode 1: never run the no-flag form here).
+8. Low: supervised tests score option A as right when `keyMissing`; `finishExercise` with an
+   older `submitId` returns the review while a new exam attempt is open; any teacher updates any
+   attendance record also after the close, `notes` unbounded; `progress_notes.teacherName`
+   unchecked; `question_bank_media` listable by students; four stems numbered 83 to 86 in
+   `test/story_pages_test.dart:19-22` look like a real paper and are not marked made up.
+9. Preview, low: the audit line is fail-open; on Android a killed app keeps the preview sign-in
+   until `previewUntil`; Storage skips the owner check (already known).
+10. Deploy note: v0.1.109 deployed five functions, the other 95 run the v0.1.108 `shared.js`;
+    harmless now, the next shared change needs a full deploy.
+**Thesis:** not yet brought to v0.1.110; see the session log.)
+v0.1.84
 (v0.1.84, the PC 2026-12-14: a student who does not come loses no session. The close dialog asks
 Present or Not here; Not here cancels the booking (`tday.closeStatus` gives `removed`, no ledger
 line, the 2 months do not start); an admin or the class's teacher takes a booked name off until

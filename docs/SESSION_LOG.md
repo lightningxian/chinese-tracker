@@ -13,6 +13,22 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+### 2026-12-25 — Claude (PLAN chat, Mac): v0.1.85 to v0.1.110 reviewed
+
+- 26 releases checked at 4ac1d2c. Analyzer 16 infos; 798 Flutter tests, 3 skipped; 26 node
+  suites; rules tests 127 pass, 1 skipped. Live: 102 functions active and equal to the repo list,
+  rules and 99 indexes equal the repo, web and APK 0.1.110 build 380 the same on both addresses,
+  release signer, GitHub checks and the nightly flow green.
+- Five focused reads: rules, functions, Preview, the Android update and hosting, committed
+  content. The new code's sign-in and role checks hold; Preview refuses every write in a real
+  person's name; no secret, no book or paper text, no binary was committed.
+- **Ten findings for BUILD, listed in `docs/PLAN.md` §1.** The first three matter most: a
+  teacher can write themselves into another class's helper list and then close it (old rule);
+  real student names sit in two test files of the public repo; a student can read the attendance
+  records of any open class with the Latin name and the staff note, against the privacy policy.
+- The thesis book is still at v0.1.84: the function count, the rules test count, the
+  teacher-and-student relation and all screenshots need a new pass.
+
 ### 2026-12-24 — Claude (BUILD chat, PC): Exercise Book reader (v0.1.110)
 - Owner: 11 Exercise Book PDFs came out broken in the question bank; "Build it". Scan paper now reads these books from
   their own text, one worksheet per package, with the answers of the KUNCI pages and a check page before saving.
