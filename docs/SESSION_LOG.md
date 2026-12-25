@@ -19,7 +19,11 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   approval text (point 11) and `checkExerciseAnswer`. Details in `docs/CHANGELOG.md`.
 - New: `saveClass`, `moveSession`, `onTeacherDayOffWritten`, `onAttendanceRoster`; collections `class_rosters` and
   `placement_contacts`; 105 functions after the deploy.
-- **Pushed, not deployed.** Needs the owner's yes: functions, rules, Storage rules, web, APK.
+- **Live since 2026-12-26** (owner: "Yes, deploy all"): 105 functions, rules, Storage rules, web and APK 0.1.111 (386),
+  release v0.1.111. The first functions deploy left `cleanPlacementResults` out (Google's limit, 429); a second run of
+  that one worked. The owner pressed Rebuild list indexes and Rebuild progress summaries before the rules went out.
+- Next to watch: the 02:00 job moves old visitor numbers out of `test_attempts`; the first Sunday run tidies old-day
+  classes.
 
 ### 2026-12-25 — Claude (PLAN chat, Mac): Bab III and Bab I, owner's two decisions
 

@@ -74,8 +74,8 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.110 (cd00bdd, build 380), 102 functions (95 from the
-v0.1.108 deploy, the five changed ones from v0.1.109), rules and 99 indexes equal to the repo
+still answers), hosting at release v0.1.111 (ddf1596, build 386) since 2026-12-26, 105 functions
+(all from the v0.1.111 deploy, 2026-12-25), rules and 99 indexes equal to the repo
 (v0.1.85 to v0.1.110, the PC 2026-12-15 to 2026-12-24, 26 releases: helper teachers and holiday
 notices, no fixed teacher per student, seats on any class, Users by role and HSK level, the
 update button inside the Android app, a move down a level, the class page and the Term sheet,
@@ -131,10 +131,10 @@ write in a real person's name. Findings for BUILD, in order:**
 9. Preview, low: the audit line is fail-open; on Android a killed app keeps the preview sign-in
    until `previewUntil`; Storage skips the owner check (already known).
    **BUILD, 2026-12-25: points 1 and 3 to 9, point 11 and the seven app gaps are fixed in v0.1.111
-   (d9386e0), pushed, not deployed; from point 7 the check inside the app is left out
+   (d9386e0), live since 2026-12-26; from point 7 the check inside the app is left out
    (`ota_update` has no step for it).**
 10. Deploy note: v0.1.109 deployed five functions, the other 95 run the v0.1.108 `shared.js`;
-    harmless now, the next shared change needs a full deploy.
+    harmless now, the next shared change needs a full deploy. (Done: full deploy 2026-12-25.)
 11. Small: the approval page still says "Pick the teacher and the starting level" (both
     languages) though only the level is asked.
 **Thesis book at v0.1.110 since 2026-12-25:** text, function table, code excerpts, all 37

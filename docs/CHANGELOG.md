@@ -8,7 +8,9 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-25 — Claude (BUILD chat): app gaps and safety points together (v0.1.111)
 
-**Not live yet:** waits for the owner's yes (rules, functions, web and APK together).
+**Live since 2026-12-26** (functions 2026-12-25 evening, both rebuilds pressed by the owner, then rules, Storage rules,
+web and APK 0.1.111 build 386). Checked: 105 functions active, both addresses the same version and APK (release
+signer), rules refuse a stranger, 99 indexes on live = the repo, no server errors.
 
 **What changed: classes**
 - **Move class** (admin): one class goes to another day, time, room or teacher (`moveSession`). Booked students who
