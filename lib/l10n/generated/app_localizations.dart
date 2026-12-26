@@ -3941,8 +3941,8 @@ abstract class AppLocalizations {
   /// No description provided for @adminUsersLevelFailed.
   ///
   /// In en, this message translates to:
-  /// **'{failed, plural, =1{1 student could not be changed. Try that one again.} other{{failed} students could not be changed. Try those again.}}'**
-  String adminUsersLevelFailed(int failed);
+  /// **'{failed, plural, =1{This student could not be changed and is still ticked: {names}. Try again.} other{{failed} students could not be changed and are still ticked: {names}. Try again.}}'**
+  String adminUsersLevelFailed(int failed, String names);
 
   /// No description provided for @adminUsersLevelSet.
   ///
@@ -4159,6 +4159,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User not found'**
   String get adminUserFormNotFound;
+
+  /// No description provided for @adminUserFormLevelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The other changes are saved, but the level could not be changed. Try again.'**
+  String get adminUserFormLevelFailed;
 
   /// No description provided for @adminUserFormUpdated.
   ///

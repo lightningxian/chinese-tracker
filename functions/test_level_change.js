@@ -47,6 +47,8 @@ async function setLevel() {
   put("users/t1", {role: "teacher"});
   const out = await call("promoteStudent", {direction: "set", toLevel: "HSK 2",
     studentIds: ["s1", "s2", "s3", "s3", "s4", "t1", "gone"]});
+  assert.equal(out.failedIds.length, 2);
+  delete out.failedIds;
   assert.deepEqual(out, {changed: 3, same: 1, failed: 2});
   const history = (id) => [...store.entries()].filter(([k]) => k.startsWith(`users/${id}/level_history/`))
       .map(([, v]) => [v.kind, v.from, v.to, v.reason]);

@@ -2395,12 +2395,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminUsersLevelReason => 'Reason (optional, only staff see it)';
 
   @override
-  String adminUsersLevelFailed(int failed) {
+  String adminUsersLevelFailed(int failed, String names) {
     String _temp0 = intl.Intl.pluralLogic(
       failed,
       locale: localeName,
-      other: '$failed students could not be changed. Try those again.',
-      one: '1 student could not be changed. Try that one again.',
+      other:
+          '$failed students could not be changed and are still ticked: $names. Try again.',
+      one:
+          'This student could not be changed and is still ticked: $names. Try again.',
     );
     return '$_temp0';
   }
@@ -2553,6 +2555,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUserFormNotFound => 'User not found';
+
+  @override
+  String get adminUserFormLevelFailed =>
+      'The other changes are saved, but the level could not be changed. Try again.';
 
   @override
   String adminUserFormUpdated(String name) {

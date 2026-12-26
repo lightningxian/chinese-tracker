@@ -42,7 +42,8 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
-  String _level = AppConstants.hskLevels.first;
+  /// Null for an old account without a level: nothing is chosen for them.
+  String? _level;
   bool _levelPicked = false;
 
   /// Build 3: the levels a teacher teaches (Build 6 uses them).
@@ -84,7 +85,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
     _parentPhoneController.text = user.parentPhone ?? '';
     setState(() {
       _user = user;
-      _level = user.level ?? AppConstants.hskLevels.first;
+      _level = AppConstants.hskLevels.contains(user.level) ? user.level : null;
       _levels = user.levels.toSet();
       _termSize = user.termSize ?? AppConstants.defaultTermSize;
       _loading = false;
@@ -120,12 +121,14 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                 : null,
           );
       // The level goes through the function, which keeps the history and
-      // tells the student. One who still waits for approval gets it there.
+      // tells the student; only when the admin picked another one.
+      final level = _level;
       if (user.isStudent &&
-          _level != user.level &&
-          (_levelPicked || !user.awaitsApproval)) {
-        final failed = await PromotionService().setLevel([user.uid], _level);
-        if (failed > 0) throw StateError('level');
+          _levelPicked &&
+          level != null &&
+          level != user.level &&
+          !await _saveLevel(user.uid, level)) {
+        return;
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -136,13 +139,39 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = e is StateError
-            ? context.l10n.adminUsersLevelFailed(1)
-            : friendlyError(e));
+        setState(() => _error = friendlyError(e));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// The profile is saved by now. When the level is not, the page says so,
+  /// keeps the choice for another try and goes on from what the server has.
+  Future<bool> _saveLevel(String uid, String level) async {
+    final firestore = context.read<FirestoreService>();
+    try {
+      if ((await PromotionService().setLevel([uid], level)).isEmpty) return true;
+    } catch (e) {
+      debugPrint('set level: $e');
+    }
+    AppUser? now;
+    try {
+      now = await firestore.getUser(uid);
+    } catch (e) {
+      debugPrint('read after set level: $e');
+    }
+    // Only the answer was lost: the level is there.
+    if (now?.level == level) return true;
+    if (!mounted) return false;
+    setState(() {
+      _user = now ?? _user;
+      _level = _user?.level;
+      _startSig = _sig();
+      _level = level;
+      _error = context.l10n.adminUserFormLevelFailed;
+    });
+    return false;
   }
 
   /// Owner 2026-11-24: what the editor held when it opened (or loaded).

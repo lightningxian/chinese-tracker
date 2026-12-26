@@ -29,6 +29,7 @@ class _FakeSource implements UsersSource {
   final labelCalls = <Set<String>>[];
   final activeCalls = <(List<String>, bool)>[];
   final levelCalls = <(List<String>, String)>[];
+  String? levelFails;
   int countCalls = 0;
   Object? failWith;
 
@@ -63,9 +64,10 @@ class _FakeSource implements UsersSource {
   }
 
   @override
-  Future<int> setLevel(List<String> uids, String level, String reason) async {
+  Future<List<String>> setLevel(
+      List<String> uids, String level, String reason) async {
     levelCalls.add((uids, level));
-    return 0;
+    return [for (final id in uids) if (id == levelFails) id];
   }
 
   @override
@@ -190,6 +192,19 @@ void main() {
     await vm.bulkSetLevel([picked.first], 'HSK 2');
     expect(source.levelCalls.single.$1, ['t1']);
     expect(source.levelCalls.single.$2, 'HSK 2');
+    vm.dispose();
+  });
+
+  test('Set level that misses one student keeps that one ticked', () async {
+    final source = _FakeSource()..levelFails = 's1';
+    final vm = AdminUsersViewModel(source);
+    await _settle();
+    vm.setSelected({'s1', 't1'});
+    final missed =
+        await vm.bulkSetLevel(vm.selectedUsers(vm.visible(role)), 'HSK 2');
+    expect(missed.map((u) => u.uid), ['s1']);
+    expect(vm.selected, {'s1'});
+    expect(vm.busy, isFalse);
     vm.dispose();
   });
 

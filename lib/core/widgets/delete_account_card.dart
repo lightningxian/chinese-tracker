@@ -93,7 +93,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final email = auth.appUser?.email ?? ActiveFirebase.auth.currentUser?.email ?? '';
     try {
       await auth.reauthenticate(_password.text);
-      await functions.httpsCallable('deleteMyAccount').call<dynamic>({});
+      await functions
+          .httpsCallable('deleteMyAccount',
+              options: HttpsCallableOptions(timeout: const Duration(minutes: 5)))
+          .call<dynamic>({});
       if (email.isNotEmpty) await saved.removeAccount(email);
       navigator.pop();
       await auth.signOut();

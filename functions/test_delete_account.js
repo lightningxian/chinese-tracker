@@ -81,6 +81,9 @@ function seedTraces(id) {
   put(`placement_contacts/pl_${id}`, {whatsapp: "0800"});
   put(`test_attempts/pl_${id}`, {visitorWhatsapp: "0800"});
   put(`student_class_terms/v_${id}`, {studentId: id, status: "active", sessionsBooked: 2, totalSessions: 8});
+  // Put on a one-off class by a teacher: no booking.
+  put(`attendance/oneoff_${id}`, {studentId: id, sessionId: "oneoff", sessionDate: day(3),
+    attended: true, joinedBy: "teacher", studentName: "Rina"});
   for (const [sid, n, more] of [["past", -3, {closed: true, attended: true}], ["now", -1, {}], ["next", 2, {}]]) {
     put(`attendance/${sid}_${id}`, {studentId: id, sessionId: sid, sessionDate: day(n), booked: true,
       studentName: "Rina", studentNameChinese: `丽娜${id}`, classTermId: `v_${id}`, ...more});
@@ -130,7 +133,7 @@ function seedTraces(id) {
   await call("deleteMyAccount", "s1");
 
   // A second run changes nothing but the audit log.
-  const dump = () => JSON.stringify([...store.entries()].filter(([k]) => !k.startsWith("audit_logs/")));
+  const dump = () => JSON.stringify([...store.entries()].filter(([k]) => !/^(audit_logs|deleted_accounts)\//.test(k)));
   const before = dump();
   assert.deepEqual(await call("deleteUserAccount", "a1", {uid: "s1"}), {deleted: true});
   assert.equal(dump(), before);
@@ -178,7 +181,7 @@ function seedTraces(id) {
   const before10 = theirs();
   await call("deleteMyAccount", "s1");
   const left = [...store.keys()].filter((k) => /s1$|s1_|s1\//.test(k)).sort();
-  assert.deepEqual(left, ["attendance/c1_s1", "attendance/now_s1", "attendance/past_s1",
+  assert.deepEqual(left, ["attendance/c1_s1", "attendance/now_s1", "attendance/past_s1", "deleted_accounts/s1",
     "exercise_results/ex_s1", "marking_items/T1_s1_q9", "placement_results/pl_s1",
     "student_class_terms/v_s1", "test_attempts/pl_s1", "test_results/T1_s1"]);
   assert.deepEqual([read("placement_results/pl_s1").whatsapp, read("placement_results/pl_s1").total,
@@ -195,6 +198,8 @@ function seedTraces(id) {
     assert.deepEqual(read(`class_rosters/${id}`).names, ["丽娜s10"]);
   }
   assert.equal(read("attendance/past_s1").studentName, "Rina");
+  assert.ok(!has("attendance/oneoff_s1") && has("attendance/oneoff_s10"),
+      "off a coming class staff put them on, or its close charges the voucher");
   assert.equal(rosters.changesRoster({sessionId: "past", attended: true, studentName: "R"},
       {sessionId: "past", attended: true, studentName: "R", accountDeleted: true}), true);
 
@@ -219,10 +224,16 @@ function seedTraces(id) {
 
   // Somebody deleted before this change: Rebuild progress summaries cleans up.
   seedTraces("old");
+  // A trigger took the summary away already: the kept records still name them.
+  store.delete("progress_summary/old");
+  put("test_results/T1_old", {studentId: "old", codeId: "T1", status: "final", total: 90});
+  // A visitor's test has no person behind it.
+  put("test_results/T9_visitor", {studentId: "", visitor: true});
   const rebuilt = await call("rebuildProgressSummaries", "a1");
   assert.equal(rebuilt.cleaned, 1);
   assert.ok(!has("progress_summary/old") && !has("level_promotions/old_2") && has("attendance/past_old"));
-  assert.ok(has("progress_summary/s10"));
+  assert.ok(has("deleted_accounts/old") && !has("progress_notes/n_old") && !has("leaderboards/T1/entries/old"));
+  assert.ok(has("progress_summary/s10") && !has("deleted_accounts/s10"));
   assert.equal((await call("rebuildProgressSummaries", "a1")).cleaned, 0);
 
   console.log("delete account: all checks passed");

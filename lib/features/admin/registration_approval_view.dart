@@ -236,7 +236,8 @@ class _ApprovalCardState extends State<_ApprovalCard> {
     if (ok != true || !mounted) return;
     await _run(
       () => ActiveFirebase.functions
-          .httpsCallable('deleteUserAccount')
+          .httpsCallable('deleteUserAccount',
+              options: HttpsCallableOptions(timeout: const Duration(minutes: 5)))
           .call({'uid': _s.uid}),
       l.adminUsersDeleted(_s.email),
     );

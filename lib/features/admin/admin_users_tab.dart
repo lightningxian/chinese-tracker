@@ -150,7 +150,7 @@ class _AdminUsersTabState extends State<AdminUsersTab>
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } catch (e) {
       final text = e is _LevelNotSet
-          ? l.adminUsersLevelFailed(e.count)
+          ? l.adminUsersLevelFailed(e.names.length, e.names.join(', '))
           : friendlyError(e);
       messenger.showSnackBar(
         SnackBar(content: Text(text), backgroundColor: AppColors.error),
@@ -227,7 +227,9 @@ class _AdminUsersTabState extends State<AdminUsersTab>
     if (chosen == null || !mounted) return;
     await _runBulk(() async {
       final failed = await _vm.bulkSetLevel(students, chosen, reason: reason);
-      if (failed > 0) throw _LevelNotSet(failed);
+      if (failed.isNotEmpty) {
+        throw _LevelNotSet([for (final u in failed) u.staffLabel]);
+      }
     }, l.adminUsersLevelSet(students.length, chosen));
   }
 
@@ -470,7 +472,8 @@ class _AdminUsersTabState extends State<AdminUsersTab>
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ActiveFirebase.functions
-          .httpsCallable('deleteUserAccount')
+          .httpsCallable('deleteUserAccount',
+              options: HttpsCallableOptions(timeout: const Duration(minutes: 5)))
           .call({'uid': user.uid});
       messenger.showSnackBar(
         SnackBar(content: Text(l.adminUsersDeleted(user.email))),
@@ -1187,8 +1190,8 @@ class _ApprovalUsers extends StatelessWidget {
   }
 }
 
-/// Set level reached some students but not [count] of them.
+/// Set level reached some students but not the ones in [names].
 class _LevelNotSet implements Exception {
-  const _LevelNotSet(this.count);
-  final int count;
+  const _LevelNotSet(this.names);
+  final List<String> names;
 }

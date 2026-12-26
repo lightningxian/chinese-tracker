@@ -468,7 +468,8 @@ class ProfileStudentLearningFields extends StatelessWidget {
     required this.onTermSizeChanged,
   });
 
-  final String level;
+  /// Null: no level yet, the list opens without a choice.
+  final String? level;
   final int termSize;
   final bool enabled;
 
@@ -498,7 +499,11 @@ class ProfileStudentLearningFields extends StatelessWidget {
                   ),
                 )
                 .toList(),
-            onChanged: enabled ? (value) => onLevelChanged(value ?? level) : null,
+            onChanged: enabled
+                ? (value) {
+                    if (value != null) onLevelChanged(value);
+                  }
+                : null,
           ),
           const SizedBox(height: 16),
         ],

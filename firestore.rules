@@ -363,7 +363,9 @@ service cloud.firestore {
     // Build 2B: the student's level history (written by decidePromotion).
     match /users/{userId}/level_history/{entryId} {
       allow read: if isApprovedUser() &&
-        (request.auth.uid == userId || readsAsStaff() || isParentOf(userId));
+        // The admin's reason is in it (review 2026-12-26): students and
+        // parents take the history from progress_summary, without a reason.
+        readsAsStaff();
       allow write: if false;
     }
 

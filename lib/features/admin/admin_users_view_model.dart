@@ -88,8 +88,8 @@ abstract class UsersSource {
   Future<Map<String, String>> childLabels(Set<String> studentIds);
   Future<void> setActive(List<String> uids, bool active);
 
-  /// How many students could not be changed.
-  Future<int> setLevel(List<String> uids, String level, String reason);
+  /// The students that could not be changed.
+  Future<List<String>> setLevel(List<String> uids, String level, String reason);
   Future<int> rebuildSearch();
 }
 
@@ -149,7 +149,8 @@ class FirebaseUsersSource implements UsersSource {
       _firestore.setUsersActive(uids, active);
 
   @override
-  Future<int> setLevel(List<String> uids, String level, String reason) =>
+  Future<List<String>> setLevel(
+          List<String> uids, String level, String reason) =>
       _promotions.setLevel(uids, level, reason: reason);
 
   @override
@@ -332,11 +333,17 @@ class AdminUsersViewModel extends ChangeNotifier {
   Future<void> bulkSetActive(List<AppUser> users, bool active) =>
       runBulk(() => _source.setActive([for (final u in users) u.uid], active));
 
-  /// Returns how many could not be changed.
-  Future<int> bulkSetLevel(List<AppUser> students, String level,
-          {String reason = ''}) =>
-      runBulk(() =>
-          _source.setLevel([for (final u in students) u.uid], level, reason));
+  /// Returns the students that could not be changed; they stay ticked.
+  Future<List<AppUser>> bulkSetLevel(List<AppUser> students, String level,
+      {String reason = ''}) async {
+    final failed = await runBulk(() =>
+        _source.setLevel([for (final u in students) u.uid], level, reason));
+    if (failed.isNotEmpty) setSelected(failed.toSet());
+    return [
+      for (final u in students)
+        if (failed.contains(u.uid)) u,
+    ];
+  }
 
   Future<void> toggleActive(AppUser user) async {
     await _source.setActive([user.uid], !user.active);

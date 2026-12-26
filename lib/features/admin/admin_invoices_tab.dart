@@ -241,7 +241,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       builder: (context, snap) {
         final items = <String, String>{
           for (final i in snap.data?.items ?? const <PriceItem>[])
-            i.id: i.nameChinese.isNotEmpty ? i.nameChinese : i.name,
+            i.id: i.nameChinese.isNotEmpty ? i.nameChinese : i.nameLocalized(l),
         };
         return Wrap(
           spacing: 12,

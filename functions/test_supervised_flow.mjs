@@ -668,6 +668,9 @@ await step("LB-01 a final result is on the board of its code with the peer label
 
 await step("a pending result is on no board until it is marked", async () => {
   const uid = "flow_pending";
+  // Someone without a profile (a deleted account) is on no board.
+  await setDocRaw(`users/${uid}`, {role: "student", status: "active", active: true, level: "HSK 3",
+    nameIndonesian: "Flow Pending", name: "Flow Pending", email: ""});
   await setDocRaw(`test_results/${CODE}_${uid}`, {
     codeId: CODE, studentId: uid, family: "hsk", levelKey: "3", total: 250, max: 300,
     passed: false, valid: true, status: "pending_marking", studentName: "Flow Pending",
@@ -680,6 +683,7 @@ await step("a pending result is on no board until it is marked", async () => {
   assert.equal(e.name, "Flow", "no Chinese name: the first word only");
   await deleteDoc(`test_results/${CODE}_${uid}`);
   await waitFor(async () => (await readDoc(entryPath(CODE, uid))) === null, "removal");
+  await deleteDoc(`users/${uid}`);
 });
 
 await step("a result marked invalid leaves the board at once and comes back when valid", async () => {

@@ -36,6 +36,8 @@ const EXERCISES = "exercises";
 const INVOICES = "invoices";
 const CLASS_TERMS = "student_class_terms";
 const AUDIT_LOGS = "audit_logs";
+// Accounts whose traces are gone (functions only): `{at}`, id = the uid.
+const DELETED_ACCOUNTS = "deleted_accounts";
 const QUESTION_BANK = "question_bank";
 const EXERCISE_ASSIGNMENTS = "exercise_assignments";
 const STUDENT_PROGRESS = "student_progress";
@@ -748,16 +750,24 @@ async function deleteProfilePhotos(uid) {
 /**
  * Takes [uid] out of the classes that have not started: the booking goes, the
  * seat is free again (the waiting list gets it) and the voucher's booked count
- * goes down. A class that has started or is closed keeps its record.
+ * goes down. A class that has started or is closed keeps its record. A student
+ * whom staff put on a coming class (no booking, so no seat and no voucher
+ * count) goes off it too, or its close would charge the voucher.
  */
 async function dropComingBookings(uid, nowMs = Date.now()) {
-  const snap = await db.collection("attendance").where("studentId", "==", uid)
-      .where("booked", "==", true).get();
+  const snap = await db.collection("attendance").where("studentId", "==", uid).get();
+  const onClass = (a) => a.closed !== true && a.sessionCredited !== true &&
+    a.status !== "cancelled" && (a.booked === true || a.attended === true);
   let dropped = 0;
   for (const d of snap.docs) {
+    // Years of past classes need no transaction each: moveSession keeps the
+    // day here in step with the class.
+    const seen = d.data() || {};
+    if (!onClass(seen) ||
+      (seen.sessionDate && !(sched.startMs(seen.sessionDate, 1439) > nowMs))) continue;
     dropped += await db.runTransaction(async (tx) => {
       const a = (await tx.get(d.ref)).data() || {};
-      if (a.booked !== true || a.closed === true || a.sessionCredited === true) return 0;
+      if (!onClass(a)) return 0;
       const sessionRef = db.collection(CLASS_SESSIONS).doc(String(a.sessionId || "none"));
       const session = await tx.get(sessionRef);
       const s = session.exists ? session.data() || {} : {};
@@ -767,6 +777,7 @@ async function dropComingBookings(uid, nowMs = Date.now()) {
       const termRef = a.classTermId ? db.collection(CLASS_TERMS).doc(a.classTermId) : null;
       const term = termRef ? await tx.get(termRef) : null;
       tx.delete(d.ref);
+      if (a.booked !== true) return 1;
       if (session.exists && (Number(s.bookedCount) || 0) > 0) {
         tx.update(sessionRef, {bookedCount: FieldValue.increment(-1)});
       }
@@ -879,6 +890,10 @@ async function deleteAccountCore(targetUid, actorId, action) {
   // The triggers of the deletions above may have written it again meanwhile;
   // from here on they see no profile and delete it (refreshProgressSummary).
   batch.delete(db.collection(PROGRESS_SUMMARY).doc(targetUid));
+  // A preview account leaves nothing, not even its number.
+  if (photosGone && action !== "preview.remove") {
+    batch.set(db.collection(DELETED_ACCOUNTS).doc(targetUid), {at: FieldValue.serverTimestamp()});
+  }
   if (target.role === "teacher") {
     const codes = await db.collection(LINK_CODES)
         .where("teacherId", "==", targetUid).limit(50).get();
@@ -912,19 +927,36 @@ async function deleteAccountCore(targetUid, actorId, action) {
 }
 
 /**
- * Accounts deleted before 2026-12-26 left their traces: every summary whose
- * person has no profile any more is cleaned (rebuildProgressSummaries).
+ * Accounts deleted before 2026-12-26 left their traces: everyone named by a
+ * summary, a kept record or the audit log of deletions who has no profile any
+ * more is cleaned once (rebuildProgressSummaries). The summary alone is not
+ * enough: the first late trigger removes it (refreshProgressSummary).
  * @return {Promise<number>} how many people were cleaned
  */
 async function cleanDeletedStudents() {
-  const ids = (await db.collection(PROGRESS_SUMMARY).select().get()).docs.map((d) => d.id);
+  const [summaries, deletions, done, ...records] = await Promise.all([
+    db.collection(PROGRESS_SUMMARY).select().get(),
+    db.collection(AUDIT_LOGS).where("action", "in", ["user.delete", "user.delete.self"]).get(),
+    db.collection(DELETED_ACCOUNTS).select().get(),
+    ...["attendance", CLASS_TERMS, TEST_RESULTS, EXERCISE_RESULTS]
+        .map((col) => db.collection(col).select("studentId").get()),
+  ]);
+  const cleanedBefore = new Set(done.docs.map((d) => d.id));
+  const ids = [...new Set([
+    ...summaries.docs.map((d) => d.id),
+    ...deletions.docs.map((d) => (d.data() || {}).targetId),
+    ...records.flatMap((r) => r.docs.map((d) => (d.data() || {}).studentId)),
+  ])].filter((id) => typeof id === "string" && id && !id.includes("/") && !cleanedBefore.has(id));
   let cleaned = 0;
   for (let i = 0; i < ids.length; i += 100) {
     const users = await db.getAll(...ids.slice(i, i + 100).map((id) => db.collection(USERS).doc(id)));
     for (const u of users) {
       if (u.exists) continue;
       try {
-        await deleteTracesOf(u.id);
+        // Photo files that would not go: the next rebuild tries again.
+        if (await deleteTracesOf(u.id)) {
+          await db.collection(DELETED_ACCOUNTS).doc(u.id).set({at: FieldValue.serverTimestamp()});
+        }
         cleaned += 1;
       } catch (err) {
         logger.error(`cleanDeletedStudents: ${u.id}`, err);

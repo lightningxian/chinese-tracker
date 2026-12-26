@@ -33,7 +33,7 @@ void main() {
     expect(PricingSettings.defaultItems[1].titleLocalized(id), '8次课程 · 8 sesi kelas');
     expect(const PriceItem(id: 'x', name: 'Paket Hemat', price: 1, kind: PriceKind.other).nameLocalized(en),
         'Paket Hemat', reason: 'what the admin typed stays');
-    final inv = const Invoice(
+    const inv = Invoice(
         id: 'i', invoiceNumber: 'i', studentId: 's', teacherId: 't', packageSize: 0,
         amount: 1, status: InvoiceStatus.paid, dueDate: '', description: 'Registration (one-time)');
     expect(inv.itemLocalized(id), 'Pendaftaran (sekali bayar)');

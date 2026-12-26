@@ -324,7 +324,7 @@ exports.linkChild = onCall(async (request) => {
  * invoices and attendance stay (they are the centre's records). Admins cannot
  * delete themselves.
  */
-exports.deleteUserAccount = onCall(async (request) => {
+exports.deleteUserAccount = onCall({timeoutSeconds: 300}, async (request) => {
   const {uid: callerUid, profile: caller} = await requireCaller(request);
   if (caller.role !== "admin") {
     throw new HttpsError("permission-denied", "Only admins can delete accounts.");
@@ -352,7 +352,7 @@ exports.deleteUserAccount = onCall(async (request) => {
  * and attendance stay as the centre's records. Pending students may delete
  * too. Teachers and admins ask an admin.
  */
-exports.deleteMyAccount = onCall(async (request) => {
+exports.deleteMyAccount = onCall({timeoutSeconds: 300}, async (request) => {
   const auth = request.auth;
   if (!auth) throw new HttpsError("unauthenticated", "Sign in first.");
   const snap = await db.collection(USERS).doc(auth.uid).get();

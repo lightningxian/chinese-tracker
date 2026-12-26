@@ -154,10 +154,10 @@ class PromotionService {
 
   /// Gives one or many students the level [toLevel] (Set level on the Users
   /// page, the Edit user page): the function moves each up or down, keeps
-  /// the history and tells them. How many it could not change.
-  Future<int> setLevel(List<String> studentIds, String toLevel,
+  /// the history and tells them. Returns the ones it could not change.
+  Future<List<String>> setLevel(List<String> studentIds, String toLevel,
       {String reason = ''}) async {
-    var failed = 0;
+    final failed = <String>[];
     for (var i = 0; i < studentIds.length; i += 200) {
       final r = await _functions
           .httpsCallable('promoteStudent',
@@ -168,7 +168,9 @@ class PromotionService {
         'direction': 'set',
         'reason': reason.trim(),
       });
-      failed += ((r.data as Map)['failed'] as num?)?.toInt() ?? 0;
+      failed.addAll([
+        for (final id in (r.data as Map)['failedIds'] as List? ?? const []) '$id',
+      ]);
     }
     return failed;
   }

@@ -658,8 +658,10 @@ describe("leaderboard, promotion, level, teacher bank (Build 2B)", () => {
     await assertSucceeds(getDoc(doc(as("student1"), "level_promotions", "student1_1")));
     await assertFails(getDoc(doc(as("student2"), "level_promotions", "student1_1")));
     await assertSucceeds(getDoc(doc(as("admin1"), "level_promotions", "student1_1")));
-    await assertSucceeds(getDocs(collection(as("student1"), "users", "student1", "level_history")));
-    await assertSucceeds(getDocs(collection(as("parent1"), "users", "student1", "level_history")));
+    // The admin's reason is in it: staff only (review 2026-12-26).
+    await assertSucceeds(getDocs(collection(as("teacher1"), "users", "student1", "level_history")));
+    await assertFails(getDocs(collection(as("student1"), "users", "student1", "level_history")));
+    await assertFails(getDocs(collection(as("parent1"), "users", "student1", "level_history")));
     await assertFails(getDocs(collection(as("student2"), "users", "student1", "level_history")));
     await assertSucceeds(getDoc(doc(as("student1"), "promotion_progress", "student1")));
     await assertSucceeds(getDoc(doc(as("parent1"), "promotion_progress", "student1")));
@@ -1472,7 +1474,7 @@ describe("preview accounts (2026-12-22)", () => {
     if (snap.size !== want) throw new Error(`${uid} ${col}: expected ${want}, got ${snap.size}`);
   };
   const studentPaths = (n) => [...BY_STUDENT.map((c) => `${c}/x${n}`), ...BY_UID.map((c) => `${c}/student${n}`),
-    `users/student${n}`, `users/student${n}/level_history/h`, `evaluations/x${n}`, `leaderboards/L${n}`,
+    `users/student${n}`, `evaluations/x${n}`, `leaderboards/L${n}`,
     `leaderboards/L${n}/entries/e`, `test_results/L${n}_student${n}`];
   const everywhere = [...CONTENT.map((c) => `${c}/x`), "materials/pub", "settings/scheduling", "settings/pricing"];
 
@@ -1480,7 +1482,7 @@ describe("preview accounts (2026-12-22)", () => {
     await reads("pv_student1", [...studentPaths("1"), ...everywhere, "users/teacher1", "users/pv_student1",
       "class_sessions/gen", "class_sessions/own_teacher3", "attendance/own_teacher3_student1", "notifications/n_student_direct"]);
     // Classmates come from class_rosters, never from their records.
-    await refused("pv_student1", ["attendance/own_teacher3_student2", "attendance/gen_student2",
+    await refused("pv_student1", ["users/student1/level_history/h", "attendance/own_teacher3_student2", "attendance/gen_student2",
 ...studentPaths("2"), "users/parent1", "users/pv_sample_s", "evaluations/draft",
       "materials/draft", "class_sessions/own_teacher1", "class_sessions/helped", "attendance/own_teacher1_student2",
       "schedule_change_requests/teacher1", "teacher_recaps/teacher1", "notifications/n_teacher_direct",

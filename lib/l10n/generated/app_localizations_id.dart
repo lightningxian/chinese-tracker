@@ -2384,11 +2384,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get adminUsersLevelReason => 'Alasan (opsional, hanya dilihat staf)';
 
   @override
-  String adminUsersLevelFailed(int failed) {
+  String adminUsersLevelFailed(int failed, String names) {
     String _temp0 = intl.Intl.pluralLogic(
       failed,
       locale: localeName,
-      other: '$failed murid belum bisa diubah. Coba lagi untuk murid tersebut.',
+      other:
+          '$failed murid belum bisa diubah dan masih dicentang: $names. Coba lagi.',
     );
     return '$_temp0';
   }
@@ -2540,6 +2541,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminUserFormNotFound => 'Pengguna tidak ditemukan';
+
+  @override
+  String get adminUserFormLevelFailed =>
+      'Perubahan lain sudah disimpan, tetapi levelnya belum bisa diubah. Coba lagi.';
 
   @override
   String adminUserFormUpdated(String name) {
@@ -5518,7 +5523,7 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Soal ini belum bisa dipakai: $count soal belum punya jawaban. Buka lembar kerjanya di bank soal dan lengkapi dulu.',
+          'Kertas soal ini belum bisa dipakai: $count soal belum punya jawaban. Buka lembar soalnya di bank soal dan lengkapi dulu.',
     );
     return '$_temp0';
   }

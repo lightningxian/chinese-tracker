@@ -828,7 +828,7 @@ exports.promoteStudent = onCall({timeoutSeconds: 300}, async (request) => {
     if (!promo.levelKeyOf(data.toLevel)) {
       throw new HttpsError("invalid-argument", "Choose a level.", {reason: "bad-level"});
     }
-    const out = {changed: 0, same: 0, failed: 0};
+    const out = {changed: 0, same: 0, failed: 0, failedIds: []};
     for (let i = 0; i < ids.length; i += 5) {
       await Promise.all(ids.slice(i, i + 5).map(async (id) => {
         try {
@@ -837,6 +837,7 @@ exports.promoteStudent = onCall({timeoutSeconds: 300}, async (request) => {
           out[r.same ? "same" : "changed"] += 1;
         } catch (err) {
           out.failed += 1;
+          out.failedIds.push(id);
           logger.error(`promoteStudent set ${id}`, err);
         }
       }));
