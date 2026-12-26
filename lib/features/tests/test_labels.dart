@@ -40,6 +40,8 @@ String testErrorMessage(AppLocalizations l, Object error) {
       'session-open' => l.testsErrorReviewSessionOpen,
       'not-finished' => l.testsErrorReviewNotFinished,
       'reason-required' => l.testsErrorReasonRequired,
+      'no-answers' =>
+        l.testsErrorNoAnswers((details['missing'] as num?)?.toInt() ?? 1),
       'not-waiting' => l.promotionErrNotWaiting,
       'level-changed' => l.promotionErrLevelChanged,
       // Build 3.

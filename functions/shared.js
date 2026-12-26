@@ -746,10 +746,121 @@ async function deleteProfilePhotos(uid) {
 }
 
 /**
- * Deletes the sign-in and the profile of [targetUid], with the profile photo
- * and the exercise answers. The centre's records stay: invoices, attendance,
- * results, and the marking items of a supervised test (the teacher still
- * marks it and its review reads the marks). Safe to run again.
+ * Takes [uid] out of the classes that have not started: the booking goes, the
+ * seat is free again (the waiting list gets it) and the voucher's booked count
+ * goes down. A class that has started or is closed keeps its record.
+ */
+async function dropComingBookings(uid, nowMs = Date.now()) {
+  const snap = await db.collection("attendance").where("studentId", "==", uid)
+      .where("booked", "==", true).get();
+  let dropped = 0;
+  for (const d of snap.docs) {
+    dropped += await db.runTransaction(async (tx) => {
+      const a = (await tx.get(d.ref)).data() || {};
+      if (a.booked !== true || a.closed === true || a.sessionCredited === true) return 0;
+      const sessionRef = db.collection(CLASS_SESSIONS).doc(String(a.sessionId || "none"));
+      const session = await tx.get(sessionRef);
+      const s = session.exists ? session.data() || {} : {};
+      const day = s.sessionDate || a.sessionDate;
+      const start = s.startMinutes ?? a.startMinutes ?? 0;
+      if (s.isConcluded === true || !(sched.startMs(day, start) > nowMs)) return 0;
+      const termRef = a.classTermId ? db.collection(CLASS_TERMS).doc(a.classTermId) : null;
+      const term = termRef ? await tx.get(termRef) : null;
+      tx.delete(d.ref);
+      if (session.exists && (Number(s.bookedCount) || 0) > 0) {
+        tx.update(sessionRef, {bookedCount: FieldValue.increment(-1)});
+      }
+      if (term && term.exists && (Number((term.data() || {}).sessionsBooked) || 0) > 0) {
+        tx.update(termRef, {sessionsBooked: FieldValue.increment(-1)});
+      }
+      return 1;
+    });
+  }
+  return dropped;
+}
+
+/**
+ * The attendance of a deleted account stays (the centre's record), but
+ * classmates no longer see the name: the stamp takes it off `class_rosters`
+ * (onAttendanceRoster).
+ */
+async function hideFromRosters(uid) {
+  const snap = await db.collection("attendance").where("studentId", "==", uid).get();
+  const docs = snap.docs.filter((d) => (d.data() || {}).accountDeleted !== true);
+  for (let i = 0; i < docs.length; i += 300) {
+    const batch = db.batch();
+    docs.slice(i, i + 300).forEach((d) => batch.update(d.ref, {accountDeleted: true}));
+    await batch.commit();
+  }
+}
+
+/** Takes [uid] off every test board they are on. */
+async function leaveBoards(uid) {
+  const snap = await db.collection(TEST_RESULTS).where("studentId", "==", uid).get();
+  const codes = [...new Set(snap.docs.map((d) => (d.data() || {}).codeId).filter(Boolean))];
+  await Promise.all(codes.map((c) =>
+    db.collection(LEADERBOARDS).doc(c).collection("entries").doc(uid).delete()));
+}
+
+/** A claimed placement result stays, its phone number goes. */
+async function forgetPlacementContact(uid) {
+  const snap = await db.collection(PLACEMENT_RESULTS).where("claimedBy", "==", uid).get();
+  for (const d of snap.docs) {
+    const attempt = db.collection(TEST_ATTEMPTS).doc(d.id);
+    const has = (await attempt.get()).exists;
+    const batch = db.batch();
+    batch.update(d.ref, {whatsapp: ""});
+    batch.delete(db.collection(PLACEMENT_CONTACTS).doc(d.id));
+    if (has) batch.update(attempt, {visitorWhatsapp: FieldValue.delete()});
+    await batch.commit();
+  }
+}
+
+/**
+ * Deletes what the app keeps about a person beside their profile (review
+ * 2026-12-26). The centre's records stay, as the privacy policy says:
+ * invoices, vouchers, attendance, results, and the marking items of a
+ * supervised test (the teacher still marks it and its review reads the
+ * marks). Safe to run again.
+ * @return {Promise<boolean>} false when photo files may be left
+ */
+async function deleteTracesOf(uid) {
+  const mine = (col) => db.collection(col).where("studentId", "==", uid);
+  // Off the waiting lists first, so a seat that opens is never offered here.
+  await deleteAllOf(mine(WAITLIST));
+  await dropComingBookings(uid);
+  const [photosGone] = await Promise.all([
+    deleteProfilePhotos(uid),
+    // Owner 2026-12-22: the answers of every exercise go with the account,
+    // also the ones in the marking queue (`source` is "package" or "test").
+    deleteAllOf(mine(EXERCISE_ANSWERS)),
+    deleteAllOf(mine(MARKING_ITEMS).where("source", "==", "package")),
+    deleteAllOf(mine(EXERCISE_ATTEMPTS)),
+    // Lesson progress is one doc per lesson with its own id.
+    deleteAllOf(mine(STUDENT_PROGRESS)),
+    deleteAllOf(mine(EXERCISE_ASSIGNMENTS)),
+    deleteAllOf(mine(PROGRESS_NOTES)),
+    deleteAllOf(mine(LEVEL_PROMOTIONS)),
+    deleteAllOf(db.collection(USERS).doc(uid).collection("level_history")),
+    deleteAllOf(db.collection(NOTIFICATIONS).where("userId", "==", uid)),
+    deleteAllOf(db.collection(PUSH_TOKENS).where("uid", "==", uid)),
+    leaveBoards(uid),
+    hideFromRosters(uid),
+    forgetPlacementContact(uid),
+  ]);
+  const batch = db.batch();
+  for (const col of [EXERCISE_MISTAKES, MISTAKE_SESSIONS, QUIZ_PROGRESS, "quiz_attempts",
+    PROMOTION_PROGRESS, PROGRESS_SUMMARY]) {
+    batch.delete(db.collection(col).doc(uid));
+  }
+  await batch.commit();
+  return photosGone;
+}
+
+/**
+ * Deletes the sign-in, everything of `deleteTracesOf`, then the profile. The
+ * profile goes last: if a step fails, the person is still on the Users page
+ * and the admin deletes them again. Safe to run again.
  */
 async function deleteAccountCore(targetUid, actorId, action) {
   const targetSnap = await db.collection(USERS).doc(targetUid).get();
@@ -761,29 +872,13 @@ async function deleteAccountCore(targetUid, actorId, action) {
     if (err && err.code !== "auth/user-not-found") throw err;
   }
 
-  // Owner 2026-12-22: the answers of every exercise go with the account, also
-  // the ones in the marking queue (`source` is "package" or "test").
-  await deleteAllOf(db.collection(EXERCISE_ANSWERS).where("studentId", "==", targetUid));
-  await deleteAllOf(db.collection(MARKING_ITEMS)
-      .where("studentId", "==", targetUid).where("source", "==", "package"));
-  const photosGone = await deleteProfilePhotos(targetUid);
+  const photosGone = await deleteTracesOf(targetUid);
 
   const batch = db.batch();
   batch.delete(db.collection(USERS).doc(targetUid));
-  batch.delete(db.collection(EXERCISE_MISTAKES).doc(targetUid));
-  batch.delete(db.collection(MISTAKE_SESSIONS).doc(targetUid));
-  batch.delete(db.collection(QUIZ_PROGRESS).doc(targetUid));
-  batch.delete(db.collection("quiz_attempts").doc(targetUid));
-  const attempts = await db.collection(EXERCISE_ATTEMPTS)
-      .where("studentId", "==", targetUid).limit(400).get();
-  attempts.docs.forEach((d) => batch.delete(d.ref));
-  // Lesson progress is one doc per lesson with its own id.
-  const progress = await db.collection(STUDENT_PROGRESS)
-      .where("studentId", "==", targetUid).limit(400).get();
-  progress.docs.forEach((d) => batch.delete(d.ref));
-  const assignments = await db.collection(EXERCISE_ASSIGNMENTS)
-      .where("studentId", "==", targetUid).limit(400).get();
-  assignments.docs.forEach((d) => batch.delete(d.ref));
+  // The triggers of the deletions above may have written it again meanwhile;
+  // from here on they see no profile and delete it (refreshProgressSummary).
+  batch.delete(db.collection(PROGRESS_SUMMARY).doc(targetUid));
   if (target.role === "teacher") {
     const codes = await db.collection(LINK_CODES)
         .where("teacherId", "==", targetUid).limit(50).get();
@@ -814,6 +909,29 @@ async function deleteAccountCore(targetUid, actorId, action) {
     createdAt: FieldValue.serverTimestamp(),
   });
   await batch.commit();
+}
+
+/**
+ * Accounts deleted before 2026-12-26 left their traces: every summary whose
+ * person has no profile any more is cleaned (rebuildProgressSummaries).
+ * @return {Promise<number>} how many people were cleaned
+ */
+async function cleanDeletedStudents() {
+  const ids = (await db.collection(PROGRESS_SUMMARY).select().get()).docs.map((d) => d.id);
+  let cleaned = 0;
+  for (let i = 0; i < ids.length; i += 100) {
+    const users = await db.getAll(...ids.slice(i, i + 100).map((id) => db.collection(USERS).doc(id)));
+    for (const u of users) {
+      if (u.exists) continue;
+      try {
+        await deleteTracesOf(u.id);
+        cleaned += 1;
+      } catch (err) {
+        logger.error(`cleanDeletedStudents: ${u.id}`, err);
+      }
+    }
+  }
+  return cleaned;
 }
 
 // Nightly backups: Firestore's own scheduled backups (daily, 7-day retention,
@@ -1066,6 +1184,7 @@ function writeTestResult(writer, {attemptId, attempt, codeId, code, format, spli
     title: code.code || codeId,
     studentId: attempt.studentId,
     studentName: attempt.studentName || "",
+    studentNameChinese: attempt.studentNameChinese || "",
     // The session's teacher, kept for the record. Owner 2026-12-15 (no fixed
     // teacher per student): every teacher reads and marks the queue.
     teacherIds: marking.teacherIdsFor(teacherId),
@@ -1216,7 +1335,10 @@ async function syncLeaderboardEntry(codeId, uid, result) {
   if (!codeId || !uid) return;
   const codeSnap = await db.collection(TEST_CODES).doc(codeId).get();
   const code = codeSnap.exists ? codeSnap.data() || {} : {};
-  const entry = result ? promo.boardEntryOf(result, code) : null;
+  // A deleted account is on no board, also when its kept test is marked or
+  // the boards are rebuilt.
+  const person = result && (await db.collection(USERS).doc(uid).get()).exists;
+  const entry = person ? promo.boardEntryOf(result, code) : null;
   const board = db.collection(LEADERBOARDS).doc(codeId);
   const ref = board.collection("entries").doc(uid);
   if (!entry) {
@@ -1430,7 +1552,7 @@ function writePlacementResult(writer, {attemptId, attempt, whatsapp, codeId, cod
   session, resultCode}) {
   const scored = tests.scoreTest(split, format, attempt.answers || {}, true);
   const total = scored.total;
-  const passed = tests.isPassed(total, scored.passMark, true);
+  const passed = tests.allProved(scored.parts) && tests.isPassed(total, scored.passMark, true);
   const nowMs = Date.now();
   const recommended = placement.recommendedKey(code.level || code.levelKey, passed);
   const doc = {
@@ -1637,10 +1759,14 @@ async function rankOn(codeId, uid) {
 async function refreshProgressSummary(uid) {
   if (!uid) return null;
   const userSnap = await db.collection(USERS).doc(uid).get();
-  if (!userSnap.exists) return null;
+  const ref = db.collection(PROGRESS_SUMMARY).doc(uid);
+  // A deleted account has no summary (the lists read `listed` and the name).
+  if (!userSnap.exists) {
+    await ref.delete();
+    return null;
+  }
   const user = userSnap.data() || {};
   if ((user.role || "student") !== "student") return null;
-  const ref = db.collection(PROGRESS_SUMMARY).doc(uid);
   const [prevSnap, promoSnap, exSnap, attSnap, termSnap, testSnap, noteSnap, histSnap,
     assignSnap, lessonSnap, quizSnap, mistakesSnap] =
     await Promise.all([
@@ -1693,7 +1819,7 @@ async function refreshProgressSummary(uid) {
       const a = d.data() || {};
       return {sessionDate: a.sessionDate, status: a.attendanceStatus,
         title: a.sessionTitle || "", cancelled: a.status === "cancelled",
-        teacherId: a.teacherId || "", termId: a.classTermId || ""};
+        teacherId: a.teacherId || "", termId: a.classTermId || "", attended: a.attended === true};
     }),
     terms: termSnap.docs.map((d) => {
       const t = d.data() || {};
@@ -1713,7 +1839,7 @@ async function refreshProgressSummary(uid) {
   const {roster, stamps} = progress.rosterOf({...rosterIn, playedMs}, Date.now());
   const chinese = String(user.nameChinese || "").trim();
   const latin = latinName(user);
-  await ref.set({
+  const doc = {
     ...summary,
     roster,
     // Drill-downs list students by the staff label, as the app sorts them.
@@ -1726,7 +1852,15 @@ async function refreshProgressSummary(uid) {
     active: user.active !== false,
     notifiedAt: previous.notifiedAt || {},
     updatedAt: FieldValue.serverTimestamp(),
+  };
+  // The account may have been deleted while this was counting.
+  const kept = await db.runTransaction(async (tx) => {
+    const still = (await tx.get(userSnap.ref)).exists;
+    if (still) tx.set(ref, doc);
+    else tx.delete(ref);
+    return still;
   });
+  if (!kept) return null;
   await stampAssignments(stamps);
   return summary;
 }
@@ -2029,17 +2163,22 @@ async function moveVisitorNumbers(nowMs, max = 500) {
   const snap = await db.collection(TEST_ATTEMPTS).where("visitorWhatsapp", ">", "").limit(max).get();
   let moved = 0;
   for (const d of snap.docs) {
-    await db.runTransaction(async (tx) => {
-      const [cur, result] = [await tx.get(d.ref),
-        await tx.get(db.collection(PLACEMENT_RESULTS).doc(d.id))];
-      const a = cur.data() || {};
-      if (!a.visitorWhatsapp) return;
-      tx.update(d.ref, {visitorWhatsapp: FieldValue.delete()});
-      if (result.exists) return;
-      tx.set(db.collection(PLACEMENT_CONTACTS).doc(d.id), {whatsapp: a.visitorWhatsapp,
-        createdAt: a.startedAt || Timestamp.fromMillis(nowMs)});
-    });
-    moved += 1;
+    try {
+      await db.runTransaction(async (tx) => {
+        const [cur, result] = [await tx.get(d.ref),
+          await tx.get(db.collection(PLACEMENT_RESULTS).doc(d.id))];
+        const a = cur.data() || {};
+        if (!a.visitorWhatsapp) return;
+        tx.update(d.ref, {visitorWhatsapp: FieldValue.delete()});
+        if (result.exists) return;
+        tx.set(db.collection(PLACEMENT_CONTACTS).doc(d.id), {whatsapp: a.visitorWhatsapp,
+          createdAt: a.startedAt || Timestamp.fromMillis(nowMs)});
+      });
+      moved += 1;
+    } catch (err) {
+      // One that fails is tried again tomorrow and never stops the clean-up.
+      logger.error(`moveVisitorNumbers: ${d.id}`, err);
+    }
   }
   return moved;
 }
@@ -2601,7 +2740,11 @@ async function bookSessionTx(studentId, sessionId, nowMs, via, {noTeacherYet = f
     db.collection("attendance").where("studentId", "==", studentId)
         .where("booked", "==", true).get(),
   ]);
-  const user = userSnap.exists ? userSnap.data() || {} : {};
+  // A deleted account keeps its vouchers, also one with a class day.
+  if (!userSnap.exists) {
+    throw new HttpsError("not-found", "Student not found.", {reason: "no_student"});
+  }
+  const user = userSnap.data() || {};
   return db.runTransaction(async (tx) => {
     const sSnap = await tx.get(sessionRef);
     if (!sSnap.exists) throw new HttpsError("not-found", "Session not found.");
@@ -3233,6 +3376,7 @@ module.exports = {
   db,
   defineSecret,
   deleteAccountCore,
+  cleanDeletedStudents,
   deletePreviewAccount,
   docRows,
   expireVouchersNow,

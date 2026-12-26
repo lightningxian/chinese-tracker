@@ -32,14 +32,19 @@ function displayName(a) {
   return peerLabel(a.studentNameChinese, a.studentName) || "Student";
 }
 
+/** On the list: in the class, and the account is not deleted (`accountDeleted`). */
+function onList(a) {
+  return inClass(a) && a.accountDeleted !== true;
+}
+
 /** The display names of a class from its attendance records, in a fixed order. */
 function rosterNames(records) {
-  return records.filter(inClass).map(displayName).sort();
+  return records.filter(onList).map(displayName).sort();
 }
 
 /** False for a change that cannot touch the list (a note, the stay time, the close). */
 function changesRoster(before, after) {
-  const line = (a) => inClass(a) ? `${a.sessionId || ""}|${displayName(a)}` : "";
+  const line = (a) => onList(a) ? `${a.sessionId || ""}|${displayName(a)}` : "";
   return line(before) !== line(after);
 }
 

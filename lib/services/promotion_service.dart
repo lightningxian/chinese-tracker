@@ -152,6 +152,27 @@ class PromotionService {
         if (down) 'direction': 'down',
       });
 
+  /// Gives one or many students the level [toLevel] (Set level on the Users
+  /// page, the Edit user page): the function moves each up or down, keeps
+  /// the history and tells them. How many it could not change.
+  Future<int> setLevel(List<String> studentIds, String toLevel,
+      {String reason = ''}) async {
+    var failed = 0;
+    for (var i = 0; i < studentIds.length; i += 200) {
+      final r = await _functions
+          .httpsCallable('promoteStudent',
+              options: HttpsCallableOptions(timeout: const Duration(minutes: 5)))
+          .call<dynamic>({
+        'studentIds': studentIds.skip(i).take(200).toList(),
+        'toLevel': toLevel,
+        'direction': 'set',
+        'reason': reason.trim(),
+      });
+      failed += ((r.data as Map)['failed'] as num?)?.toInt() ?? 0;
+    }
+    return failed;
+  }
+
   /// Build 3: the student's placement recommendation, if any. A student
   /// with none is refused by the rules (they check the document's own
   /// `studentId`), which only means "no recommendation": no error banner

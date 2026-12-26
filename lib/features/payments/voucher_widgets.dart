@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/money_format.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/labels_admin.dart';
 import '../../models/pricing_settings.dart';
 import '../../models/student_class_term.dart';
 import '../../services/firestore_service.dart';
@@ -27,9 +28,6 @@ class VoucherOffer {
 
   /// The package's validity, or the Price list's fallback.
   final int validDays;
-
-  String get title =>
-      item.nameChinese.isEmpty ? item.name : '${item.nameChinese} · ${item.name}';
 
   /// The session packages a student or parent may buy, cheapest first.
   static List<VoucherOffer> fromPricing(PricingSettings p) => [
@@ -222,7 +220,7 @@ class _OfferCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(o.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(o.item.titleLocalized(l), style: const TextStyle(fontWeight: FontWeight.w800)),
                   Text(l.voucherOfferLine(o.item.sessions, o.validDays),
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ],

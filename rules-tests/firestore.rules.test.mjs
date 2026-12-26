@@ -695,7 +695,9 @@ describe("leaderboard, promotion, level, teacher bank (Build 2B)", () => {
   it("the level is the admin's: a student cannot change their own", async () => {
     await assertFails(updateDoc(doc(as("student1"), "users", "student1"), { level: "HSK 6" }));
     await assertSucceeds(updateDoc(doc(as("student1"), "users", "student1"), { phone: "0812" }));
-    await assertSucceeds(updateDoc(doc(as("admin1"), "users", "student1"), { level: "HSK 2" }));
+    // Review 2026-12-26: not even the admin, straight from the app (no history).
+    await assertFails(updateDoc(doc(as("admin1"), "users", "student1"), { level: "HSK 2" }));
+    await assertSucceeds(updateDoc(doc(as("admin1"), "users", "student1"), { parentName: "Ibu Sari" }));
   });
 
   it("a teacher writes only their own bank questions", async () => {
@@ -1713,7 +1715,9 @@ describe("preview accounts (2026-12-22)", () => {
     for (const change of [{ previewUntil: inAnHour() }, { previewOwner: "admin2" }, { previewOf: "student2" }, { role: "teacher" }]) {
       await assertFails(updateDoc(doc(as("admin1"), "users", "pv_student1"), change));
     }
-    await assertSucceeds(updateDoc(doc(as("admin1"), "users", "student1"), { level: "HSK 2" }));
+    // Review 2026-12-26: not even the admin, straight from the app (no history).
+    await assertFails(updateDoc(doc(as("admin1"), "users", "student1"), { level: "HSK 2" }));
+    await assertSucceeds(updateDoc(doc(as("admin1"), "users", "student1"), { parentName: "Ibu Sari" }));
     // The fields alone give a real account nothing.
     await assertSucceeds(updateDoc(doc(as("student1"), "users", "student1"),
       { previewOf: "student2", previewOwner: "admin1", previewUntil: inAnHour() }));

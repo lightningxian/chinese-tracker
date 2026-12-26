@@ -260,13 +260,14 @@ function manualPromotion(fromLevel, toLevel) {
 
 /**
  * Owner 2026-12-15: the admin moves a student up (Q12) or down a level.
- * [direction] "up" needs a higher level, "down" a lower one; a student with
- * no level can only be given one ("up").
+ * [direction] "up" needs a higher level, "down" a lower one, "set" takes
+ * whichever it is; a student with no level can only be given one ("up").
  */
 function manualLevelChange(fromLevel, toLevel, direction) {
   const fromKey = levelKeyOf(fromLevel);
   const toKey = levelKeyOf(toLevel);
-  const down = direction === "down";
+  const down = direction === "down" ||
+    (direction === "set" && fromKey !== "" && Number(toKey) < Number(fromKey));
   if (!toKey) return {error: "bad-level"};
   if (down) {
     if (!fromKey || Number(toKey) >= Number(fromKey)) return {error: "not-lower"};

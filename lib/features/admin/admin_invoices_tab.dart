@@ -1051,7 +1051,7 @@ class _CreateInvoiceSheetState extends State<_CreateInvoiceSheet> {
                 for (final it in _pricing.items)
                   DropdownMenuItem(
                     value: it.id,
-                    child: Text('${it.name} · ${currency.format(it.price)}'),
+                    child: Text('${it.nameLocalized(l)} · ${currency.format(it.price)}'),
                   ),
               ],
               onChanged: (id) => setState(() => _item = _pricing.itemById(id)),

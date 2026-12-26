@@ -143,13 +143,17 @@ class _AdminUsersTabState extends State<AdminUsersTab>
 
   /// Runs a bulk action and shows how it went.
   Future<void> _runBulk(Future<void> Function() action, String done) async {
+    final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } catch (e) {
+      final text = e is _LevelNotSet
+          ? l.adminUsersLevelFailed(e.count)
+          : friendlyError(e);
       messenger.showSnackBar(
-        SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error),
+        SnackBar(content: Text(text), backgroundColor: AppColors.error),
       );
     }
   }
@@ -165,22 +169,47 @@ class _AdminUsersTabState extends State<AdminUsersTab>
 
   Future<void> _bulkSetLevel(List<AppUser> students) async {
     final l = context.l10n;
-    var level = students.first.level ?? AppConstants.hskLevels.first;
+    var level = AppConstants.hskLevels.contains(students.first.level)
+        ? students.first.level!
+        : AppConstants.hskLevels.first;
+    var reason = '';
     final chosen = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: Text(l.adminUsersHskDialogTitle(students.length)),
-          content: DropdownButtonFormField<String>(
-            initialValue: level,
-            isExpanded: true,
-            items: [
-              for (final hsk in AppConstants.hskLevels)
-                DropdownMenuItem(value: hsk, child: Text(hsk)),
-            ],
-            onChanged: (v) {
-              if (v != null) setDialogState(() => level = v);
-            },
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: level,
+                    isExpanded: true,
+                    items: [
+                      for (final hsk in AppConstants.hskLevels)
+                        DropdownMenuItem(value: hsk, child: Text(hsk)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => level = v);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    maxLength: 500,
+                    decoration:
+                        InputDecoration(labelText: l.adminUsersLevelReason),
+                    onChanged: (v) => reason = v,
+                  ),
+                  Text(
+                    l.adminUsersLevelTold,
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
           ),
           actions: [
             TextButton(
@@ -196,10 +225,10 @@ class _AdminUsersTabState extends State<AdminUsersTab>
       ),
     );
     if (chosen == null || !mounted) return;
-    await _runBulk(
-      () => _vm.bulkSetLevel(students, chosen),
-      l.adminUsersLevelSet(students.length, chosen),
-    );
+    await _runBulk(() async {
+      final failed = await _vm.bulkSetLevel(students, chosen, reason: reason);
+      if (failed > 0) throw _LevelNotSet(failed);
+    }, l.adminUsersLevelSet(students.length, chosen));
   }
 
   Widget _selectionBar(AppLocalizations l, List<AppUser> users) {
@@ -1156,4 +1185,10 @@ class _ApprovalUsers extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Set level reached some students but not [count] of them.
+class _LevelNotSet implements Exception {
+  const _LevelNotSet(this.count);
+  final int count;
 }

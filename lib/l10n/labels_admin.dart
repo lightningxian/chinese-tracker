@@ -40,14 +40,33 @@ extension InvoiceLabels on Invoice {
 
   /// Same cases as [itemLabel].
   String itemLocalized(AppLocalizations l) {
-    if (description != null && description!.isNotEmpty) return description!;
+    if (description != null && description!.isNotEmpty) {
+      return priceNameLocalized(description!, l);
+    }
     if (isBook) return l.adminInvoicesItemBook;
     if (creditsSessions) return l.termSessionsCount(sessions);
     return kind;
   }
 }
 
+/// The names the Price list starts with, in the chosen language. A name the
+/// admin typed is shown as it is.
+String priceNameLocalized(String name, AppLocalizations l) => switch (name) {
+      'Registration (one-time)' => l.priceNameRegistration,
+      '8 class sessions' => l.priceNameSessions(8),
+      '16 class sessions' => l.priceNameSessions(16),
+      'HSK materials & book' => l.adminInvoicesItemBook,
+      _ => name,
+    };
+
 extension PriceItemLabels on PriceItem {
+  String nameLocalized(AppLocalizations l) => priceNameLocalized(name, l);
+
+  /// `中文 · name`, or the name alone.
+  String titleLocalized(AppLocalizations l) => nameChinese.isEmpty
+      ? nameLocalized(l)
+      : '$nameChinese · ${nameLocalized(l)}';
+
   /// Same cases as [givesLabel].
   String givesLocalized(AppLocalizations l) => switch (kind) {
         PriceKind.sessions => l.termSessionsCount(sessions),

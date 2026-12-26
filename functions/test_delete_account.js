@@ -3,6 +3,7 @@
 // Deleting an account (owner 2026-12-23): the profile photo and the exercise
 // answers in the marking queue go too, a supervised test keeps its marking,
 // a second run does no harm and a Storage failure never stops the rest.
+// Review 2026-12-26: nothing the app keeps beside the centre's records stays.
 const assert = require("node:assert/strict");
 
 process.env.GCLOUD_PROJECT = "demo-delete";
@@ -23,6 +24,7 @@ const errors = [];
 logger.error = (...args) => errors.push(args);
 logger.info = () => {};
 const fns = require("./index");
+const {refreshProgressSummary, syncLeaderboardEntry, bookSessionTx} = require("./shared");
 uninstall();
 
 const call = (name, uid, data = {}) => fns[name].run({
@@ -57,6 +59,32 @@ function seed() {
   files.add("payment_proofs/i1/s1.jpg");
   put("invoices/i1", {studentId: "s1"});
   put("attendance/c1_s1", {studentId: "s1"});
+}
+
+/** Everything else the app keeps about [id]; day texts are Jakarta days. */
+const day = (n) => new Date(Date.now() + 7 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+function seedTraces(id) {
+  put(`progress_summary/${id}`, {studentId: id, studentName: "Rina", listed: true});
+  put(`promotion_progress/${id}`, {studentId: id});
+  put(`level_promotions/${id}_2`, {studentId: id, studentName: "Rina", status: "waiting"});
+  put(`users/${id}/level_history/h1`, {to: "HSK 2"});
+  put(`leaderboards/T1/entries/${id}`, {studentNameChinese: "丽娜", total: 90});
+  put(`progress_notes/n_${id}`, {studentId: id, text: "a note"});
+  put(`notifications/b_${id}`, {userId: id, title: "hello"});
+  put(`push_tokens/p_${id}`, {uid: id});
+  put(`waitlist/w9_${id}`, {sessionId: "w9", studentId: id});
+  put(`quiz_progress/${id}`, {levels: {}});
+  put(`exercise_attempts/x_${id}`, {studentId: id});
+  put(`student_progress/l_${id}`, {studentId: id});
+  put(`exercise_assignments/a_${id}`, {studentId: id});
+  put(`placement_results/pl_${id}`, {claimedBy: id, whatsapp: "0800", name: "Rina", total: 200});
+  put(`placement_contacts/pl_${id}`, {whatsapp: "0800"});
+  put(`test_attempts/pl_${id}`, {visitorWhatsapp: "0800"});
+  put(`student_class_terms/v_${id}`, {studentId: id, status: "active", sessionsBooked: 2, totalSessions: 8});
+  for (const [sid, n, more] of [["past", -3, {closed: true, attended: true}], ["now", -1, {}], ["next", 2, {}]]) {
+    put(`attendance/${sid}_${id}`, {studentId: id, sessionId: sid, sessionDate: day(n), booked: true,
+      studentName: "Rina", studentNameChinese: `丽娜${id}`, classTermId: `v_${id}`, ...more});
+  }
 }
 
 (async () => {
@@ -137,6 +165,65 @@ function seed() {
   bucket.deleteFiles = deleteFiles;
   assert.ok(!has("users/s1"));
   assert.match(JSON.stringify(errors), /no answer/);
+
+  // Review 2026-12-26: a student with everything. What names them goes, the
+  // centre's records stay, the coming seat is free again.
+  seed();
+  put("class_sessions/past", {sessionDate: day(-3), startMinutes: 600, bookedCount: 2, isConcluded: true});
+  put("class_sessions/now", {sessionDate: day(-1), startMinutes: 600, bookedCount: 2});
+  put("class_sessions/next", {sessionDate: day(2), startMinutes: 600, bookedCount: 2, capacity: 8});
+  seedTraces("s1");
+  seedTraces("s10");
+  const theirs = () => [...store.keys()].filter((k) => /s10$|s10_|s10\//.test(k)).sort();
+  const before10 = theirs();
+  await call("deleteMyAccount", "s1");
+  const left = [...store.keys()].filter((k) => /s1$|s1_|s1\//.test(k)).sort();
+  assert.deepEqual(left, ["attendance/c1_s1", "attendance/now_s1", "attendance/past_s1",
+    "exercise_results/ex_s1", "marking_items/T1_s1_q9", "placement_results/pl_s1",
+    "student_class_terms/v_s1", "test_attempts/pl_s1", "test_results/T1_s1"]);
+  assert.deepEqual([read("placement_results/pl_s1").whatsapp, read("placement_results/pl_s1").total,
+    "visitorWhatsapp" in read("test_attempts/pl_s1")], ["", 200, false]);
+  assert.deepEqual(["past", "now", "next"].map((id) => read(`class_sessions/${id}`).bookedCount), [2, 2, 1]);
+  assert.equal(read("student_class_terms/v_s1").sessionsBooked, 1, "only the coming booking went back");
+  // The neighbour keeps everything.
+  assert.deepEqual(theirs(), before10);
+
+  // Classmates no longer see the name, staff still have the record.
+  const rosters = require("./rosters");
+  for (const id of ["past", "now"]) {
+    await rosters.refreshRoster(db, id);
+    assert.deepEqual(read(`class_rosters/${id}`).names, ["丽娜s10"]);
+  }
+  assert.equal(read("attendance/past_s1").studentName, "Rina");
+  assert.equal(rosters.changesRoster({sessionId: "past", attended: true, studentName: "R"},
+      {sessionId: "past", attended: true, studentName: "R", accountDeleted: true}), true);
+
+  // Nothing brings them back: a late trigger, a marked test, the daily class-day run.
+  put("progress_summary/s1", {studentName: "Rina", listed: true});
+  assert.equal(await refreshProgressSummary("s1"), null);
+  assert.ok(!has("progress_summary/s1"));
+  await syncLeaderboardEntry("T1", "s1", {...read("test_results/T1_s1"), status: "final", total: 90});
+  assert.ok(!has("leaderboards/T1/entries/s1"));
+  await assert.rejects(bookSessionTx("s1", "next", Date.now(), "class_day"), /Student not found/);
+
+  // The account is deleted while a summary is being counted: it is not written.
+  put("users/s1", {role: "student", nameIndonesian: "Rina", level: "HSK 2"});
+  const run = db.runTransaction;
+  db.runTransaction = async (fn) => {
+    store.delete("users/s1");
+    return run(fn);
+  };
+  assert.equal(await refreshProgressSummary("s1"), null);
+  db.runTransaction = run;
+  assert.ok(!has("progress_summary/s1"));
+
+  // Somebody deleted before this change: Rebuild progress summaries cleans up.
+  seedTraces("old");
+  const rebuilt = await call("rebuildProgressSummaries", "a1");
+  assert.equal(rebuilt.cleaned, 1);
+  assert.ok(!has("progress_summary/old") && !has("level_promotions/old_2") && has("attendance/past_old"));
+  assert.ok(has("progress_summary/s10"));
+  assert.equal((await call("rebuildProgressSummaries", "a1")).cleaned, 0);
 
   console.log("delete account: all checks passed");
   process.exit(0);

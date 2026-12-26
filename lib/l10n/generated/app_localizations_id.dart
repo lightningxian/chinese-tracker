@@ -2377,6 +2377,23 @@ class AppLocalizationsId extends AppLocalizations {
   String get adminUsersApply => 'Terapkan';
 
   @override
+  String get adminUsersLevelTold =>
+      'Murid yang levelnya berubah mendapat pemberitahuan, begitu juga orang tua yang terhubung. Hitungan kode tes yang lulus mulai lagi dari awal.';
+
+  @override
+  String get adminUsersLevelReason => 'Alasan (opsional, hanya dilihat staf)';
+
+  @override
+  String adminUsersLevelFailed(int failed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed murid belum bisa diubah. Coba lagi untuk murid tersebut.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String adminUsersLevelSet(int count, String level) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2570,6 +2587,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get adminInvoicesItemBook => 'Materi & buku HSK';
+
+  @override
+  String get priceNameRegistration => 'Pendaftaran (sekali bayar)';
+
+  @override
+  String priceNameSessions(int count) {
+    return '$count sesi kelas';
+  }
 
   @override
   String get adminInvoicesGivesBook => 'buku / materi, tanpa sesi';
@@ -5488,6 +5513,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get testsErrorReasonRequired => 'Tulis alasannya.';
 
   @override
+  String testsErrorNoAnswers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Soal ini belum bisa dipakai: $count soal belum punya jawaban. Buka lembar kerjanya di bank soal dan lengkapi dulu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get testsErrorGeneric => 'Terjadi kesalahan. Coba lagi.';
 
   @override
@@ -6748,7 +6784,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get waitingSubtitle =>
-      'Akunmu sudah dibuat. Admin memeriksanya dan menentukan guru serta levelmu.';
+      'Akunmu sudah dibuat. Admin memeriksanya dan menentukan levelmu.';
 
   @override
   String get waitingRejectedTitle => 'Pendaftaran tidak disetujui';

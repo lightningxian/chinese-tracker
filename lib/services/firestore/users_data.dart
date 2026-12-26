@@ -188,7 +188,6 @@ extension FirestoreServiceUsersData on FirestoreService {
     String? photoUrl,
     String? parentName,
     String? parentPhone,
-    String? level,
     int? termSize,
     String? phone,
     List<String>? levels,
@@ -224,9 +223,6 @@ extension FirestoreServiceUsersData on FirestoreService {
     if (parentPhone != null) {
       final trimmed = parentPhone.trim();
       updates['parentPhone'] = trimmed.isEmpty ? FieldValue.delete() : trimmed;
-    }
-    if (level != null) {
-      updates['level'] = LevelUtils.normalizeHskLevel(level) ?? level;
     }
     if (termSize != null) updates['termSize'] = termSize;
     if (phone != null) {

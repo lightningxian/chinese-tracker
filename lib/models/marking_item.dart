@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'app_user.dart';
 import 'exercise_type.dart';
 
 /// Why an answer waits for a teacher (Build 2A).
@@ -38,6 +39,7 @@ class MarkingItem {
     required this.title,
     required this.studentId,
     required this.studentName,
+    this.studentNameChinese = '',
     required this.questionId,
     required this.type,
     required this.prompt,
@@ -64,6 +66,9 @@ class MarkingItem {
   final String title;
   final String studentId;
   final String studentName;
+
+  /// Empty on answers from before 2026-12-26.
+  final String studentNameChinese;
   final String questionId;
   final ExerciseType type;
   final String prompt;
@@ -82,6 +87,9 @@ class MarkingItem {
   final double? mark;
   final String markedByName;
   final DateTime? createdAt;
+
+  /// `中文名 (Latin name)`, as staff see students everywhere.
+  String get staffLabel => AppUser.staffLabelOf(studentNameChinese, studentName);
 
   bool get isOpen => status == 'open';
   bool get isFreeWriting => reason == MarkingReason.freeWriting;
@@ -106,6 +114,7 @@ class MarkingItem {
       title: m['title'] as String? ?? '',
       studentId: m['studentId'] as String? ?? '',
       studentName: m['studentName'] as String? ?? '',
+      studentNameChinese: m['studentNameChinese'] as String? ?? '',
       questionId: m['questionId'] as String? ?? '',
       type: ExerciseType.fromValue(m['type'] as String?),
       prompt: m['prompt'] as String? ?? '',

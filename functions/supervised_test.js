@@ -166,8 +166,9 @@ function scorePart(items, answers, maxScore, marks = {}) {
  *   passMark: number, passed: boolean, open: number, status: string}}
  *   `status` is `pending_marking` while an answer waits for a teacher;
  *   `passed` is then false and decided when the result is final. A part in
- *   which no question has its key counts for nothing: maxScore 0, and the
- *   pass mark shrinks with the maximum.
+ *   which no question has its key counts for nothing (maxScore 0, `noKey`,
+ *   and the pass mark shrinks with the maximum), and nobody passes a paper
+ *   with such a part: that skill was never proved (review 2026-12-26).
  */
 function scoreTest(split, format, answersByPart, valid = true, marks = {}) {
   const cleaned = cleanFormat(format);
@@ -175,20 +176,25 @@ function scoreTest(split, format, answersByPart, valid = true, marks = {}) {
   const by = answersByPart && typeof answersByPart === "object" ? answersByPart : {};
   const scored = parts.map((p, i) => {
     const items = split[i] || [];
-    const maxScore = items.length && items.every(needsAnswer) ? 0 : p.maxScore;
-    return {skill: p.skill, maxScore,
+    const noKey = items.length > 0 && items.every(needsAnswer);
+    const maxScore = noKey ? 0 : p.maxScore;
+    return {skill: p.skill, maxScore, ...(noKey ? {noKey} : {}),
       ...scorePart(items, by[String(i)] || {}, maxScore, marks)};
   });
   const total = scored.reduce((s, p) => s + p.mark, 0);
   const max = scored.reduce((s, p) => s + p.maxScore, 0);
   const full = parts.reduce((s, p) => s + p.maxScore, 0);
-  // No key in the whole paper (max 0): nothing is proved, so nobody passes.
   const passMark = max === full || max === 0 ? cleaned.passMark :
     Math.round(cleaned.passMark * max / full);
   const open = scored.reduce((s, p) => s + p.open, 0);
   const status = open > 0 ? "pending_marking" : "final";
   return {parts: scored, total, max, passMark, open, status,
-    passed: status === "final" && isPassed(total, passMark, valid)};
+    passed: status === "final" && allProved(scored) && isPassed(total, passMark, valid)};
+}
+
+/** False when a part had no answer key at all. */
+function allProved(parts) {
+  return !parts.some((p) => p.noKey === true);
 }
 
 /**
@@ -228,7 +234,8 @@ function rescore(result, marks) {
   const open = parts.reduce((s, p) => s + p.open, 0);
   const status = open > 0 ? "pending_marking" : "final";
   return {parts, total, open, status,
-    passed: status === "final" && isPassed(total, result.passMark, result.valid !== false)};
+    passed: status === "final" && allProved(parts) &&
+      isPassed(total, result.passMark, result.valid !== false)};
 }
 
 function isPassed(total, passMark, valid) {
@@ -343,6 +350,7 @@ module.exports = {
   scoreTest,
   pointsByQuestion,
   rescore,
+  allProved,
   isPassed,
   partSeconds,
   secondsLeft,

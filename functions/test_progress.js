@@ -293,12 +293,17 @@ console.log("assignment stamp check: ok");
 // ---- The teachers of the last 30 days (no fixed teacher, 2026-12-15).
 {
   const day = (n) => p.jakartaDate(daysAgo(n));
-  const seat = (n, teacherId, more = {}) => ({sessionDate: day(n), teacherId, cancelled: false, ...more});
+  const seat = (n, teacherId, more = {}) => ({sessionDate: day(n), teacherId, cancelled: false,
+    status: "hadir", ...more});
   assert.deepEqual(p.recentTeachersOf([seat(9, "t2"), seat(1, "t1"), seat(3, "t2"), seat(0, "t4"),
     seat(2, "t3", {cancelled: true}), seat(-1, "t5"), seat(29, "t6"), seat(30, "t7"), seat(4, "")], NOW),
   ["t4", "t1", "t2", "t6"], "newest first, once each");
   assert.equal(p.recentTeachersOf([...Array(15)].map((_, i) => seat(i, `t${i}`)), NOW).length, 10);
   assert.deepEqual(p.recentTeachersOf(undefined, NOW), []);
+  // Only the classes the student came to; an old record has no status.
+  assert.deepEqual(p.recentTeachersOf([seat(1, "t1", {status: "alpa"}), seat(2, "t2", {status: "izin"}),
+    seat(3, "t3", {status: ""}), seat(4, "t4", {status: "", attended: true}), seat(5, "t5", {status: "present"})],
+  NOW), ["t4", "t5"]);
 
   // Who hears a warning: the admins once, also when no teacher is known.
   const who = (roles, ids) => p.noticeTargets(roles, "s1", ids).map((x) => [x.forRole, x.userId]);

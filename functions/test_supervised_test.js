@@ -83,12 +83,19 @@ for (const chosen of [{}, {L1: {index: 0}}, {L1: {index: 1}}]) {
   assert.deepStrictEqual([p.earned, p.possible, p.mark, p.correct, p.total, p.points.L1],
       [1, 2, 50, 1, 2, undefined]);
 }
-// A part without any answer key leaves the paper, and the pass mark follows.
+// A part without any answer key leaves the paper, the pass mark follows, and
+// nobody passes: that skill was never proved (also after marking).
 const right = {"0": {L1: {index: 0}, L2: {index: 0}, L3: {index: 1}},
   "1": {R1: {index: 0}, R2: {index: 0}}, "2": {W1: {index: 2}}};
 const cut = t.scoreTest([split[0].map(noKey), split[1], split[2]], format, right);
 assert.deepStrictEqual([cut.parts.map((p) => p.mark), cut.parts.map((p) => p.maxScore), cut.total, cut.max,
-  cut.passMark, cut.passed], [[0, 100, 100], [0, 100, 100], 200, 200, 120, true]);
+  cut.passMark, cut.passed], [[0, 100, 100], [0, 100, 100], 200, 200, 120, false]);
+assert.deepStrictEqual(cut.parts.map((p) => p.noKey), [true, undefined, undefined]);
+assert.strictEqual(t.rescore({parts: cut.parts.map(({points, ...p}) => p),
+  points: t.pointsByQuestion(cut), passMark: 120, valid: true}, {}).passed, false);
+// One question without a key in a part that has others: the paper still counts.
+assert.strictEqual(t.scoreTest([[noKey(split[0][0]), ...split[0].slice(1)], split[1], split[2]],
+    format, right).passed, true);
 // No answer key at all: nothing to pass.
 const none = t.scoreTest(split.map((p) => p.map(noKey)), format, right);
 assert.deepStrictEqual([none.total, none.max, none.passed], [0, 0, false]);

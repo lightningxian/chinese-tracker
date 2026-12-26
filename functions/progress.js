@@ -228,12 +228,13 @@ function pastClasses(records, nowMs) {
 }
 
 /**
- * The main teachers of the student's classes in the last 30 days, the newest
+ * The main teachers of the classes the student came to in the last 30 days, the newest
  * class first (no fixed teacher per student since 2026-12-15).
  */
 function recentTeachersOf(records, nowMs) {
   const today = jakartaDate(nowMs);
   const ids = pastClasses(records, nowMs)
+      .filter((r) => attendanceStatusOf(r.status) === "hadir" || (!r.status && r.attended === true))
       .filter((r) => daysBetween(r.sessionDate, today) < RECENT_TEACHER_DAYS)
       .map((r) => String(r.teacherId || "")).filter(Boolean);
   return [...new Set(ids)].slice(0, RECENT_TEACHERS_MAX);

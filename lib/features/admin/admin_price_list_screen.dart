@@ -96,7 +96,7 @@ class _PriceListBodyState extends State<_PriceListBody> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l.adminPriceRemoveTitle(item.name)),
+        title: Text(l.adminPriceRemoveTitle(item.nameLocalized(l))),
         content: Text(l.adminPriceRemoveBody),
         actions: [
           TextButton(
@@ -219,9 +219,7 @@ class _PriceListBodyState extends State<_PriceListBody> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.nameChinese.isEmpty
-                            ? item.name
-                            : '${item.nameChinese} · ${item.name}',
+                        item.titleLocalized(l),
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,

@@ -405,6 +405,7 @@ exports.finishExercise = onCall(async (request) => {
         title: exercise.title || "",
         studentId: uid,
         studentName: latinName(profile),
+        studentNameChinese: String(profile.nameChinese || "").trim(),
         teacherIds: marking.teacherIdsFor(exercise.teacherId),
         createdAt: FieldValue.serverTimestamp(),
       });

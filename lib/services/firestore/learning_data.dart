@@ -4,13 +4,6 @@ part of '../firestore_service.dart';
 /// Same library as the service, so call sites are unchanged.
 extension FirestoreServiceLearningData on FirestoreService {
 
-  /// HSK level for several students at once (Users tab bulk action).
-  Future<void> setUsersLevel(Iterable<String> userIds, String level) =>
-      _updateUsers(
-        userIds,
-        {'level': LevelUtils.normalizeHskLevel(level) ?? level},
-      );
-
   Stream<List<StudentProgress>> watchAllStudentProgress() {
     return _db
         .collection(AppConstants.progressCollection)

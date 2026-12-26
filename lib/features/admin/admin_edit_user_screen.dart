@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../../l10n/labels_admin.dart';
 import '../../models/app_user.dart';
 import '../../services/firestore_service.dart';
+import '../../services/promotion_service.dart';
 import '../../core/widgets/discard_guard.dart';
 import '../../core/utils/load_errors.dart';
 
@@ -42,6 +43,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
   bool _saving = false;
   String? _error;
   String _level = AppConstants.hskLevels.first;
+  bool _levelPicked = false;
 
   /// Build 3: the levels a teacher teaches (Build 6 uses them).
   Set<String> _levels = {};
@@ -109,7 +111,6 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
             whatsapp: _whatsappController.text,
             parentName: user.isStudent ? _parentNameController.text : null,
             parentPhone: user.isStudent ? _parentPhoneController.text : null,
-            level: user.isStudent ? _level : null,
             termSize: user.isStudent ? _termSize : null,
             levels: user.isTeacher
                 ? [
@@ -118,6 +119,14 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                   ]
                 : null,
           );
+      // The level goes through the function, which keeps the history and
+      // tells the student. One who still waits for approval gets it there.
+      if (user.isStudent &&
+          _level != user.level &&
+          (_levelPicked || !user.awaitsApproval)) {
+        final failed = await PromotionService().setLevel([user.uid], _level);
+        if (failed > 0) throw StateError('level');
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -126,7 +135,11 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
         context.pop();
       }
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyError(e));
+      if (mounted) {
+        setState(() => _error = e is StateError
+            ? context.l10n.adminUsersLevelFailed(1)
+            : friendlyError(e));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -273,8 +286,10 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                                 level: _level,
                                 termSize: _termSize,
                                 enabled: !_saving,
-                                onLevelChanged: (value) =>
-                                    setState(() => _level = value),
+                                onLevelChanged: (value) => setState(() {
+                                  _level = value;
+                                  _levelPicked = true;
+                                }),
                                 onTermSizeChanged: (value) =>
                                     setState(() => _termSize = value),
                               ),

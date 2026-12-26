@@ -58,6 +58,7 @@ const {
   writeTestResult,
 } = require("../shared");
 const mistakes = require("../mistakes");
+const {needsAnswer} = require("../list_index");
 
 /**
  * Staff: open a supervised session for a test code (→ token, 15-minute
@@ -101,6 +102,15 @@ exports.openTestSession = onCall(async (request) => {
   }
   if (!format.parts.length) {
     throw new HttpsError("failed-precondition", "This test code has no parts.");
+  }
+  // Review 2026-12-26: the app does not make a code for a worksheet without all
+  // its answers, but an answer may have gone since, and old codes were never
+  // checked. A session already open is not stopped.
+  const missing = (await loadTestParts(code, format)).flat().filter(needsAnswer).length;
+  if (missing) {
+    throw new HttpsError("failed-precondition",
+        `The worksheet of this code still has ${missing} questions without an answer.`,
+        {reason: "no-answers", missing});
   }
   // Owner decision 2026-11-16: the teacher chooses per session. true = a
   // clock per part (as planned); false = one clock for the whole paper.
@@ -457,7 +467,7 @@ exports.setTestResultValidity = onCall(async (request) => {
     tx.update(ref, {
       valid,
       invalidReason: valid ? "" : reason,
-      passed: tests.isPassed(r.total, r.passMark, valid),
+      passed: tests.allProved(r.parts || []) && tests.isPassed(r.total, r.passMark, valid),
       validityBy: uid,
       validityByName: latinName(profile),
       validityAt: FieldValue.serverTimestamp(),
@@ -796,29 +806,69 @@ exports.decidePromotion = onCall(async (request) => {
 
 /**
  * Owner 2026-11-24 (Q12): an admin promotes a capable student straight away,
- * with or without a recommendation (also after a decline). The level goes
- * up, the count starts again, the history says `manual`, the student and a
- * linked parent are told, and any open or declined recommendation at the old
- * level is closed as `superseded`.
+ * with or without a recommendation (also after a decline), or moves them
+ * down (owner 2026-12-15, `direction: "down"`). With `direction: "set"` the
+ * level is given to one or many students (`studentIds`, at most 200: Set
+ * level on the Users page, and the Edit user page): up or down as each needs,
+ * a student who is there already is left alone.
  */
-exports.promoteStudent = onCall(async (request) => {
+exports.promoteStudent = onCall({timeoutSeconds: 300}, async (request) => {
   const {uid, profile} = await requireCaller(request);
   if (profile.role !== "admin") {
     throw new HttpsError("permission-denied", "Only admins change a student's level.");
   }
   const data = request.data || {};
-  const studentId = String(data.studentId || "").trim();
   const reason = String(data.reason || "").trim().slice(0, 500);
-  // Owner 2026-12-15: "down" moves the student to a lower level.
-  const direction = data.direction === "down" ? "down" : "up";
+  if (data.direction === "set") {
+    const ids = [...new Set((Array.isArray(data.studentIds) ? data.studentIds : [])
+        .map((x) => String(x || "").trim()).filter((x) => x && !x.includes("/")))];
+    if (!ids.length || ids.length > MAX_LEVEL_SET) {
+      throw new HttpsError("invalid-argument", `Choose 1 to ${MAX_LEVEL_SET} students.`);
+    }
+    if (!promo.levelKeyOf(data.toLevel)) {
+      throw new HttpsError("invalid-argument", "Choose a level.", {reason: "bad-level"});
+    }
+    const out = {changed: 0, same: 0, failed: 0};
+    for (let i = 0; i < ids.length; i += 5) {
+      await Promise.all(ids.slice(i, i + 5).map(async (id) => {
+        try {
+          const r = await changeStudentLevel(id, data.toLevel, "set", reason || "Set by the admin",
+              {uid, profile});
+          out[r.same ? "same" : "changed"] += 1;
+        } catch (err) {
+          out.failed += 1;
+          logger.error(`promoteStudent set ${id}`, err);
+        }
+      }));
+    }
+    return out;
+  }
+  const studentId = String(data.studentId || "").trim();
   if (!studentId) throw new HttpsError("invalid-argument", "studentId is required.");
   if (!reason) throw new HttpsError("invalid-argument", "Give a reason for the level change.");
+  const out = await changeStudentLevel(studentId, data.toLevel,
+      data.direction === "down" ? "down" : "up", reason, {uid, profile});
+  return {level: out.to, direction: out.down ? "down" : "up"};
+});
+
+const MAX_LEVEL_SET = 200;
+
+/**
+ * Moves one student to [toLevel]: the count starts again, the history says
+ * `manual` or `manual_down`, the student and a linked parent are told, and
+ * any open or declined recommendation is closed as `superseded`.
+ * [direction] "up", "down", or "set" (whichever way it is).
+ */
+async function changeStudentLevel(studentId, toLevel, direction, reason, {uid, profile}) {
   const userRef = db.collection(USERS).doc(studentId);
   const out = await db.runTransaction(async (tx) => {
     const userSnap = await tx.get(userRef);
     const user = userSnap.exists ? userSnap.data() || {} : null;
     if (!user || user.role !== "student") throw new HttpsError("not-found", "Student not found.");
-    const m = promo.manualLevelChange(user.level, data.toLevel, direction);
+    if (direction === "set" && promo.levelKeyOf(user.level) === promo.levelKeyOf(toLevel)) {
+      return {same: true};
+    }
+    const m = promo.manualLevelChange(user.level, toLevel, direction);
     if (m.error) {
       const msg = m.error === "not-higher" ? "Choose a level above the student's level." :
         m.error === "not-lower" ? "Choose a level below the student's level." : "Choose a level.";
@@ -866,13 +916,14 @@ exports.promoteStudent = onCall(async (request) => {
     }
     return {student: latinName(user), from: m.fromLevel, to: m.toLevel, down};
   });
+  if (out.same) return out;
   await writeAudit({action: out.down ? "promotion.down" : "promotion.manual",
     actorId: uid, actorName: latinName(profile),
     targetType: "user", targetId: studentId,
     detail: `${out.student} · ${out.from} → ${out.to} · ${reason}`});
   await safeRefresh(studentId, out.down ? "manual move down" : "manual promotion");
-  return {level: out.to, direction: out.down ? "down" : "up"};
-});
+  return out;
+}
 
 /**
  * Build 9C: writes every board entry again from `test_results` (adds the

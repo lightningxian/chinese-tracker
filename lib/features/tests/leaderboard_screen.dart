@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/app_dates.dart';
 import '../../core/paging/date_range.dart';
 import '../../core/paging/paged_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -366,9 +367,9 @@ class _EntryRow extends StatelessWidget {
                           clockText(e.seconds!),
                           style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         ),
-                      if (e.finishedAt != null)
+                      if (e.finishedAtJakarta case final finished?)
                         Text(
-                          LeaderboardExport.finishedText(e),
+                          '${AppDates.dayTime(finished)} WIB',
                           style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         ),
                     ],

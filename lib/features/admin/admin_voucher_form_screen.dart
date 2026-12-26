@@ -135,7 +135,7 @@ class _AdminVoucherFormScreenState extends State<AdminVoucherFormScreen> {
           for (final it in items)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, it),
-              child: Text('${it.name} · ${formatRupiah(it.price)}'),
+              child: Text('${it.nameLocalized(l)} · ${formatRupiah(it.price)}'),
             ),
         ],
       ),

@@ -3926,6 +3926,24 @@ abstract class AppLocalizations {
   /// **'Apply'**
   String get adminUsersApply;
 
+  /// No description provided for @adminUsersLevelTold.
+  ///
+  /// In en, this message translates to:
+  /// **'Students whose level changes get a notice, and so does a linked parent. The count of passed test codes starts again.'**
+  String get adminUsersLevelTold;
+
+  /// No description provided for @adminUsersLevelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional, only staff see it)'**
+  String get adminUsersLevelReason;
+
+  /// No description provided for @adminUsersLevelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{failed, plural, =1{1 student could not be changed. Try that one again.} other{{failed} students could not be changed. Try those again.}}'**
+  String adminUsersLevelFailed(int failed);
+
   /// No description provided for @adminUsersLevelSet.
   ///
   /// In en, this message translates to:
@@ -4225,6 +4243,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HSK materials & book'**
   String get adminInvoicesItemBook;
+
+  /// No description provided for @priceNameRegistration.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration (one-time)'**
+  String get priceNameRegistration;
+
+  /// No description provided for @priceNameSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} class sessions'**
+  String priceNameSessions(int count);
 
   /// No description provided for @adminInvoicesGivesBook.
   ///
@@ -8883,6 +8913,12 @@ abstract class AppLocalizations {
   /// **'Write a reason.'**
   String get testsErrorReasonRequired;
 
+  /// No description provided for @testsErrorNoAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This paper cannot be used yet: 1 question has no answer. Open the worksheet in the question bank and add it.} other{This paper cannot be used yet: {count} questions have no answer. Open the worksheet in the question bank and add them.}}'**
+  String testsErrorNoAnswers(int count);
+
   /// No description provided for @testsErrorGeneric.
   ///
   /// In en, this message translates to:
@@ -10935,7 +10971,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your account is made. The admin checks it and sets your teacher and level.'**
+  /// **'Your account is made. The admin checks it and sets your level.'**
   String get waitingSubtitle;
 
   /// No description provided for @waitingRejectedTitle.

@@ -393,7 +393,10 @@ service cloud.firestore {
         // or edits such an account; only the functions do.
         (isAdmin() &&
           !isPreviewProfile(resource.data) &&
-          !isPreviewProfile(request.resource.data))
+          !isPreviewProfile(request.resource.data) &&
+          // Review 2026-12-26: the level changes only through promoteStudent,
+          // decidePromotion and decideRegistration, which keep its history.
+          request.resource.data.get('level', '') == resource.data.get('level', ''))
       );
     }
 

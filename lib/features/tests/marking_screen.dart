@@ -211,7 +211,7 @@ class _MarkingTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.studentName,
+                        item.staffLabel,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: AppColors.navy,

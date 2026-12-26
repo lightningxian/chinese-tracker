@@ -2388,6 +2388,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminUsersApply => 'Apply';
 
   @override
+  String get adminUsersLevelTold =>
+      'Students whose level changes get a notice, and so does a linked parent. The count of passed test codes starts again.';
+
+  @override
+  String get adminUsersLevelReason => 'Reason (optional, only staff see it)';
+
+  @override
+  String adminUsersLevelFailed(int failed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed students could not be changed. Try those again.',
+      one: '1 student could not be changed. Try that one again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String adminUsersLevelSet(int count, String level) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2582,6 +2600,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminInvoicesItemBook => 'HSK materials & book';
+
+  @override
+  String get priceNameRegistration => 'Registration (one-time)';
+
+  @override
+  String priceNameSessions(int count) {
+    return '$count class sessions';
+  }
 
   @override
   String get adminInvoicesGivesBook => 'book / materials, no sessions';
@@ -5507,6 +5533,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testsErrorReasonRequired => 'Write a reason.';
 
   @override
+  String testsErrorNoAnswers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This paper cannot be used yet: $count questions have no answer. Open the worksheet in the question bank and add them.',
+      one:
+          'This paper cannot be used yet: 1 question has no answer. Open the worksheet in the question bank and add it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get testsErrorGeneric => 'Something went wrong. Try again.';
 
   @override
@@ -6782,7 +6821,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingSubtitle =>
-      'Your account is made. The admin checks it and sets your teacher and level.';
+      'Your account is made. The admin checks it and sets your level.';
 
   @override
   String get waitingRejectedTitle => 'Registration not approved';

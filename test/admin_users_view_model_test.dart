@@ -63,8 +63,10 @@ class _FakeSource implements UsersSource {
   }
 
   @override
-  Future<void> setLevel(List<String> uids, String level) async =>
-      levelCalls.add((uids, level));
+  Future<int> setLevel(List<String> uids, String level, String reason) async {
+    levelCalls.add((uids, level));
+    return 0;
+  }
 
   @override
   Future<int> rebuildSearch() async => 4;

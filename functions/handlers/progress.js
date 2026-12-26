@@ -10,6 +10,7 @@ const {
   PROGRESS_NOTES,
   STUDENT_PROGRESS,
   activeStudentIds,
+  cleanDeletedStudents,
   bookClassDayForStudent,
   latinName,
   logger,
@@ -28,7 +29,12 @@ exports.onExerciseResultWritten = onDocumentWritten(`${EXERCISE_RESULTS}/{id}`,
     async (event) => safeRefresh(studentIdOfEvent(event), "exercise result"));
 
 exports.onAttendanceWritten = onDocumentWritten("attendance/{id}",
-    async (event) => safeRefresh(studentIdOfEvent(event), "attendance"));
+    async (event) => {
+      // The stamp of an account deletion moves no numbers (hideFromRosters).
+      const stamped = (s) => Boolean(s && s.exists && (s.data() || {}).accountDeleted === true);
+      if (event.data && stamped(event.data.after) && !stamped(event.data.before)) return;
+      await safeRefresh(studentIdOfEvent(event), "attendance");
+    });
 
 exports.onClassTermWritten = onDocumentWritten(`${CLASS_TERMS}/{id}`,
     async (event) => {
@@ -90,7 +96,9 @@ exports.rebuildProgressSummaries = onCall({timeoutSeconds: 540}, async (request)
       logger.error(`rebuildProgressSummaries: ${id}`, err);
     }
   }
+  const cleaned = await cleanDeletedStudents();
   await writeAudit({action: "progress.rebuild", actorId: uid, actorName: latinName(profile),
-    targetType: "progress_summary", targetId: "all", detail: `${done} of ${ids.length}`});
-  return {students: ids.length, rebuilt: done};
+    targetType: "progress_summary", targetId: "all", detail: `${done} of ${ids.length}` +
+      (cleaned ? ` · ${cleaned} deleted accounts cleaned` : "")});
+  return {students: ids.length, rebuilt: done, cleaned};
 });

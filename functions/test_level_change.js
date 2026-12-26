@@ -38,7 +38,59 @@ function seed() {
   pass("B", -49);
 }
 
+/** Set level for many (review 2026-12-26). */
+async function setLevel() {
+  seed();
+  put("users/s2", {role: "student", nameIndonesian: "Budi", level: "HSK 1", linkedParentUid: "p1"});
+  put("users/s3", {role: "student", nameIndonesian: "Sari", level: "HSK 3"});
+  put("users/s4", {role: "student", nameIndonesian: "Nina"});
+  put("users/t1", {role: "teacher"});
+  const out = await call("promoteStudent", {direction: "set", toLevel: "HSK 2",
+    studentIds: ["s1", "s2", "s3", "s3", "s4", "t1", "gone"]});
+  assert.deepEqual(out, {changed: 3, same: 1, failed: 2});
+  const history = (id) => [...store.entries()].filter(([k]) => k.startsWith(`users/${id}/level_history/`))
+      .map(([, v]) => [v.kind, v.from, v.to, v.reason]);
+  assert.deepEqual(history("s1"), [], "there already: nothing written");
+  assert.deepEqual(history("s2"), [["manual", "HSK 1", "HSK 2", "Set by the admin"]]);
+  assert.deepEqual(history("s3"), [["manual_down", "HSK 3", "HSK 2", "Set by the admin"]]);
+  assert.deepEqual(history("s4"), [["manual", "", "HSK 2", "Set by the admin"]]);
+  assert.deepEqual(["s2", "s3", "s4"].map((id) => read(`users/${id}`).level), ["HSK 2", "HSK 2", "HSK 2"]);
+  assert.deepEqual(listOf("notifications").map((n) => n.userId).sort(), ["p1", "s2", "s3", "s4"]);
+  assert.equal(read("users/t1").level, undefined);
+
+  // The review's case: moved down this way, the old passes do not count.
+  seed();
+  put("users/s1", {...read("users/s1"), level: "HSK 3"});
+  await call("promoteStudent", {direction: "set", toLevel: "HSK 2", studentIds: ["s1"], reason: "slower"});
+  await syncPromotion("s1");
+  assert.deepEqual([progress().count, rec()], [0, undefined]);
+
+  for (const bad of [{studentIds: []}, {studentIds: ["s1"], toLevel: "HSK 9"},
+    {studentIds: [...Array(201)].map((_, i) => `x${i}`)}]) {
+    await assert.rejects(call("promoteStudent", {direction: "set", toLevel: "HSK 2", ...bad}));
+  }
+  put("users/a1", {role: "teacher"});
+  await assert.rejects(call("promoteStudent", {direction: "set", toLevel: "HSK 1", studentIds: ["s1"]}));
+}
+
+/** A test session does not open while the paper lacks answers. */
+async function openSession() {
+  seed();
+  const q = (n, more = {}) => put(`question_bank/q${n}`, {sheetCode: "P", questionNumber: n, type: "multiple_choice",
+    skillCategory: "reading", question: {options: ["a", "b"], correctIndex: 0}, ...more});
+  put("test_codes/H2X", {code: "H2X", sheetKey: "P", active: true,
+    format: {parts: [{skill: "reading", questions: 2, minutes: 5, maxScore: 100}], passMark: 60}});
+  q(1);
+  q(2, {keyMissing: true});
+  await assert.rejects(call("openTestSession", {codeId: "H2X"}), (e) =>
+    e.details.reason === "no-answers" && e.details.missing === 1);
+  q(2);
+  assert.ok((await call("openTestSession", {codeId: "H2X"})).sessionId);
+}
+
 (async () => {
+  await setLevel();
+  await openSession();
   // Never moved: every pass counts. Approved: the next level starts at 0.
   seed();
   await syncPromotion("s1");

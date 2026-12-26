@@ -1,4 +1,7 @@
 import 'package:chinese_tracker/features/payments/voucher_widgets.dart';
+import 'package:chinese_tracker/l10n/generated/app_localizations_en.dart';
+import 'package:chinese_tracker/l10n/generated/app_localizations_id.dart';
+import 'package:chinese_tracker/l10n/labels_admin.dart';
 import 'package:chinese_tracker/models/invoice.dart';
 import 'package:chinese_tracker/models/pricing_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,10 +22,27 @@ Invoice _inv(String id, InvoiceStatus status, String item, DateTime created, int
     );
 
 void main() {
+  final en = AppLocalizationsEn();
+  final id = AppLocalizationsId();
+
+  test('the Price list names the app starts with follow the language', () {
+    for (final item in PricingSettings.defaultItems) {
+      expect(item.nameLocalized(en), item.name);
+      expect(item.nameLocalized(id), isNot(item.name), reason: item.id);
+    }
+    expect(PricingSettings.defaultItems[1].titleLocalized(id), '8次课程 · 8 sesi kelas');
+    expect(const PriceItem(id: 'x', name: 'Paket Hemat', price: 1, kind: PriceKind.other).nameLocalized(en),
+        'Paket Hemat', reason: 'what the admin typed stays');
+    final inv = const Invoice(
+        id: 'i', invoiceNumber: 'i', studentId: 's', teacherId: 't', packageSize: 0,
+        amount: 1, status: InvoiceStatus.paid, dueDate: '', description: 'Registration (one-time)');
+    expect(inv.itemLocalized(id), 'Pendaftaran (sekali bayar)');
+  });
+
   test('the flyer packages with Chinese names, cheapest first; one-time items left out', () {
     final offers = VoucherOffer.fromPricing(PricingSettings.defaults);
     expect(offers.map((o) => o.item.id), ['package8', 'package16']);
-    expect(offers.first.title, '8次课程 · 8 class sessions');
+    expect(offers.first.item.titleLocalized(en), '8次课程 · 8 class sessions');
     expect(offers.first.validDays, 60);
     expect(offers.first.item.sessions, 8);
   });
@@ -36,7 +56,7 @@ void main() {
     final offers = VoucherOffer.fromPricing(p);
     expect(offers.single.item.id, 'a');
     expect(offers.single.validDays, 45);
-    expect(offers.single.title, 'A', reason: 'no Chinese name: the name alone');
+    expect(offers.single.item.titleLocalized(en), 'A', reason: 'no Chinese name: the name alone');
   });
 
   test('Pay is enabled only with a package picked and the terms ticked', () {

@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/build_flags.dart';
 import '../core/session/active_firebase.dart';
-import '../core/utils/level_utils.dart';
 import '../models/app_user.dart';
 import '../models/placement.dart';
 import '../services/child_link_service.dart';
@@ -202,18 +201,7 @@ class AuthService extends ChangeNotifier {
       return;
     }
 
-    final data = doc.data() ?? {};
-    final rawLevel = data['level'] as String?;
-    final normalizedLevel = LevelUtils.normalizeHskLevel(rawLevel);
-    if (rawLevel != null &&
-        normalizedLevel != null &&
-        rawLevel != normalizedLevel) {
-      await doc.reference.update({'level': normalizedLevel});
-      final refreshed = await doc.reference.get();
-      _appUser = AppUser.fromFirestore(refreshed);
-      return;
-    }
-
+    // Reads the level in its normal form; only the functions write it.
     _appUser = AppUser.fromFirestore(doc);
   }
 
