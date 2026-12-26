@@ -97,6 +97,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 - **Front page questions (owner 2026-12-14):** nine answers in `web/index.html` (`#faq`) and `landing_faq.dart`, same words (a test compares them). No trial class; students are 13+ (or first year of middle school) and adults.
 - **Refresh (owner 2026-12-15):** one Refresh in the top bar (`AppRefreshButton`, beside Find); never add a refresh button to a page. A screen that reads once listens to `AppRefresh.tick` (as `PagedController` and the Reports view model do); live streams need nothing.
 - **One class, days off, privacy (owner 2026-12-25, "Fix both", v0.1.111):** clients never write `class_sessions` (only the admin's seats and deleting an unbooked one-off): `saveClass` makes or edits a **one-off** class (`scheduleId: ''`, `oneOff`, `generated` = on the booking list) and `moveSession` moves ONE class (`moved`, `movedFrom`; booked students who cannot come along are named first, `confirm`). **"From the timetable" = `scheduleId`, never `generated`.** Every place that puts a class on one date uses `functions/class_changes.js` (teacher, room, day off, closed day, locks). A day off after the sessions exist makes them `needs_teacher` (`onTeacherDayOffWritten`); the generator keeps moves and substitutes, and a schedule that changes weekday cancels its empty old-day classes (booked ones get `scheduleChanged`). Teacher notices go to `progress_summary.recentTeacherIds` (30 days), else the admins. Students and parents read classmates only from `class_rosters/{sessionId}` (names), never `attendance`; a sign-in without a profile is not approved; a visitor's WhatsApp is in `placement_contacts` (admins). Every notice carries `titleId` / `bodyId` beside `title` / `body`, every refusal `textId` beside `text` (`test_notice_languages.js` checks). A promotion counts only results after a move back to a level; a question without a key is left out of the marks; a Quiz round keeps its questions in the attempt.
+- **Levels, tests without answers, deletion (review 2026-12-26, v0.1.112):** a level changes only through functions (`promoteStudent`, also `direction: "set"` for Set level and Edit user), never `users.level` from the app; `openTestSession` refuses a paper with missing answers and a part without any key never gives a pass; a new collection about a person goes into `deleteTracesOf`.
 - **Tables:** `AppDataTable` never scrolls sideways: narrower columns, then cards. Keep the buttons column's id `actions`.
 - **Version (2026-12-11):** the version name is `version:` in `pubspec.yaml` (bump it with each release: `0.1.75` for v0.1.75); the deploy scripts add the git commit count as the build number and pass `APP_VERSION`, shown on every profile tab. A hand-built APK (the signer check above) needs the same flags: `--build-name=<pubspec name> --build-number=$(git rev-list --count HEAD) --dart-define=APP_VERSION="<name> (<number>)"`.
 - **Two chats (owner decision 2026-11-16):** planning in a Fable session titled "Easy Study · PLAN" (edits docs only, commits at once), building in an Opus session on the PC titled "Easy Study · BUILD (Opus)" (the only chat that edits code; builds the §4 item marked NEXT in `docs/PLAN.md`, writes its report in §6). Both `git pull --rebase` before editing. The chats message each other with `ListAgents` / `SendMessage` (the PC session has Remote Control on; proven both ways 2026-11-16). The approved Tugas Akhir proposal (summarised in `docs/THESIS_FEATURE_BACKLOG.md`, facts in `docs/PLAN.md` §7) is the contract; seminar registration opens 2027-02-22.
@@ -106,7 +107,7 @@ decisions. This app is also the owner's thesis project (see the thesis docs belo
 flutter pub get
 flutter run -d chrome                 # no CONTENT_OWNER_ID needed locally; talks to LIVE Firebase
 flutter analyze                       # baseline: 0 errors, 0 warnings, 16 infos
-flutter test                          # 836 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-25)
+flutter test                          # 840 pass + 3 skipped (2 measuring, 1 whole-paper harness; 2026-12-26)
 # Mac: after `flutter clean` the PDF probe test fails ("Native assets file not found") until a `dart run` of any
 # script importing pdfium_dart recreates .dart_tool/native_assets.yaml (2026-11-24).
 node --check functions/index.js
@@ -141,7 +142,7 @@ node functions/pn01_agreement.js functions/fixtures/pn01_sample.csv   # PN-01: 6
 
 # Firestore rules tests (needs Java 21: brew install openjdk@21)
 export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
-npm --prefix rules-tests run test:emulator      # 140 pass, 1 skipped (Firestore + Storage, 2026-12-25)
+npm --prefix rules-tests run test:emulator      # 140 pass, 1 skipped (Firestore + Storage, 2026-12-26)
 # Restore drill: load a backup export into a throwaway emulator and count every collection
 # (node scripts/restore_drill.mjs <export folder> [--expect counts.json] [--save counts.json]); owner steps in docs/OWNER_PROCEDURES.md §B2
 

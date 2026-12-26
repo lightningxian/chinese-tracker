@@ -87,7 +87,8 @@ alerts open; no secret tracked. **Earlier points 1 and 3 to 9 and 11 are closed*
 (class_sessions: no create, admin seats only; attendance: staff, the student, the parent;
 `class_rosters` names only; placement data admins only) and in the functions (one focused read).
 Two more reads (rules in detail, the class functions) were still running when this was written:
-their result follows in the session log. **New points for BUILD, all smaller than the old ones:**
+their result follows in the session log. **New points for BUILD, all smaller than the old ones**
+(**BUILD, 2026-12-26: A to D are fixed in v0.1.112, not live yet**, see `docs/CHANGELOG.md`):
 A. Users → bulk **Set level** writes `users.level` straight from the app
    (`lib/services/firestore/learning_data.dart:8`): no `level_history` line, so a move down that
    way does not restart the promotion count (point 4 came back through this door).

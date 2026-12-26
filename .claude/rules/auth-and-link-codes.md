@@ -59,6 +59,17 @@ Do not regress these when editing the files above. Background in
 - `active == false` removes every role right in the rules (`isActive()`), and
   `AuthService.signIn` / `init` sign such accounts out. Keep both halves.
 
+## Level changes and deleted accounts (2026-12-26)
+
+- `users.level` is written only by functions (`promoteStudent`, `decidePromotion`,
+  `decideRegistration`): they keep `level_history`, restart the promotion count and tell the
+  student. The rules refuse a direct change by an admin too. `level_history` holds the admin's
+  reason: staff read it, students and parents get the history from `progress_summary`.
+- Deleting an account: sign-in first, then `deleteTracesOf`, the profile last (so a failed run can
+  be repeated). **A new collection about a person must be added to `deleteTracesOf`**
+  (`functions/test_delete_account.js` lists what may stay). A write by a trigger must check that
+  the profile still exists (`refreshProgressSummary`, `syncLeaderboardEntry`).
+
 ## Preview accounts (owner 2026-12-22)
 
 An admin looks at the app as a student, a teacher or a parent (2026-12-23): with a sample account

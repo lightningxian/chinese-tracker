@@ -6,6 +6,39 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-26 — Claude (BUILD chat): the four review points A to D, and what stays after a deletion (v0.1.112)
+
+**Not live yet.** Functions, rules, web and APK. Order: functions, then web + APK, then rules (the rules refuse the
+old app's direct level change). Afterwards an admin presses **Rebuild progress summaries** once: it also removes the
+traces of accounts deleted earlier (cannot be undone). 105 functions, no new index. Includes the 2026-12-23 entry
+below (photo and written answers).
+
+**What changed**
+- **Levels (A):** Set level (Users) and Edit user go through `promoteStudent` with `direction: "set"` (1 to 200
+  students, optional reason): history line, promotion count restarted, notice to the student and a linked parent. The
+  rules let nobody, not even an admin, write `users.level` directly. Set level names the students it could not change
+  and keeps them ticked. The reason (`level_history`) is readable by staff only.
+- **Tests (B):** `openTestSession` refuses a paper with questions that need an answer and have none (`no-answers`, with
+  the number). A part without any key (`noKey`) never gives a pass, also after a mark or a rescore.
+- **Deleting an account (C):** `deleteTracesOf` (`functions/shared.js`) removes the summary, promotion data, level
+  history, board rows, notes, assignments, lesson progress, notices, push tokens, waiting lists, coming bookings (seat
+  and voucher count given back) and the phone number of a placement test; the name leaves `class_rosters`. The profile
+  goes last, so a failed run can be repeated. Kept as the centre's records: invoices, vouchers, attendance, test and
+  exercise results, marking items of tests; also untouched: `grades`, `evaluations`, `client_errors`, the audit log.
+  `deleted_accounts/{uid}` (functions only) marks who is done.
+- **Small (D):** teacher warnings count only classes the student came to; one bad visitor record no longer stops the
+  daily job; the waiting page says the admin sets the level; built-in price names and the board date follow the
+  language; the marking queue shows the Chinese name first (answers sent from now on).
+
+**Why:** the PLAN chat's review of v0.1.111, and an independent review of this change (ten points, all fixed).
+
+**Checked:** analyzer 16 infos; 840 app tests (3 skipped); 30 server test files; 140 rules tests (1 skipped); the
+end-to-end run on the emulator; Set level and Edit user by hand on the emulator.
+
+**For review:** a new collection about a person must be added to `deleteTracesOf`.
+
+---
+
 ## 2026-12-25 — Claude (BUILD chat): app gaps and safety points together (v0.1.111)
 
 **Live since 2026-12-26** (functions 2026-12-25 evening, both rebuilds pressed by the owner, then rules, Storage rules,

@@ -13,6 +13,17 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+## 2026-12-26 — Claude (BUILD chat, PC): v0.1.112 built, not live yet
+
+- Owner: "Fix them all". Points A to D of the v0.1.111 review and the account-deletion work (2026-12-23) are in
+  v0.1.112; details in the top entry of `docs/CHANGELOG.md`.
+- **Deploy, when the owner says yes:** functions → web + APK → rules, then the owner presses **Rebuild progress
+  summaries** once (it also removes the traces of accounts deleted earlier). Until then: move a student down from
+  their own page, not with Set level.
+- The two reads the PLAN chat had running (rules in detail, the class functions) had not arrived when this was written.
+
+---
+
 ## 2026-12-26 — Claude (PLAN chat, Mac): v0.1.111 reviewed, thesis at v0.1.111
 
 - **Checks at 54312cb, all clean:** analyzer 16 infos; 836 Flutter tests (3 skipped); 29 node test
