@@ -37,8 +37,12 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 - **New, smaller points for BUILD** (list A to D in `docs/PLAN.md` §1): bulk Set level bypasses
   the level history; a paper with a whole part without keys can be passed and counts; a deleted
   student stays in `progress_summary`; small text points.
-- **Still running when this was written:** two reads (rules in detail, the class functions:
-  `saveClass`, `moveSession`, day off, rosters). The Mac was asleep on battery, so they are slow.
+- **The last two reads, back 2026-12-27** (rules in detail; `saveClass`, `moveSession`, day off,
+  rosters): all seven rule holes closed, no web query newly refused, no high finding. Money on a
+  move is sound. Points E to G in `docs/PLAN.md` §1: the generator skips a regular class under a
+  moved one of the same schedule (still open); a deleted student kept bookings and roster name
+  (covered by v0.1.112); small input limits on `saveClass`; any approved student can fetch any
+  class's name list.
 - **Thesis:** Bab IV §4.4.1, Bab V (§5.2, §5.3, Tabel 5.1, 5.2, 5.11, 5.12, 5.13 = the 105 live
   names, Algoritma 5.8, Gambar 5.3 redrawn), Bab VI (§6.1 texts, 140 rules tests, excerpt 6.3
   copied again; all six excerpts checked line by line). All 37 screenshots retaken at v0.1.111.

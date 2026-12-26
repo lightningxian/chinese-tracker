@@ -86,8 +86,10 @@ versionCode 386, permissions unchanged; GitHub checks green, release v0.1.111 ex
 alerts open; no secret tracked. **Earlier points 1 and 3 to 9 and 11 are closed**, read in the rules
 (class_sessions: no create, admin seats only; attendance: staff, the student, the parent;
 `class_rosters` names only; placement data admins only) and in the functions (one focused read).
-Two more reads (rules in detail, the class functions) were still running when this was written:
-their result follows in the session log. **New points for BUILD, all smaller than the old ones**
+Two more reads came back on 2026-12-27 (rules in detail, the class functions): all seven rule
+holes closed, no query of the web app newly refused, no high finding; money on a move is sound
+(a dropped student's session goes back once, in the same transaction; a repeat call changes
+nothing). Their points are E to G below. **New points for BUILD, all smaller than the old ones**
 (**BUILD, 2026-12-26: A to D are fixed in v0.1.112, not live yet**, see `docs/CHANGELOG.md`):
 A. Users → bulk **Set level** writes `users.level` straight from the app
    (`lib/services/firestore/learning_data.dart:8`): no `level_history` line, so a move down that
@@ -106,6 +108,25 @@ D. Low: `recentTeacherIds` counts classes the student booked and missed; the vis
    languages); English texts on Indonesian pages ("8 class sessions", "Registration (one-time)" on
    the price list and an invoice; "16 Dec 2026" on the leaderboard); the marking queue shows Latin
    names only.
+E. **The generator skips a regular class** when a moved class of the same schedule sits at an
+   overlapping time on that date, whatever its teacher or room (`functions/shared.js`,
+   `const taken = movedHere.some(…)`): Monday's class moved to the Monday two weeks later, same
+   hour, other room, and that week's regular class is never made, with no warning; class-day
+   students are not booked. Narrow. Still in the code at ff60563.
+F. A deleted student kept their open bookings (seat, reserved session, name on `class_rosters`).
+   **Covered by `deleteTracesOf` in v0.1.112** (read in the change log, not yet reviewed).
+G. Low, classes: `saveClass` takes any `capacity` (no upper bound), any length of `room` and
+   `level`, a room not in `settings/rooms` ("main" beside "Main" avoids the room clash) and any
+   past date; a teacher may name any other teachers as helpers on their own one-off (blocks their
+   slot, makes them staff); a move after an early check-in keeps `checkInAt` and `lateMinutes`;
+   after a move commits, the notices and the audit line run unguarded and a retry returns early
+   (removed students never told); a helper who is off or inactive makes every move of that class
+   refuse and `moveSession` cannot drop helpers; `reopenClass` always sets `isOpen: true`; roster
+   errors are swallowed. Low, rules: any approved student, or a parent with a child, can `get`
+   the roster of any class, not only their own; staff may add a walk-in after the close, with
+   `notes` and names unbounded on create; a missing attendance doc answers "not found" where an
+   existing one answers "denied"; a preview keeps Storage reads up to 4 hours after its admin is
+   switched off.
 **Thesis book at v0.1.111 since 2026-12-26** (text, Tabel 5.13 = the 105 live names, Gambar 5.3,
 excerpt 6.3, all 37 screenshots, both Word books).)
 (v0.1.85 to v0.1.110, the PC 2026-12-15 to 2026-12-24, 26 releases: helper teachers and holiday
