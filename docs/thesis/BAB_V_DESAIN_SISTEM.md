@@ -77,12 +77,12 @@ Perbedaan Jadwal dan Sesi
 | Aspek | Jadwal (schedules) | Sesi (class_sessions) |
 |---|---|---|
 | Pengertian | Pola kelas yang berulang setiap minggu | Satu pertemuan nyata pada satu tanggal |
-| Dibuat oleh | Admin melalui saveSchedule | Sistem melalui generateSessions, empat belas hari ke depan; admin dapat menambah sesi lepas |
+| Dibuat oleh | Admin melalui saveSchedule | Sistem melalui generateSessions, empat belas hari ke depan; admin atau guru menambah sesi lepas melalui saveClass |
 | Data utama | Hari, jam, ruang, guru, guru pendamping, kuota, periode | Tanggal, jam, guru, ruang, pemesan, check-in, status |
 | Status | Aktif atau tidak aktif | scheduled, ongoing, done, cancelled, needs_teacher |
 | Dipesan murid | Tidak | Ya, sampai kuota penuh; sisanya masuk daftar tunggu |
 | Absensi dan voucher | Tidak ada | Ada; menutup sesi memotong voucher |
-| Perubahan | Mengubah sesi yang belum berjalan | Hanya sesi pada tanggal itu |
+| Perubahan | Mengubah sesi yang belum berjalan | Hanya sesi pada tanggal itu; admin memindahkan satu sesi melalui moveSession |
 
 Sesi dimulai sendiri pada jam mulainya; check-in guru hanya mencatat
 kedatangan dan keterlambatan. Mengikuti ketentuan Easy Study, sesi dengan
@@ -99,7 +99,10 @@ Gambar 5.3
 Diagram Status Sesi Kelas
 
 Sesi dibuat oleh generateSessions dengan status scheduled, atau needs_teacher
-bila guru libur pada tanggal itu sampai admin menunjuk guru pengganti. Sesi
+bila guru libur pada tanggal itu sampai admin menunjuk guru pengganti. Hari
+libur guru yang dicatat setelah sesinya dibuat juga mengubah sesi itu menjadi
+needs_teacher, dan sesi kembali menjadi scheduled bila hari libur itu
+dibatalkan. Sesi
 menjadi ongoing dengan sendirinya ketika jam mulai tiba dan menjadi done
 setelah guru menutupnya dengan closeSession. Sesi menjadi cancelled bila
 dibatalkan admin, harinya ditutup, muridnya terlalu sedikit, atau jadwalnya
@@ -146,7 +149,7 @@ Pengecekan pada Penjadwalan Guru
 | 3 | Bentrok guru dan guru pendamping dengan jadwal atau sesi lepas lain, termasuk jeda minimal | Saat jadwal atau sesi disimpan | Jadwal ditolak, kelas yang bentrok disebutkan |
 | 4 | Bentrok ruang | Saat jadwal atau sesi disimpan | Jadwal ditolak, kelas yang memakai ruang disebutkan |
 | 5 | Beban mengajar mingguan | Saat jadwal disimpan | Peringatan, jadwal tetap dapat disimpan |
-| 6 | Guru pengganti: tersedia, dapat mengajar, tidak bentrok | Saat admin menunjuk pengganti | Hanya calon yang lolos yang ditawarkan |
+| 6 | Guru pengganti: tersedia, dapat mengajar, tidak libur, tidak bentrok | Saat admin membuka daftar calon dan sekali lagi saat penunjukan disimpan | Hanya calon yang lolos yang ditawarkan |
 | 7 | Check-in guru (bila kesiapan guru dinyalakan) | Lima belas menit setelah jam mulai | Notifikasi keterlambatan ke admin |
 | 8 | Penutupan sesi | Setelah jam selesai | Sesi tampil sebagai belum ditutup pada tindak lanjut admin |
 
@@ -168,7 +171,17 @@ setiap Minggu pukul 20.00. Bila seorang guru berhalangan,
 admin membuka daftar calon pengganti (substituteCandidates) yang sudah
 disaring: tersedia pada jam itu, dapat mengajar tingkat kelas tersebut, dan
 tidak bentrok; penunjukan (assignSubstitute) memberi tahu murid yang sudah
-memesan. Murid memesan tempat pada sesi melalui bookSession dengan urutan
+memesan. Admin juga dapat memindahkan satu sesi ke hari, jam, ruang, atau
+guru lain (moveSession) tanpa mengubah jadwal mingguannya. Murid yang sudah
+memesan ikut pindah; murid yang tidak dapat ikut, karena mempunyai kelas lain
+pada jam itu atau vouchernya berakhir sebelum hari itu, disebutkan lebih
+dahulu, dan baru dilepas dengan sesi voucher yang dikembalikan setelah admin
+menyetujuinya. Sesi lepas dibuat atau diubah melalui saveClass, oleh admin
+untuk guru mana pun atau oleh guru untuk kelasnya sendiri. Kedua fungsi itu
+menjalankan pengecekan guru, ruang, hari libur guru, dan hari yang ditutup
+di dalam transaksi, dan aplikasi tidak menulis class_sessions secara
+langsung. Guru, murid, dan orang tua yang ditautkan diberi tahu tentang
+perubahan itu. Murid memesan tempat pada sesi melalui bookSession dengan urutan
 pemeriksaan pada Algoritma 5.2; murid yang terlambat masih dapat memesan
 sampai kelas berakhir, dan kelas yang penuh menawarkan daftar tunggu
 (joinWaitlist) yang otomatis memesankan tempat bila ada yang membatalkan.
@@ -535,7 +548,7 @@ Peringatan Progress Murid
 06: jika sisa sesi voucher ≤ 2 atau tenggat ≤ 7 hari maka tambah P4 voucher
 07: jika dua tes simulasi terakhir yang dihitung gagal berturut-turut maka tambah P5 tes
 08: status ← baik bila 0 peringatan, perlu perhatian bila 1, perlu tindak lanjut bila 2 atau lebih
-09: kirim pemberitahuan setiap peringatan kepada peran yang berhak, paling banyak sekali per tujuh hari per peringatan
+09: kirim pemberitahuan setiap peringatan kepada peran yang berhak, paling banyak sekali per tujuh hari per peringatan; guru = guru yang mengajar M dalam 30 hari terakhir, dan admin bila tidak ada
 
 ## 5.8 Pemodelan Sistem Baru
 
@@ -840,8 +853,9 @@ Koleksi Utama Cloud Firestore
 |---|---|---|
 | users | Akun dan profil semua peran | role, status, active, name, nameChinese, level, levels (guru), availability, linkedParentUid, placementChoice, placementResultCode, rejectReason, mustChangePassword |
 | schedules | Jadwal mingguan | weekday, startMinutes, endMinutes, room, teacherId, coTeacherIds, capacity, level, validFrom, validTo, active |
-| class_sessions | Sesi per tanggal | scheduleId, sessionDate, startMinutes, endMinutes, teacherId, coTeacherIds, room, capacity, bookedCount, status, checkInAt, lateCheckIn, isConcluded, generated, holiday |
+| class_sessions | Sesi per tanggal | scheduleId, sessionDate, startMinutes, endMinutes, teacherId, coTeacherIds, room, capacity, bookedCount, status, checkInAt, lateCheckIn, isConcluded, generated, holiday, oneOff, moved, movedFrom |
 | attendance | Pesanan dan absensi murid per sesi | sessionId, studentId, booked, attended, attendanceStatus, status, classTermId, sessionCredited, closed, joinedAt |
+| class_rosters | Nama teman sekelas per sesi, untuk murid dan orang tua | sessionId, names, updatedAt |
 | waitlist | Daftar tunggu kelas penuh | sessionId, studentId, sessionDate, createdAt |
 | student_class_terms | Voucher (term) murid | studentId, packageSize, sessionsUsed, sessionsBooked, sessionsRemaining, sessionsForfeited, startDate, deadlineDate, validDays, firstClassId, status, source, sourceInvoiceId, voucherCode |
 | voucher_history | Buku besar pemakaian voucher | kind, studentId, termId, sessionId, sessionDate, status, sessions, date, removed, removedReason, addedByAdmin, addedReason |
@@ -854,11 +868,11 @@ Koleksi Utama Cloud Firestore
 | marking_items | Antrean penilaian guru | resultId, studentId, questionId, answerText, maxPoints, mark, status |
 | test_formats, test_codes | Format HSK per tingkat; kode tes | parts, durasi, passMark; code, level, year, sheetKey, active, placement |
 | test_sessions, test_attempts, test_results | Sesi tes yang dibuka guru, percobaan murid, hasil | token, openedBy, codeId; part, partClocks, events; parts, total, mark, passed, valid, status, sittingNo, counts |
-| placement_results | Hasil tes penempatan pengunjung | codeId, level, total, passed, recommendedLevel, resultCode, claimed |
+| placement_results, placement_contacts | Hasil tes penempatan pengunjung; nomor WhatsApp pengunjung, hanya untuk admin | codeId, level, total, passed, recommendedLevel, resultCode, claimed; whatsapp, createdAt |
 | leaderboards/{codeId}/entries | Peringkat per kode tes | studentId, studentNameChinese, total, parts, seconds, finishedAt, rankKey |
 | promotion_progress, level_promotions, level_paths | Kemajuan, rekomendasi, dan daftar centang kenaikan tingkat | count, codes, minCodes, mode; fromLevel, toLevel, status, decision, declineReason; items |
-| progress_summary, progress_notes | Ringkasan progress dan catatan guru | attendance, practice, tests, voucher, warnings, status; studentId, teacherId, note |
-| notifications, announcements | Pemberitahuan per pengguna dan pengumuman | kind, title, body, forRole, userId, read; title, body, audience, toDate, notify |
+| progress_summary, progress_notes | Ringkasan progress dan catatan guru | attendance, practice, tests, voucher, warnings, status, recentTeacherIds; studentId, teacherId, note |
+| notifications, announcements | Pemberitahuan per pengguna (teks bahasa Inggris dan bahasa Indonesia) dan pengumuman | kind, title, body, titleId, bodyId, forRole, userId, read; title, body, audience, toDate, notify |
 | teacher_recaps, reports, audit_logs | Rekap guru per bulan, laporan bulanan, jejak audit | held, hours, lateCheckIns, students; newStudents, revenue, activeStudents; action, actorId, targetId |
 | client_errors | Galat aplikasi di perangkat pengguna, untuk diperiksa admin | uid, message, where, page, platform, createdAt |
 | system_health | Detak setiap tugas terjadwal, untuk diperiksa admin | job, label, lastOkAt, runs, lastErrorAt, lastError, failures, lastAlertAt |
@@ -882,7 +896,10 @@ Ringkasan Aturan Akses
 |---|---|---|---|---|---|
 | users | Baca dan ubah profil sendiri (bukan level, status, dan tautan orang tua) | Baca anak yang ditautkan | Baca | Baca dan tulis | Tulis |
 | schedules, schedule_locks | Baca jadwal | Baca | Baca | Baca (tulis lewat saveSchedule) | Tulis |
-| class_sessions, attendance | Baca sesi; baca absensi sendiri | Baca absensi anak | Baca | Baca | Tulis (bookSession, closeSession) |
+| class_sessions | Baca sesi yang dapat dipesan atau yang diikutinya | Baca sesi yang dapat dipesan atau yang diikuti anak | Baca sesi yang diajar atau didampinginya; hapus sesi lepas miliknya yang belum dipesan | Baca; ubah kuota kursi; hapus sesi lepas yang belum dipesan | Tulis (generateSessions, saveClass, moveSession, closeSession) |
+| attendance | Baca absensi sendiri | Baca absensi anak | Baca; untuk sesi yang diajar atau didampinginya: tambah murid yang datang langsung, tulis catatan dan lama hadir | Baca; sama dengan guru untuk setiap sesi | Tulis (bookSession, cancelBooking, closeSession) |
+| class_rosters | Baca nama teman sekelas | Baca | Baca | Baca | Tulis (onAttendanceRoster) |
+| placement_results, placement_contacts | Tidak | Tidak | Tidak | Baca | Tulis |
 | student_class_terms, voucher_history | Baca milik sendiri | Baca milik anak | Baca murid; tambah voucher baru yang belum lunas atas namanya sendiri; hapus voucher yang belum lunas lewat deleteVoucher | Baca dan tulis voucher; hapus lewat deleteVoucher; koreksi riwayat lewat editVoucherHistory | Tulis |
 | session_notes | Tidak | Tidak | Baca; tulis untuk sesi yang diajarnya sebagai guru utama atau pendamping | Baca dan tulis | Tidak |
 | invoices | Baca milik sendiri | Baca milik anak | Baca; catat tagihan tunai atau transfer yang belum lunas | Baca dan buat | Tulis (createInvoice, markInvoicePaid, discardInvoice, webhook) |
@@ -898,7 +915,7 @@ Ringkasan Aturan Akses
 
 ## 5.11 Daftar Cloud Functions
 
-Seluruh logika sisi server berada pada 102 Cloud Functions Node.js 22 [7],
+Seluruh logika sisi server berada pada 105 Cloud Functions Node.js 22 [7],
 yang kodenya dibagi per bidang (satu berkas untuk setiap bidang, dengan
 penyiapan dan fungsi bantu bersama pada satu berkas). Logika murni (tanpa
 Firestore) dipisahkan ke berkas tersendiri agar dapat diuji dengan skrip
@@ -921,11 +938,11 @@ Daftar Cloud Functions menurut Bidang
 |---|---|
 | Akun dan tautan | resolveLinkCode, resolveChildCode, linkChild, deleteUserAccount, deleteMyAccount, rebuildUserSearch (callable); onUserCreated, onUserSearchIndex (trigger); cleanupExpiredLinkCodes (terjadwal) |
 | Pendaftaran dan penempatan | decideRegistration, registrationPlacement, placementMenu, startPlacement, submitPlacementPart, reportPlacementEvent, resolvePlacementResult, runPlacementCleanup (callable); cleanPlacementResults (terjadwal) |
-| Jadwal dan sesi | checkScheduleConflict, saveSchedule, deleteSchedule, setDayClosed, importHolidays, confirmSchedule, requestScheduleChange, resolveScheduleChange (callable); generateSessions (terjadwal) |
-| Pemesanan dan daftar tunggu | bookSession, cancelBooking, joinWaitlist, leaveWaitlist (callable); onSessionSeatsChanged (trigger) |
+| Jadwal dan sesi | checkScheduleConflict, saveSchedule, deleteSchedule, setDayClosed, importHolidays, confirmSchedule, requestScheduleChange, resolveScheduleChange, saveClass, moveSession (callable); onTeacherDayOffWritten (trigger); generateSessions (terjadwal) |
+| Pemesanan dan daftar tunggu | bookSession, cancelBooking, joinWaitlist, leaveWaitlist (callable); onSessionSeatsChanged, onAttendanceRoster (trigger) |
 | Hari mengajar | checkInSession, closeSession, substituteCandidates, assignSubstitute, cancelSession, reconcileVouchers, teacherRecap, runTeachingDayPass (callable); sessionReminders, checkTeacherCheckIn (terjadwal) |
 | Voucher dan pembayaran | createInvoice, discardInvoice, markInvoicePaid, deleteVoucher, reserveVoucherCode, editVoucherHistory (callable); midtransNotification (HTTP); expireVouchers (terjadwal) |
-| Latihan dan bank soal | startExercise, checkExerciseAnswer, finishExercise, getExerciseReview, startMistakes, finishMistakes, remindHomework, rebuildListIndexes (callable); onExerciseResultCreated, onExerciseResultWritten, onAssignmentWritten, onLessonProgressWritten, onQuestionBankIndexed, onExerciseListIndex (trigger) |
+| Latihan dan bank soal | startExercise, finishExercise, getExerciseReview, startMistakes, finishMistakes, remindHomework, rebuildListIndexes (callable); onExerciseResultCreated, onExerciseResultWritten, onAssignmentWritten, onLessonProgressWritten, onQuestionBankIndexed, onExerciseListIndex (trigger) |
 | Tes simulasi dan penilaian guru | openTestSession, startTest, submitTestPart, reportTestEvent, closeTestSession, setTestResultValidity, getTestReview, markAnswer, resetTestAttempt (callable); closeForgottenTestSessions (terjadwal) |
 | Kenaikan tingkat dan leaderboard | decidePromotion, promoteStudent, rebuildLeaderboards (callable); onTestResultWritten, onExerciseResultForPath, onLevelPathWritten (trigger) |
 | Progress | rebuildProgressSummaries (callable); onAttendanceWritten, onClassTermWritten, onProgressNoteWritten (trigger); dailyReminders (terjadwal) |

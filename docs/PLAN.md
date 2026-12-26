@@ -76,6 +76,37 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
 still answers), hosting at release v0.1.111 (ddf1596, build 386) since 2026-12-26, 105 functions
 (all from the v0.1.111 deploy, 2026-12-25), rules and 99 indexes equal to the repo
+(**v0.1.111 checked from the Mac 2026-12-26 at 54312cb:** analyzer 16 infos; 836 Flutter tests with
+3 skipped; 29 node test files; rules tests 140 pass with 1 skipped; 105 exports = 105 on live, all
+active, Node 22, 86 + 19 by region, `checkExerciseAnswer` gone; live rules and Storage rules
+(2026-12-25) equal the repo; 99 indexes on live = 99 in the repo; `version.json` 0.1.111 build 386
+and `main.dart.js` 4,204,467 bytes the same on both addresses; live APK 119,973,706 bytes, the
+SHA-256 of `easy-study.json` on both addresses (dbfbd563…), `unzip -tq` passes, release signer,
+versionCode 386, permissions unchanged; GitHub checks green, release v0.1.111 exists, 0 dependency
+alerts open; no secret tracked. **Earlier points 1 and 3 to 9 and 11 are closed**, read in the rules
+(class_sessions: no create, admin seats only; attendance: staff, the student, the parent;
+`class_rosters` names only; placement data admins only) and in the functions (one focused read).
+Two more reads (rules in detail, the class functions) were still running when this was written:
+their result follows in the session log. **New points for BUILD, all smaller than the old ones:**
+A. Users → bulk **Set level** writes `users.level` straight from the app
+   (`lib/services/firestore/learning_data.dart:8`): no `level_history` line, so a move down that
+   way does not restart the promotion count (point 4 came back through this door).
+B. A test paper whose whole part has no answer key is marked out of the other parts (max 200,
+   pass 120) and that pass counts for promotion, the board and placement
+   (`functions/supervised_test.js:178`); the app blocks such a code, the server does not
+   (`openTestSession`).
+C. A deleted student keeps `progress_summary/{uid}` with `listed: true` and the name, so they
+   stay in the dashboard drill-downs (`deleteAccountCore`, `functions/shared.js:708-773`); also
+   left: `promotion_progress`, `level_promotions`, board rows, `class_rosters` names,
+   `level_history`, `push_tokens`, own notices, waiting-list entries, the profile photo.
+D. Low: `recentTeacherIds` counts classes the student booked and missed; the visitor numbers of
+   old attempts move only at the daily job's next run (one failing document stops that run); the
+   waiting page still says the admin "sets your teacher and level" (`waitingSubtitle`, both
+   languages); English texts on Indonesian pages ("8 class sessions", "Registration (one-time)" on
+   the price list and an invoice; "16 Dec 2026" on the leaderboard); the marking queue shows Latin
+   names only.
+**Thesis book at v0.1.111 since 2026-12-26** (text, Tabel 5.13 = the 105 live names, Gambar 5.3,
+excerpt 6.3, all 37 screenshots, both Word books).)
 (v0.1.85 to v0.1.110, the PC 2026-12-15 to 2026-12-24, 26 releases: helper teachers and holiday
 notices, no fixed teacher per student, seats on any class, Users by role and HSK level, the
 update button inside the Android app, a move down a level, the class page and the Term sheet,

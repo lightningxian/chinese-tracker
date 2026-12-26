@@ -74,7 +74,12 @@ Gambar 6.2
 Persetujuan Pendaftaran
 
 Jadwal mingguan pada Gambar 6.3 menampilkan kelas per ruang dan per hari;
-penyimpanannya menolak bentrok guru dan ruang (Segmen Program 6.2).
+penyimpanannya menolak bentrok guru dan ruang (Segmen Program 6.2). Dengan
+tombol Tambah satu kelas admin membuat satu kelas di luar jadwal mingguan,
+dan dengan Pindahkan kelas pada halaman sebuah kelas admin memindahkan kelas
+itu saja ke hari, jam, ruang, atau guru lain. Murid yang sudah memesan ikut
+pindah dan diberi tahu; murid yang tidak dapat ikut disebutkan lebih dahulu
+beserta alasannya.
 
 [GAMBAR 6.3: jadwal mingguan]
 
@@ -156,7 +161,11 @@ Menu guru lainnya adalah Kelas (jadwal mengajar), Murid (laporan progress),
 Latihan (paket latihan), serta Tes & nilai, yang memuat sesi tes dan
 antrean penilaian jawaban ketik dan tulisan bebas. Murid tidak terikat pada
 satu guru, sehingga setiap guru melihat semua murid pusat kursus dan dapat
-menilai jawaban terbuka murid mana pun.
+menilai jawaban terbuka murid mana pun. Daftar murid yang perlu perhatian
+mempunyai pilihan Kelas saya, yaitu murid yang diajar guru itu dalam 30 hari
+terakhir, dan Semua murid; peringatan progress seorang murid dikirim kepada
+guru-guru itu, atau kepada admin bila tidak ada. Guru membuat dan mengubah
+kelas lepasnya sendiri dengan formulir yang sama dengan admin.
 
 ### 6.1.4 Halaman Murid
 
@@ -210,7 +219,10 @@ Gambar 6.12
 Laporan Progress Murid
 
 Halaman murid lainnya adalah menu Kelas, yang memuat pemesanan sesi
-beserta riwayat kelas dan voucher, dan daftar latihan yang ditugaskan. Di
+beserta riwayat kelas dan voucher, dan daftar latihan yang ditugaskan. Pada
+halaman sebuah kelas murid hanya melihat nama teman sekelasnya, bukan data
+kehadiran mereka. Setiap pemberitahuan ditulis dalam bahasa Indonesia dan
+bahasa Inggris dan ditampilkan menurut bahasa yang dipilih pengguna. Di
 atas daftar latihan terdapat Kuis, yaitu jalur kosakata per tingkat HSK
 dengan sepuluh soal per level, dan soal latihan yang dijawab salah
 dikumpulkan pada daftar Soal yang salah untuk diulang. Bagian tes yang
@@ -264,7 +276,7 @@ Ketiga koleksi tidak dapat ditulis dari aplikasi, sehingga hanya fungsi
 saveSchedule, finishExercise, dan closeSession yang menulisnya. Fungsi
 readsAsStaff berlaku bagi admin dan guru, serta bagi akun pratinjau admin
 yang sedang melihat aplikasi sebagai guru; akun pratinjau hanya dapat
-membaca. Aturan ini diuji dengan 127 pengujian pada emulator.
+membaca. Aturan ini diuji dengan 140 pengujian pada emulator.
 
 ### 6.2.2 Penjadwalan dan Penutupan Sesi
 
@@ -304,31 +316,34 @@ Transaksi closeSession dan Kunci Idempoten voucher_history
 02:   const cur = await tx.get(ref);
 03:   const s = cur.data() || {};
 04:   const status = tday.effectiveStatus(s, Date.now());
-05:   const decision = tday.closeDecision(status, byAdmin || s.generated !== true);
-06:   if (decision === "already-done") {
-07:     return {status: "done", already: true, credited: 0, excused: 0, failed: []};
-08:   }
-09:   // ... (daftar hadir dan voucher terkait dibaca)
-10:   for (const {ref: aRef, a, termId} of atts) {
-11:     const st = tday.closeStatus(a, statuses[a.studentId], absentUsesSession);
-12:     // ... (st = hadir, izin, alpa, atau removed; removed: pesanan dibatalkan tanpa buku besar)
-13:     // ... (charged: voucher cukup dan sesi terpakai)
-14:     tx.set(db.collection(VOUCHER_HISTORY).doc(`${ref.id}_${a.studentId}`), {
-15:       // ... (kind, studentId, termId, sessionId, status, sessions, date)
-16:     });
-17:     tx.update(aRef, {attendanceStatus: st, sessionCredited: charged, closed: true,
-18:       ...(usable ? {classTermId: termId} : {}),
-19:       ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
-20:   }
-21:   // ... (tx.update voucher; tx.set rekap guru)
-22:   tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
-23:     concludedAt: FieldValue.serverTimestamp()});
-24:   return {status: "done", credited, excused, removed, failed};
-25: });
+05:   const started = Date.now() >= tday.atMs(s.sessionDate, s.startMinutes);
+06:   const decision = tday.closeDecision(status, byAdmin || s.generated !== true, byAdmin && started);
+07:   if (decision === "already-done") {
+08:     return {status: "done", already: true, credited: 0, excused: 0, failed: []};
+09:   }
+10:   // ... (daftar hadir dan voucher terkait dibaca)
+11:   for (const {ref: aRef, a, termId} of atts) {
+12:     const st = tday.closeStatus(a, statuses[a.studentId], absentUsesSession);
+13:     // ... (st = hadir, izin, alpa, atau removed; removed: pesanan dibatalkan tanpa buku besar)
+14:     // ... (charged: voucher cukup dan sesi terpakai)
+15:     tx.set(db.collection(VOUCHER_HISTORY).doc(`${ref.id}_${a.studentId}`), {
+16:       // ... (kind, studentId, termId, sessionId, status, sessions, date)
+17:     });
+18:     tx.update(aRef, {attendanceStatus: st, sessionCredited: charged, closed: true,
+19:       ...(usable ? {classTermId: termId} : {}),
+20:       ...(hasBoard ? {onBoard: board[a.studentId] === true} : {})});
+21:   }
+22:   // ... (tx.update voucher; tx.set rekap guru)
+23:   tx.update(ref, {status: "done", isConcluded: true, isOpen: false,
+24:     concludedAt: FieldValue.serverTimestamp()});
+25:   return {status: "done", credited, excused, removed, failed};
+26: });
 
 Semua berada dalam satu transaksi. Buku besar memakai id
 sessionId_studentId dan sesi berstatus done langsung dikembalikan, sehingga
-pemanggilan kedua tidak memotong voucher lagi. Fungsi closeStatus
+pemanggilan kedua tidak memotong voucher lagi. Sesi yang guru penggantinya
+belum ditunjuk tetap dapat ditutup admin setelah jam mulainya lewat (baris
+05 dan 06). Fungsi closeStatus
 mengembalikan removed untuk murid yang tidak hadir bila aturan alpa memotong
 sesi dimatikan.
 

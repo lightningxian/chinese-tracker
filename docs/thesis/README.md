@@ -129,6 +129,20 @@ baris demi baris. Ke-37 tangkapan layar dan 12 gambar buku diambil ulang pada v0
 menyala); `shots_bab6.mjs`: tangkapan 20 dan 23 memakai label tombol, tangkapan 29 digulir karena kartu hari ini.
 Abstrak: tiga angka hasil (skenario lulus, akurasi, skor SUS) dan kalimat kelayakan kini tanda `[ISI]`, supaya tidak
 ada angka hasil sebelum uji coba.
+Penyelarasan 2026-12-26 (v0.1.111): Bab IV §4.4.1 (admin menambah satu kelas dan memindahkan satu kelas); Bab V
+§5.2 dan §5.3 (sesi lepas lewat `saveClass`, pindah satu sesi lewat `moveSession`, hari libur guru yang dicatat
+kemudian membuat sesi `needs_teacher`, calon pengganti diperiksa lagi saat disimpan; Gambar 5.3 digambar ulang dengan
+panah itu), Tabel 5.11 (`class_rosters`, `placement_contacts`, `titleId`/`bodyId`, `recentTeacherIds`), Tabel 5.12
+(aplikasi tidak menulis `class_sessions`; absensi hanya untuk staf, murid itu, dan orang tuanya; nama teman sekelas
+dari `class_rosters`), Algoritma 5.8 baris 09 (guru 30 hari terakhir, bila tidak ada admin), **105 Cloud Functions**
+dengan Tabel 5.13 = daftar fungsi di live (masuk `saveClass`, `moveSession`, `onTeacherDayOffWritten`,
+`onAttendanceRoster`; keluar `checkExerciseAnswer`); Bab VI §6.1 (Tambah satu kelas, Pindahkan kelas, Kelas saya |
+Semua murid, nama teman sekelas, pemberitahuan dua bahasa), §6.2.1 (**140 pengujian aturan**), Segmen Program 6.3
+disalin ulang (baris `started` dan `closeDecision` tiga argumen); keenam segmen dicocokkan dengan
+`chk/excerpts.py` di scratchpad (baris demi baris, berurutan). Ke-37 tangkapan layar diambil ulang pada v0.1.111
+(13 di antaranya sama persis dengan v0.1.110). Diambil pukul 05.00, sehingga Kelas Demo tertulis 05:05–06:35 pada
+tangkapan 13, 14, 21, 22, 30, 31 dan tangkapan 29 diambil setelah kelas itu selesai; ambil ulang delapan tangkapan itu
+pada siang hari (`--only 13,14,21,22,23,29,30,31`) sebelum buku dicetak.
 **Keputusan pemilik 2026-12-25:** Bab III §3.2.3 kini menulis bahwa sesi murid yang alpa tidak langsung dipotong,
 admin memeriksa daftar hadir terlebih dahulu; Bab I §1.3.1 memuat tiga peran utama ditambah peran orang tua (butir
 d. Orang Tua) dan §1.3.2 butir 1 menyebut bahasa Indonesia dan bahasa Inggris; abstrak mengikuti. Batasan lain pada

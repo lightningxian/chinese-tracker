@@ -13,6 +13,28 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+## 2026-12-26 — Claude (PLAN chat, Mac): v0.1.111 reviewed, thesis at v0.1.111
+
+- **Checks at 54312cb, all clean:** analyzer 16 infos; 836 Flutter tests (3 skipped); 29 node test
+  files; 140 rules tests (1 skipped); 105 exports = 105 functions on live, all active;
+  `checkExerciseAnswer` is gone; live rules, Storage rules and 99 indexes equal the repo; web and
+  APK 0.1.111 build 386 the same on both addresses, release signer; GitHub checks green; 0
+  dependency alerts; no secret tracked.
+- **The earlier findings 1, 3 to 9 and 11 are closed** (rules read by hand; functions by one
+  focused read with the tests run). Point 7: `deploy_web.sh` now refuses a wrong APK
+  (`scripts/check_apk.sh`); the check inside the app stays open, as BUILD wrote.
+- **New, smaller points for BUILD** (list A to D in `docs/PLAN.md` §1): bulk Set level bypasses
+  the level history; a paper with a whole part without keys can be passed and counts; a deleted
+  student stays in `progress_summary`; small text points.
+- **Still running when this was written:** two reads (rules in detail, the class functions:
+  `saveClass`, `moveSession`, day off, rosters). The Mac was asleep on battery, so they are slow.
+- **Thesis:** Bab IV §4.4.1, Bab V (§5.2, §5.3, Tabel 5.1, 5.2, 5.11, 5.12, 5.13 = the 105 live
+  names, Algoritma 5.8, Gambar 5.3 redrawn), Bab VI (§6.1 texts, 140 rules tests, excerpt 6.3
+  copied again; all six excerpts checked line by line). All 37 screenshots retaken at v0.1.111.
+  Both Word books rebuilt; the public one holds no private fact.
+- **Open:** eight pictures show the demo class at 05:05 (taken at 5 a.m.): retake them in the
+  daytime with the Mac on power (`--only 13,14,21,22,23,29,30,31`). The demo video is still v0.1.76.
+
 ### 2026-12-25 — Claude (BUILD chat, PC): v0.1.111, app gaps and safety points
 
 - Owner: "Fix both". The seven app gaps of the thesis gap check and the PLAN review points 1 and 3 to 9, plus the

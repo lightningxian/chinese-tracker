@@ -268,6 +268,9 @@ non-fungsional.
 - Menyusun jadwal mingguan kelas dan guru dengan pengecekan bentrok guru dan
   ruang, menunjuk guru pengganti dan guru pendamping, serta membuat sesi
   kelas secara otomatis untuk dua minggu ke depan.
+- Menambah satu kelas di luar jadwal mingguan dan memindahkan satu kelas ke
+  hari, jam, ruang, atau guru lain, dengan murid yang sudah memesan ikut
+  pindah dan diberi tahu.
 - Mengelola paket voucher dan daftar harga, mencatat pembayaran tunai atau
   transfer disertai foto buktinya, memantau pembayaran daring, dan melihat voucher yang hampir
   habis atau kedaluwarsa.
