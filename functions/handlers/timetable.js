@@ -26,6 +26,8 @@ const {
   generateSessionsNow,
   importHolidaysNow,
   latinName,
+  makeLeftOut,
+  logger,
   onCall,
   onDocumentUpdated,
   onDocumentWritten,
@@ -44,7 +46,7 @@ const {
   writeAudit,
 } = require("../shared");
 const {bookingWentBack} = require("../rosters");
-const {dateContext, placeClass, placeFrom, placeLabel, refuse, syncDayOff, tellClassChange, writeNotices} =
+const {dateContext, placeClass, placeFrom, placeLabel, refuse, roomLock, syncDayOff, writeNotices} =
   require("../class_changes");
 
 /** Admin: the reasons, warnings and free slots of a schedule as it is typed. */
@@ -70,7 +72,7 @@ exports.saveSchedule = onCall(async (request) => {
   const out = await db.runTransaction(async (tx) => {
     // One lock per teacher (main and helpers) and one for the room.
     const lockRefs = [...(sched.teachersOf(s).length ? sched.teachersOf(s) : ["none"]),
-      `room_${s.room.replace(/\//g, "_") || "none"}`]
+      roomLock(s.room) || "room_none"]
         .map((k) => db.collection(SCHEDULE_LOCKS).doc(k));
     const locks = [];
     for (const r of lockRefs) locks.push(await tx.get(r));
@@ -110,10 +112,10 @@ exports.saveSchedule = onCall(async (request) => {
   const {kept, ...generated} = await generateSessionsNow({scheduleIds: [out.scheduleId]});
   // The new time is taken on that one date (its substitute teaches elsewhere,
   // or another class of the schedule was moved there): it did not move.
-  const stays = kept.map(({date, reasons}) => ({code: "kept", date,
-    text: `The class on ${sched.dateLabel(date)} keeps its old time. ` +
+  const stays = kept.map(({date, reasons, missing}) => ({code: "kept", date,
+    text: `The class on ${sched.dateLabel(date)} ${missing ? "is not made" : "keeps its old time"}. ` +
       reasons.map((r) => r.text).join(" "),
-    textId: `Kelas pada ${sched.dateLabel(date, true)} tetap di jam lama. ` +
+    textId: `Kelas pada ${sched.dateLabel(date, true)} ${missing ? "tidak dibuat" : "tetap di jam lama"}. ` +
       reasons.map((r) => r.textId).join(" ")}));
   // Build 7: switching a schedule off cancels its future sessions.
   const cancelled = s.active === false ? await cancelFutureSessions(out.scheduleId) :
@@ -263,10 +265,11 @@ async function reopenClass(ref, date, settings, nowMs) {
     const x = (await tx.get(ref)).data() || {};
     if (x.status !== "cancelled" || x.cancelReason !== "day_closed" ||
         nowMs >= tday.atMs(x.sessionDate, x.startMinutes)) return "";
-    if (x.scheduleId && x.moved !== true) {
+    if (x.scheduleId) {
       const w = await tx.get(db.collection(SCHEDULES).doc(x.scheduleId));
-      if (!w.exists || !sched.schedulesOn([w.data() || {}], date).length) {
-        tx.update(ref, {cancelReason: "schedule_changed"});
+      const s = w.exists ? w.data() || {} : {active: false};
+      if (s.active === false || (x.moved !== true && !sched.schedulesOn([s], date).length)) {
+        tx.update(ref, {cancelReason: s.active === false ? "schedule_off" : "schedule_changed"});
         return "";
       }
     }
@@ -287,7 +290,8 @@ async function reopenClass(ref, date, settings, nowMs) {
           taken.map((r) => r.textId).join(" ")};
     }
     const off = ctx.daysOff.has(x.teacherId);
-    tx.update(ref, {isOpen: true, bookedCount: 0, status: off ? "needs_teacher" : "scheduled",
+    tx.update(ref, {isOpen: x.wasOffList !== true, wasOffList: FieldValue.delete(), bookedCount: 0,
+      status: off ? "needs_teacher" : "scheduled",
       needsTeacherReason: off ? "day_off" : FieldValue.delete(),
       classDayPending: off && x.scheduleId ? true : FieldValue.delete(),
       cancelReason: FieldValue.delete(), cancelledAt: FieldValue.delete()});
@@ -299,6 +303,8 @@ const MODES = ["offline", "online", "hybrid"];
 const REGISTRATION = ["draft", "open", "active", "closed"];
 
 /** Where a class stands, for the audit log. */
+const helpersDetail = (out) => out.helpersLeft.length ?
+  ` · without helper ${out.helpersLeft.map((h) => h.name || h.id).join(", ")}` : "";
 const classDetail = (p) => `${p.title} · ${placeLabel(p)} · ${p.teacherNames.join(", ")}`;
 
 /**
@@ -307,7 +313,8 @@ const classDetail = (p) => `${p.title} · ${placeLabel(p)} · ${p.teacherNames.j
  * `generated: true`, so students find and book it like a timetable class. The
  * clash check runs inside the transaction; a class that has started keeps its
  * date, times, room and teachers. Editing takes the bookings along; when a
- * student cannot come along it is refused (code `students`) unless `confirm`.
+ * student or a helper teacher cannot come along it is refused (codes
+ * `students`, `helpers`) unless `confirm`. Only an admin adds helpers.
  * data: {sessionId?, title, date, startMinutes, endMinutes, room, capacity,
  *   level?, mode?, teacherId, coTeacherIds?, bookable?, description?, isOpen?,
  *   registrationState?, confirm?}; when editing, a missing field stays.
@@ -335,26 +342,36 @@ exports.saveClass = onCall(async (request) => {
       refuse([{code: "timetable", text: "This class comes from the timetable. Move it, or edit the schedule.",
         textId: "Kelas ini dari jadwal mingguan. Pindahkan kelasnya, atau ubah jadwalnya."}]);
     }
-    const place = placeFrom(data, c);
+    const place = placeFrom(data, c, {rooms: settings.rooms, nowMs});
     const teacherId = byAdmin ? String((has("teacherId") ? data : c).teacherId || "").trim() : uid;
     if (!teacherId || teacherId.includes("/")) {
       refuse([{code: "teacher", text: "Pick a teacher.", textId: "Pilih guru."}]);
     }
-    const level = String((has("level") ? data : c).level || "").trim();
+    const level = String((has("level") ? data : c).level || "").trim().slice(0, 20);
+    let helpers = sched.cleanCoTeachers(has("coTeacherIds") ? data.coTeacherIds : c.coTeacherIds, teacherId);
+    // The app before 2026-12-27 sends the helpers as it opened the class: one
+    // who was left off since is not a new one.
+    if (!byAdmin && cur) helpers = helpers.filter((id) => (c.coTeacherIds || []).includes(id));
+    if (!byAdmin && !cur && helpers.length) {
+      refuse([{code: "helper", text: "Only an admin adds a helper teacher.",
+        textId: "Hanya admin yang menambah guru pendamping."}]);
+    }
     const capacity = Math.round(Number(has("capacity") ? data.capacity :
       c.capacity || settings.defaultCapacity));
     const booked = Number(c.bookedCount) || 0;
     if (!(capacity >= 1)) {
       refuse([{code: "capacity", text: "At least 1 seat.", textId: "Minimal 1 kursi."}]);
     }
+    if (capacity > sched.MAX_CAPACITY && capacity !== c.capacity) {
+      refuse([{code: "capacity", text: `At most ${sched.MAX_CAPACITY} seats.`,
+        textId: `Maksimal ${sched.MAX_CAPACITY} kursi.`}]);
+    }
     if (capacity < booked && capacity !== c.capacity) {
       refuse([{code: "capacity", text: `${booked} students are already booked.`,
         textId: `${booked} murid sudah terdaftar.`}]);
     }
     const one = (v, list, fallback) => list.includes(v) ? v : fallback;
-    return {place, teacherId, level,
-      coTeacherIds: sched.cleanCoTeachers(has("coTeacherIds") ? data.coTeacherIds : c.coTeacherIds,
-          teacherId),
+    return {place, teacherId, level, coTeacherIds: helpers,
       fields: {
         scheduleId: "", oneOff: true, capacity, level,
         generated: has("bookable") ? data.bookable === true : cur ? c.generated === true : true,
@@ -369,21 +386,22 @@ exports.saveClass = onCall(async (request) => {
         ...(cur ? {} : {createdBy: uid}),
       }};
   };
-  const out = await placeClass(ref, plan, {settings, nowMs, confirm: data.confirm === true});
+  const out = await placeClass(ref, plan, {settings, nowMs, actorUid: uid, confirm: data.confirm === true});
   if (out.needsConfirm) {
-    refuse(out.students.map((x) => x.reason === "expired" ?
-      {code: "students", text: `${x.name}'s voucher ends before that day.`,
-        textId: `Voucher ${x.name} berakhir sebelum hari itu.`} :
-      {code: "students", text: `${x.name} has another class at that time.`,
-        textId: `${x.name} punya kelas lain pada jam itu.`}), {students: out.students});
+    refuse([
+      ...out.helpers.map(({text, textId}) => ({code: "helpers", text, textId})),
+      ...out.students.map((x) => x.reason === "expired" ?
+        {code: "students", text: `${x.name}'s voucher ends before that day.`,
+          textId: `Voucher ${x.name} berakhir sebelum hari itu.`} :
+        {code: "students", text: `${x.name} has another class at that time.`,
+          textId: `${x.name} punya kelas lain pada jam itu.`}),
+    ], {students: out.students});
   }
   const past = nowMs >= tday.atMs(out.after.date, out.after.startMinutes);
-  // A class written down afterwards rings nobody.
-  if (!past) await tellClassChange(out, uid);
   await writeAudit({action: sessionId ? "class.update" : "class.create", actorId: uid,
     actorName: latinName(profile), targetType: "session", targetId: ref.id,
     detail: classDetail(out.after) +
-      (out.removed.length ? ` · ${out.removed.length} students taken off` : "")});
+      (out.removed.length ? ` · ${out.removed.length} students taken off` : "") + helpersDetail(out)});
   return {ok: true, sessionId: ref.id, warnings: past && !sessionId ?
     [{code: "past", text: "This class is at a time that has already passed.",
       textId: "Waktu kelas ini sudah lewat."}] : []};
@@ -394,14 +412,18 @@ exports.saveClass = onCall(async (request) => {
  * started. It keeps its document id, so the timetable job neither puts it
  * back nor makes it again. Bookings go along; students who cannot (another
  * booking then, or the voucher ends before) are listed first and only taken
- * off with `confirm`.
- * data: {sessionId, date, startMinutes, endMinutes, room, teacherId?, confirm?}
+ * off with `confirm`, and so are helper teachers who cannot (`helpers`: [{id,
+ * name, text, textId}]). An app from before 2026-12-27 does not show those
+ * (no `askHelpers`), so it gets their reasons as a refusal.
+ * data: {sessionId, date, startMinutes, endMinutes, room, teacherId?,
+ *   askHelpers?, confirm?}
  */
 exports.moveSession = onCall(async (request) => {
   const {uid, profile} = await requireAdmin(request);
   const data = request.data || {};
   const {ref} = await loadSession(data.sessionId);
   const settings = await schedulingSettings();
+  const nowMs = Date.now();
   let from = null;
   const out = await placeClass(ref, (cur) => {
     if (!cur) throw new HttpsError("not-found", "Session not found.");
@@ -410,18 +432,26 @@ exports.moveSession = onCall(async (request) => {
     if (!teacherId || teacherId.includes("/")) {
       refuse([{code: "teacher", text: "Pick a teacher.", textId: "Pilih guru."}]);
     }
-    return {place: placeFrom(data, cur), teacherId, level: cur.level || "", fields: {},
+    return {place: placeFrom(data, cur, {rooms: settings.rooms, nowMs}), teacherId, level: cur.level || "",
+      fields: {},
       coTeacherIds: (cur.coTeacherIds || []).filter((id) => id !== teacherId)};
-  }, {settings, nowMs: Date.now(), move: true, confirm: data.confirm === true});
-  if (out.needsConfirm) return out;
+  }, {settings, nowMs, actorUid: uid, move: true, confirm: data.confirm === true});
+  if (out.needsConfirm) {
+    if (out.helpers.length && data.askHelpers !== true) {
+      refuse(out.helpers.map(({text, textId}) => ({code: "teacher", text, textId})));
+    }
+    return out;
+  }
+  // The class has moved: what follows must not make the call look failed. A
+  // repeated call does the bookings that were left.
+  await bookPendingClassDay(ref).catch((err) => logger.error(`moveSession ${ref.id}: class day`, err));
   if (!out.changed) return {ok: true, moved: 0, removed: 0};
-  await bookPendingClassDay(ref);
-  await tellClassChange(out, uid);
+  await makeLeftOut(from.scheduleId, out.before.date);
   await writeAudit({action: "class.move", actorId: uid, actorName: latinName(profile),
     targetType: "session", targetId: ref.id,
     detail: `${classDetail(out.after)} · was ${placeLabel(out.before)} · ` +
       `${out.moved.length} students moved, ${out.removed.length} taken off` +
-      `${from.scheduleId ? "" : " · one-off"}`});
+      `${from.scheduleId ? "" : " · one-off"}${helpersDetail(out)}`});
   return {ok: true, moved: out.moved.length, removed: out.removed.length};
 });
 

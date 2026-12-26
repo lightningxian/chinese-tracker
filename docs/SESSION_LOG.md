@@ -13,6 +13,14 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
+## 2026-12-27 — Claude (BUILD chat, PC): the last review points are in v0.1.112 too, not live yet
+
+- The PLAN chat's points E to G (weekly classes and moved ones, helper teachers on a move, limits, who reads a class
+  list, previews of a switched-off admin) are fixed in the same release; details in `docs/CHANGELOG.md`.
+- The deploy order below stays the same. All review points of v0.1.111 are closed in the code.
+
+---
+
 ## 2026-12-26 — Claude (BUILD chat, PC): v0.1.112 built, not live yet
 
 - Owner: "Fix them all". Points A to D of the v0.1.111 review and the account-deletion work (2026-12-23) are in

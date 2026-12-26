@@ -12282,6 +12282,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The timetable changed after students booked this class, so it kept its old day, time, room and teacher. An admin can change it with Move class.';
 
   @override
+  String get classSaveAnywayHelpersHint =>
+      'If you save it anyway, the class goes on without that helper teacher, who is told.';
+
+  @override
   String get moveClassTitle => 'Move class';
 
   @override
@@ -12310,6 +12314,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveClassReasonExpired => 'the voucher ends before that day';
+
+  @override
+  String get moveClassHelpersCannot => 'A helper teacher cannot come along:';
+
+  @override
+  String get moveClassHelpersHint =>
+      'If you move it anyway, the class goes on without that helper, who is told.';
 
   @override
   String get moveClassAnywayHint =>

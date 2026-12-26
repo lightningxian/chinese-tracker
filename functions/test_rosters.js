@@ -89,6 +89,22 @@ const names = (id) => (read(`class_rosters/${id}`) || {}).names;
   assert.equal(await r.refreshRoster(db, "a/b"), false);
   assert.equal(listOf("class_rosters").length, 1);
 
+  // 2026-12-27: a short database problem is tried again; a lasting one is a
+  // failed run, never a quiet one.
+  const run = db.runTransaction;
+  let turns = 0;
+  const failing = (times) => {
+    turns = 0;
+    db.runTransaction = (...args) => ++turns <= times ? Promise.reject(new Error("busy")) : run(...args);
+  };
+  failing(2);
+  await write("c3_s1", rec("c3", "s1", "Rina Contoh", "丽娜"));
+  assert.deepEqual([turns, names("c3")], [3, ["丽娜"]]);
+  failing(9);
+  await assert.rejects(write("c3_s2", rec("c3", "s2", "Budi Contoh")), /busy/);
+  assert.equal(turns, 3);
+  db.runTransaction = run;
+
   // The one-time build: classes from a day onward; a second run writes nothing.
   store.clear();
   put("attendance/old_s1", rec("old", "s1", "Rina Contoh", "丽娜", {sessionDate: "2026-12-01"}));

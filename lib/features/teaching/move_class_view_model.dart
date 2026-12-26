@@ -32,7 +32,13 @@ class MoveClassViewModel extends ChangeNotifier {
 
   /// Booked students who cannot come along; the admin may move it anyway.
   List<CannotMove> cannotCome = const [];
+
+  /// Helper teachers who cannot come along; the class may move without them.
+  List<HelperCannot> helpersCannot = const [];
   Object? error;
+
+  /// The server named somebody who cannot come: **Move anyway**.
+  bool get mustConfirm => cannotCome.isNotEmpty || helpersCannot.isNotEmpty;
 
   bool get dirty =>
       date != session.sessionDate ||
@@ -50,6 +56,7 @@ class MoveClassViewModel extends ChangeNotifier {
     // The old answer was about the old time.
     conflicts = const [];
     cannotCome = const [];
+    helpersCannot = const [];
     error = null;
     _notify();
   }
@@ -67,7 +74,7 @@ class MoveClassViewModel extends ChangeNotifier {
   void setTeacher(String v) => _change(() => teacherId = v);
 
   /// Moves the class; null = not moved (see [conflicts], [cannotCome],
-  /// [error]). [anyway] takes the students in [cannotCome] off the class.
+  /// [helpersCannot], [error]). [anyway] takes those people off the class.
   Future<MoveResult?> move({bool anyway = false}) async {
     if (!canSave) return null;
     saving = true;
@@ -82,16 +89,19 @@ class MoveClassViewModel extends ChangeNotifier {
         'endMinutes': end,
         'room': room,
         if (teacherId.isNotEmpty) 'teacherId': teacherId,
+        'askHelpers': true,
         if (anyway) 'confirm': true,
       });
       if (r.needsConfirm) {
         cannotCome = r.students;
+        helpersCannot = r.helpers;
         return null;
       }
       return r;
     } on ClassConflictException catch (e) {
       conflicts = e.reasons;
       cannotCome = const [];
+      helpersCannot = const [];
     } catch (e) {
       error = e;
     } finally {

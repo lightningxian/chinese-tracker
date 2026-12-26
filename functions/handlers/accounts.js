@@ -10,6 +10,7 @@ const {
   RATE_LIMITS,
   Timestamp,
   USERS,
+  closePreviewsOf,
   db,
   deleteAccountCore,
   deletePreviewAccount,
@@ -372,8 +373,13 @@ exports.deleteMyAccount = onCall({timeoutSeconds: 300}, async (request) => {
 
 exports.onUserSearchIndex = onDocumentWritten(`${USERS}/{uid}`, async (event) => {
   const after = event.data && event.data.after.exists ? event.data.after.data() : null;
+  const before = event.data && event.data.before.exists ? event.data.before.data() || {} : null;
+  const activeAdmin = (u) => Boolean(u) && u.role === "admin" && u.active !== false;
+  if (activeAdmin(before) && !activeAdmin(after)) {
+    await closePreviewsOf(event.params.uid)
+        .catch((err) => logger.error(`closePreviewsOf ${event.params.uid}`, err));
+  }
   if (!after) return;
-  const before = event.data.before.exists ? event.data.before.data() || {} : null;
   const fields = userSearch.searchFieldsOf(after);
   if (!userSearch.sameFields(after, fields)) await event.data.after.ref.update(fields);
   // Build 9 part 2: the drill-downs list students from their summary, so a

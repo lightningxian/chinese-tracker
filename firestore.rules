@@ -195,6 +195,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/class_sessions/$(sessionId)).data;
     }
 
+    // The field is missing, or a text of at most [most] characters.
+    function shortText(field, most) {
+      return request.resource.data.get(field, '') is string &&
+        request.resource.data.get(field, '').size() <= most;
+    }
+
     // An admin, or a teacher of that class (main or helper).
     function isStaffOfSession(sessionId) {
       return isAdmin() || (isTeacher() && teaches(sessionData(sessionId)));
@@ -221,6 +227,31 @@ service cloud.firestore {
             (resource.data.get('teacherId', '') != '' &&
               resource.data.get('teacherId', '') in previewSelfDoc().data.get('teacherIds', [])) ||
             childOn(sessionId, previewSelfDoc().data.get('studentIds', [])))));
+    }
+
+    // The class is on the booking list, or the reader (their child, the person
+    // a preview stands for) is on it. As in the read rule of class_sessions,
+    // for a document that does not carry the class itself.
+    function rosterOfMyClass(sessionId) {
+      return (isStudent() &&
+          (openTo(sessionId, [userDoc().data.get('teacherId', '')]) ||
+            attendanceExists(sessionId, request.auth.uid))) ||
+        (isParent() && userDoc().data.get('studentIds', []).size() > 0 &&
+          (openTo(sessionId, userDoc().data.get('teacherIds', [])) ||
+            childOn(sessionId, userDoc().data.get('studentIds', [])))) ||
+        (previewOn() && userDoc().data.role == 'preview_student' &&
+          (openTo(sessionId, []) || previewJoined(sessionId))) ||
+        (previewOn() && userDoc().data.role == 'preview_parent' &&
+          (openTo(sessionId, previewSelfDoc().data.get('teacherIds', [])) ||
+            childOn(sessionId, previewSelfDoc().data.get('studentIds', []))));
+    }
+
+    // On the booking list, or taught by one of [teacherIds] (an old account's
+    // own teacher).
+    function openTo(sessionId, teacherIds) {
+      let path = /databases/$(database)/documents/class_sessions/$(sessionId);
+      return exists(path) && (get(path).data.get('generated', false) == true ||
+        (get(path).data.get('teacherId', '') != '' && get(path).data.teacherId in teacherIds));
     }
 
     function previewReadsAttendance() {
@@ -472,9 +503,9 @@ service cloud.firestore {
     // with nobody in it has no document. One class at a time, never the whole
     // list, and a parent only once a child is linked: anyone can sign up as a
     // parent, and that needs no approval.
+    // 2026-12-27: and only of a class they can open themself (rosterOfMyClass).
     match /class_rosters/{sessionId} {
-      allow get: if isApprovedUser() && (!isPreview() || previewOn()) &&
-        (!isParent() || userDoc().data.get('studentIds', []).size() > 0);
+      allow get: if isApprovedUser() && (readsAsStaff() || rosterOfMyClass(sessionId));
       allow write: if false;
     }
 
@@ -878,8 +909,10 @@ service cloud.firestore {
     }
 
     match /attendance/{recordId} {
+      // A record that is not there: only staff are told so (they look before
+      // they add a walk-in), else the answer would say who is in a class.
       allow read: if isApprovedUser() && (
-        resource == null ||
+        (resource == null && readsAsStaff()) ||
         (isPreview() && previewReadsAttendance()) ||
         (!isPreview() && (
           isStaff() ||
@@ -893,6 +926,13 @@ service cloud.firestore {
       // `class_rosters` (owner 2026-12-25), never from here.
       allow create: if isStaffOfSession(request.resource.data.get('sessionId', '')) &&
         recordId == request.resource.data.sessionId + '_' + request.resource.data.get('studentId', '') &&
+        // 2026-12-27: until the class is closed (then a class is added on the
+        // voucher, editVoucherHistory), and with texts of a normal length.
+        sessionData(request.resource.data.sessionId).get('isConcluded', false) != true &&
+        shortText('studentName', 200) &&
+        shortText('studentNameChinese', 200) &&
+        shortText('sessionTitle', 200) &&
+        shortText('notes', 1000) &&
         request.resource.data.get('joinedBy', '') == 'teacher' &&
         request.resource.data.get('sessionCredited', false) == false &&
         !request.resource.data.keys().hasAny(['booked', 'closed', 'status', 'classTermId', 'attendanceStatus']);

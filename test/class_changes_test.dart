@@ -94,6 +94,12 @@ AttendanceRecord _record({bool booked = true, String status = ''}) =>
 AppUser _user(String uid, String role) =>
     AppUser(uid: uid, email: '', name: uid, role: role);
 
+const _helper = HelperCannot(
+  name: 'Bu Sari',
+  why: ConflictReason(
+      text: 'Bu Sari has a day off.', textId: 'Bu Sari libur pada hari itu.'),
+);
+
 void main() {
   setUpAll(() => initializeDateFormatting('id'));
 
@@ -143,8 +149,24 @@ void main() {
         'endMinutes': 1050,
         'room': 'Main',
         'teacherId': 't1',
+        'askHelpers': true,
         'confirm': true,
       });
+    });
+
+    test('a helper teacher who cannot come is named, then left off', () async {
+      final data = _Data()
+        ..answers.addAll([
+          const MoveResult(needsConfirm: true, helpers: [_helper]),
+          const MoveResult(moved: 2),
+        ]);
+      final vm = MoveClassViewModel(_class(), data: data)..setDate('2099-01-06');
+      expect(await vm.move(), isNull);
+      expect(vm.mustConfirm, isTrue);
+      expect(vm.helpersCannot.single.name, 'Bu Sari');
+      vm.setDate('2099-01-07');
+      expect(vm.mustConfirm, isFalse, reason: 'the answer was about the old day');
+      expect((await vm.move(anyway: true))!.moved, 2);
     });
 
     test('another failure is kept as the error', () async {
@@ -170,7 +192,7 @@ void main() {
       final data = _Data()
         ..answers.addAll([
           const ClassConflictException([_busy]),
-          const MoveResult(needsConfirm: true, students: [
+          const MoveResult(needsConfirm: true, helpers: [_helper], students: [
             CannotMove(id: 'u1', name: 'Budi', reason: 'expired'),
           ]),
           const MoveResult(moved: 2, removed: 1),
@@ -212,6 +234,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Bu Sari sudah'), findsNothing);
       expect(find.textContaining('Budi: vouchernya berakhir'), findsOneWidget);
+      expect(find.text('Guru pendamping tidak bisa ikut:'), findsOneWidget);
+      expect(find.textContaining('Bu Sari libur'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Tetap pindahkan'));
       await tester.pumpAndSettle();
@@ -225,7 +249,10 @@ void main() {
       MovedFrom from(String room) => MovedFrom(
           date: '2099-01-05', startMinutes: 960, endMinutes: 1050, room: room);
       expect(movedFromText(l, _class()), isNull);
-      final same = movedFromText(l, _class(moved: true, movedFrom: from('Main')))!;
+      expect(movedFromText(l, _class(moved: true, movedFrom: from('Main'))), isNull,
+          reason: 'back at its old place');
+      final same = movedFromText(
+          l, _class(date: '2099-01-07', moved: true, movedFrom: from('Main')))!;
       expect(same, contains('16:00'));
       expect(same, isNot(contains('Main')));
       expect(movedFromText(l, _class(moved: true, movedFrom: from('Sub Room'))),

@@ -998,6 +998,19 @@ async function deletePreviewAccount(id, actorId) {
       .map((col) => db.collection(col).doc(id).delete()));
 }
 
+/**
+ * Closes the running previews of an admin who is switched off, is no longer an
+ * admin or is deleted (2026-12-27). firestore.rules looks at the admin itself;
+ * storage.rules may open too few documents for that and goes by `previewUntil`.
+ */
+async function closePreviewsOf(adminUid) {
+  const snap = await db.collection(USERS).where("previewOwner", "==", adminUid).get();
+  const open = snap.docs.filter((d) => isPreviewRole((d.data() || {}).role) &&
+    millisOf((d.data() || {}).previewUntil) > Date.now());
+  for (const d of open) await d.ref.update({previewOf: "", previewUntil: Timestamp.now()});
+  return open.length;
+}
+
 /** Signed-in, active teacher or admin (never a preview). */
 async function requireStaff(request) {
   const caller = await requireCaller(request);
@@ -2270,11 +2283,17 @@ const SCHEDULE_LOCKS = "schedule_locks";
 const DAYS_OFF = "teacher_days_off";
 const CLASS_SESSIONS = "class_sessions";
 
+/** The centre's rooms while `settings/rooms` is missing (as in the app). */
+const DEFAULT_ROOMS = ["Main", "Sub Room"];
+
 async function schedulingSettings() {
-  const snap = await db.collection(SETTINGS).doc("scheduling").get();
+  const [snap, roomsSnap] = await Promise.all(["scheduling", "rooms"]
+      .map((id) => db.collection(SETTINGS).doc(id).get()));
   const d = snap.exists ? snap.data() || {} : {};
+  const names = roomsSnap.exists ? (roomsSnap.data() || {}).names : null;
   const num = (v, f) => Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : f;
   return {
+    rooms: Array.isArray(names) ? names.map((r) => String(r || "").trim()).filter(Boolean) : DEFAULT_ROOMS,
     minGapMinutes: num(d.minGapMinutes, sched.DEFAULTS.minGapMinutes),
     weeklyHoursWarning: num(d.weeklyHoursWarning, sched.DEFAULTS.weeklyHoursWarning),
     defaultCapacity: num(d.defaultCapacity, sched.DEFAULTS.defaultCapacity) || 8,
@@ -2303,13 +2322,13 @@ function scheduleFromInput(data, settings) {
     weekday: n(data.weekday),
     startMinutes: n(data.startMinutes),
     endMinutes: n(data.endMinutes),
-    room: String(data.room || "").trim(),
+    room: sched.roomName(data.room, settings.rooms),
     teacherId,
     // Owner 2026-11-23: helper teachers besides the main one.
     coTeacherIds: sched.cleanCoTeachers(data.coTeacherIds, teacherId),
     capacity: Number.isFinite(Number(data.capacity)) && Number(data.capacity) > 0 ?
-      n(data.capacity) : settings.defaultCapacity,
-    level: String(data.level || "").trim(),
+      Math.min(n(data.capacity), sched.MAX_CAPACITY) : settings.defaultCapacity,
+    level: String(data.level || "").trim().slice(0, 20),
     validFrom: String(data.validFrom || "").trim(),
     validTo: String(data.validTo || "").trim(),
     active: data.active !== false,
@@ -2350,11 +2369,14 @@ async function teacherContext(uid, read) {
 async function scheduleContext(s, settings, read = (q) => q.get()) {
   const ids = sched.teachersOf(s);
   const people = await Promise.all(ids.map((uid) => teacherContext(uid, read)));
-  const [rSched, rSess] = await Promise.all([
-    s.room ? read(db.collection(SCHEDULES).where("room", "==", s.room)) : null,
-    s.room ? read(db.collection(CLASS_SESSIONS).where("room", "==", s.room)) : null,
-  ]);
   const today = sched.jakartaDate(Date.now());
+  // Not by room: an old class may have it in another spelling. Every weekday:
+  // the free times that are suggested come from this list too.
+  const inRoom = (x) => sched.roomKey(x.room) === sched.roomKey(s.room);
+  const [rSched, rSess] = await Promise.all([
+    s.room ? read(db.collection(SCHEDULES)) : null,
+    s.room ? read(db.collection(CLASS_SESSIONS).where("sessionDate", ">=", today)) : null,
+  ]);
   const main = people[0] || {teacher: null, name: "", schedules: [], sessions: [], daysOff: []};
   return {
     teacher: main.teacher,
@@ -2362,11 +2384,10 @@ async function scheduleContext(s, settings, read = (q) => q.get()) {
     ctx: {
       teacherName: main.name,
       teacherSchedules: main.schedules,
-      roomSchedules: docRows(rSched),
+      roomSchedules: docRows(rSched).filter(inRoom),
       teacherSessions: main.sessions,
       teacherDaysOff: main.daysOff,
-      roomSessions: docRows(rSess).filter((x) => sched.offTimetable(x) &&
-        String(x.sessionDate || "") >= today),
+      roomSessions: docRows(rSess).filter((x) => sched.offTimetable(x) && inRoom(x)),
       availability: settings.teacherReadiness && main.teacher && main.teacher.availability ?
         main.teacher.availability : null,
       gapMinutes: settings.minGapMinutes,
@@ -2448,13 +2469,15 @@ async function requireAdmin(request) {
  * (another weekday or period). Nobody booked and nobody waiting: cancelled
  * without a notice (`schedule_changed`; not in the teacher's recap). Else it
  * stays, flagged for the admin. One that was moved, has started, is closed or
- * cancelled is left alone.
+ * cancelled is left alone; a moved one goes only when it is the class of the
+ * day [standsFor] and the schedule left that day.
  * @return {Promise<string>} `cancelled`, `flagged` or `same`
  */
-async function leaveOldDay(ref, nowMs) {
+async function leaveOldDay(ref, nowMs, standsFor = "") {
   return db.runTransaction(async (tx) => {
     const c = (await tx.get(ref)).data() || {};
-    if (c.moved === true || c.isConcluded === true ||
+    const away = c.moved === true && !(standsFor && c.standsFor === standsFor);
+    if (away || c.isConcluded === true ||
         !["scheduled", "needs_teacher"].includes(tday.effectiveStatus(c, nowMs)) ||
         nowMs >= tday.atMs(c.sessionDate, c.startMinutes)) return "same";
     const atts = await tx.get(db.collection("attendance").where("sessionId", "==", ref.id));
@@ -2484,7 +2507,9 @@ async function leaveOldDay(ref, nowMs) {
  * student staff put on a class counts as a booking. A substitute who is not
  * free at the schedule's new time, or a class of the schedule that was moved
  * there, keeps the class at its old time, flagged (`kept`: [{date,
- * reasons}]). Sessions on days the schedule no longer meets go through
+ * reasons}]). A class that cannot be made at all because one of its own
+ * schedule was moved there and has its teacher or room is in `kept` too, with
+ * `missing: true`, and the admins are told once. Sessions on days the schedule no longer meets go through
  * [leaveOldDay] (`cancelled` counts them); one it cancelled, or one that went
  * when the schedule was switched off, starts afresh when the schedule meets
  * that day again. Then books the students whose voucher has that schedule as
@@ -2506,6 +2531,9 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
   // Owner 2026-11-23: holidays are shown on the session; a day the admin
   // closed gets its sessions as cancelled.
   const days = await dayStates(today, sched.addDays(today, 14));
+  // Classes that are the weekly class of a coming day but were before today.
+  const early = docRows(await db.collection(CLASS_SESSIONS).where("standsFor", ">=", today).get())
+      .filter((x) => String(x.sessionDate || "") < today);
   for (const doc of snap) {
     if (!doc.exists) continue;
     const s = {id: doc.id, ...(doc.data() || {})};
@@ -2513,20 +2541,48 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
     const daysOff = new Set((await db.collection(DAYS_OFF)
         .where("teacherId", "==", s.teacherId).get()).docs
         .map((d) => (d.data() || {}).date));
-    const coming = docRows(await db.collection(CLASS_SESSIONS).where("scheduleId", "==", s.id)
-        .where("sessionDate", ">=", today).get()).filter((x) => x.status !== "cancelled");
-    for (const x of coming) {
-      if (x.moved === true || sched.sessionDates(s, x.sessionDate, 1).length) continue;
+    const own = docRows(await db.collection(CLASS_SESSIONS).where("scheduleId", "==", s.id)
+        .where("sessionDate", ">=", today).get());
+    for (const x of own) {
+      if (x.status === "cancelled" || x.moved === true || sched.sessionDates(s, x.sessionDate, 1).length) continue;
       if (await leaveOldDay(db.collection(CLASS_SESSIONS).doc(x.id), nowMs) === "cancelled") cancelled += 1;
     }
-    // Its coming sessions that were moved: one may already sit where the
-    // schedule meets now (the class was moved first, the schedule after).
-    const movedHere = coming.filter((x) => x.moved === true);
+    // Its sessions that were moved: one may already sit where the schedule
+    // meets now (the class was moved first, the schedule after).
+    const movedOnes = [...own, ...early.filter((x) => x.scheduleId === s.id)].filter((x) => x.moved === true);
+    for (const x of movedOnes) {
+      const day = sched.dayStoodFor(x, s);
+      const ref = db.collection(CLASS_SESSIONS).doc(x.id);
+      if (!day && x.standsFor && x.status !== "cancelled") {
+        // It was the class of a day the schedule leaves: as an ordinary one.
+        if (await leaveOldDay(ref, nowMs, x.standsFor) === "cancelled") {
+          cancelled += 1;
+          x.status = "cancelled";
+        }
+      }
+      if (!day || (x.standsFor === day && x.scheduleChanged !== true)) continue;
+      await db.runTransaction(async (tx) => {
+        const now = await tx.get(ref);
+        // Moved again just now: that change decides.
+        if (now.exists && sched.dayStoodFor({id: x.id, ...now.data()}, s) === day) {
+          tx.update(ref, {standsFor: day, scheduleChanged: FieldValue.delete()});
+        }
+      });
+      x.standsFor = day;
+    }
+    // Why the schedule's own class cannot be at its time on [date]: one that
+    // was moved there has the teacher or the room.
+    const ownClash = (id, date, f) => sched.dateConflicts({id, date, startMinutes: f.startMinutes,
+      endMinutes: f.endMinutes, room: f.room, teachers: [{id: f.teacherId, name: f.teacherName},
+        ...f.coTeacherIds.map((t, i) => ({id: t, name: f.coTeacherNames[i]}))]},
+    {sessions: movedOnes.filter((x) => x.sessionDate === date)});
     for (const date of sched.sessionDates(s, today, 14)) {
       const ref = db.collection(CLASS_SESSIONS).doc(sched.sessionIdFor(s.id, date));
       let clash = [];
+      let missing = false;
       const res = await db.runTransaction(async (tx) => {
         clash = [];
+        missing = false;
         const cur = await tx.get(ref);
         const fields = {
           scheduleId: s.id, teacherId: s.teacherId, teacherName: s.teacherName || "",
@@ -2536,19 +2592,29 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
           mode: "offline",
         };
         const day = days[date] || {};
-        const taken = movedHere.some((x) => x.sessionDate === date && sched.overlaps(x, s, 0));
+        // 2026-12-27: a class moved here from a day the schedule still meets
+        // stands beside the ordinary one, unless they need the same teacher
+        // or room.
+        const standsIn = sched.stoodInFor(movedOnes, s, date);
+        const cannotBeMade = () => {
+          if (standsIn) return true;
+          if (day.closed) return false; // made as cancelled: it takes no place
+          clash = ownClash(ref.id, date, fields);
+          missing = clash.length > 0;
+          return missing;
+        };
         const status = day.closed ? "cancelled" :
           (daysOff.has(date) ? "needs_teacher" : "scheduled");
         if (!cur.exists) {
-          if (taken) return "same";
+          if (cannotBeMade()) return "same";
           tx.set(ref, {...fields, status,
             // classDayPending: nobody can be booked until it has a teacher.
             ...(status === "needs_teacher" ? {needsTeacherReason: "day_off", classDayPending: true} : {}),
             ...(day.name ? {holiday: day.name} : {}),
-            ...(day.closed ? {cancelReason: "day_closed", isOpen: false} : {}),
+            ...(day.closed ? {cancelReason: "day_closed"} : {}),
             // Students and parents read generated sessions of every teacher.
             generated: true,
-            bookedCount: 0, isOpen: true, isConcluded: false, registrationState: "open",
+            bookedCount: 0, isOpen: !day.closed, isConcluded: false, registrationState: "open",
             createdAt: FieldValue.serverTimestamp()});
           return "created";
         }
@@ -2561,7 +2627,7 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
             .where("sessionId", "==", ref.id))).docs.filter((d) => inClass(d.data()));
         if (c.status === "cancelled" && ["schedule_changed", "schedule_off"].includes(c.cancelReason)) {
           // The schedule meets that day again: as if it was made now.
-          if (taken || nowMs >= tday.atMs(date, s.startMinutes)) return "same";
+          if (nowMs >= tday.atMs(date, s.startMinutes) || cannotBeMade()) return "same";
           const still = await people();
           const waits = status === "needs_teacher";
           const gone = FieldValue.delete();
@@ -2569,7 +2635,8 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
             cancelReason: day.closed ? "day_closed" : gone, ...(day.closed ? {} : {cancelledAt: gone}),
             needsTeacherReason: waits ? "day_off" : gone, classDayPending: waits ? true : gone,
             holiday: day.name || gone, substituteFor: gone, reminderSentAt: gone,
-            minStudentsCheckedAt: gone, moved: gone, movedFrom: gone, scheduleChanged: gone,
+            minStudentsCheckedAt: gone, moved: gone, movedFrom: gone, standsFor: gone, wasOffList: gone,
+            scheduleChanged: gone,
             updatedAt: FieldValue.serverTimestamp()});
           for (const d of still) {
             tx.update(d.ref, {sessionDate: date, startMinutes: s.startMinutes, endMinutes: s.endMinutes,
@@ -2608,11 +2675,7 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
         const retimed = c.startMinutes !== fields.startMinutes || c.endMinutes !== fields.endMinutes;
         if (unbooked && c.moved !== true && c.status !== "cancelled") {
           // saveSchedule checked the other classes, not the schedule's own.
-          clash = sched.dateConflicts({id: ref.id, date, startMinutes: fields.startMinutes,
-            endMinutes: fields.endMinutes, room: fields.room,
-            teachers: [{id: fields.teacherId, name: fields.teacherName},
-              ...fields.coTeacherIds.map((id, i) => ({id, name: fields.coTeacherNames[i]}))]},
-          {sessions: movedHere.filter((x) => x.sessionDate === date)});
+          clash = ownClash(ref.id, date, fields);
         }
         if (unbooked && !clash.length && c.substituteFor && !settled && retimed &&
             (c.status || "scheduled") === "scheduled") {
@@ -2637,7 +2700,10 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
         tx.update(ref, {scheduleChanged: true, updatedAt: FieldValue.serverTimestamp()});
         return "flagged";
       });
-      if (clash.length) kept.push({date, reasons: clash});
+      if (clash.length) {
+        kept.push({date, reasons: clash, ...(missing ? {missing: true} : {})});
+        if (missing) await tellNotMade(ref.id, s, date, clash);
+      }
       if (res === "created") created += 1;
       if (res === "updated" || res === "found") updated += 1;
       if (res === "found") booked += await bookPendingClassDay(ref, nowMs);
@@ -2648,8 +2714,42 @@ async function generateSessionsNow({scheduleIds = null, nowMs = Date.now()} = {}
   }
   logger.info(`generateSessions: ${created} created, ${updated} updated, ${booked} booked, ` +
     `${cancelled} cancelled (schedule changed), ` +
-    `${kept.length} kept their old time (new time taken)`);
+    `${kept.length} kept their old time or were not made (new time taken)`);
   return {created, updated, booked, cancelled, kept};
+}
+
+/**
+ * A moved class left [date], or was cancelled there: it may have been what kept
+ * the weekly class of its schedule from being made. Never throws: the caller's
+ * own change is stored already.
+ */
+async function makeLeftOut(scheduleId, date) {
+  if (!scheduleId || !date) return;
+  try {
+    const own = await db.collection(CLASS_SESSIONS).doc(sched.sessionIdFor(scheduleId, date)).get();
+    const c = own.exists ? own.data() || {} : null;
+    const missing = !c || (c.status === "cancelled" && ["schedule_changed", "schedule_off"].includes(c.cancelReason));
+    if (missing) await generateSessionsNow({scheduleIds: [scheduleId]});
+  } catch (err) {
+    logger.error(`makeLeftOut ${scheduleId} ${date}`, err);
+  }
+}
+
+/** The admins hear once that a weekly class is not made on [date]. */
+async function tellNotMade(sessionId, s, date, reasons) {
+  const say = (id) => reasons.map((r) => id ? r.textId : r.text).join(" ");
+  const at = `${sched.clock(s.startMinutes)}–${sched.clock(s.endMinutes)}`;
+  try {
+    // One id per class: the weekly job runs again before that day.
+    await db.collection(NOTIFICATIONS).doc(`not_made_${sessionId}`).create({kind: "session",
+      title: "A weekly class was not made", titleId: "Kelas mingguan tidak dibuat",
+      body: `${s.className || "Class"} on ${sched.dateLabel(date)} ${at}: ${say(false)}`,
+      bodyId: `${s.className || "Kelas"} pada ${sched.dateLabel(date, true)} ${at}: ${say(true)}`,
+      forRole: "admin", userId: "", targetRoute: "/admin/timetable", read: false,
+      createdAt: FieldValue.serverTimestamp()});
+  } catch (err) {
+    if (err.code !== 6 && err.code !== "already-exists") logger.error(`tellNotMade ${sessionId}`, err);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2721,8 +2821,11 @@ async function bookClassDayForStudent(studentId, scheduleId, nowMs = Date.now())
 async function bookPendingClassDay(ref, nowMs = Date.now()) {
   const s = (await ref.get()).data() || {};
   if (s.classDayPending !== true || s.status !== "scheduled") return 0;
+  // The mark goes last: when the booking stops halfway, the next call goes on
+  // with it (a student who is booked already is refused, not booked twice).
+  const n = await bookClassDayStudents(s.scheduleId, ref.id, nowMs);
   await ref.update({classDayPending: FieldValue.delete()});
-  return bookClassDayStudents(s.scheduleId, ref.id, nowMs);
+  return n;
 }
 
 /** Books the students whose active voucher has [scheduleId] as class day. */
@@ -2980,6 +3083,8 @@ async function cancelSessionCore(ref, session, reason = "") {
       tx.update(tRef, {sessionsBooked: Math.max(0, (Number(t.sessionsBooked) || 0) - n)});
     }
     tx.update(ref, {status: "cancelled", isOpen: false, bookedCount: 0,
+      // Off the students' list already: it stays off when the day opens again.
+      ...(cur.isOpen === false ? {wasOffList: true} : {}),
       ...(reason ? {cancelReason: reason} : {}),
       cancelledAt: FieldValue.serverTimestamp()});
     const r = recap.exists ? recap.data() || {} : {};
@@ -3410,6 +3515,7 @@ module.exports = {
   deleteAccountCore,
   cleanDeletedStudents,
   deletePreviewAccount,
+  closePreviewsOf,
   docRows,
   expireVouchersNow,
   fillFromWaitlist,
@@ -3436,6 +3542,7 @@ module.exports = {
   loadPlacementCode,
   loadPricing,
   loadSession,
+  makeLeftOut,
   loadTestCode,
   loadTestParts,
   logger,

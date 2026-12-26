@@ -19740,6 +19740,12 @@ abstract class AppLocalizations {
   /// **'The timetable changed after students booked this class, so it kept its old day, time, room and teacher. An admin can change it with Move class.'**
   String get classScheduleChanged;
 
+  /// No description provided for @classSaveAnywayHelpersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you save it anyway, the class goes on without that helper teacher, who is told.'**
+  String get classSaveAnywayHelpersHint;
+
   /// No description provided for @moveClassTitle.
   ///
   /// In en, this message translates to:
@@ -19781,6 +19787,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the voucher ends before that day'**
   String get moveClassReasonExpired;
+
+  /// No description provided for @moveClassHelpersCannot.
+  ///
+  /// In en, this message translates to:
+  /// **'A helper teacher cannot come along:'**
+  String get moveClassHelpersCannot;
+
+  /// No description provided for @moveClassHelpersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you move it anyway, the class goes on without that helper, who is told.'**
+  String get moveClassHelpersHint;
 
   /// No description provided for @moveClassAnywayHint.
   ///

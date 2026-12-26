@@ -117,6 +117,15 @@ async function classes() {
   await clear("holidays");
   await put("teacher_days_off/x", {teacherId: "t3", date: F});
   await assert.rejects(call("saveClass", "a1", {...oneOff, date: F, coTeacherIds: ["t3"]}), conflict("day_off"));
+  // 2026-12-27: seats, rooms, dates and helpers within limits.
+  await assert.rejects(call("saveClass", "a1", {...oneOff, capacity: 201}), conflict("capacity"));
+  await assert.rejects(call("saveClass", "a1", {...oneOff, room: "Kebun"}), conflict("room"));
+  await assert.rejects(call("saveClass", "a1", {...oneOff, room: " main ", teacherId: "t2"}), conflict("room"));
+  for (const days of [-400, 400]) {
+    await assert.rejects(call("saveClass", "a1", {...oneOff, date: sched.addDays(today, days)}), conflict("date"));
+  }
+  await assert.rejects(call("saveClass", "t2", {...oneOff, room: "Sub Room", coTeacherIds: ["t4"]}),
+      conflict("helper"));
   await clear("teacher_days_off");
   // The gap and the availability of the admin's rules.
   await put("settings/scheduling", {minGapMinutes: 15});
@@ -231,7 +240,7 @@ async function moves() {
   await clear("notifications");
   const onF = {...move, date: F, startMinutes: 660, endMinutes: 750};
   const before = JSON.stringify(await rows("class_sessions"));
-  assert.deepEqual(await call("moveSession", "a1", onF), {needsConfirm: true, students: [
+  assert.deepEqual(await call("moveSession", "a1", onF), {needsConfirm: true, helpers: [], students: [
     {id: "s1", name: "Rina", reason: "overlap"}, {id: "s2", name: "Budi", reason: "expired"}]});
   assert.equal(JSON.stringify(await rows("class_sessions")), before);
   assert.deepEqual(await told(), []);
@@ -282,6 +291,313 @@ async function moves() {
   await call("moveSession", "a1", {...move, startMinutes: 960, endMinutes: 1050, room: "Main"});
   await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday: sched.weekdayOf(E)});
   assert.deepEqual((await rows("class_sessions")).filter((x) => x.sessionDate === E).map((x) => x.id), [sid]);
+}
+
+/** 2026-12-27, the PLAN chat's review of v0.1.111, points E and G. */
+async function reviewPoints() {
+  const save = (more) => call("saveSchedule", "a1", {...weekly, id: "sch1", ...more});
+  // E. A class moved onto another day of its own schedule, with another
+  // teacher and room: that day still gets its ordinary class and bookings.
+  const later = sched.addDays(D, 7);
+  const L = `class_sessions/${sched.sessionIdFor("sch1", later)}`;
+  const onLater = {...move, date: later, startMinutes: 960, endMinutes: 1050, teacherId: "t2"};
+  const apart = async () => {
+    await seed();
+    await db.doc("schedules/sch1").update({coTeacherIds: [], coTeacherNames: []});
+    await db.doc("student_class_terms/v_s1").update({classDay: "sch1"});
+    await db.doc(L).delete();
+    await db.doc(S).update({coTeacherIds: [], coTeacherNames: []});
+    await clear("schedule_locks");
+  };
+  await apart();
+  await call("moveSession", "a1", onLater);
+  let r = await generateSessionsNow({});
+  assert.deepEqual([r.created, r.kept], [1, []]);
+  assert.deepEqual([(await read(L)).teacherId, (await read(L)).room, (await read(L)).bookedCount], ["t1", "Main", 1]);
+  assert.deepEqual([(await read(S)).sessionDate, (await read(S)).teacherId], [later, "t2"], "the moved one stays");
+  // The same teacher: it cannot be made. The admins hear why, once.
+  await apart();
+  await call("moveSession", "a1", {...onLater, startMinutes: 600, endMinutes: 690, teacherId: "t1"});
+  await clear("notifications");
+  r = await save({startMinutes: 600, endMinutes: 690, coTeacherIds: []});
+  assert.equal(await read(L), undefined);
+  assert.deepEqual(r.warnings.map((w) => [w.code, w.date]), [["kept", later]]);
+  assert.match(r.warnings[0].text, /is not made\. Guru Satu already teaches Kelas A/);
+  assert.match(r.warnings[0].textId, /tidak dibuat\. Guru Satu sudah mengajar/);
+  await generateSessionsNow({});
+  assert.deepEqual((await told()).filter((n) => n.startsWith("admin")), ["admin: A weekly class was not made"]);
+
+  // A helper who cannot come: named first, then left off; an app from before
+  // gets the refusal it knows.
+  await seed();
+  await put("teacher_days_off/x", {teacherId: "t3", date: E});
+  await assert.rejects(call("moveSession", "a1", move), conflict("teacher"));
+  let ask = await call("moveSession", "a1", {...move, askHelpers: true});
+  assert.deepEqual([ask.needsConfirm, ask.students, ask.helpers.map((h) => [h.id, h.name])],
+      [true, [], [["t3", "Guru Tiga"]]]);
+  assert.match(ask.helpers[0].text, /day off/);
+  assert.equal((await read(S)).sessionDate, D, "nothing changed yet");
+  assert.deepEqual(await call("moveSession", "a1", {...move, askHelpers: true, confirm: true}),
+      {ok: true, moved: 0, removed: 0});
+  assert.deepEqual([(await read(S)).coTeacherIds, (await read(S)).coTeacherNames, (await read(S)).sessionDate],
+      [[], [], E]);
+  assert.deepEqual(await told(), ["teacher:t1 Class moved", "teacher:t3 No longer your class"]);
+  // No longer an active teacher; and the same when a one-off is edited.
+  await seed();
+  await db.doc("users/t3").update({active: false});
+  ask = await call("moveSession", "a1", {...move, askHelpers: true});
+  assert.match(ask.helpers[0].text, /Guru Tiga is no longer an active teacher/);
+  await db.doc("users/t3").update({active: true});
+  const made = await call("saveClass", "a1", {...oneOff, coTeacherIds: ["t3"]});
+  await put("teacher_days_off/x", {teacherId: "t3", date: F});
+  await assert.rejects(call("saveClass", "a1", {sessionId: made.sessionId, date: F}), conflict("helpers"));
+  await call("saveClass", "a1", {sessionId: made.sessionId, date: F, confirm: true});
+  assert.deepEqual((await read(`class_sessions/${made.sessionId}`)).coTeacherIds, []);
+  // The main teacher still holds it back, also with confirm.
+  await put("teacher_days_off/y", {teacherId: "t1", date: E});
+  await assert.rejects(call("moveSession", "a1", {...move, askHelpers: true, confirm: true}), conflict("day_off"));
+
+  // An early check-in was for the old time or the other teacher; a new room
+  // keeps it.
+  const early = {status: "ongoing", checkInAt: "x", lateMinutes: 0};
+  const checked = async () => {
+    const s = await read(S);
+    return [s.status, s.checkInAt, s.lateMinutes];
+  };
+  await seed();
+  await db.doc(S).update(early);
+  await call("moveSession", "a1", {sessionId: sid, room: "Sub Room"});
+  assert.deepEqual(await checked(), ["ongoing", "x", 0]);
+  await call("moveSession", "a1", {sessionId: sid, startMinutes: 970, endMinutes: 1060});
+  assert.deepEqual(await checked(), ["scheduled", undefined, undefined]);
+  await db.doc(S).update(early);
+  await call("assignSubstitute", "a1", {sessionId: sid, teacherId: "t2"});
+  assert.deepEqual(await checked(), ["scheduled", undefined, undefined]);
+
+  // The notices are stored with the move: a student who is taken off is told
+  // even when what follows fails, and a repeated call tells nobody twice.
+  await seed();
+  await book("s1", sid);
+  await clear("notifications");
+  await db.doc("student_class_terms/v_s1").update({deadlineDate: D});
+  await db.doc(S).update({classDayPending: true});
+  await call("moveSession", "a1", {...move, confirm: true});
+  assert.equal((await read(S)).classDayPending, undefined);
+  assert.equal((await told()).filter((n) => n.startsWith("student:s1")).length, 1);
+  await db.doc(S).update({classDayPending: true});
+  await db.doc("student_class_terms/v_s2").update({classDay: "sch1"});
+  assert.deepEqual(await call("moveSession", "a1", move), {ok: true, moved: 0, removed: 0});
+  assert.deepEqual([(await read(S)).bookedCount, await told()], [1, ["student:s2 Class booked"]],
+      "the bookings left over are made, nobody hears of the move again");
+
+  // A class that was off the booking list comes back off it.
+  await seed();
+  const off = await call("saveClass", "a1", {...oneOff, isOpen: false});
+  const on = await call("saveClass", "a1", {...oneOff, startMinutes: 720, endMinutes: 810});
+  await call("setDayClosed", "a1", {date: E, closed: true, announce: false});
+  await call("setDayClosed", "a1", {date: E, closed: false, announce: false});
+  const again = await Promise.all([off, on].map((x) => read(`class_sessions/${x.sessionId}`)));
+  assert.deepEqual(again.map((x) => [x.status, x.isOpen, x.wasOffList]),
+      [["scheduled", false, undefined], ["scheduled", true, undefined]]);
+  // A class made on a closed day is not on the list either, until it opens.
+  await seed();
+  await clear("class_sessions");
+  await call("setDayClosed", "a1", {date: D, closed: true, announce: false});
+  await generateSessionsNow({});
+  assert.deepEqual([(await read(S)).status, (await read(S)).isOpen], ["cancelled", false]);
+  await call("setDayClosed", "a1", {date: D, closed: false, announce: false});
+  assert.deepEqual([(await read(S)).status, (await read(S)).isOpen], ["scheduled", true]);
+}
+
+/**
+ * 2026-12-27: a class moved first, its schedule after: the moved class IS the
+ * weekly class of that day, wherever it is looked at.
+ */
+async function standIns() {
+  const next = sched.addDays(D, 1); // the weekday the schedule changes to
+  const weekday = new Date(`${next}T00:00:00Z`).getUTCDay() || 7;
+  const N = `class_sessions/${sched.sessionIdFor("sch1", next)}`;
+  const standIn = async (more = {}) => {
+    await seed();
+    await db.doc("student_class_terms/v_s1").update({classDay: "sch1"});
+    await book("s1", sid);
+    await call("moveSession", "a1", {sessionId: sid, date: next, ...more});
+    await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday});
+    await clear("notifications");
+    assert.deepEqual([await read(N), (await read(S)).bookedCount], [undefined, 1], "one class that day");
+  };
+  // It does not stand in its own way.
+  await standIn();
+  await call("moveSession", "a1", {sessionId: sid, startMinutes: 975, endMinutes: 1065});
+  await call("moveSession", "a1", {sessionId: sid, room: "Sub Room"});
+  assert.deepEqual([(await read(S)).startMinutes, (await read(S)).room], [975, "Sub Room"]);
+  // The room the schedule would have had is free that day.
+  await call("saveClass", "a1", {...oneOff, date: next, startMinutes: 960, endMinutes: 1050, teacherId: "t4"});
+  // Moved on from there, and cancelled: that day gets no second class.
+  await call("moveSession", "a1", {sessionId: sid, date: E, startMinutes: 1080, endMinutes: 1170});
+  assert.equal((await read(S)).standsFor, next);
+  await generateSessionsNow({});
+  assert.equal(await read(N), undefined);
+  const seats = async () => (await read("student_class_terms/v_s1")).sessionsBooked;
+  const noSecond = async (what) => {
+    await generateSessionsNow({});
+    assert.deepEqual([await read(N), (await read(S)).status, (await read(S)).scheduleChanged],
+        [undefined, "scheduled", undefined], what);
+  };
+  // Back to its first day, which the schedule left: with a booking and empty.
+  for (const booked of [true, false]) {
+    await standIn();
+    if (!booked) await call("cancelBooking", "a1", {sessionId: sid, studentId: "s1"});
+    const had = await seats();
+    await call("moveSession", "a1", {sessionId: sid, date: D, startMinutes: 960, endMinutes: 1050, room: "Main"});
+    await noSecond("back to the first day");
+    assert.deepEqual([(await read(S)).sessionDate, (await read(S)).moved, await seats()], [D, true, had]);
+  }
+  // The schedule's time changes afterwards.
+  await standIn();
+  let had = await seats();
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday, startMinutes: 1080, endMinutes: 1170});
+  await noSecond("another time");
+  assert.equal(await seats(), had);
+  // Moved to a day before the one it stands for, and that day is over.
+  await standIn();
+  await call("moveSession", "a1", {sessionId: sid, date: sched.addDays(next, -2)});
+  had = await seats();
+  await generateSessionsNow({nowMs: tday.atMs(next, 480)});
+  assert.deepEqual([await read(N), await read(S).then((x) => x.standsFor)], [undefined, next]);
+  // Cancelled before the schedule changed: it never stood in.
+  await seed();
+  await call("moveSession", "a1", {sessionId: sid, date: next});
+  await call("cancelSession", "a1", {sessionId: sid});
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday});
+  assert.equal((await read(N)).status, "scheduled");
+  // Made afresh for its own day: nothing of the old move is left.
+  await standIn();
+  await db.doc(S).update({bookedCount: 0});
+  await clear("attendance");
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday, active: false});
+  assert.equal((await read(S)).cancelReason, "schedule_off");
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", active: true});
+  const fresh = await read(S);
+  assert.deepEqual([fresh.status, fresh.sessionDate, fresh.moved, fresh.standsFor],
+      ["scheduled", D, undefined, undefined]);
+  await standIn();
+  await call("cancelSession", "a1", {sessionId: sid});
+  await generateSessionsNow({});
+  assert.equal(await read(N), undefined, "a cancelled class stays cancelled");
+  assert.equal((await read("student_class_terms/v_s1")).sessionsBooked,
+      (await rows("attendance")).filter((a) => a.studentId === "s1" && a.booked && a.status !== "cancelled").length);
+  // Closed and opened: one class, not two.
+  await standIn({room: "Sub Room", teacherId: "t2"});
+  await call("setDayClosed", "a1", {date: next, closed: true, announce: false});
+  await generateSessionsNow({});
+  await call("setDayClosed", "a1", {date: next, closed: false, announce: false});
+  assert.deepEqual([(await read(S)).status, await read(N)], ["scheduled", undefined]);
+
+  // The schedule leaves the day it stands for: flagged with a booking (and the
+  // flag goes when the schedule is back), cancelled when nobody is in it.
+  const friday = {...weekly, id: "sch1", weekday: weekday % 7 + 1};
+  await standIn();
+  await call("saveSchedule", "a1", friday);
+  assert.deepEqual([(await read(S)).status, (await read(S)).scheduleChanged], ["scheduled", true]);
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday});
+  assert.deepEqual([(await read(S)).scheduleChanged, await read(N)], [undefined, undefined]);
+  await call("cancelBooking", "a1", {sessionId: sid, studentId: "s1"});
+  await call("saveSchedule", "a1", friday);
+  assert.deepEqual([(await read(S)).status, (await read(S)).cancelReason], ["cancelled", "schedule_changed"]);
+  // Moved, the day closed, and only then the schedule changed.
+  await seed();
+  await call("moveSession", "a1", {sessionId: sid, date: next, room: "Sub Room", teacherId: "t2"});
+  await call("setDayClosed", "a1", {date: next, closed: true, announce: false});
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday});
+  await call("setDayClosed", "a1", {date: next, closed: false, announce: false});
+  assert.deepEqual([(await read(S)).status, await read(N)], ["scheduled", undefined]);
+  // The schedule was switched off meanwhile: opening the day brings nothing back.
+  await call("setDayClosed", "a1", {date: next, closed: true, announce: false});
+  await call("saveSchedule", "a1", {...weekly, id: "sch1", weekday, active: false});
+  await call("setDayClosed", "a1", {date: next, closed: false, announce: false});
+  assert.deepEqual([(await read(S)).status, (await read(S)).cancelReason], ["cancelled", "schedule_off"]);
+
+  // A weekly class that was not made comes as soon as the other one leaves.
+  const later = sched.addDays(D, 7);
+  const L = `class_sessions/${sched.sessionIdFor("sch1", later)}`;
+  for (const free of [(id) => call("moveSession", "a1", {sessionId: id, date: E}),
+    (id) => call("cancelSession", "a1", {sessionId: id})]) {
+    await seed();
+    await db.doc(L).delete();
+    await db.doc("student_class_terms/v_s1").update({classDay: "sch1"});
+    await db.doc(S).update({moved: true, sessionDate: later, movedFrom: {date: D, startMinutes: 960,
+      endMinutes: 1050, room: "Main", teacherId: "t1"}});
+    await generateSessionsNow({});
+    assert.equal(await read(L), undefined);
+    await free(sid);
+    assert.deepEqual([(await read(L)).status, (await read(L)).bookedCount], ["scheduled", 1]);
+  }
+  // Also when that day still has the class that went with an earlier change.
+  await db.doc(L).set({...(await read(L)), status: "cancelled", cancelReason: "schedule_changed", bookedCount: 0});
+  await db.doc(S).update({status: "scheduled", cancelReason: "", moved: true, sessionDate: later});
+  await call("moveSession", "a1", {sessionId: sid, date: E});
+  assert.equal((await read(L)).status, "scheduled");
+
+  // One room in two spellings is one room for a weekly class as well.
+  await seed();
+  await db.doc("schedules/sch1").update({room: "main"});
+  const other = {...weekly, id: "", className: "Kelas C", teacherId: "t2", coTeacherIds: []};
+  for (const room of ["main", "Main", " MAIN "]) {
+    const r = await call("checkScheduleConflict", "a1", {...other, room});
+    assert.deepEqual(r.reasons.map((x) => x.code), ["room"], room);
+  }
+  await db.doc("schedules/sch1").delete();
+  await clear("class_sessions");
+  const extra = await call("saveClass", "a1", {...oneOff, date: D, startMinutes: 960, endMinutes: 1050});
+  await db.doc(`class_sessions/${extra.sessionId}`).update({room: "main"});
+  assert.deepEqual((await call("checkScheduleConflict", "a1", {...other, room: "Main"})).reasons.map((x) => x.code),
+      ["room"]);
+
+  // A save that is sent again after its answer was lost changes nothing.
+  await seed();
+  const made = await call("saveClass", "a1", {...oneOff, coTeacherIds: ["t3"]});
+  await put("teacher_days_off/x", {teacherId: "t3", date: F});
+  const again = {sessionId: made.sessionId, date: F, confirm: true};
+  await call("saveClass", "t1", again);
+  await clear("notifications");
+  await call("saveClass", "t1", again);
+  await call("saveClass", "t1", {...again, coTeacherIds: ["t3"]}); // the app before this version
+  assert.deepEqual([(await read(`class_sessions/${made.sessionId}`)).coTeacherIds, await told()], [[], []]);
+  await assert.rejects(call("saveClass", "t1", {...oneOff, startMinutes: 720, endMinutes: 810, coTeacherIds: ["t3"]}),
+      conflict("helper"));
+
+  // The suggested free times know the room's classes of every weekday.
+  await seed();
+  await put("schedules/full", {...weekly, className: "Penuh", teacherId: "t4", coTeacherIds: [], coTeacherNames: [],
+    weekday: weekly.weekday % 7 + 1, startMinutes: 480, endMinutes: 1260});
+  await put("schedules/full2", {...weekly, className: "Penuh", teacherId: "t4", coTeacherIds: [], coTeacherNames: [],
+    startMinutes: 480, endMinutes: 1260});
+  const sug = await call("checkScheduleConflict", "a1", {...other, room: "Main"});
+  assert.ok(sug.suggestions.length, JSON.stringify(sug));
+  for (const x of sug.suggestions) {
+    const free = await call("checkScheduleConflict", "a1", {...other, room: "Main", ...x});
+    assert.deepEqual(free.reasons, [], JSON.stringify(x));
+  }
+
+  // Only the teacher changes, without the helper: sent twice is the same.
+  await seed();
+  await put("teacher_days_off/x", {teacherId: "t3", date: D});
+  for (let i = 0; i < 2; i++) {
+    await call("moveSession", "a1", {sessionId: sid, teacherId: "t2", askHelpers: true, confirm: true});
+    assert.deepEqual((await read(S)).coTeacherIds, []);
+  }
+
+  // Moved without its helper and back again: the helper is on it again.
+  await seed();
+  await put("teacher_days_off/x", {teacherId: "t3", date: E});
+  await call("moveSession", "a1", {...move, askHelpers: true, confirm: true});
+  await clear("notifications");
+  await call("moveSession", "a1", {sessionId: sid, date: D, startMinutes: 960, endMinutes: 1050, room: "Main"});
+  const home = await read(S);
+  assert.deepEqual([home.coTeacherIds, home.coTeacherNames, home.moved, home.movedFrom],
+      [["t3"], ["Guru Tiga"], undefined, undefined]);
+  assert.deepEqual((await told()).sort(), ["teacher:t1 Class moved", "teacher:t3 New class for you"]);
 }
 
 async function substitutes() {
@@ -862,7 +1178,7 @@ async function races() {
       {...move, room: "Main"}), call("saveClass", "a1", {...oneOff, teacherId: "t4"})]);
   assert.equal(made.filter((r) => r.status === "fulfilled").length, 1, "one room: one of the three wins");
   const again = await Promise.allSettled([1, 2, 3].map((i) => call("saveClass", "a1",
-      {...oneOff, date: F, room: `Room ${i}`})));
+      {...oneOff, date: F, room: ["Main", "Sub Room", ""][i - 1]})));
   assert.equal(again.filter((r) => r.status === "fulfilled").length, 1, "one teacher: one of the three wins");
   for (const r of [...made, ...again]) {
     if (r.status === "rejected") assert.equal(r.reason.details && r.reason.details.reason, "conflict", r.reason.stack);
@@ -879,6 +1195,8 @@ async function races() {
 (async () => {
   await classes();
   await moves();
+  await reviewPoints();
+  await standIns();
   await substitutes();
   await daysOff();
   await schedules();

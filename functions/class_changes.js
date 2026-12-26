@@ -26,6 +26,7 @@ const {
 } = require("./shared");
 
 const ATTENDANCE = "attendance";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Refuses with the reasons in both languages ({reason: 'conflict', reasons}). */
 function refuse(reasons, extra = {}) {
@@ -41,10 +42,16 @@ const REFUSED = {
   past: {code: "past", text: "That time has already passed.", textId: "Waktu itu sudah lewat."},
   time: {code: "time", text: "The class must end after it starts.",
     textId: "Jam selesai harus setelah jam mulai."},
+  far: {code: "date", text: "Pick a date within one year from today.",
+    textId: "Pilih tanggal dalam satu tahun dari hari ini."},
 };
 
-/** Date, times and room as sent; a missing one falls back to [cur]. */
-function placeFrom(data, cur = {}) {
+/**
+ * Date, times and room as sent; a missing one falls back to [cur]. The room is
+ * one of the centre's [rooms] (spelled as on that list), none, or the one the
+ * class has already; a new date is at most a year away (2026-12-27).
+ */
+function placeFrom(data, cur = {}, {rooms = [], nowMs = Date.now()} = {}) {
   const pick = (v, f) => v === undefined || v === null ? f : v;
   const date = String(pick(data.date, cur.sessionDate) || "").trim();
   const start = Number(pick(data.startMinutes, cur.startMinutes));
@@ -57,8 +64,15 @@ function placeFrom(data, cur = {}) {
     throw new HttpsError("invalid-argument", "startMinutes and endMinutes are minutes of the day.");
   }
   if (end <= start) refuse([REFUSED.time]);
-  return {date, startMinutes: start, endMinutes: end,
-    room: String(pick(data.room, cur.room) || "").trim()};
+  if (date !== cur.sessionDate && Math.abs(Date.parse(`${date}T00:00:00Z`) -
+      Date.parse(`${sched.jakartaDate(nowMs)}T00:00:00Z`)) > 366 * DAY_MS) refuse([REFUSED.far]);
+  const given = String(pick(data.room, cur.room) || "").trim();
+  const room = given === (cur.room || "") ? given : sched.roomName(given, rooms);
+  if (room && room !== cur.room && !rooms.includes(room)) {
+    refuse([{code: "room", text: `${room} is not one of the centre's rooms.`,
+      textId: `${room} bukan ruangan yang terdaftar.`}]);
+  }
+  return {date, startMinutes: start, endMinutes: end, room};
 }
 
 /** A teacher as the checks need one; availability only counts with the
@@ -71,13 +85,17 @@ function personOf(id, teacher, settings) {
 
 /** What [sched.dateConflicts] needs of one date, in or outside a transaction. */
 async function dateContext(date, settings, read = (q) => q.get()) {
-  const [sessions, weekly, off, holiday] = await Promise.all([
+  const [sessions, movedOn, weekly, off, holiday] = await Promise.all([
     read(db.collection(CLASS_SESSIONS).where("sessionDate", "==", date)),
+    read(db.collection(CLASS_SESSIONS).where("standsFor", "==", date)),
     read(db.collection(SCHEDULES).where("weekday", "==", sched.weekdayOf(date))),
     read(db.collection(DAYS_OFF).where("date", "==", date)),
     read(db.collection(HOLIDAYS).doc(date)),
   ]);
-  const schedules = sched.schedulesOn(docRows(weekly), date);
+  // A schedule whose class of that day is a moved one has no other then.
+  const there = [...docRows(sessions), ...docRows(movedOn)];
+  const schedules = sched.schedulesOn(docRows(weekly), date)
+      .filter((x) => !sched.stoodInFor(there, x, date));
   // A session that moved away has its document, only not on this date.
   const own = await Promise.all(schedules.map((x) =>
     read(db.collection(CLASS_SESSIONS).doc(sched.sessionIdFor(x.id, date)))));
@@ -112,13 +130,16 @@ function placeReasons(id, place, people, ctx, level = "") {
   return [...out, ...sched.dateConflicts({id, ...place, teachers: people}, ctx)];
 }
 
+/** The lock of a room, one for all its spellings; '' for no room. */
+const roomLock = (room) => room ? `room_${sched.roomKey(room).replace(/\//g, "_")}` : "";
+
 /**
  * Reads the locks of the teachers and the room (as saveSchedule does), so two
  * saves at the same moment cannot both pass the check. The returned function
  * writes them; call it after the last read.
  */
 async function lockPlace(tx, teacherIds, room) {
-  const keys = [...new Set([...teacherIds, ...(room ? [`room_${room.replace(/\//g, "_")}`] : [])])];
+  const keys = [...new Set([...teacherIds, ...(room ? [roomLock(room)] : [])])];
   const refs = keys.map((k) => db.collection(SCHEDULE_LOCKS).doc(k));
   const snaps = [];
   for (const r of refs) snaps.push(await tx.get(r));
@@ -127,23 +148,52 @@ async function lockPlace(tx, teacherIds, room) {
     updatedAt: FieldValue.serverTimestamp()}));
 }
 
+/**
+ * The helpers of the class who cannot come along to [place]: no longer an
+ * active teacher, a day off, another class then.
+ * @return {Array<{id, name, text, textId}>} [text] says why
+ */
+function helpersWhoCannot(id, place, helpers, ctx) {
+  const out = [];
+  for (const {id: uid, name, person} of helpers) {
+    if (!activeTeacher(person.teacher)) {
+      const who = person.name || name;
+      out.push({id: uid, name: who, text: `${who || "A helper"} is no longer an active teacher.`,
+        textId: `${who || "Seorang pendamping"} bukan lagi guru yang aktif.`});
+      continue;
+    }
+    // A closed day or a taken room is not about the helper.
+    const reasons = sched.dateConflicts({id, ...place, room: "", teachers: [person]}, {...ctx, day: null});
+    if (reasons.length) {
+      out.push({id: uid, name: person.name, text: reasons.map((r) => r.text).join(" "),
+        textId: reasons.map((r) => r.textId).join(" ")});
+    }
+  }
+  return out;
+}
+
+const WHERE = ["date", "startMinutes", "endMinutes", "room"];
 const PLACE = ["date", "startMinutes", "endMinutes", "room", "teacherId"];
+/** What a teacher's check-in writes on the class. */
+const CHECK_IN = ["checkInAt", "lateMinutes", "lateCheckIn"];
 const placeOf = (s) => ({date: s.sessionDate || "", startMinutes: Number(s.startMinutes) || 0,
   endMinutes: Number(s.endMinutes) || 0, room: s.room || "", teacherId: s.teacherId || ""});
 const samePlace = (a, b, keys = PLACE) => keys.every((k) => (a[k] || "") === (b[k] || ""));
 
 /**
  * Creates a class ([cur] missing) or changes one that is not closed, with its
- * bookings, in one transaction.
+ * bookings and the notices about it, in one transaction: a change is never
+ * stored without them, and a repeated call finds nothing left to change.
  * @param {Object} ref the class_sessions document
  * @param {Function} plan (cur|null) => {place, teacherId, coTeacherIds, level,
  *   fields}: where it goes and the other fields to store
- * @param {Object} opts {settings, nowMs, move: true for moveSession,
- *   confirm: take the students off who cannot come along}
- * @return {Promise<Object>} {needsConfirm, students} when nothing was
+ * @param {Object} opts {settings, nowMs, actorUid: not told about their own
+ *   work, move: true for moveSession, confirm: take the students and the
+ *   helper teachers off who cannot come along}
+ * @return {Promise<Object>} {needsConfirm, students, helpers} when nothing was
  *   changed, else {before, after, changed, moved, removed, waiting}
  */
-async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = false}) {
+async function placeClass(ref, plan, {settings, nowMs, actorUid = "", move = false, confirm = false}) {
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const cur = snap.exists ? snap.data() || {} : null;
@@ -153,8 +203,13 @@ async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = f
       if (st === "cancelled") refuse([REFUSED.cancelled]);
     }
     const {place, teacherId, coTeacherIds, level, fields} = plan(cur);
-    const ids = [teacherId, ...coTeacherIds].filter(Boolean);
+    // Back where it came from: the helpers it was moved without come back too.
     const before = cur ? placeOf(cur) : null;
+    const origin = (move && cur && cur.movedFrom) || {};
+    const back = before && !samePlace(before, place, WHERE) && samePlace(origin, place, WHERE) ?
+      (origin.coTeacherIds || []).filter((id) => id !== teacherId && !coTeacherIds.includes(id)) : [];
+    let helpers = [...coTeacherIds, ...back];
+    let ids = [teacherId, ...helpers].filter(Boolean);
     const target = {...place, teacherId};
     const newHelpers = JSON.stringify(coTeacherIds) !== JSON.stringify((cur || {}).coTeacherIds || []);
     const placeChanged = !cur || !samePlace(before, target);
@@ -166,18 +221,37 @@ async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = f
     }
     const read = (q) => tx.get(q);
     const bump = changed ? await lockPlace(tx, ids, place.room) : null;
-    const people = [];
+    let people = [];
     for (const id of ids) {
       const t = await tx.get(db.collection(USERS).doc(id));
       people.push(personOf(id, t.exists ? t.data() || {} : null, settings));
     }
     let day = null;
+    let left = [];
+    let schedule = null;
+    const newTeacher = !cur || before.teacherId !== teacherId;
     if (changed) {
       const ctx = await dateContext(place.date, settings, read);
-      const newTeacher = !cur || before.teacherId !== teacherId || (cur.level || "") !== level;
-      const reasons = placeReasons(ref.id, place, people, ctx, newTeacher ? level : "");
+      // 2026-12-27: a helper the class already has does not hold it back: the
+      // admin sees who cannot come and may go on without them.
+      const old = (cur || {}).coTeacherIds || [];
+      const cannot = helpersWhoCannot(ref.id, place, people.slice(1)
+          .filter((p) => old.includes(p.id) || back.includes(p.id))
+          .map((p) => ({id: p.id, person: p, name: ((cur || {}).coTeacherNames || [])[old.indexOf(p.id)] || ""})),
+      ctx);
+      left = cannot.filter((h) => !back.includes(h.id));
+      const out = new Set(cannot.map((h) => h.id));
+      people = people.filter((p) => !out.has(p.id));
+      ids = ids.filter((id) => !out.has(id));
+      helpers = helpers.filter((id) => !out.has(id));
+      const reasons = placeReasons(ref.id, place, people, ctx,
+          newTeacher || (cur.level || "") !== level ? level : "");
       if (reasons.length) refuse(reasons);
       day = ctx.day;
+      if (move && cur.moved === true && cur.scheduleId) {
+        const w = await tx.get(db.collection(SCHEDULES).doc(cur.scheduleId));
+        schedule = w.exists ? {id: w.id, ...(w.data() || {})} : null;
+      }
     }
 
     // The bookings: who cannot come along to the new time?
@@ -202,16 +276,30 @@ async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = f
       if (problem) removed.push({...row, reason: problem});
       else moved.push(row);
     }
-    if (removed.length && !confirm) {
-      return {needsConfirm: true,
+    if ((removed.length || left.length) && !confirm) {
+      return {needsConfirm: true, helpers: left,
         students: removed.map(({id, name, reason}) => ({id, name, reason}))};
     }
-
-    if (bump) bump();
     const names = people.map((p) => p.name);
+    const title = fields.sessionTitle || (cur || {}).sessionTitle || "";
+    const result = {
+      changed, placeChanged, moved, removed, helpersLeft: left,
+      waiting: waits.map((w) => (w.data() || {}).studentId).filter(Boolean),
+      before: cur ? {...before, teachers: sched.teachersOf(cur)} : null,
+      after: {...target, title, teachers: ids, teacherNames: names.filter(Boolean)},
+    };
+    // A class written down afterwards rings nobody.
+    const notices = nowMs >= tday.atMs(place.date, place.startMinutes) ? [] :
+      await changeNotices(result, actorUid, (id) => tx.get(db.collection(USERS).doc(id)));
+
+    // From here on only writes.
+    if (bump) bump();
+    for (const n of notices) {
+      tx.set(db.collection(NOTIFICATIONS).doc(), {...n, createdAt: FieldValue.serverTimestamp()});
+    }
     const patch = {...fields, sessionDate: place.date, startMinutes: place.startMinutes,
       endMinutes: place.endMinutes, room: place.room, teacherId, teacherName: names[0] || "",
-      coTeacherIds, coTeacherNames: names.slice(1), updatedAt: FieldValue.serverTimestamp()};
+      coTeacherIds: helpers, coTeacherNames: names.slice(1), updatedAt: FieldValue.serverTimestamp()};
     if (!cur) {
       tx.set(ref, {...patch, status: "scheduled", isConcluded: false, bookedCount: 0,
         ...(day.name ? {holiday: day.name} : {}), createdAt: FieldValue.serverTimestamp()});
@@ -221,17 +309,27 @@ async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = f
         patch.reminderSentAt = FieldValue.delete();
         patch.minStudentsCheckedAt = FieldValue.delete();
         // The check found the teacher free, so a waiting class has one again.
-        patch.status = "scheduled";
+        // A teacher who checked in early did so for the old time.
+        const again = retimed || newTeacher;
+        patch.status = cur.checkInAt && !again ? "ongoing" : "scheduled";
+        if (again) for (const k of CHECK_IN) patch[k] = FieldValue.delete();
         patch.needsTeacherReason = FieldValue.delete();
       }
       if (move && changed) {
         // Back at the place it came from = an ordinary class again, with its
         // own teacher or with a substitute for that teacher.
+        // Not when the schedule left that day since: it stays a moved class.
         const from = cur.movedFrom || {...before, teacherId: cur.substituteFor || before.teacherId};
-        const home = samePlace(from, target, ["date", "startMinutes", "endMinutes", "room"]) &&
-          [teacherId, cur.substituteFor].includes(from.teacherId);
+        const home = samePlace(from, target, WHERE) && [teacherId, cur.substituteFor].includes(from.teacherId) &&
+          (!schedule || sched.sessionDates(schedule, from.date, 1).length > 0);
         patch.moved = home ? FieldValue.delete() : true;
-        patch.movedFrom = home ? FieldValue.delete() : from;
+        patch.movedFrom = home ? FieldValue.delete() :
+          {...from, ...(left.length ? {coTeacherIds: from.coTeacherIds || cur.coTeacherIds} : {})};
+        // It was the schedule's class of a day (the generator wrote it down, or
+        // did not run yet): that day gets no other one for it.
+        const day = schedule ? sched.dayStoodFor({...cur, scheduleId: schedule.id}, schedule) : "";
+        if (home) patch.standsFor = FieldValue.delete();
+        else if (day || cur.standsFor) patch.standsFor = day || FieldValue.delete();
         patch.scheduleChanged = FieldValue.delete();
       }
       if (cur.substituteFor && cur.substituteFor === teacherId) patch.substituteFor = FieldValue.delete();
@@ -240,7 +338,6 @@ async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = f
       }
       tx.update(ref, patch);
     }
-    const title = patch.sessionTitle || (cur || {}).sessionTitle || "";
     const gone = new Set(removed.map((r) => r.ref.path));
     for (const d of atts) {
       if (gone.has(d.ref.path)) continue;
@@ -256,12 +353,7 @@ async function placeClass(ref, plan, {settings, nowMs, move = false, confirm = f
         tx.update(r.term.ref, {sessionsBooked: FieldValue.increment(-1)});
       }
     }
-    return {
-      changed, placeChanged, moved, removed,
-      waiting: waits.map((w) => (w.data() || {}).studentId).filter(Boolean),
-      before: cur ? {...before, teachers: sched.teachersOf(cur)} : null,
-      after: {...target, title, teachers: ids, teacherNames: names.filter(Boolean)},
-    };
+    return result;
   });
 }
 
@@ -277,13 +369,14 @@ const WHY_REMOVED = {
 };
 
 /**
- * Tells everybody about a class that [placeClass] made or changed: the
- * teachers (new, gone, still there), the students who came along or wait for
+ * The notices about a class that [placeClass] makes or changes: for the
+ * teachers (new, gone, still there), the students who come along or wait for
  * a seat, those taken off, and their linked parents. Not the one who did it.
+ * [readUser] reads a profile inside the transaction.
  */
-async function tellClassChange(result, actorUid) {
+async function changeNotices(result, actorUid, readUser) {
   const {before, after, moved, removed, waiting} = result;
-  if (!result.changed) return 0;
+  if (!result.changed) return [];
   const out = [];
   const add = (forRole, userId, text) => userId && userId !== actorUid &&
     out.push({kind: "session", ...text, forRole, userId, read: false,
@@ -322,20 +415,18 @@ async function tellClassChange(result, actorUid) {
         bodyId: `${after.title} dipindah ke ${nowId}. ${WHY_REMOVED[r.reason][1]} ` +
           "Sesinya kembali; pesan kelas lain."}})),
     ].filter((x) => x.id);
-    const users = students.length ?
-      await db.getAll(...students.map((x) => db.collection(USERS).doc(x.id))) : [];
-    students.forEach(({id, text}, i) => {
+    for (const {id, text} of students) {
       add("student", id, text);
-      const u = users[i].exists ? users[i].data() || {} : {};
+      const snap = await readUser(id);
+      const u = snap.exists ? snap.data() || {} : {};
       const child = latinName(u) || "Student";
       add("parent", u.linkedParentUid, {...text,
         ...(text === shift ? {} : {title: "Class moved without your child",
           titleId: "Kelas dipindah tanpa anak Anda"}),
         body: `${child}: ${text.body}`, bodyId: `${child}: ${text.bodyId}`});
-    });
+    }
   }
-  await writeNotices(out);
-  return out.length;
+  return out;
 }
 
 /** Stores notices (each carries its texts, role and route). */
@@ -400,15 +491,16 @@ async function syncDayOff(teacherId, date, nowMs = Date.now()) {
 }
 
 module.exports = {
+  CHECK_IN,
   refuse,
   placeFrom,
   personOf,
   dateContext,
   placeReasons,
   lockPlace,
+  roomLock,
   placeClass,
   placeLabel,
-  tellClassChange,
   writeNotices,
   syncDayOff,
 };

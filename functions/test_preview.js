@@ -459,11 +459,36 @@ async function accounts() {
   assert.equal(signIns.get(first.id).password, kept);
 }
 
+/** 2026-12-27: an admin is switched off: their running previews close at once. */
+async function adminSwitchedOff() {
+  const {db} = require("./shared");
+  const later = {toMillis: () => Date.now() + 3600000};
+  const row = (owner, more) => ({role: "preview_teacher", previewOwner: owner, previewOf: "t1", active: true,
+    previewUntil: later, ...more});
+  const snap = (d) => ({exists: Boolean(d), data: () => d, ref: db.doc("users/off1")});
+  const change = (before, after) => fns.onUserSearchIndex.run({params: {uid: "off1"},
+    data: {before: snap(before), after: snap(after)}});
+  const admin = {role: "admin", name: "Admin Lama", active: true};
+  put("users/off1", admin);
+  const open = () => ["pvx1", "pvx2"].map((id) => read(`users/${id}`).previewOf);
+  for (const after of [{...admin, active: false}, {...admin, role: "teacher"}, null]) {
+    put("users/pvx1", row("off1"));
+    put("users/pvx2", row("a1"));
+    await change(admin, {...admin, name: "Nama Baru"});
+    assert.deepEqual(open(), ["t1", "t1"], "another change closes nothing");
+    await change(admin, after);
+    assert.deepEqual(open(), ["", "t1"], "only the previews of that admin");
+    assert.ok(read("users/pvx1").previewUntil.toMillis() <= Date.now());
+  }
+  for (const id of ["off1", "pvx1", "pvx2"]) store.delete(`users/${id}`);
+}
+
 (async () => {
   await gate();
   await exercises();
   await quizzes();
   await accounts();
+  await adminSwitchedOff();
   assert.equal(searchFieldsOf({role: "preview_parent", name: "Admin Parent"}).listed, false);
   assert.equal(searchFieldsOf({role: "preview_teacher", name: "Admin Teacher"}).listed, false);
   assert.equal(searchFieldsOf({role: "preview_student", name: "Admin Student"}).listed, false);

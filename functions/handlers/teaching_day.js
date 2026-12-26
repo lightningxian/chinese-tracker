@@ -19,6 +19,7 @@ const {
   db,
   latinName,
   loadSession,
+  makeLeftOut,
   onCall,
   payments,
   scheduledJob,
@@ -30,7 +31,7 @@ const {
   tday,
   teachingDayPass,
 } = require("../shared");
-const {dateContext, lockPlace, personOf, placeReasons, refuse} = require("../class_changes");
+const {CHECK_IN, dateContext, lockPlace, personOf, placeReasons, refuse} = require("../class_changes");
 
 /** Teacher: confirm their own schedule. */
 exports.confirmSchedule = onCall(async (request) => {
@@ -321,7 +322,11 @@ exports.assignSubstitute = onCall(async (request) => {
       // The class's own teacher took it back: nobody is a substitute.
       substituteFor: original === subId ? FieldValue.delete() : original,
       needsTeacherReason: FieldValue.delete(),
-      status: cur.status === "needs_teacher" ? "scheduled" : cur.status || "scheduled"});
+      // An early check-in was the other teacher's.
+      ...(cur.checkInAt && subId !== cur.teacherId &&
+          Date.now() < tday.atMs(cur.sessionDate, cur.startMinutes) ?
+        {status: "scheduled", ...Object.fromEntries(CHECK_IN.map((k) => [k, FieldValue.delete()]))} :
+        {status: cur.status === "needs_teacher" ? "scheduled" : cur.status || "scheduled"})});
     // The substitute's lists read attendance by teacher.
     for (const d of atts.docs) tx.update(d.ref, {teacherId: subId});
     return person.name;
@@ -363,6 +368,7 @@ exports.cancelSession = onCall(async (request) => {
     throw new HttpsError("failed-precondition", "This session is closed.", {reason: "done"});
   }
   const returned = await cancelSessionCore(ref, session);
+  if (session.moved === true) await makeLeftOut(session.scheduleId, session.sessionDate);
   return {cancelled: true, returned};
 });
 

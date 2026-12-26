@@ -90,7 +90,7 @@ Two more reads came back on 2026-12-27 (rules in detail, the class functions): a
 holes closed, no query of the web app newly refused, no high finding; money on a move is sound
 (a dropped student's session goes back once, in the same transaction; a repeat call changes
 nothing). Their points are E to G below. **New points for BUILD, all smaller than the old ones**
-(**BUILD, 2026-12-26: A to D are fixed in v0.1.112, not live yet**, see `docs/CHANGELOG.md`):
+(**BUILD, 2026-12-27: A to G are fixed in v0.1.112, not live yet**, see `docs/CHANGELOG.md`):
 A. Users → bulk **Set level** writes `users.level` straight from the app
    (`lib/services/firestore/learning_data.dart:8`): no `level_history` line, so a move down that
    way does not restart the promotion count (point 4 came back through this door).

@@ -48,10 +48,14 @@ class ClassFormViewModel extends ChangeNotifier {
     _notify();
   }
 
-  /// Only booked students stand in the way: they cannot come along to the
-  /// new time. Saving again with `anyway` takes them off the class.
+  /// Only booked students or helper teachers stand in the way: they cannot
+  /// come along to the new time. Saving again with `anyway` takes them off.
   bool get canSaveAnyway =>
-      conflicts.isNotEmpty && conflicts.every((r) => r.code == 'students');
+      conflicts.isNotEmpty &&
+      conflicts.every((r) => r.code == 'students' || r.code == 'helpers');
+
+  bool get studentsInTheWay => conflicts.any((r) => r.code == 'students');
+  bool get helpersInTheWay => conflicts.any((r) => r.code == 'helpers');
 
   /// Saves the class; the server's warnings, or null when it was not saved
   /// (see [conflicts] and [error]).
@@ -85,7 +89,6 @@ class ClassFormViewModel extends ChangeNotifier {
         if (anyway) 'confirm': true,
         // Not on the form: a value the class already has is kept.
         if (existing?.mode != null) 'mode': existing!.mode!.value,
-        if (existing != null) 'coTeacherIds': existing!.coTeacherIds,
       });
     } on ClassConflictException catch (e) {
       conflicts = e.reasons;

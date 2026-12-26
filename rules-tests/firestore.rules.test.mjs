@@ -104,9 +104,9 @@ describe("self-registration", () => {
 // (missing) profile and writes it, which is all registration needs.
 describe("a sign-in without a profile", () => {
   const CONTENT = ["settings/scheduling", "exercises/e", "lessons/l", "schedules/s", "holidays/h", "announcements/a",
-    "materials/m", "quizzes/q", "class_rosters/c", "test_results/none", "exercise_results/none", "student_progress/none"];
+    "materials/m", "quizzes/q", "class_sessions/c", "class_rosters/c", "test_results/none", "exercise_results/none", "student_progress/none"];
   const seed = () => env.withSecurityRulesDisabled(async (ctx) => {
-    for (const path of CONTENT.filter((p) => !p.endsWith("/none"))) await setDoc(doc(ctx.firestore(), path), { status: "published" });
+    for (const path of CONTENT.filter((p) => !p.endsWith("/none"))) await setDoc(doc(ctx.firestore(), path), { status: "published", generated: true });
   });
   it("reads no content until the profile exists and is approved", async () => {
     await seed();
@@ -1118,7 +1118,15 @@ describe("teaching day (Build 7)", () => {
     for (const more of [{ booked: true }, { closed: true }, { classTermId: "t1" }, { attendanceStatus: "hadir" }, { status: "cancelled" }]) {
       await assertFails(add("teacher1", "c9", more));
     }
-    await assertSucceeds(add("teacher3", "c9"), "the helper teacher adds a walk-in");
+    // 2026-12-27: texts of a normal length, and never after the close.
+    for (const more of [{ notes: "x".repeat(1001) }, { studentName: "x".repeat(201) }, { studentNameChinese: 5 },
+      { sessionTitle: "x".repeat(201) }]) {
+      await assertFails(add("teacher1", "c9", more));
+    }
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "class_sessions", "c11"), { teacherId: "teacher1", isConcluded: true }));
+    for (const uid of ["teacher1", "admin1"]) await assertFails(add(uid, "c11"), "the class is closed");
+    await assertSucceeds(add("teacher3", "c9", { notes: "x".repeat(1000), studentNameChinese: "丽娜" }), "the helper teacher adds a walk-in");
     await assertSucceeds(add("admin1", "c10"));
   });
   it("owner 2026-12-25: a class's attendance is read by staff, the student and their parent only", async () => {
@@ -1147,7 +1155,30 @@ describe("teaching day (Build 7)", () => {
     const roster = (uid) => getDoc(doc(as(uid), "class_rosters", "open"));
     const listed = (uid) => getDocs(query(collection(as(uid), "class_rosters"), where("sessionId", "==", "open")));
     for (const uid of ["student1", "student2", "parent1", "teacher3", "admin1"]) await assertSucceeds(roster(uid));
-    await assertSucceeds(getDoc(doc(as("student1"), "class_rosters", "nobody_yet")));
+    // 2026-12-27: only of a class they can open: on the booking list, or one
+    // they (their child) are on.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const c of ["empty", "hand", "hand2"]) {
+        await setDoc(doc(db, "class_sessions", c), { teacherId: "teacher9", generated: c === "empty" });
+      }
+      await setDoc(doc(db, "attendance", "hand_student1"), { sessionId: "hand", studentId: "student1", booked: true });
+      for (const c of ["hand", "hand2"]) await setDoc(doc(db, "class_rosters", c), { sessionId: c, names: ["丽娜"] });
+    });
+    const names = (uid, c) => getDoc(doc(as(uid), "class_rosters", c));
+    for (const uid of ["student1", "parent1"]) {
+      await assertSucceeds(names(uid, "empty"), "nobody in it yet");
+      await assertSucceeds(names(uid, "hand"));
+      await assertFails(names(uid, "hand2"));
+      await assertFails(names(uid, "no_such_class"));
+      // Whether somebody else is in a class is not told either.
+      await assertFails(getDoc(doc(as(uid), "attendance", "hand2_student2")));
+    }
+    await assertFails(names("student2", "hand"));
+    for (const uid of ["teacher1", "admin1"]) {
+      await assertSucceeds(names(uid, "hand2"));
+      await assertSucceeds(getDoc(doc(as(uid), "attendance", "hand2_student2")));
+    }
     for (const uid of ["pending9", "noprofile", "teacher2"]) await assertFails(roster(uid));
     // Anyone can sign up as a parent: no names before a child is linked, and
     // nobody lists every class.
@@ -1423,7 +1454,7 @@ describe("preview accounts (2026-12-22)", () => {
   const NOBODY = ["exercise_answers", "mistake_sessions", "quiz_attempts", "quiz_words", "schedule_locks", "rate_limits"];
   const ADMIN_ONLY = ["reports", "audit_logs", "client_errors", "system_health", "paper_drafts", "placement_results",
     "placement_contacts"];
-  const CONTENT = ["lessons", "quizzes", "exercises", "schedules", "holidays", "announcements", "class_rosters"];
+  const CONTENT = ["lessons", "quizzes", "exercises", "schedules", "holidays", "announcements"];
 
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -1448,6 +1479,7 @@ describe("preview accounts (2026-12-22)", () => {
       }
       await put("class_sessions/helped", { teacherId: "teacher3", coTeacherIds: ["teacher1"], isConcluded: true });
       await put("class_sessions/gen", { teacherId: "teacher3", generated: true, isOpen: true });
+      for (const c of ["gen", "own_teacher3", "own_teacher1"]) await put(`class_rosters/${c}`, { sessionId: c, names: ["丽娜"] });
       await put("attendance/own_teacher3_student1", { studentId: "student1", sessionId: "own_teacher3" });
       await put("attendance/own_teacher3_student2", { studentId: "student2", sessionId: "own_teacher3" });
       await put("attendance/own_teacher1_student2", { studentId: "student2", sessionId: "own_teacher1" });
@@ -1476,11 +1508,13 @@ describe("preview accounts (2026-12-22)", () => {
   const studentPaths = (n) => [...BY_STUDENT.map((c) => `${c}/x${n}`), ...BY_UID.map((c) => `${c}/student${n}`),
     `users/student${n}`, `evaluations/x${n}`, `leaderboards/L${n}`,
     `leaderboards/L${n}/entries/e`, `test_results/L${n}_student${n}`];
-  const everywhere = [...CONTENT.map((c) => `${c}/x`), "materials/pub", "settings/scheduling", "settings/pricing"];
+  const everywhere = [...CONTENT.map((c) => `${c}/x`), "class_rosters/gen", "materials/pub", "settings/scheduling", "settings/pricing"];
 
   it("viewing a student: that student's records, no one else's", async () => {
     await reads("pv_student1", [...studentPaths("1"), ...everywhere, "users/teacher1", "users/pv_student1",
-      "class_sessions/gen", "class_sessions/own_teacher3", "attendance/own_teacher3_student1", "notifications/n_student_direct"]);
+      "class_sessions/gen", "class_sessions/own_teacher3", "attendance/own_teacher3_student1", "notifications/n_student_direct",
+      "class_rosters/own_teacher3"]);
+    await refused("pv_student1", ["class_rosters/own_teacher1"]);
     // Classmates come from class_rosters, never from their records.
     await refused("pv_student1", ["users/student1/level_history/h", "attendance/own_teacher3_student2", "attendance/gen_student2",
 ...studentPaths("2"), "users/parent1", "users/pv_sample_s", "evaluations/draft",
@@ -1593,7 +1627,7 @@ describe("preview accounts (2026-12-22)", () => {
       await refused(uid, [...studentPaths("1"), ...STAFF_ONLY.map((c) => `${c}/x`), "users/teacher1",
         "class_sessions/own_teacher1", "class_sessions/own_teacher3", "class_sessions/gen", "teacher_recaps/teacher1",
         "attendance/own_teacher3_student1", "notifications/n_student_direct", "notifications/n_teacher_direct",
-        "notifications/n_student_bcast", "materials/draft", "class_rosters/x"]);
+        "notifications/n_student_bcast", "materials/draft", "class_rosters/gen"]);
       await reads(uid, [`users/${uid}`]); // how the app learns that it is over
     }
   });
@@ -1655,7 +1689,7 @@ describe("preview accounts (2026-12-22)", () => {
       "app error": ["student1", (db, me) => setDoc(doc(db, "client_errors", "w"), { uid: me, message: "m", createdAt: serverTimestamp() })],
       "class seats": ["admin1", (db) => updateDoc(doc(db, "class_sessions", "gen"), { capacity: 5 })],
       "class removed": ["teacher1", (db) => deleteDoc(doc(db, "class_sessions", "w"))],
-      "walk-in": ["teacher1", (db) => setDoc(doc(db, "attendance", "own_teacher1_student1"), { sessionId: "own_teacher1",
+      "walk-in": ["teacher3", (db) => setDoc(doc(db, "attendance", "gen_student1"), { sessionId: "gen",
         studentId: "student1", joinedBy: "teacher", sessionCredited: false, attended: true })],
       "day off": ["teacher1", (db, me) => setDoc(doc(db, "teacher_days_off", "w"), { teacherId: me, date: "2026-12-22" })],
       "lesson": ["teacher1", (db) => setDoc(doc(db, "lessons", "w"), { title: "L" })],

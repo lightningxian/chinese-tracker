@@ -196,6 +196,21 @@ assert.equal(near[0].textId, "Andrea sudah mengajar Kelas Dasar A pada Senin 28 
   "(perlu jeda 15 menit antar kelas).");
 
 // The weekly check looks at the sessions that are not at their weekly place.
+// 2026-12-27: does a moved class stand in for the schedule's own class?
+{
+  const weekly = {weekday: 3, startMinutes: 600, endMinutes: 690};
+  const x = (from, more) => ({moved: true, movedFrom: {date: from}, sessionDate: "2027-01-06", startMinutes: 600,
+    endMinutes: 690, ...more});
+  const is = (from, more) => s.standsInFor(x(from, more), weekly, "2027-01-06"); // a Wednesday
+  assert.equal(is("2027-01-04"), true, "Monday's class, the schedule is on Wednesdays now");
+  assert.equal(is("2026-12-30"), false, "last Wednesday's class: one more class on this day");
+  assert.equal(is("2026-12-28"), false, "from more than a week away");
+  assert.equal(is("2027-01-04", {startMinutes: 700, endMinutes: 760}), false, "another time");
+  assert.equal(is("2027-01-04", {sessionDate: "2027-01-07"}), false);
+  assert.equal(is("2027-01-04", {moved: undefined}), false);
+  assert.deepEqual([" main", "MAIN  ", "Sub  room", "Kebun", ""].map((r) => s.roomName(r, ["Main", "Sub Room"])),
+      ["Main", "Main", "Sub Room", "Kebun", ""]);
+}
 assert.deepEqual([{}, {scheduleId: "x"}, {scheduleId: "x", moved: true}, {scheduleId: "x", substituteFor: "t2"},
   {scheduleId: "x", scheduleChanged: true}, {status: "cancelled"}].map(s.offTimetable),
 [true, false, true, true, true, false]);

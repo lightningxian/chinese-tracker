@@ -119,7 +119,8 @@ class _MoveClassDialogState extends State<MoveClassDialog> {
     final l = context.l10n;
     final vm = _vm;
     final d = DateTime.tryParse(vm.date);
-    final mustConfirm = vm.cannotCome.isNotEmpty;
+    final mustConfirm = vm.mustConfirm;
+    final indonesian = Localizations.localeOf(context).languageCode == 'id';
     return AlertDialog(
       title: Text(l.moveClassTitle),
       content: SizedBox(
@@ -210,7 +211,21 @@ class _MoveClassDialogState extends State<MoveClassDialog> {
                 const SizedBox(height: 12),
                 Text(friendlyError(vm.error), style: TextStyle(color: AppColors.error)),
               ],
-              if (mustConfirm) ...[
+              if (vm.helpersCannot.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(l.moveClassHelpersCannot,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                for (final h in vm.helpersCannot)
+                  Text('• ${h.why.words(indonesian: indonesian)}'),
+                const SizedBox(height: 6),
+                ShowWhenItAppears(
+                  about: vm.saving,
+                  child: Text(l.moveClassHelpersHint,
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                ),
+              ],
+              if (vm.cannotCome.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(l.moveClassCannotCome(vm.cannotCome.length),
                     style: const TextStyle(fontWeight: FontWeight.w700)),

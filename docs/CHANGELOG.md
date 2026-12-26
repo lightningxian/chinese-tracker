@@ -6,6 +6,48 @@ edge cases, and any manual/deploy steps still required).
 
 ---
 
+## 2026-12-27 — Claude (BUILD chat): the last review points E to G, in the same release (v0.1.112)
+
+**Not live yet.** Goes out together with the entry below: functions, then web + APK, then `firestore.rules`.
+
+**What changed: the weekly classes (E)**
+- A class moved onto another day of its own schedule no longer replaces that day's ordinary class. Only a class whose
+  first day is no longer a day of the schedule stands in for it (moved first, the schedule changed after):
+  the generator writes that day on the class (`standsFor`), and `sched.dayStoodFor` / `stoodInFor` read it. A stand-in
+  does not clash with its own schedule; moving it on, cancelling it, closing the day or changing the schedule's time
+  makes no second class. When the schedule leaves that day, it is treated as an ordinary class (flagged when booked,
+  cancelled when empty).
+- Opening a closed day brings back no class of a schedule that was switched off meanwhile.
+- A weekly class that cannot be made (teacher or room taken by the moved one) is named in the warning of the save and
+  in one notice to the admins; it is made as soon as the other class moves away or is cancelled.
+
+**What changed: one class (G)**
+- **Move class** names a helper teacher who cannot come and may leave them off ("Move anyway"); moved back to its old
+  place, the class has them again. An installed app from before gets the old refusal.
+- Limits on the server: 200 seats, a room of the Rooms list, a date within a year, level up to 20 characters; only an
+  admin adds helper teachers. One room in two spellings ("main", "Main") is one room in every clash check.
+- An early check-in is dropped when the time or the teacher changes, kept when only the room does.
+- The notices of a move are stored in the same transaction, so nobody is missed and nobody is told twice.
+- Opening a closed day keeps a class off the booking list if it was off before. A failed class list is tried three
+  times and then shows as an error in the logs.
+
+**What changed: rights (G)**
+- `class_rosters`: a student or parent reads the names only of a class they can open (on the booking list, or one they
+  or their child are on). A missing attendance record answers "denied" like an existing one.
+- Staff add a walk-in only before the close, with texts of a normal length.
+- An admin who is switched off, deleted or loses the role: their running previews close at once.
+
+**Why:** the PLAN chat's last two reads of v0.1.111, and two independent reviews of this change (their points are fixed
+and have tests). A third look, with random sequences, found four older gaps in the same rule: fixed too.
+
+**Checked:** analyzer 16 infos; 841 app tests (3 skipped); 30 server test files; 140 rules tests (1 skipped); the
+end-to-end run on fresh emulators (121 steps); 8,000 random sequences of moving, cancelling, closing days and changing
+the schedule, with every booking counted after each step.
+
+**For review:** no new function (105) and no new index. Storage rules unchanged since the entry below.
+
+---
+
 ## 2026-12-26 — Claude (BUILD chat): the four review points A to D, and what stays after a deletion (v0.1.112)
 
 **Not live yet.** Functions, rules, web and APK. Order: functions, then web + APK, then rules (the rules refuse the

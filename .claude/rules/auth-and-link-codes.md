@@ -47,8 +47,8 @@ Do not regress these when editing the files above. Background in
   profile exists a person reads only their own `users` doc: keep sign-up and
   complete-profile inside that.
 - Students and parents never read `attendance` of others: names come from
-  `class_rosters/{sessionId}` (functions write; `get` only, no list; a parent
-  needs a linked child). A visitor's WhatsApp number lives in
+  `class_rosters/{sessionId}` (functions write; `get` only, no list; only of a
+  class they can open: on the booking list, or one they or their child are on). A visitor's WhatsApp number lives in
   `placement_contacts/{attemptId}`, admins only, never on `test_attempts`.
 
 ## Who can create accounts
@@ -98,6 +98,8 @@ on a profile page, audit `preview.view`).
   in `opts.preview`. Such a function writes nothing for it, apart from the
   sample student's Quiz. `functions/test_preview.js` holds the full list.
 - The one-time password is never logged, stored or shown.
+- An admin who is switched off, deleted or loses the role loses their running
+  previews at once (`closePreviewsOf`, from `onUserSearchIndex`).
 - Hidden buttons (`ActiveFirebase.isPreview`) are only for comfort; the server
   does the refusing. `storage.rules` refuses its uploads and deletes too, and
   its reads once `previewUntil` has passed: deploy it with `firestore.rules`.

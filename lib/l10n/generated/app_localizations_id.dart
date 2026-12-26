@@ -12107,6 +12107,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Jadwal berubah setelah murid memesan kelas ini, jadi hari, jam, ruangan, dan gurunya tetap yang lama. Admin bisa mengubahnya dengan Pindahkan kelas.';
 
   @override
+  String get classSaveAnywayHelpersHint =>
+      'Jika tetap disimpan, kelas berjalan tanpa guru pendamping itu, dan ia diberi tahu.';
+
+  @override
   String get moveClassTitle => 'Pindahkan kelas';
 
   @override
@@ -12129,6 +12133,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get moveClassReasonExpired => 'vouchernya berakhir sebelum hari itu';
+
+  @override
+  String get moveClassHelpersCannot => 'Guru pendamping tidak bisa ikut:';
+
+  @override
+  String get moveClassHelpersHint =>
+      'Jika tetap dipindah, kelas berjalan tanpa pendamping itu, dan ia diberi tahu.';
 
   @override
   String get moveClassAnywayHint =>

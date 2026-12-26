@@ -139,6 +139,21 @@ function cleanCoTeachers(ids, primary) {
   return out.slice(0, 3);
 }
 
+/** The most seats of one class (the same number as in firestore.rules). */
+const MAX_CAPACITY = 200;
+
+/** A room name for comparing: "main " and "Main" are one room. */
+const roomKey = (room) => String(room || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * [room] as the centre's list spells it, so a clash is found whatever way it
+ * was typed; a room that is not on the list comes back trimmed and short.
+ */
+function roomName(room, rooms) {
+  return (rooms || []).find((r) => roomKey(r) === roomKey(room)) ||
+    String(room || "").trim().replace(/\s+/g, " ").slice(0, 60);
+}
+
 /** Every teacher of a schedule or session: the main one, then the helpers. */
 function teachersOf(x) {
   return [x.teacherId, ...((x && x.coTeacherIds) || [])].filter(Boolean);
@@ -299,8 +314,48 @@ function dateConflicts(s, ctx) {
     }
     for (const x of others) if (teachersOf(x).includes(t.id)) busy("teacher", x, who, whoId);
   }
-  if (s.room) for (const x of others) if (x.room === s.room) busy("room", x, s.room, s.room);
+  if (s.room) {
+    for (const x of others) if (roomKey(x.room) === roomKey(s.room)) busy("room", x, s.room, s.room);
+  }
   return out;
+}
+
+/**
+ * Whether the moved class [x] IS the class of schedule [s] on [date]: the class
+ * was moved first and the schedule after, to the same time. Its own day is
+ * then no longer a day of the schedule, and it lies less than a week away. A
+ * class moved from a day the schedule still meets is one more class on
+ * [date], so the ordinary one is made too (2026-12-27).
+ */
+function standsInFor(x, s, date) {
+  const from = (x.movedFrom || {}).date || "";
+  if (x.moved !== true || x.sessionDate !== date || !from || !overlaps(x, s, 0)) return false;
+  const days = Math.abs(Date.parse(`${date}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS;
+  return days < 7 && !sessionDates(s, from, 1).length;
+}
+
+/**
+ * The day of schedule [s] that moved class [x] is the class of, or ''. Written
+ * on the class (`standsFor`) once it is so: it stays that day's class when it
+ * is moved on, when the schedule's time changes and when it is cancelled.
+ */
+function dayStoodFor(x, s) {
+  if (x.scheduleId !== s.id || x.moved !== true) return "";
+  if (x.standsFor && sessionDates(s, x.standsFor, 1).length) return x.standsFor;
+  const date = String(x.sessionDate || "");
+  // Cancelled with its whole day: it comes back when that day opens.
+  const there = x.status !== "cancelled" || x.cancelReason === "day_closed";
+  return there && sessionDates(s, date, 1).length && standsInFor(x, s, date) ? date : "";
+}
+
+/**
+ * Whether one of these [sessions] is schedule [s]'s class of [date], so the
+ * ordinary one is not made and takes no place; not one that only went because
+ * the schedule was changed or switched off.
+ */
+function stoodInFor(sessions, s, date) {
+  return (sessions || []).some((x) => dayStoodFor(x, s) === date &&
+    !(x.status === "cancelled" && ["schedule_changed", "schedule_off"].includes(x.cancelReason)));
 }
 
 /**
@@ -511,6 +566,9 @@ module.exports = {
   clock,
   startMs,
   overlaps,
+  MAX_CAPACITY,
+  roomKey,
+  roomName,
   cleanCoTeachers,
   teachersOf,
   openAllWeek,
@@ -522,6 +580,9 @@ module.exports = {
   offTimetable,
   schedulesOn,
   dateConflicts,
+  standsInFor,
+  dayStoodFor,
+  stoodInFor,
   cannotComeAlong,
   daysOffWarnings,
   scheduleNotices,

@@ -65,17 +65,27 @@ class CannotMove {
   final String reason;
 }
 
+/// A helper teacher who cannot come along: why, in both languages.
+class HelperCannot {
+  const HelperCannot({required this.name, required this.why});
+
+  final String name;
+  final ConflictReason why;
+}
+
 /// The answer of `moveSession`. With [needsConfirm] nothing was changed yet.
 class MoveResult {
   const MoveResult({
     this.needsConfirm = false,
     this.students = const [],
+    this.helpers = const [],
     this.moved = 0,
     this.removed = 0,
   });
 
   final bool needsConfirm;
   final List<CannotMove> students;
+  final List<HelperCannot> helpers;
   final int moved;
   final int removed;
 
@@ -91,6 +101,15 @@ class MoveResult {
               id: '${s['id'] ?? ''}',
               name: '${s['name'] ?? ''}',
               reason: '${s['reason'] ?? ''}',
+            ),
+      ],
+      helpers: [
+        for (final h in (m['helpers'] is List ? m['helpers'] as List : const []))
+          if (h is Map)
+            HelperCannot(
+              name: '${h['name'] ?? ''}',
+              why: ConflictReason(
+                  text: '${h['text'] ?? ''}', textId: '${h['textId'] ?? ''}'),
             ),
       ],
       moved: n(m['moved']),

@@ -108,11 +108,15 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
   }
 
   Future<void> _pickDate() async {
+    // As the server: at most a year away (an older class keeps its date).
+    final today = DateUtils.dateOnly(DateTime.now());
+    final first = today.subtract(const Duration(days: 365));
+    final last = today.add(const Duration(days: 365));
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+      firstDate: _selectedDate.isBefore(first) ? _selectedDate : first,
+      lastDate: _selectedDate.isAfter(last) ? _selectedDate : last,
     );
     if (picked == null || !mounted) return;
     _selectedDate = picked;
@@ -476,8 +480,12 @@ class _TeacherSessionFormScreenState extends State<TeacherSessionFormScreen> {
                 ),
                 if (_vm.canSaveAnyway) ...[
                   const SizedBox(height: 8),
-                  Text(l.classSaveAnywayHint,
-                      style: TextStyle(color: AppColors.textSecondary)),
+                  if (_vm.studentsInTheWay)
+                    Text(l.classSaveAnywayHint,
+                        style: TextStyle(color: AppColors.textSecondary)),
+                  if (_vm.helpersInTheWay)
+                    Text(l.classSaveAnywayHelpersHint,
+                        style: TextStyle(color: AppColors.textSecondary)),
                 ],
                 const SizedBox(height: 12),
               ],

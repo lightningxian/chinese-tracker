@@ -2417,7 +2417,7 @@ await step("the roster: a student reads the names of a class, never a classmate'
 
 await step("a class off the booking list: refused to students, its parent still reads it, not closed before its start", async () => {
   const x = await call(clara, "saveClass", {title: `Flow Tiga ${RUN}`, date: tomorrow7, startMinutes: 1330,
-    endMinutes: 1390, room: `Flow Room ${RUN}`, capacity: 8, level: "", teacherId: clara.uid, bookable: false});
+    endMinutes: 1390, room: "", capacity: 8, level: "", teacherId: clara.uid, bookable: false});
   assert.ok(x.data, JSON.stringify(x.error));
   const id = x.data.sessionId;
   assert.equal(reasonOf(await call(d21, "bookSession", {sessionId: id})), "closed");

@@ -16,6 +16,13 @@ String? movedFromText(AppLocalizations l, ClassSession s) {
   final when = '${d == null ? from.date : AppDates.dayWithWeekday(d)}, '
       '${clockOf(from.startMinutes)}';
   final room = from.room.trim();
+  // Back at its old place after its schedule went to another day.
+  if (from.date == s.sessionDate &&
+      from.startMinutes == s.startMinutes &&
+      from.endMinutes == s.endMinutes &&
+      room == (s.room ?? '').trim()) {
+    return null;
+  }
   return room.isEmpty || room == (s.room ?? '').trim()
       ? l.classMovedFrom(when)
       : l.classMovedFromRoom(when, room);
