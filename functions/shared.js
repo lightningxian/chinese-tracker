@@ -704,7 +704,53 @@ async function loadPackageItems(exercise) {
   return play.orderPackageItems([...byId.values()], sheets, ids);
 }
 
-/** Deletes the sign-in and the profile of [targetUid] (records stay). */
+/** Deletes every document [query] finds, at most 300 at a time. */
+async function deleteAllOf(query) {
+  for (;;) {
+    const page = await query.limit(300).get();
+    if (page.empty) return;
+    const gone = db.batch();
+    page.docs.forEach((d) => gone.delete(d.ref));
+    await gone.commit();
+  }
+}
+
+/** How long an account deletion waits for Storage (a callable has 60 s). */
+const PHOTO_DELETE_MS = 20 * 1000;
+
+/**
+ * Deletes the files in `profile_photos/{uid}/`. Never throws: the sign-in is
+ * already gone, so a Storage failure is logged and the deletion goes on.
+ * @param {string} uid
+ * @return {Promise<boolean>} false when files may be left
+ */
+async function deleteProfilePhotos(uid) {
+  let timer;
+  try {
+    await Promise.race([
+      // `force`: one file that fails does not keep the others.
+      getStorage().bucket().deleteFiles({prefix: `profile_photos/${uid}/`, force: true}),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("no answer from Storage")), PHOTO_DELETE_MS);
+      }),
+    ]);
+    return true;
+  } catch (err) {
+    // With `force` the errors come as a list, one per file.
+    const messages = [err].flat().map((e) => String((e && e.message) || e));
+    logger.error("account deletion: profile photo files left", {uid, messages: messages.slice(0, 5)});
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Deletes the sign-in and the profile of [targetUid], with the profile photo
+ * and the exercise answers. The centre's records stay: invoices, attendance,
+ * results, and the marking items of a supervised test (the teacher still
+ * marks it and its review reads the marks). Safe to run again.
+ */
 async function deleteAccountCore(targetUid, actorId, action) {
   const targetSnap = await db.collection(USERS).doc(targetUid).get();
   const target = targetSnap.exists ? targetSnap.data() || {} : {};
@@ -715,15 +761,12 @@ async function deleteAccountCore(targetUid, actorId, action) {
     if (err && err.code !== "auth/user-not-found") throw err;
   }
 
-  // Owner 2026-12-22: the answers of every exercise go with the account.
-  for (;;) {
-    const answers = await db.collection(EXERCISE_ANSWERS)
-        .where("studentId", "==", targetUid).limit(300).get();
-    if (answers.empty) break;
-    const gone = db.batch();
-    answers.docs.forEach((d) => gone.delete(d.ref));
-    await gone.commit();
-  }
+  // Owner 2026-12-22: the answers of every exercise go with the account, also
+  // the ones in the marking queue (`source` is "package" or "test").
+  await deleteAllOf(db.collection(EXERCISE_ANSWERS).where("studentId", "==", targetUid));
+  await deleteAllOf(db.collection(MARKING_ITEMS)
+      .where("studentId", "==", targetUid).where("source", "==", "package"));
+  const photosGone = await deleteProfilePhotos(targetUid);
 
   const batch = db.batch();
   batch.delete(db.collection(USERS).doc(targetUid));
@@ -767,6 +810,7 @@ async function deleteAccountCore(targetUid, actorId, action) {
     targetId: targetUid,
     targetEmail: target.email || null,
     targetRole: target.role || null,
+    ...(photosGone ? {} : {detail: `Photo files may be left in Storage: profile_photos/${targetUid}/`}),
     createdAt: FieldValue.serverTimestamp(),
   });
   await batch.commit();

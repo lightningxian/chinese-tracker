@@ -1,6 +1,7 @@
 "use strict";
-// A small in-memory Firestore for the handler tests (test_exercise_handlers.js,
-// test_preview.js): only what these functions use.
+// A small in-memory Firestore and Storage bucket for the handler tests
+// (test_exercise_handlers.js, test_preview.js, test_delete_account.js): only
+// what these functions use.
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 
@@ -137,11 +138,20 @@ const db = {
 };
 const put = (path, data) => store.set(path, data);
 const read = (path) => store.get(path);
+
+const files = new Set(); // paths in the Storage bucket
+const bucket = {
+  file: (path) => ({exists: async () => [files.has(path)]}),
+  // As the real one: with no prefix it empties the whole bucket.
+  deleteFiles: async ({prefix = ""} = {}) => {
+    for (const path of [...files]) if (path.startsWith(prefix)) files.delete(path);
+  },
+};
 const listOf = (col) => [...store.entries()].filter(([k]) => k.startsWith(`${col}/`)).map(([, v]) => v);
 
 /**
- * Makes `require("firebase-admin/…")` return this Firestore (and [auth] for
- * getAuth) until the returned function is called: require ./index in between.
+ * Makes `require("firebase-admin/…")` return this Firestore and bucket (and
+ * [auth] for getAuth) until the returned function is called: require ./index in between.
  */
 function installFirestore({auth} = {}) {
   const load = Module._load;
@@ -151,6 +161,7 @@ function installFirestore({auth} = {}) {
         FieldValue: {serverTimestamp: () => NOW, delete: () => GONE,
           increment: (by) => ({sentinel: "increment", by})}};
     }
+    if (name === "firebase-admin/storage") return {getStorage: () => ({bucket: () => bucket})};
     if (name === "firebase-admin/app") return {initializeApp: () => {}};
     if (name === "firebase-admin/auth" && auth) return {getAuth: () => auth};
     return load.call(this, name, ...rest);
@@ -160,4 +171,4 @@ function installFirestore({auth} = {}) {
   };
 }
 
-module.exports = {store, db, Timestamp, write, put, read, listOf, installFirestore};
+module.exports = {store, files, bucket, db, Timestamp, write, put, read, listOf, installFirestore};

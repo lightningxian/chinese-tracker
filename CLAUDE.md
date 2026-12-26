@@ -129,6 +129,7 @@ node functions/test_class_changes.js && node functions/test_level_change.js && n
 bash scripts/test_check_apk.sh                  # the APK check of deploy_web.sh (needs the Android SDK)
 node functions/test_exercise_handlers.js && node functions/test_mistakes.js && node functions/test_homework.js && node functions/test_word_help.js   # v0.1.106
 node functions/test_preview.js                   # Preview: every callable refuses a preview account but a short list
+node functions/test_delete_account.js            # account deletion: photo + marking items go, the kept test stays
 node functions/test_quiz_handlers.js            # Quiz callables: word cards, word list, missed words by days
 node functions/test_quiz.js                     # Quiz levels, questions, pass rule; builds every level of the real lists
 node tool/test_sus_score.mjs && node tool/test_import_questions.mjs   # Build 8 SUS scoring, question import

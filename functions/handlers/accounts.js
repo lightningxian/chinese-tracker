@@ -319,10 +319,10 @@ exports.linkChild = onCall(async (request) => {
 });
 
 /**
- * Admin removes an account for good: the Auth login, the profile, the
- * student's progress and assignments. Exercise results, invoices and
- * attendance stay (they are the centre's records). Admins cannot delete
- * themselves.
+ * Admin removes an account for good: the Auth login, the profile and its
+ * photo, the student's exercise answers, progress and assignments. Results,
+ * invoices and attendance stay (they are the centre's records). Admins cannot
+ * delete themselves.
  */
 exports.deleteUserAccount = onCall(async (request) => {
   const {uid: callerUid, profile: caller} = await requireCaller(request);
