@@ -21,8 +21,8 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
   (`cleanPlacementResults`) had to be deployed again alone.
 - The APK build failed at first on Kotlin's incremental cache ("Could not close incremental caches", project on D:,
   packages on C:); built with `--android-project-arg=kotlin.incremental=false` (PC note in `CLAUDE.md`).
-- **Owner still to do:** Org settings → **Rebuild progress summaries** once (also removes what is left of accounts
-  deleted earlier, cannot be undone), and update the Android app.
+- The owner pressed **Rebuild progress summaries** the same day (no errors in the server log).
+- **Owner still to do:** update the Android app and try **Move class** once.
 
 ---
 

@@ -10,8 +10,8 @@ edge cases, and any manual/deploy steps still required).
 
 **Live since 2026-12-29** together with the entry below (functions, then web + APK 0.1.112 build 396, then
 `firestore.rules`). Checked: 105 functions active and answering, both addresses the same version, app file and APK
-(release signer, SHA-256 a1ba3c76…), a stranger is refused on ten collections, no server errors. **Still to do by an
-admin:** press **Rebuild progress summaries** once.
+(release signer, SHA-256 a1ba3c76…), a stranger is refused on ten collections, no server errors. The
+owner pressed **Rebuild progress summaries** the same day (15:41 Jakarta, finished without errors in the server log).
 
 **What changed: the weekly classes (E)**
 - A class moved onto another day of its own schedule no longer replaces that day's ordinary class. Only a class whose
