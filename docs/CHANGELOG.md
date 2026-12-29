@@ -8,7 +8,10 @@ edge cases, and any manual/deploy steps still required).
 
 ## 2026-12-27 — Claude (BUILD chat): the last review points E to G, in the same release (v0.1.112)
 
-**Not live yet.** Goes out together with the entry below: functions, then web + APK, then `firestore.rules`.
+**Live since 2026-12-29** together with the entry below (functions, then web + APK 0.1.112 build 396, then
+`firestore.rules`). Checked: 105 functions active and answering, both addresses the same version, app file and APK
+(release signer, SHA-256 a1ba3c76…), a stranger is refused on ten collections, no server errors. **Still to do by an
+admin:** press **Rebuild progress summaries** once.
 
 **What changed: the weekly classes (E)**
 - A class moved onto another day of its own schedule no longer replaces that day's ordinary class. Only a class whose
@@ -50,7 +53,7 @@ the schedule, with every booking counted after each step.
 
 ## 2026-12-26 — Claude (BUILD chat): the four review points A to D, and what stays after a deletion (v0.1.112)
 
-**Not live yet.** Functions, rules, web and APK. Order: functions, then web + APK, then rules (the rules refuse the
+**Live since 2026-12-29** (see the entry above). Functions, rules, web and APK. Order: functions, then web + APK, then rules (the rules refuse the
 old app's direct level change). Afterwards an admin presses **Rebuild progress summaries** once: it also removes the
 traces of accounts deleted earlier (cannot be undone). 105 functions, no new index. Includes the 2026-12-23 entry
 below (photo and written answers).

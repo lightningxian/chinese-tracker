@@ -13,7 +13,20 @@ Owner GitHub: `lightningxian` · Author for commits: `Wilsin Kuonadi <wilsinkari
 
 ---
 
-## 2026-12-27 — Claude (BUILD chat, PC): the last review points are in v0.1.112 too, not live yet
+## 2026-12-29 — Claude (BUILD chat, PC): v0.1.112 is live
+
+- Owner: "Yes, deploy all". Functions (105), then web + APK (build 396), then `firestore.rules`. Storage rules and
+  indexes did not change.
+- The functions deploy hit Google's per-minute limit: the CLI retried by itself, one function
+  (`cleanPlacementResults`) had to be deployed again alone.
+- The APK build failed at first on Kotlin's incremental cache ("Could not close incremental caches", project on D:,
+  packages on C:); built with `--android-project-arg=kotlin.incremental=false` (PC note in `CLAUDE.md`).
+- **Owner still to do:** Org settings → **Rebuild progress summaries** once (also removes what is left of accounts
+  deleted earlier, cannot be undone), and update the Android app.
+
+---
+
+## 2026-12-27 — Claude (BUILD chat, PC): the last review points are in v0.1.112 too
 
 - The PLAN chat's points E to G (weekly classes and moved ones, helper teachers on a move, limits, who reads a class
   list, previews of a switched-off admin) are fixed in the same release; details in `docs/CHANGELOG.md`.

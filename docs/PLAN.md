@@ -74,8 +74,8 @@ Read docs/PLAN.md. You are the BUILD chat. Follow section 0, run Build 0 if this
 ## 1. Where the project stands (2026-11-20)
 
 **Live:** https://easy-study.id (own address since 2026-12-02; https://chinese-tracker.web.app
-still answers), hosting at release v0.1.111 (ddf1596, build 386) since 2026-12-26, 105 functions
-(all from the v0.1.111 deploy, 2026-12-25), rules and 99 indexes equal to the repo
+still answers), hosting at release v0.1.112 (e4f7e09, build 396) since 2026-12-29, 105 functions
+(all from the v0.1.112 deploy, 2026-12-29), rules and 99 indexes equal to the repo
 (**v0.1.111 checked from the Mac 2026-12-26 at 54312cb:** analyzer 16 infos; 836 Flutter tests with
 3 skipped; 29 node test files; rules tests 140 pass with 1 skipped; 105 exports = 105 on live, all
 active, Node 22, 86 + 19 by region, `checkExerciseAnswer` gone; live rules and Storage rules
@@ -90,7 +90,7 @@ Two more reads came back on 2026-12-27 (rules in detail, the class functions): a
 holes closed, no query of the web app newly refused, no high finding; money on a move is sound
 (a dropped student's session goes back once, in the same transaction; a repeat call changes
 nothing). Their points are E to G below. **New points for BUILD, all smaller than the old ones**
-(**BUILD, 2026-12-27: A to G are fixed in v0.1.112, not live yet**, see `docs/CHANGELOG.md`):
+(**BUILD, 2026-12-27: A to G are fixed in v0.1.112, live since 2026-12-29**, see `docs/CHANGELOG.md`):
 A. Users → bulk **Set level** writes `users.level` straight from the app
    (`lib/services/firestore/learning_data.dart:8`): no `level_history` line, so a move down that
    way does not restart the promotion count (point 4 came back through this door).
